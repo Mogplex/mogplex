@@ -192,6 +192,15 @@ test("starting a session with two parallel lanes opens lane 1 and compares both 
     ])
   );
 
+  // The sidebar folds both lanes under one parent row, open on the selection.
+  const sidebar = page.getByRole("complementary", { name: "Sessions" });
+  const laneGroup = sidebar.getByTestId("parallel-lane-group");
+  await expect(laneGroup.getByText("2 parallel sessions")).toBeVisible();
+  await expect(
+    laneGroup.getByRole("button", { name: /parallel sessions/ })
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(laneGroup.locator("[data-control-session-id]")).toHaveCount(2);
+
   await page.getByTestId("parallel-lane-chip").click();
   await page.getByRole("menuitem", { name: "Compare lanes" }).click();
   const compare = page.getByRole("dialog", { name: "Compare lanes" });

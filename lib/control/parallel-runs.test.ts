@@ -2,6 +2,7 @@ import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
 import {
   buildParallelLanePromptBlock,
+  groupParallelLanes,
   laneLabel,
   lanePosition,
   parseParallelGroupId,
@@ -151,6 +152,24 @@ describe("lane position", () => {
     expect(block).toContain("never edit files");
     expect(buildParallelLanePromptBlock({ index: 1, count: 1 })).toBe("");
     expect(buildParallelLanePromptBlock(null)).toBe("");
+  });
+});
+
+describe("groupParallelLanes", () => {
+  it("should fold sibling lanes into one item at the first lane's position", () => {
+    const rows = [
+      { id: "solo-1" },
+      { id: "lane-b", parallel_group_id: GROUP },
+      { id: "solo-2", parallel_group_id: null },
+      { id: "lane-a", parallel_group_id: GROUP },
+      { id: "alone", parallel_group_id: "other-group" },
+    ];
+    expect(groupParallelLanes(rows)).toEqual([
+      { kind: "session", session: rows[0] },
+      { kind: "lanes", groupId: GROUP, sessions: [rows[1], rows[3]] },
+      { kind: "session", session: rows[2] },
+      { kind: "session", session: rows[4] },
+    ]);
   });
 });
 

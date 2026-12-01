@@ -302,3 +302,39 @@ export function summarizeParallelGroup(input: {
   });
   return { groupId: input.groupId, lanes };
 }
+
+export type SessionListItem<T> =
+  | { kind: "session"; session: T }
+  | { kind: "lanes"; groupId: string; sessions: T[] };
+
+/**
+ * Collapse sibling lanes into one list item at the position of the first
+ * listed lane, keeping list order inside the group. A group with only one
+ * listed lane (the others archived or filtered out) is an ordinary row.
+ */
+export function groupParallelLanes<
+  T extends { id: string; parallel_group_id?: string | null },
+>(sessions: readonly T[]): SessionListItem<T>[] {
+  const items: SessionListItem<T>[] = [];
+  const groups = new Map<string, T[]>();
+  for (const session of sessions) {
+    const groupId = session.parallel_group_id;
+    if (!groupId) {
+      items.push({ kind: "session", session });
+      continue;
+    }
+    const lanes = groups.get(groupId);
+    if (lanes) {
+      lanes.push(session);
+      continue;
+    }
+    const created = [session];
+    groups.set(groupId, created);
+    items.push({ kind: "lanes", groupId, sessions: created });
+  }
+  return items.map((item) =>
+    item.kind === "lanes" && item.sessions.length === 1
+      ? { kind: "session", session: item.sessions[0] }
+      : item
+  );
+}

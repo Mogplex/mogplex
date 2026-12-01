@@ -33,6 +33,7 @@ import {
   type OpenProjectSettings,
 } from "./session-list-actions";
 import { SessionRow } from "./session-list-row";
+import { SessionItems, sessionItemCount } from "./parallel/lane-group-row";
 import { SessionListFilters } from "./session-list-filters";
 import type { ProjectSettingsTab } from "@/components/project-settings/project-settings-drawer";
 import { useProjectSettingsDrawer } from "@/hooks/use-project-settings-drawer";
@@ -117,10 +118,7 @@ function ProjectGroupSection({
   const matching = group.sessions.filter((session) =>
     matchesSessionFilter(stateOf(session), filter)
   );
-  const hiddenCount = matching.length - MAX_VISIBLE_SESSIONS;
-  const visible = showAll
-    ? matching
-    : matching.slice(0, MAX_VISIBLE_SESSIONS);
+  const hiddenCount = sessionItemCount(matching) - MAX_VISIBLE_SESSIONS;
   const newSessionTarget = {
     project: group.project,
     repoId:
@@ -161,7 +159,7 @@ function ProjectGroupSection({
       </ProjectRowActions>
       {open ? (
         <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="ml-6 space-y-px">
-          {visible.map((session) => (
+          <SessionItems sessions={matching} selectedId={selectedId} limit={showAll ? undefined : MAX_VISIBLE_SESSIONS} renderSession={(session) => (
             <SessionRow
               key={session.id}
               session={session}
@@ -170,7 +168,7 @@ function ProjectGroupSection({
               onSelect={onSelect}
               onDelete={onDelete}
             />
-          ))}
+          )} />
           {hiddenCount > 0 ? (
             <button
               type="button"
@@ -384,10 +382,10 @@ export function SessionList({
           <p role="status" className="px-2 py-6 text-center text-[11px] text-ink-400">
             No sessions match this filter.
           </p>
-        ) : grouping === "list" ? sortedSessions.map(session => (
+        ) : grouping === "list" ? <SessionItems sessions={sortedSessions} selectedId={selectedId} renderSession={session => (
           <SessionRow key={session.id} session={session} state={stateOf(session)} selected={session.id === selectedId}
             onSelect={onSelect} onDelete={onDelete} showProject />
-        )) : (
+        )} /> : (
           groups.map((group) => (
             <ProjectGroupSection
               key={group.project ?? "__general__"}
