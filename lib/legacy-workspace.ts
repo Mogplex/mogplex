@@ -19,10 +19,19 @@ export function isLegacyWorkspaceEnabled(
   );
 }
 
-/** Parameters Command Center resolves on entry: a repository or a run. */
-const CARRIED_PARAMS = ["repo", "run"] as const;
+/**
+ * Parameters Command Center resolves on entry: a repository or a run, and the
+ * sandbox to select for that repository's session.
+ */
+const CARRIED_PARAMS = ["repo", "run", "sandbox"] as const;
 
-/** Command Center URL for a legacy workspace link, keeping `?repo=` and `?run=`. */
+/** Command Center's view for a sandbox link that asked for its health. */
+export const SANDBOX_HEALTH_VIEW = "health";
+
+/**
+ * Command Center URL for a legacy workspace link. Keeps `?repo=`, `?run=`,
+ * `?sandbox=`, and the health view; pane-only parameters are dropped.
+ */
 export function buildLegacyWorkspaceRedirect(
   scope: string,
   searchParams: RouteSearchParams = {}
@@ -33,7 +42,27 @@ export function buildLegacyWorkspaceRedirect(
     const value = source.get(key);
     if (value) query.set(key, value);
   }
+  if (query.has("sandbox") && source.get("view") === SANDBOX_HEALTH_VIEW) {
+    query.set("view", SANDBOX_HEALTH_VIEW);
+  }
   const serialized = query.toString();
   const href = scopedHref(scope, "/control");
   return serialized ? `${href}?${serialized}` : href;
+}
+
+/**
+ * Workspace link for a repository, optionally pinned to a sandbox and its
+ * health. The legacy workspace reads its pinned session from client state;
+ * the query carries the same intent through the redirect to Command Center.
+ */
+export function buildRepoWorkspaceHref(
+  scope: string,
+  target: { repoId: string; sandboxId?: string | null; health?: boolean }
+): string {
+  const query = new URLSearchParams({ repo: target.repoId });
+  if (target.sandboxId) {
+    query.set("sandbox", target.sandboxId);
+    if (target.health) query.set("view", SANDBOX_HEALTH_VIEW);
+  }
+  return scopedHref(scope, `/projects/workspace?${query.toString()}`);
 }

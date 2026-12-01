@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildLegacyWorkspaceRedirect,
+  buildRepoWorkspaceHref,
   isLegacyWorkspaceEnabled,
 } from "./legacy-workspace";
 
@@ -42,5 +43,48 @@ describe("legacy workspace redirect", () => {
     expect(
       buildLegacyWorkspaceRedirect("alex", { repo: ["repo-2", "repo-3"] })
     ).toBe("/alex/control?repo=repo-2");
+  });
+
+  it("should carry a pinned sandbox and its health view through", () => {
+    expect(
+      buildLegacyWorkspaceRedirect("acme", {
+        repo: "repo-1",
+        sandbox: "sandbox-42",
+        view: "health",
+      })
+    ).toBe("/acme/control?repo=repo-1&sandbox=sandbox-42&view=health");
+  });
+
+  it("should drop a view that is not health or has no sandbox", () => {
+    expect(
+      buildLegacyWorkspaceRedirect("acme", { repo: "repo-1", view: "health" })
+    ).toBe("/acme/control?repo=repo-1");
+    expect(
+      buildLegacyWorkspaceRedirect("acme", {
+        repo: "repo-1",
+        sandbox: "sandbox-42",
+        view: "terminal",
+      })
+    ).toBe("/acme/control?repo=repo-1&sandbox=sandbox-42");
+  });
+});
+
+describe("repository workspace link", () => {
+  it("should link a repository, its sandbox, and the health view", () => {
+    expect(buildRepoWorkspaceHref("acme", { repoId: "repo-1" })).toBe(
+      "/acme/projects/workspace?repo=repo-1"
+    );
+    expect(
+      buildRepoWorkspaceHref("acme", { repoId: "repo-1", sandboxId: "sb 1" })
+    ).toBe("/acme/projects/workspace?repo=repo-1&sandbox=sb+1");
+    expect(
+      buildRepoWorkspaceHref("acme", {
+        repoId: "repo-1",
+        sandboxId: "sandbox-42",
+        health: true,
+      })
+    ).toBe(
+      "/acme/projects/workspace?repo=repo-1&sandbox=sandbox-42&view=health"
+    );
   });
 });

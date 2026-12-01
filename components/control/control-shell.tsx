@@ -58,12 +58,14 @@ import { useControlComposerActions } from "./use-control-composer-actions";
 import { useControlWorkers } from "./use-control-workers";
 import { useSessionArchive } from "./use-session-archive";
 import { useControlShortcuts } from "@/hooks/use-control-shortcuts";
+import { type ControlSandboxTarget, useControlSandboxDeepLink } from "./use-control-sandbox-deep-link";
 export type ControlShellProps = {
   initialData: ControlSeedData;
   initialMissionId?: string;
   initialRepo?: { id: string; full_name: string };
+  initialSandbox?: ControlSandboxTarget;
 };
-function ControlShellInner({ initialData, initialMissionId, initialRepo }: ControlShellProps) {
+function ControlShellInner({ initialData, initialMissionId, initialRepo, initialSandbox }: ControlShellProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { scope } = useParams<{ scope: string }>();
@@ -215,6 +217,9 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
     missionTitle: activeSession?.title ?? mission?.title ?? null,
   });
   const handleStartSandbox = useControlSandboxStart(activeRepo, selectSandbox);
+  const showSandboxHealth = useCallback((id: string) => { setView("sandboxes"); setFocusSandboxId(id); }, [setView]);
+  const openPreview = useCallback(() => openTool("preview"), [openTool]);
+  useControlSandboxDeepLink({ target: initialSandbox, sessionId, sandboxes, selectSandbox, showSandboxHealth, openPreview });
 
   const handleSelectSession = useCallback(
     (id: string) => {

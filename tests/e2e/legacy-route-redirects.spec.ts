@@ -5,6 +5,7 @@ import {
   syncedRepo,
 } from "./helpers/activation-fixtures";
 import { enableScopedE2EAuth, scopedPath } from "./helpers/auth";
+import { mockControlWorkspace } from "./helpers/control-workspace-fixture";
 import { legacyWorkspaceOffURL } from "./helpers/legacy-off";
 
 // Each retired route must land on its canonical page and keep the caller's
@@ -112,6 +113,41 @@ test.describe("with the legacy workspace flag off", () => {
         `${escapeRegExp(scopedPath(`control?repo=${syncedRepo.id}`))}$`
       )
     );
+  });
+
+  test("should open a sandbox's health in Command Center bound to that sandbox", async ({
+    page,
+  }) => {
+    const { sessions } = await mockControlWorkspace(page);
+    sessions[1].updated_at = "2026-10-10T13:00:00Z";
+    await page.goto(
+      scopedPath(
+        "projects/workspace?repo=repo-widgets&sandbox=sandbox-two&view=health"
+      )
+    );
+    await expect(page).toHaveURL(/\/control\?.*sandbox=sandbox-two/);
+    await expect(page).toHaveURL(/view=health/);
+    const card = page.getByRole("region", { name: "Sandbox runtime-two" });
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("Selected context");
+    await expect(
+      page.getByRole("region", { name: "Sandbox runtime-one" })
+    ).not.toContainText("Selected context");
+  });
+
+  test("should open a sandbox's preview in Command Center bound to that sandbox", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    const { sessions } = await mockControlWorkspace(page);
+    sessions[1].updated_at = "2026-10-10T13:00:00Z";
+    await page.goto(
+      scopedPath("projects/workspace?repo=repo-widgets&sandbox=sandbox-two")
+    );
+    const panel = page.getByRole("complementary", { name: "Task tools" });
+    await expect(
+      panel.getByTitle("Sandbox Preview", { exact: true })
+    ).toHaveAttribute("src", "https://preview.example.test/two");
   });
 });
 

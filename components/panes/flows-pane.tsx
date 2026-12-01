@@ -12,7 +12,7 @@ import { useRepos } from "@/hooks/use-repos"
 import { cn } from "@/lib/utils"
 import { getActiveTeamRequestHeaders, useActiveTeamId } from "@/components/active-scope-provider"
 import { flowAgentRoleLabel } from "@/lib/flows/graph"
-import { cloneFlowDraftSnapshot, serializePersistedFlowDraft, type FlowCanvasEdge, type FlowCanvasNode, type FlowDraftClipboard } from "@/lib/flows/editor"
+import { type FlowCanvasEdge, type FlowCanvasNode, type FlowDraftClipboard } from "@/lib/flows/editor"
 import type { PersonalFlowTemplate, PersonalFlowTemplatePage } from "@/lib/types"
 import { FlowRunDetailsDialog } from "./flow-run-details"
 import { FlowAssistantPanel } from "@/components/flows/flow-assistant-panel"
@@ -44,6 +44,7 @@ import {
 } from "./flows-pane/automations-page-chrome"
 import { FlowTemplatePicker } from "./flows-pane/template-picker-popover"
 import { FlowBrowseFilters } from "./flows-pane/browse-filters"
+import { useFlowAutosave } from "./flows-pane/use-flow-autosave"
 import { scopedHref } from "@/lib/scoped-href"
 
 const fetcher = async (url: string) => {
@@ -318,19 +319,8 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
     }
   }, [sandboxTestNodeId, sandboxTestRepoId, sandboxTestRepos, selectedAgentNode])
 
-  useEffect(() => {
-    if (!selectedFlow || !draft || !dirty || saving || publishing) return
-    const snapshot = cloneFlowDraftSnapshot(draft)
-    const sig = serializePersistedFlowDraft(snapshot)
-    if (autosaveAttemptSignatureRef.current === sig) return
-    setSaveStatus("pending")
-    if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current)
-    autosaveTimeoutRef.current = setTimeout(() => {
-      autosaveTimeoutRef.current = null
-      void persistFlow({ reason: "autosave", silentSuccess: true, snapshot })
-    }, AUTOSAVE_DELAY_MS)
-    return () => { if (autosaveTimeoutRef.current) { clearTimeout(autosaveTimeoutRef.current); autosaveTimeoutRef.current = null } }
-  }, [dirty, draft, persistFlow, publishing, saving, selectedFlow])
+  useFlowAutosave({ hasFlow: Boolean(selectedFlow), draft, dirty, saving, publishing, delayMs: AUTOSAVE_DELAY_MS,
+    persistFlow, autosaveTimeoutRef, autosaveAttemptSignatureRef, setSaveStatus })
 
   useFlowKeyboardEffects({
     selectedFlow, selectedRunId, activeFlowTab, contextMenu, closeContextMenu, contextMenuRef, canvasRef,

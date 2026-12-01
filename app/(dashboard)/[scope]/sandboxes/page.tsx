@@ -11,6 +11,7 @@ import { useRepos } from "@/hooks/use-repos"
 import { useSandboxStore, useSandboxSync } from "@/hooks/use-sandbox"
 import { useSessionsStore } from "@/hooks/use-sessions"
 import { resolveSandboxRootDirectory } from "@/lib/repo-settings"
+import { buildRepoWorkspaceHref } from "@/lib/legacy-workspace"
 import { buildSandboxObservabilityHref } from "@/lib/sandbox/navigation"
 import {
   getSandboxUiRuntimeStatus,
@@ -147,7 +148,7 @@ export default function SandboxManagementPage() {
       previewTab: "preview",
       focusPaneType: "preview",
     })
-    router.push(scopedHref(scope, `/projects/workspace?repo=${encodeURIComponent(repo.id)}`))
+    router.push(buildRepoWorkspaceHref(scope, { repoId: repo.id, sandboxId: sandbox.id }))
   }, [openWorkspaceSession, repoMap, router, scope])
 
   const handleStopSandbox = useCallback(async (sandbox: SandboxRecord) => {
@@ -168,7 +169,7 @@ export default function SandboxManagementPage() {
       previewTab: "health",
       focusPaneType: "preview",
     })
-    router.push(scopedHref(scope, `/projects/workspace?repo=${encodeURIComponent(repo.id)}`))
+    router.push(buildRepoWorkspaceHref(scope, { repoId: repo.id, sandboxId: sandbox.id, health: true }))
   }, [openWorkspaceSession, repoMap, router, scope])
 
   const handleDeleteSandbox = useCallback(async (sandbox: SandboxRecord) => {

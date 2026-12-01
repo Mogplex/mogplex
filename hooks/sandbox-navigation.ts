@@ -1,6 +1,6 @@
 import type { PaneType, PreviewPaneTab } from "@/hooks/use-split-panes";
 import type { Repo } from "@/lib/types";
-import { scopedHref } from "@/lib/scoped-href";
+import { buildRepoWorkspaceHref } from "@/lib/legacy-workspace";
 
 type RouterLike = {
   push: (href: string) => void;
@@ -33,13 +33,14 @@ export function navigateToSandboxHealth(input: {
     focusPaneType: "preview",
     ...(input.sandboxRecordId ? { sandboxId: input.sandboxRecordId } : {}),
   });
-  // `?repo=` lets the route hand off to Command Center when the legacy
-  // workspace is off; the workspace itself ignores it.
+  // The query lets the route hand the same intent to Command Center when the
+  // legacy workspace is off; the workspace itself reads the session above.
   input.router.push(
-    scopedHref(
-      input.scope,
-      `/projects/workspace?repo=${encodeURIComponent(repo.id)}`
-    )
+    buildRepoWorkspaceHref(input.scope, {
+      repoId: repo.id,
+      sandboxId: input.sandboxRecordId,
+      health: true,
+    })
   );
   return true;
 }

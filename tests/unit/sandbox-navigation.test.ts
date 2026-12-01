@@ -68,6 +68,7 @@ test("navigateToSandboxHealth opens the matching repo health tab and routes home
 test("navigateToSandboxHealth preserves an explicit sandbox target when provided", () => {
   const repo = buildRepo();
   const opened: Array<{ repo: Repo; options?: Record<string, string> }> = [];
+  const pushed: string[] = [];
 
   navigateToSandboxHealth({
     scope: "acme",
@@ -82,10 +83,17 @@ test("navigateToSandboxHealth preserves an explicit sandbox target when provided
       return "session-1";
     },
     router: {
-      push() {},
+      push(href) {
+        pushed.push(href);
+      },
     },
   });
 
+  // The query carries the sandbox and health intent to Command Center when
+  // the legacy workspace is off.
+  assert.deepEqual(pushed, [
+    "/acme/projects/workspace?repo=repo-1&sandbox=sandbox-42&view=health",
+  ]);
   assert.deepEqual(opened, [
     {
       repo,

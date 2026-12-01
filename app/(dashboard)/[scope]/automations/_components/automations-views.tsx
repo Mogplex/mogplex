@@ -23,12 +23,19 @@ const VIEW_LABELS: Record<AutomationsView, string> = {
 export function AutomationsViews() {
   const router = useRouter()
   const { scope } = useParams<{ scope: string }>()
-  const view = parseAutomationsView(useSearchParams().get("view"))
+  const searchParams = useSearchParams()
+  const view = parseAutomationsView(searchParams.get("view"))
 
+  // Keep the rest of the query (`?flow=`, `?installation=`) across sections.
   const changeView = (value: string) => {
-    router.push(buildAutomationsHref(scope, {}, parseAutomationsView(value)), {
-      scroll: false,
-    })
+    router.push(
+      buildAutomationsHref(
+        scope,
+        new URLSearchParams(searchParams.toString()),
+        parseAutomationsView(value)
+      ),
+      { scroll: false }
+    )
   }
 
   return (

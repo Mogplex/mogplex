@@ -41,4 +41,21 @@ describe("automations route", () => {
       "/acme/automations?view=assignments"
     );
   });
+
+  it("should keep other parameters when switching sections in both directions", () => {
+    const onTriggers = buildAutomationsHref(
+      "alex",
+      new URLSearchParams("flow=flow-1&installation=42"),
+      "triggers"
+    );
+    expect(onTriggers).toBe(
+      "/alex/automations?flow=flow-1&installation=42&view=triggers"
+    );
+    const back = buildAutomationsHref(
+      "alex",
+      new URLSearchParams(onTriggers.split("?")[1]),
+      "flows"
+    );
+    expect(back).toBe("/alex/automations?flow=flow-1&installation=42");
+  });
 });
