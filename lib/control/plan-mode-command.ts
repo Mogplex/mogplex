@@ -1,123 +1,239 @@
+import { tokenizeShell, type ShellWord } from "./plan-mode-shell";
+
 /**
  * Plan mode lets the agent inspect the repository with shell commands but
- * never change it. This is a deliberately small allowlist: a command passes
- * only when every program in it is known to read, and no redirection,
- * substitution, or write flag appears. Anything unrecognised is refused.
+ * never change it or start other programs. It fails closed: a command passes
+ * only when it parses, every program in it is listed below, and every flag it
+ * uses is on that program's list. Many read-only tools also have flags that
+ * write files or run commands (`uniq IN OUT`, `rg --pre`, `sort
+ * --compress-program`, `git grep -O`), so flags are allowlisted, never
+ * blocklisted. Keep the lists small: Plan mode only needs to read.
  */
 
-const READ_ONLY_PROGRAMS = new Set([
-  "basename",
-  "cat",
-  "cd",
-  "cut",
-  "df",
-  "diff",
-  "dirname",
-  "du",
-  "echo",
-  "egrep",
-  "fgrep",
-  "file",
-  "find",
-  "git",
-  "grep",
-  "head",
-  "jq",
-  "ls",
-  "nl",
-  "printf",
-  "pwd",
-  "readlink",
-  "realpath",
-  "rg",
-  "sort",
-  "stat",
-  "tail",
-  "tree",
-  "true",
-  "uniq",
-  "wc",
-  "which",
-]);
-
-const READ_ONLY_GIT_COMMANDS = new Set([
-  "blame",
-  "cat-file",
-  "describe",
-  "diff",
-  "grep",
-  "log",
-  "ls-files",
-  "ls-tree",
-  "rev-parse",
-  "shortlog",
-  "show",
-  "status",
-]);
-
-/** `git branch` and `git remote` only list with these arguments. */
-const GIT_LISTING_ARGS: Record<string, ReadonlySet<string>> = {
-  branch: new Set([
-    "-a",
-    "-r",
-    "-v",
-    "-vv",
-    "--all",
-    "--list",
-    "--remotes",
-    "--show-current",
-  ]),
-  remote: new Set(["-v", "--verbose"]),
+type Grammar = {
+  /** Single-letter flags without a value; they may be combined (`-la`). */
+  short?: string;
+  /** Single-letter flags that take a value (`-n 5` or `-n5`). */
+  shortValue?: string;
+  long?: readonly string[];
+  /** Long flags that take a value (`--glob x` or `--glob=x`). */
+  longValue?: readonly string[];
+  /** Accept `-5` as a count, as head, tail, and git log do. */
+  numericFlag?: boolean;
+  maxPositionals?: number;
 };
 
-const FIND_WRITE_ARGS = new Set([
-  "-delete",
-  "-exec",
-  "-execdir",
-  "-ok",
-  "-okdir",
-  "-fls",
-  "-fprint",
-  "-fprint0",
-  "-fprintf",
+const PROGRAMS: Record<string, Grammar> = {
+  basename: { maxPositionals: 2 },
+  cat: { short: "nbs" },
+  cd: { maxPositionals: 1 },
+  cut: { shortValue: "dfc" },
+  diff: { short: "urqN" },
+  dirname: {},
+  du: { short: "shc", shortValue: "d" },
+  echo: { short: "n" },
+  file: {},
+  grep: {
+    short: "rRnilLcvwxoEFhHsq",
+    shortValue: "eABCm",
+    longValue: ["include", "exclude", "exclude-dir"],
+  },
+  head: { shortValue: "nc", numericFlag: true },
+  ls: { short: "alhRA1dtrSF" },
+  nl: {},
+  pwd: { maxPositionals: 0 },
+  readlink: { short: "f" },
+  realpath: {},
+  rg: {
+    short: "nilwFSucvL",
+    shortValue: "gtTABCem",
+    long: ["files", "hidden", "no-ignore", "count", "files-with-matches"],
+    longValue: ["glob", "type", "type-not", "max-count"],
+  },
+  sort: { short: "nruhf", shortValue: "kt" },
+  stat: {},
+  tail: { shortValue: "nc", numericFlag: true },
+  tree: { short: "ad", shortValue: "LI" },
+  true: { maxPositionals: 0 },
+  uniq: { short: "cdui", maxPositionals: 1 },
+  wc: { short: "lwcm" },
+  which: {},
+};
+
+const GIT_COMMANDS: Record<string, Grammar> = {
+  blame: { short: "w", shortValue: "L" },
+  branch: {
+    short: "arv",
+    long: ["all", "list", "remotes", "show-current"],
+    maxPositionals: 0,
+  },
+  diff: {
+    long: [
+      "stat",
+      "name-only",
+      "name-status",
+      "cached",
+      "staged",
+      "shortstat",
+      "numstat",
+      "no-color",
+    ],
+    shortValue: "U",
+  },
+  grep: { short: "nilwEFc", shortValue: "e", long: ["cached"] },
+  log: {
+    short: "p",
+    shortValue: "n",
+    numericFlag: true,
+    long: [
+      "oneline",
+      "stat",
+      "name-only",
+      "name-status",
+      "graph",
+      "decorate",
+      "all",
+      "follow",
+      "no-color",
+    ],
+    longValue: ["format", "pretty", "since", "until", "author", "grep"],
+  },
+  "ls-files": {
+    short: "mocd",
+    long: ["others", "modified", "exclude-standard"],
+  },
+  remote: { short: "v", long: ["verbose"], maxPositionals: 0 },
+  "rev-parse": { long: ["abbrev-ref", "short", "show-toplevel"] },
+  show: {
+    long: ["stat", "name-only", "name-status", "oneline", "no-color"],
+    longValue: ["format", "pretty"],
+  },
+  status: { short: "sb", long: ["short", "branch", "porcelain"] },
+};
+
+/** find takes paths, then an expression built only from these primaries. */
+const FIND_VALUE = new Set([
+  "-name",
+  "-iname",
+  "-path",
+  "-ipath",
+  "-type",
+  "-maxdepth",
+  "-mindepth",
+  "-newer",
+  "-size",
+  "-mtime",
+]);
+const FIND_BARE = new Set([
+  "-not",
+  "-o",
+  "-a",
+  "-or",
+  "-and",
+  "-print",
+  "-empty",
 ]);
 
-/** Output redirections that discard or merge output without writing a file. */
-const HARMLESS_REDIRECTION = /\s*(?:\d|&)?>\s*\/dev\/null|\s*\d?>&\d/g;
-const SUBSTITUTION = /`|\$\(|[<>]\(/;
-const SEPARATORS = /&&|\|\||[;|\n]/;
-const WORD = /"[^"]*"|'[^']*'|\S+/g;
-
-function writesOutputFile(program: string, args: string[]) {
-  if (args.some((arg) => arg.startsWith("--output"))) return true;
-  return (program === "sort" || program === "tree") && args.includes("-o");
+/**
+ * A word the shell expands must keep a literal prefix, so the expansion can
+ * never produce a flag (a file named `--pre=sh` matched by `*`).
+ */
+function safePositional(word: ShellWord) {
+  if (!word.glob) return true;
+  const first = word.text[0] ?? "";
+  return first !== "-" && !"*?[".includes(first);
 }
 
-function isReadOnlyGit(args: string[]) {
-  const [subcommand, ...rest] = args[0] === "--no-pager" ? args.slice(1) : args;
-  if (!subcommand) return false;
-  if (READ_ONLY_GIT_COMMANDS.has(subcommand)) return true;
-  const listing = GIT_LISTING_ARGS[subcommand];
-  return Boolean(listing && rest.every((arg) => listing.has(arg)));
+function takesValue(word: ShellWord | undefined) {
+  return word !== undefined && !word.glob;
 }
 
-function isReadOnlySegment(segment: string) {
-  const words = segment.match(WORD) ?? [];
-  const [program, ...args] = words;
-  if (!program || !READ_ONLY_PROGRAMS.has(program)) return false;
-  if (writesOutputFile(program, args)) return false;
-  if (program === "find") return !args.some((arg) => FIND_WRITE_ARGS.has(arg));
-  if (program === "git") return isReadOnlyGit(args);
+function shortFlagOk(
+  grammar: Grammar,
+  letters: string,
+  next: ShellWord | undefined
+) {
+  for (const [position, letter] of [...letters].entries()) {
+    if (grammar.short?.includes(letter)) continue;
+    if (!grammar.shortValue?.includes(letter))
+      return { ok: false, consumed: 0 };
+    const attached = letters.slice(position + 1);
+    if (attached) return { ok: true, consumed: 0 };
+    return { ok: takesValue(next), consumed: 1 };
+  }
+  return { ok: true, consumed: 0 };
+}
+
+/** Check one program's arguments against its grammar. */
+function argumentsOk(grammar: Grammar, args: ShellWord[]) {
+  let positionals = 0;
+  let afterDashes = false;
+  for (let index = 0; index < args.length; index += 1) {
+    const word = args[index]!;
+    const text = word.text;
+    const isFlag = !afterDashes && text.startsWith("-") && text !== "-";
+    if (!isFlag) {
+      if (!safePositional(word)) return false;
+      positionals += 1;
+      continue;
+    }
+    if (word.glob) return false;
+    if (text === "--") {
+      afterDashes = true;
+      continue;
+    }
+    if (text.startsWith("--")) {
+      const [name = "", ...value] = text.slice(2).split("=");
+      if (grammar.long?.includes(name) && value.length === 0) continue;
+      if (!grammar.longValue?.includes(name)) return false;
+      if (value.length > 0) continue;
+      if (!takesValue(args[index + 1])) return false;
+      index += 1;
+      continue;
+    }
+    if (grammar.numericFlag && /^-\d+$/.test(text)) continue;
+    const result = shortFlagOk(grammar, text.slice(1), args[index + 1]);
+    if (!result.ok) return false;
+    index += result.consumed;
+  }
+  return positionals <= (grammar.maxPositionals ?? Number.POSITIVE_INFINITY);
+}
+
+function findOk(args: ShellWord[]) {
+  let index = 0;
+  while (index < args.length && !args[index]!.text.startsWith("-")) {
+    if (!safePositional(args[index]!)) return false;
+    index += 1;
+  }
+  for (; index < args.length; index += 1) {
+    const text = args[index]!.text;
+    if (FIND_BARE.has(text)) continue;
+    if (!FIND_VALUE.has(text) || !takesValue(args[index + 1])) return false;
+    index += 1;
+  }
   return true;
 }
 
-export function isPlanModeReadOnlyCommand(command: string | null | undefined) {
-  if (!command?.trim()) return false;
-  if (SUBSTITUTION.test(command)) return false;
-  const withoutHarmless = command.replace(HARMLESS_REDIRECTION, " ");
-  if (/[<>]/.test(withoutHarmless)) return false;
-  const segments = withoutHarmless.split(SEPARATORS);
-  // A lone `&` left after splitting backgrounds a process.
-  if (segments.some((segment) => segment.includes("&"))) return false;
-  return segments.every((segment) => isReadOnlySegment(segment.trim()));
+function gitOk(args: ShellWord[]) {
+  // Global options such as -c, -C, --git-dir, or --exec-path are refused.
+  const rest = args[0]?.text === "--no-pager" ? args.slice(1) : args;
+  const [subcommand, ...subArgs] = rest;
+  const grammar = subcommand ? GIT_COMMANDS[subcommand.text] : undefined;
+  return Boolean(grammar && argumentsOk(grammar, subArgs));
+}
+
+function segmentOk([program, ...args]: ShellWord[]) {
+  if (!program || program.glob) return false;
+  if (program.text === "find") return findOk(args);
+  if (program.text === "git") return gitOk(args);
+  const grammar = Object.hasOwn(PROGRAMS, program.text)
+    ? PROGRAMS[program.text]
+    : undefined;
+  return Boolean(grammar && argumentsOk(grammar, args));
+}
+
+export function isPlanModeReadOnlyCommand(command: unknown) {
+  if (typeof command !== "string" || !command.trim()) return false;
+  const segments = tokenizeShell(command);
+  return segments?.every(segmentOk) ?? false;
 }

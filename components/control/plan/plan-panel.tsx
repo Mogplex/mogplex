@@ -59,7 +59,10 @@ export function TaskPlan({
   const { draft } = editing;
   const canEdit = Boolean(controller?.editable) && !controller?.saving;
   const awaitingApproval =
-    mode === "plan" && Boolean(plan?.steps.length) && !draft;
+    controller?.status === "ready" &&
+    mode === "plan" &&
+    Boolean(plan?.steps.length) &&
+    !draft;
 
   const save = async () => {
     if (!controller || !draft) return;
@@ -87,7 +90,7 @@ export function TaskPlan({
         ) : null}
       </div>
 
-      {controller && !controller.editable && !draft ? (
+      {controller?.status === "ready" && !controller.editable && !draft ? (
         <p className="text-xs text-muted-foreground">
           You can edit the plan when the agent is not working.
         </p>

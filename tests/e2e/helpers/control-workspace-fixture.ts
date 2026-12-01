@@ -13,6 +13,8 @@ export async function mockControlWorkspace(
   options: {
     assistantParts?: UIMessage["parts"];
     planState?: { mode: "plan" | "run"; plan: unknown };
+    /** How many plan reads fail before the route answers. */
+    planLoadFailures?: number;
   } = {}
 ) {
   await enableScopedE2EAuth(page);
@@ -117,8 +119,13 @@ export async function mockControlWorkspace(
   // applies the same mode, edit, and approval rules as the route.
   const planState = options.planState ?? { mode: "run", plan: null };
   const planRequests: Array<Record<string, unknown>> = [];
+  let planLoadFailures = options.planLoadFailures ?? 0;
   await page.route("**/api/control/plan**", (route) => {
     const request = route.request();
+    if (request.method() !== "PUT" && planLoadFailures > 0) {
+      planLoadFailures -= 1;
+      return fulfillJson(route, { error: "Unavailable" }, 500);
+    }
     if (request.method() !== "PUT") return fulfillJson(route, planState);
     const body = request.postDataJSON() as Record<string, unknown>;
     planRequests.push(body);

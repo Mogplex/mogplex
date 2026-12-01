@@ -2,7 +2,7 @@ import type { SessionPlan } from "@/lib/control/session-plan";
 
 /** Control-intent guidance for a session in Plan mode. */
 export const PLAN_MODE_INSTRUCTIONS =
-  'The operator turned on Plan mode. Research with read tools and read-only shell commands (for example ls, cat, grep, git status, git diff, git log), then save the plan with plan_mission `steps`: an ordered list of concrete steps, each pending. Summarize it briefly and stop. Do not edit files, run mutating commands, start sandboxes, or spawn workers: those tools return a Plan mode refusal. The operator may edit the plan; their saved version appears in <session-plan> on the next turn. When they choose "Approve plan and build", the session switches to Build and you receive "Plan approved. Proceed."';
+  'The operator turned on Plan mode. Research with read tools and read-only shell commands (for example ls, cat, grep, git status, git diff, git log), then save the plan with plan_mission `steps`: an ordered list of concrete steps, each pending. Summarize it briefly and stop. Do not edit files, run mutating commands, start sandboxes, spawn workers, send plan_mission tasks, or call connection tools: those calls return a Plan mode refusal. The operator may edit the plan; their saved version appears in <session-plan> on the next turn. When they choose "Approve plan and build", the session switches to Build and you receive "Plan approved. Proceed."';
 
 /**
  * The saved session plan, shown at the start of every turn. An operator edit

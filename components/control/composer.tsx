@@ -323,6 +323,8 @@ export function Composer({
             <ModeChip
               mode={mode}
               plan={plan.plan}
+              status={plan.status}
+              onRetry={plan.retry}
               disabled={pending || plan.saving}
               onChange={(next) => void plan.setMode(next)}
             />

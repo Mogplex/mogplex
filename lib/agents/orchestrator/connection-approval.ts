@@ -3,6 +3,7 @@ import {
   getControlApprovalByToolCallId,
   resolveControlApproval,
 } from "@/lib/control/approvals-store";
+import { planModeConnectionDenial } from "./plan-mode-policy";
 import { sanitizeInputForAudit } from "./policy";
 import type { OrchestratorToolContext } from "./types";
 import type { Tool } from "ai";
@@ -40,17 +41,30 @@ type ExecutableTool = Tool & {
  * pauses before execute and Control renders an approval card. Connection tools
  * sit outside the registry, so the policy wrapper passes them through and this
  * is the only gate they get. Each request also leaves a control_approvals row.
+ * In Plan mode every connection tool is refused instead: connections can
+ * change external systems, and Plan mode promises no change until approval.
  */
 export function gateConnectionTools(
   tools: Record<string, Tool>,
   askToolNames: ReadonlySet<string>,
-  ctx: Pick<OrchestratorToolContext, "userId" | "missionId" | "aiCallId">,
+  ctx: Pick<
+    OrchestratorToolContext,
+    "userId" | "missionId" | "aiCallId" | "controlMode"
+  >,
   deps: ConnectionApprovalDeps = DEFAULT_DEPS
 ): Record<string, Tool> {
   const gated: Record<string, Tool> = {};
 
   for (const [toolName, original] of Object.entries(tools)) {
     const execute = (original as ExecutableTool).execute;
+    if (ctx.controlMode === "plan" && typeof execute === "function") {
+      gated[toolName] = {
+        ...original,
+        needsApproval: undefined,
+        execute: async () => planModeConnectionDenial(toolName),
+      } as unknown as Tool;
+      continue;
+    }
     if (!askToolNames.has(toolName) || typeof execute !== "function") {
       gated[toolName] = original;
       continue;

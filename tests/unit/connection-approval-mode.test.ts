@@ -237,3 +237,41 @@ test("should offer the opposite approval mode as the row action", () => {
   assert.equal(getApprovalModeActionLabel("auto"), "Ask before running tools");
   assert.equal(getApprovalModeActionLabel("ask"), "Run tools without asking");
 });
+
+test("should refuse every connection tool in a Plan mode session without running it", async () => {
+  const executed: unknown[] = [];
+  const created: unknown[] = [];
+  const gated = gateConnectionTools(
+    {
+      trigger_dev_trigger_task: recordingTool(executed),
+      trigger_dev_list_runs: recordingTool(executed),
+    },
+    new Set(["trigger_dev_trigger_task"]),
+    {
+      userId: "user-1",
+      missionId: "mission-1",
+      aiCallId: "call-1",
+      controlMode: "plan",
+    },
+    {
+      createApproval: async (input) => {
+        created.push(input);
+        return { id: "approval-1" } as never;
+      },
+      resolveApprovalByToolCall: async () => undefined,
+    }
+  );
+
+  for (const name of ["trigger_dev_trigger_task", "trigger_dev_list_runs"]) {
+    const gatedTool = gated[name] as unknown as GatedTool;
+    assert.equal(gatedTool.needsApproval, undefined);
+    const result = (await gatedTool.execute(
+      { taskId: "sync" },
+      { toolCallId: `tc-${name}` }
+    )) as { status: string; summary: string };
+    assert.equal(result.status, "policy_denied");
+    assert.match(result.summary, /Plan mode blocks connection tools/);
+  }
+  assert.deepEqual(executed, []);
+  assert.deepEqual(created, []);
+});

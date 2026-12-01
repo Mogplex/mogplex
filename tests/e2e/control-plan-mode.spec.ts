@@ -123,3 +123,29 @@ test("operator switches to Plan, edits the plan, and approves it to build", asyn
     conversation.getByRole("button", { name: "Approve plan and build" })
   ).toHaveCount(0);
 });
+
+test("the mode chip never claims Build before a Plan session's mode loads", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await mockControlWorkspace(page, "dark", {
+    assistantParts: [PLAN_PART],
+    planState: { mode: "plan", plan: AGENT_PLAN },
+    planLoadFailures: 1,
+  });
+
+  const modeChip = page.getByTestId("control-mode-chip");
+  await expect(modeChip).toHaveText("Mode unavailable");
+  await page.getByRole("button", { name: "Open plan", exact: true }).click();
+  const panel = page.getByTestId("control-plan-panel");
+  await expect(panel.getByRole("button", { name: "Edit plan" })).toBeDisabled();
+  await expect(
+    panel.getByRole("button", { name: "Approve plan and build" })
+  ).toHaveCount(0);
+
+  await modeChip.click();
+  await expect(modeChip).toHaveText("Plan · 0/2");
+  await expect(
+    panel.getByRole("button", { name: "Approve plan and build" })
+  ).toBeEnabled();
+});

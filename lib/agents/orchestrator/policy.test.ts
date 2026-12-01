@@ -186,7 +186,7 @@ describe("wrapWithPolicy approval gate", () => {
     expect(calls).toEqual([{ command: "git diff --stat" }]);
   });
 
-  it("should allow plan mode to persist the mission plan", async () => {
+  it("should allow plan mode to save plan steps but not delegation tasks", async () => {
     const { deps } = makeDeps();
     const { tool, calls } = fakeTool();
     const wrapped = wrapWithPolicy(
@@ -196,11 +196,38 @@ describe("wrapWithPolicy approval gate", () => {
       deps
     ) as unknown as WrappedTool;
 
-    expect(await wrapped.execute({ objective: "Plan it", tasks: [] })).toEqual({
-      ok: true,
+    const steps = { objective: "Plan it", steps: [{ text: "Read" }] };
+    expect(await wrapped.execute(steps)).toEqual({ ok: true });
+    const refused = (await wrapped.execute({
+      ...steps,
+      tasks: [{ slug: "code" }],
+    })) as PolicyDeniedResponse;
+    expect(refused).toMatchObject({
+      status: "policy_denied",
+      reason: "policy_violation",
     });
-    expect(calls).toHaveLength(1);
+    expect(refused.summary).toContain("tasks");
+    expect(calls).toEqual([steps]);
   });
+
+  it.each([{ command: 42 }, { command: ["ls"] }, {}, null, "ls"])(
+    "should refuse run_command input it cannot read in plan mode: %j",
+    async (input) => {
+      const { deps } = makeDeps();
+      const { tool, calls } = fakeTool();
+      const wrapped = wrapWithPolicy(
+        "run_command",
+        tool,
+        { ...ctx, controlMode: "plan" },
+        deps
+      ) as unknown as WrappedTool;
+
+      expect(await wrapped.execute(input)).toMatchObject({
+        status: "policy_denied",
+      });
+      expect(calls).toHaveLength(0);
+    }
+  );
 
   it.each([
     "sandbox_start",

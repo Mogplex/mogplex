@@ -53,8 +53,14 @@ export async function saveControlSessionMode(
   await putPlanState({ sessionId, mode });
 }
 
+/** Whether the saved mode is known yet; until then nothing claims a mode. */
+export type ControlSessionPlanStatus = "loading" | "ready" | "error";
+
 export type ControlSessionPlanController = {
   mode: ControlSessionMode;
+  status: ControlSessionPlanStatus;
+  /** Rereads the saved mode and plan after a failed load. */
+  retry: () => void;
   plan: SessionPlan | null;
   /** True when the operator may edit: a saved session and no turn running. */
   editable: boolean;
@@ -85,8 +91,14 @@ export function useControlSessionPlan({
   const key = sessionId
     ? `${PLAN_URL}?sessionId=${encodeURIComponent(sessionId)}`
     : null;
-  const { data, mutate } = useSWR(key, fetchPlanState, {
+  // A failed read stays visible on the chip, which retries on request.
+  const {
+    data,
+    error: loadError,
+    mutate,
+  } = useSWR(key, fetchPlanState, {
     revalidateOnFocus: false,
+    shouldRetryOnError: false,
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -161,10 +173,16 @@ export function useControlSessionPlan({
     return approved;
   }, [data, send, update]);
 
+  const status: ControlSessionPlanStatus =
+    !sessionId || data ? "ready" : loadError ? "error" : "loading";
+  const retry = useCallback(() => void mutate(), [mutate]);
+
   return {
     mode: data?.mode ?? "run",
+    status,
+    retry,
     plan,
-    editable: Boolean(sessionId) && !pending,
+    editable: Boolean(sessionId) && !pending && status === "ready",
     saving,
     error,
     setMode,
