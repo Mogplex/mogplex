@@ -16,7 +16,7 @@ import {
   toolActivityDetail,
   toolInvocationDetail,
 } from "@/lib/control/turn-progress";
-import { verificationEvent } from "./verification-event";
+import { operatorCheckEvents, verificationEvent } from "./verification-event";
 import {
   controlToolOutcome,
   controlToolFailureDetail,
@@ -331,6 +331,7 @@ export function buildCombinedTimeline(
       continue;
     }
 
+    if (msg.role === "system") result.push(...operatorCheckEvents(msg));
     if (msg.role !== "assistant") continue;
     const verification = verificationEvent(msg.metadata);
 

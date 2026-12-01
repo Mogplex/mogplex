@@ -44,7 +44,7 @@ test("task tools stay beside the conversation and preserve its draft", async ({
     page.getByRole("region", { name: "Task terminal" })
   ).toBeVisible();
   await expect(page).toHaveURL(/\/control\?mission=task-one/);
-  await page.getByRole("tab", { name: "Agent commands", exact: true }).click();
+  await page.getByRole("tab", { name: "Commands", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Task terminal" })
   ).toContainText("12 checks passed");

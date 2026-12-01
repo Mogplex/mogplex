@@ -263,7 +263,7 @@ test("a follow-up preserves one continuous conversation with live command progre
   await page
     .getByRole("button", { name: "Open terminal", exact: true })
     .click();
-  await page.getByRole("tab", { name: "Agent commands", exact: true }).click();
+  await page.getByRole("tab", { name: "Commands", exact: true }).click();
   const terminal = page.getByTestId("control-terminal-activity");
   await expect(terminal).toContainText("Current tests progress");
   await expect(terminal).toContainText("Current lint progress");

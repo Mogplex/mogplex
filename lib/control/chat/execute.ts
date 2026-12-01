@@ -49,6 +49,7 @@ import {
 import { wrapControlResponseLifecycle } from "./stream-lifecycle";
 import { createControlFinalizationGuard } from "./finalization-guard";
 import { createControlTurnTasks } from "./turn-end";
+import { operatorCommandsForModel } from "@/lib/control/operator-commands";
 import {
   appendSandboxTaskLifecycleFooter,
   createSandboxTaskLifecycle,
@@ -310,7 +311,7 @@ export async function executeControlChatRequest(input: {
       aiCallId: activeCall.id,
       resolvedModel: input.resolvedModel,
       teamId: teamId ?? null,
-      uiMessages,
+      uiMessages: operatorCommandsForModel(uiMessages),
       abortSignal: input.req.signal,
     });
 

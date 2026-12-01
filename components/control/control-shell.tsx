@@ -400,6 +400,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
           chatPending={chatPending}
           previewUrl={previewUrl}
           repoFullName={activeRepo?.full_name ?? null}
+          directCommands={{ sessionId, sandbox: activeSandbox, openCommands: () => taskTools.openDrawer("commands") }}
           onSendInstruction={sendInstruction}
           onOpenTerminal={() => taskTools.openDrawer("terminal")}
           onOpenPreview={() => taskTools.openTool("preview")}

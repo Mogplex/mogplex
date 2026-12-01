@@ -77,7 +77,7 @@ test("tools expand into the workspace and restore their split size and conversat
   await page
     .getByRole("button", { name: "Open terminal", exact: true })
     .click();
-  await page.getByRole("tab", { name: "Agent commands", exact: true }).click();
+  await page.getByRole("tab", { name: "Commands", exact: true }).click();
   await page
     .getByRole("button", { name: "Expand terminal", exact: true })
     .click();

@@ -19,7 +19,7 @@ import {
   resolveSandboxUiState,
 } from "@/lib/sandbox/ui-state";
 import { MOGPLEX_WTERM_STYLE } from "@/lib/terminal/styles";
-import { describeExecFallback } from "@/lib/terminal/helpers";
+import { describeExecFallback, terminalPromptLabel } from "@/lib/terminal/helpers";
 import { createTerminalScrollFollow } from "@/lib/terminal/scroll-follow";
 import {
   DevServerDialog,
@@ -93,6 +93,10 @@ export function TerminalSession({ paneId }: { paneId: string }) {
     return launchCreating ? "creating" : undefined;
   });
 
+  const rootDirectory = useSandboxStore((state) =>
+    sandboxId ? (state.getSandboxById(sandboxId)?.root_directory ?? null) : null
+  );
+  const rootDirectoryRef = useRef(rootDirectory);
   const sandboxStatusRef = useRef<string | undefined>(sandboxStatus);
   const transport = useTerminalTransport(
     sandboxStatus === "running" ? sandboxId : undefined,
@@ -111,11 +115,11 @@ export function TerminalSession({ paneId }: { paneId: string }) {
     repoIdRef.current = repoId;
     workingBranchRef.current = workingBranch;
     sandboxStatusRef.current = sandboxStatus;
+    rootDirectoryRef.current = rootDirectory;
   });
 
   const prompt = useCallback(() => {
-    const cwd = cwdRef.current;
-    const label = cwd ? cwd.split("/").filter(Boolean).pop() || "/" : "~";
+    const label = terminalPromptLabel(cwdRef.current, rootDirectoryRef.current);
     return `\x1b[37m${label}\x1b[0m > `;
   }, []);
 

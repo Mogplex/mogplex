@@ -19,7 +19,7 @@ export function RepositoryCheckCard({ event }: { event: VerificationEvent }) {
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9">
               <Icon aria-hidden="true" className="size-4 shrink-0 text-foreground" />
               <span className="text-foreground">{LABELS[check.kind]}</span>
-              <span className="ml-auto text-xs text-foreground">{STATUSES[check.status]}</span>
+              <span className="ml-auto text-xs text-foreground">{STATUSES[check.status]}{check.status === "failed" && check.exitCode !== null ? ` · exit ${check.exitCode}` : ""}</span>
               <NavArrowDown aria-hidden="true" className="size-3 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
             <div className="space-y-2 pb-3 text-xs text-muted-foreground">

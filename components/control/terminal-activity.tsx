@@ -3,12 +3,14 @@
 import { useMemo } from "react";
 import type { UIMessage } from "ai";
 import {
-  buildTerminalActivityEntries,
-  type TerminalActivityEntry,
-} from "@/lib/control/activity-stream";
+  buildCommandsTabEntries,
+  type CommandsTabEntry,
+  type LiveOperatorCommandView,
+} from "@/lib/control/commands-tab";
+import { formatDuration } from "@/lib/control/operator-commands";
 
 const STATUS: Record<
-  TerminalActivityEntry["state"],
+  CommandsTabEntry["state"],
   { label: string; dot: string; text: string }
 > = {
   running: {
@@ -28,19 +30,24 @@ const STATUS: Record<
   },
 };
 
-const SANDBOX_TITLE: Record<TerminalActivityEntry["state"], string> = {
+const SANDBOX_TITLE: Record<CommandsTabEntry["state"], string> = {
   running: "Starting sandbox",
   done: "Sandbox ready",
   failed: "Sandbox failed",
 };
 
-const SANDBOX_FALLBACK: Record<TerminalActivityEntry["state"], string> = {
+const SANDBOX_FALLBACK: Record<CommandsTabEntry["state"], string> = {
   running: "Automatic recovery will continue through any active cleanup…",
   done: "Sandbox state updated.",
   failed: "Sandbox failed to start.",
 };
 
-function TerminalRow({ entry }: { entry: TerminalActivityEntry }) {
+const SOURCE_LABEL: Record<CommandsTabEntry["source"], string> = {
+  agent: "Agent",
+  operator: "You",
+};
+
+function TerminalRow({ entry }: { entry: CommandsTabEntry }) {
   const status = STATUS[entry.state];
   const title =
     entry.kind === "sandbox" ? SANDBOX_TITLE[entry.state] : entry.command;
@@ -52,9 +59,13 @@ function TerminalRow({ entry }: { entry: TerminalActivityEntry }) {
         : entry.state === "done"
           ? "Command completed."
           : "Command failed.";
+  const facts = [
+    typeof entry.exitCode === "number" ? `exit ${entry.exitCode}` : null,
+    typeof entry.durationMs === "number" ? formatDuration(entry.durationMs) : null,
+  ].filter(Boolean);
 
   return (
-    <div className="min-w-0 py-2.5 first:pt-0 last:pb-0">
+    <div className="min-w-0 py-2.5 first:pt-0 last:pb-0" data-command-source={entry.source}>
       {entry.workerBranch && <p className="text-ink-500 mb-1 break-all font-mono text-[10px]">{entry.workerBranch}</p>}
       <div className="flex min-w-0 items-center gap-2 font-mono text-[11px]">
         <span aria-hidden="true" className="text-ink-500">
@@ -66,6 +77,10 @@ function TerminalRow({ entry }: { entry: TerminalActivityEntry }) {
         >
           {title}
         </span>
+        <span className="text-ink-400 shrink-0 rounded border border-ink-700 px-1.5 font-sans text-[10px]">
+          {SOURCE_LABEL[entry.source]}
+        </span>
+        {facts.length > 0 && <span className="text-ink-400 shrink-0">{facts.join(" · ")}</span>}
         <span className={`flex shrink-0 items-center gap-1.5 ${status.text}`}>
           <span
             aria-hidden="true"
@@ -87,11 +102,11 @@ function TerminalRow({ entry }: { entry: TerminalActivityEntry }) {
   );
 }
 
-/** Read-only command output for the current request and its workers. */
-export function TerminalActivity({ messages }: { messages: UIMessage[] }) {
-  const entries = useMemo(() => buildTerminalActivityEntries(messages, { fullOutput: true }), [messages]);
-  return <div className="space-y-2 p-4 text-sm" data-testid="control-terminal-activity" aria-label="Agent command output">
-    <p className="mb-3 text-xs text-muted-foreground">Commands for the current request. Read only.</p>
-    {entries.length ? entries.map(entry => <TerminalRow key={entry.id} entry={entry} />) : <p className="text-muted-foreground">No commands recorded for this task yet.</p>}
+/** Command output for the current request: the agent's commands and the ones you ran. */
+export function TerminalActivity({ messages, live }: { messages: UIMessage[]; live: LiveOperatorCommandView[] }) {
+  const entries = useMemo(() => buildCommandsTabEntries(messages, live), [messages, live]);
+  return <div className="space-y-2 p-4 text-sm" data-testid="control-terminal-activity" aria-label="Command output">
+    <p className="mb-3 text-xs text-muted-foreground">Commands for the current request, run by the agent or by you from Add action.</p>
+    {entries.length ? entries.map(entry => <TerminalRow key={entry.id} entry={entry} />) : <p className="text-muted-foreground">No commands recorded for this session yet.</p>}
   </div>;
 }

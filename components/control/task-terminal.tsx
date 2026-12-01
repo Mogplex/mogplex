@@ -10,10 +10,11 @@ import { useSandboxStore } from "@/hooks/use-sandbox";
 import { useTerminalSessionsStore } from "@/hooks/use-terminal-sessions";
 import { XTermPane } from "@/components/xterm-pane";
 import { TerminalActivity } from "./terminal-activity";
+import { useLiveOperatorCommands } from "./use-operator-commands";
 import type { useTaskTools, TaskDrawer } from "./use-task-tools";
 
 const TerminalSession = dynamic(() => import("@/components/terminal-session").then(module => module.TerminalSession), { ssr: false });
-const TABS: Array<{ id: TaskDrawer; label: string }> = [{ id: "commands", label: "Agent commands" }, { id: "terminal", label: "Terminal" }, { id: "logs", label: "Logs" }];
+const TABS: Array<{ id: TaskDrawer; label: string }> = [{ id: "commands", label: "Commands" }, { id: "terminal", label: "Terminal" }, { id: "logs", label: "Logs" }];
 
 function TaskShell({ sessionId, sandbox }: { sessionId: string; sandbox: SandboxRecord }) {
   const paneId = `control-${sessionId}-${sandbox.id}`;
@@ -31,6 +32,7 @@ export function TaskTerminal({ sessionId, sandbox, messages, tools, onClose }: {
   const [height, setHeight] = useState(240);
   const regionRef = useRef<HTMLElement | null>(null);
   const drag = useRef<{ pointer: number; bottom: number } | null>(null);
+  const liveCommands = useLiveOperatorCommands(sessionId);
   const logs = useSandboxStore(state => sandbox ? state.getLaunchLogs(sandbox.repo_id, { sandboxId: sandbox.id }) : undefined);
   const clamp = (next: number) => Math.max(120, Math.min(window.innerHeight * 0.65, next));
   return <>
@@ -60,7 +62,7 @@ export function TaskTerminal({ sessionId, sandbox, messages, tools, onClose }: {
       <button type="button" aria-label="Close terminal" title="Collapse terminal" onClick={onClose} className="rounded p-2 hover:bg-muted"><Xmark className="size-4" /></button>
     </div>
     <div role="tabpanel" id="task-output-commands" aria-labelledby="task-drawer-commands" className="min-h-0 flex-1 overflow-auto" hidden={tools.drawer !== "commands"}>
-      <TerminalActivity messages={messages} />
+      <TerminalActivity messages={messages} live={liveCommands} />
     </div>
     <div role="tabpanel" id="task-output-terminal" aria-labelledby="task-drawer-terminal" className="min-h-0 flex-1 overflow-hidden" hidden={tools.drawer !== "terminal"}>
       {sandbox && tools.terminalOpened ? <TaskShell key={`${sessionId}-${sandbox.id}`} sessionId={sessionId} sandbox={sandbox} /> : <p className="p-4 text-sm text-muted-foreground">Select a sandbox to open its terminal.</p>}
