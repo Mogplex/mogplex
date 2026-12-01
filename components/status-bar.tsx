@@ -3,6 +3,7 @@ import { useMemo } from "react"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 import useSWR from "swr"
+import { useShallow } from "zustand/react/shallow"
 import { GitBranch, Server } from "iconoir-react"
 import { useRepos } from "@/hooks/use-repos"
 import { scopedHref } from "@/lib/scoped-href"
@@ -10,10 +11,15 @@ import { useSandboxStore } from "@/hooks/use-sandbox"
 import { resolveSandboxUiState } from "@/lib/sandbox/ui-state"
 import type { SandboxRecord } from "@/lib/types"
 import { CONTROL_VIEW_EVENT } from "@/lib/control/utils"
+import {
+  fetchPendingApprovals,
+  PENDING_APPROVALS_KEY,
+} from "@/lib/flows/approvals-client"
 import { useUser } from "@/hooks/use-user"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useSessionsStore } from "@/hooks/use-sessions"
 import { useControlStatusStore } from "@/hooks/use-control-status"
+import { selectWorkspaceStatus } from "@/hooks/status-bar-workspace"
 import {
   buildStatusSegments,
   resolveSetupHint,
@@ -27,18 +33,6 @@ import {
   SheetTrigger,
   SheetTitle,
 } from "@/components/ui/sheet"
-
-type ApprovalsResponse = { approvals?: unknown[]; hasMore?: boolean }
-
-// Shares the SWR key with the Observability "Needs attention" approvals list,
-// so resolving an approval there updates this count without another request.
-const APPROVALS_KEY = "/api/flows/approvals"
-
-async function fetchApprovals(url: string): Promise<ApprovalsResponse> {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`Failed to fetch ${url}`)
-  return res.json() as Promise<ApprovalsResponse>
-}
 
 const DOT_CLASSES: Partial<Record<StatusTone, string>> = {
   ok: "text-accent-green",
@@ -66,13 +60,16 @@ function SegmentLabel({ segment }: { segment: StatusSegment }) {
 
 const SEGMENT_CLASSES = "flex min-w-0 shrink-0 items-center gap-[5px]"
 
-/** Opens Command Center's Sandboxes view, as the previous status bar did. */
+/**
+ * Opens Command Center's Sandboxes view. Pinned to the bar's right edge so it
+ * stays reachable when narrow screens scroll the segments horizontally.
+ */
 function SandboxesButton() {
   return (
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(CONTROL_VIEW_EVENT))}
-      className={`${SEGMENT_CLASSES} ml-auto hover:text-foreground`}
+      className={`${SEGMENT_CLASSES} sticky right-0 ml-auto self-stretch bg-card pl-3 hover:text-foreground`}
     >
       <Server className="size-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
       <span>Sandboxes</span>
@@ -113,7 +110,7 @@ function routeFlags(scope: string | undefined, pathname: string): RouteFlags {
 }
 
 function runtimeOf(record: SandboxRecord) {
-  return sandboxRuntimeFromUiState(resolveSandboxUiState({ session: null, record }).kind)
+  return sandboxRuntimeFromUiState(resolveSandboxUiState({ session: null, record }))
 }
 
 function useSandboxCounts(sandboxesById: Record<string, SandboxRecord>) {
@@ -130,11 +127,13 @@ function useSandboxCounts(sandboxesById: Record<string, SandboxRecord>) {
 }
 
 function useApprovalAttention(userId: string | undefined) {
-  const { data, error } = useSWR(userId ? APPROVALS_KEY : null, fetchApprovals, {
-    shouldRetryOnError: false,
-  })
+  const { data, error } = useSWR(
+    userId ? PENDING_APPROVALS_KEY : null,
+    fetchPendingApprovals,
+    { shouldRetryOnError: false }
+  )
   if (!data || error) return null
-  return { count: data.approvals?.length ?? 0, hasMore: Boolean(data.hasMore) }
+  return { count: data.approvals.length, hasMore: Boolean(data.hasMore) }
 }
 
 function githubActionLabelFor(user: ReturnType<typeof useUser>["user"]) {
@@ -154,23 +153,25 @@ function useStatusSegments(scope: string | undefined, pathname: string) {
   )
   const sandboxCounts = useSandboxCounts(sandboxesById)
   const attention = useApprovalAttention(user?.id)
+  // The repository workspace resolves its sandbox branch-aware, including
+  // launches that have no record yet.
+  const workspace = useSandboxStore(
+    useShallow((state) => selectWorkspaceStatus(state, workspaceSession))
+  )
 
-  // Control publishes its selected session's context; the repository
-  // workspace keeps it on the active pane session.
-  const workspaceRepo = workspaceSession?.activeRepo ?? null
-  const sandboxId = route.control ? control.sandboxId : (workspaceSession?.activeSandboxId ?? null)
-  const sandbox = sandboxId ? sandboxesById[sandboxId] : undefined
+  // Control publishes its selected session's context.
+  const controlSandbox = control.sandboxId ? sandboxesById[control.sandboxId] : undefined
   const context = route.control
-    ? { repoFullName: control.repoFullName, branch: control.branch }
-    : {
-        repoFullName: workspaceRepo?.full_name ?? null,
-        branch: sandbox?.working_branch ?? workspaceRepo?.default_branch ?? null,
+    ? {
+        repoFullName: control.repoFullName,
+        branch: control.branch,
+        taskSandbox: controlSandbox ? runtimeOf(controlSandbox) : null,
       }
+    : workspace
 
   const segments = buildStatusSegments({
     onControl: route.control || route.workspace,
     ...context,
-    taskSandbox: sandbox ? runtimeOf(sandbox) : null,
     sandboxCounts,
     sandboxCountsLoaded: route.control || route.workspace || route.sandboxes,
     runningSessions: route.control ? control.runningSessions : null,

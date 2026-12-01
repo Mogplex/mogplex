@@ -237,10 +237,15 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   above the sidebar and content.
 - **[Status bar](./components/status-bar.tsx):** operational state only, built
   by `buildStatusSegments` in [lib/status-bar.ts](./lib/status-bar.ts). In
-  Command Center it shows the selected session's repository and branch, its
-  sandbox lifecycle (running, starting, paused, stopped, error, none), running
-  sessions, realtime update state, and a Sandboxes button that opens the
-  Sandboxes view; every route shows pending approvals
+  Command Center and the repository workspace it shows the selected session's
+  repository and branch and its sandbox lifecycle (running, starting, paused,
+  stopped, error, none). The workspace resolves the sandbox by the session's
+  sandbox id or pending launch branch, and an in-flight or failed launch reads
+  as starting or error before a record exists; a pausing sandbox reads as
+  paused. Command Center also shows sessions streaming in this tab (labelled
+  as tab-local, not a server count), realtime update state, and a Sandboxes
+  button pinned to the bar's right edge that opens the Sandboxes view. Every
+  route shows pending approvals
   (linking to Observability's Needs attention view). Unknown values are
   omitted rather than shown as zero. No clock or version string. A setup hint
   appears only when no repository is available. On narrow screens outside

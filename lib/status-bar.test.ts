@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { SandboxUiState } from "@/lib/sandbox/ui-state-types";
 import {
   buildStatusSegments,
+  resolveLaunchAwareSandbox,
   resolveSetupHint,
   sandboxRuntimeFromUiState,
   type StatusBarInput,
@@ -44,7 +46,7 @@ describe("buildStatusSegments", () => {
     ).toEqual([
       "acme/widgets · work/one",
       "sandbox: paused",
-      "sessions: 2 running",
+      "sessions: 2 running in this tab",
       "needs attention: 1",
       "updates: live",
     ]);
@@ -104,7 +106,7 @@ describe("buildStatusSegments", () => {
   it("should omit session and realtime state when Control is not mounted", () => {
     expect(labels(input({ onControl: true }))).toEqual([]);
     expect(labels(input({ runningSessions: 0 }))).toEqual([
-      "sessions: none running",
+      "sessions: none running in this tab",
     ]);
   });
 
@@ -154,15 +156,78 @@ describe("resolveSetupHint", () => {
 });
 
 describe("sandboxRuntimeFromUiState", () => {
+  const id = "sandbox-1";
   it("should map every UI state to a lifecycle word", () => {
-    expect(sandboxRuntimeFromUiState("live")).toBe("running");
-    expect(sandboxRuntimeFromUiState("degraded")).toBe("running");
-    expect(sandboxRuntimeFromUiState("booting")).toBe("starting");
-    expect(sandboxRuntimeFromUiState("starting")).toBe("starting");
-    expect(sandboxRuntimeFromUiState("paused")).toBe("paused");
-    expect(sandboxRuntimeFromUiState("stopped")).toBe("stopped");
-    expect(sandboxRuntimeFromUiState("errored")).toBe("error");
-    expect(sandboxRuntimeFromUiState("no_sandbox")).toBe("none");
-    expect(sandboxRuntimeFromUiState("no_session")).toBe("none");
+    const cases: Array<[SandboxUiState, string]> = [
+      [
+        { kind: "live", sandboxId: id, previewUrl: "https://p", expiresAt: "" },
+        "running",
+      ],
+      [
+        {
+          kind: "degraded",
+          sandboxId: id,
+          reason: "unreachable",
+          previewUrl: null,
+        },
+        "running",
+      ],
+      [{ kind: "booting", sandboxId: id, phase: "creating" }, "starting"],
+      [{ kind: "starting", sandboxId: id, previewUrl: null }, "starting"],
+      [{ kind: "paused", sandboxId: id, snapshotId: null }, "paused"],
+      [
+        { kind: "stopped", sandboxId: id, reason: null, branch: "main" },
+        "stopped",
+      ],
+      [{ kind: "errored", sandboxId: id, message: "boom" }, "error"],
+      [{ kind: "no_sandbox", branch: null, lastSandboxId: null }, "none"],
+      [{ kind: "no_session" }, "none"],
+    ];
+    for (const [state, expected] of cases)
+      expect(sandboxRuntimeFromUiState(state)).toBe(expected);
+  });
+
+  it("should report a booting sandbox that is pausing as paused", () => {
+    expect(
+      sandboxRuntimeFromUiState({
+        kind: "booting",
+        sandboxId: id,
+        phase: "installing",
+        runtimeStatus: "pausing",
+      })
+    ).toBe("paused");
+  });
+});
+
+describe("resolveLaunchAwareSandbox", () => {
+  it("should prefer a failed launch, then an in-flight launch, over the record", () => {
+    expect(
+      resolveLaunchAwareSandbox({
+        record: "running",
+        creating: true,
+        launchFailed: true,
+      })
+    ).toBe("error");
+    expect(
+      resolveLaunchAwareSandbox({
+        record: null,
+        creating: true,
+        launchFailed: false,
+      })
+    ).toBe("starting");
+    expect(
+      resolveLaunchAwareSandbox({
+        record: "paused",
+        creating: false,
+        launchFailed: false,
+      })
+    ).toBe("paused");
+    expect(
+      resolveLaunchAwareSandbox({
+        record: null,
+        creating: false,
+        launchFailed: false,
+      })
+    ).toBeNull();
   });
 });
