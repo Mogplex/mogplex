@@ -41,12 +41,10 @@ function pruneUnreadableMarks() {
 /** Per-session "viewed" marks, kept in this browser's storage. */
 export function useReviewViewed(sessionId: string) {
   const [marks, setMarks] = useState<ViewedMarks>(() => readMarks(sessionId));
-  // Only write after the reviewer changes a mark, so opening a session
-  // never creates a storage entry for it.
-  const [edited, setEdited] = useState(false);
   useEffect(pruneUnreadableMarks, []);
+  // Persist committed marks. A session without marks has no entry, so
+  // opening one never creates a key and clearing the last mark removes it.
   useEffect(() => {
-    if (!edited) return;
     try {
       const key = reviewViewedStorageKey(sessionId);
       const value = serializeViewedMarks(marks);
@@ -55,11 +53,12 @@ export function useReviewViewed(sessionId: string) {
     } catch {
       // Storage can be full or blocked; the mark still holds for this view.
     }
-  }, [edited, marks, sessionId]);
-  const toggle = useCallback((file: SandboxChangedFile) => {
-    setEdited(true);
-    setMarks((current) => toggleViewed(current, file));
-  }, []);
+  }, [marks, sessionId]);
+  const toggle = useCallback(
+    (file: SandboxChangedFile) =>
+      setMarks((current) => toggleViewed(current, file)),
+    []
+  );
   return [marks, toggle] as const;
 }
 
