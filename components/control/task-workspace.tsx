@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { Collapse, Expand, Eye, Folder, GitCompare, Notes, Terminal, Xmark } from "iconoir-react";
+import { Collapse, DocMagnifyingGlass, Expand, Eye, Folder, GitCompare, Notes, Terminal, Xmark } from "iconoir-react";
 import type { UIMessage } from "ai";
 import type { Repo, SandboxRecord } from "@/lib/types";
 import { usePanelWidth } from "@/hooks/use-panel-width";
@@ -16,6 +16,7 @@ import { TaskPreview } from "./task-preview";
 import { TaskPlan } from "./task-plan";
 import { TaskTerminal } from "./task-terminal";
 import { ChangedFilesCard } from "./changed-files-card";
+import { ReviewPanel } from "./review/review-panel";
 import { ArtifactSidePanel } from "./artifact-side-panel";
 import { collectControlArtifacts } from "./artifact-side-panel-model";
 import type { TaskTool, useTaskTools } from "./use-task-tools";
@@ -25,12 +26,13 @@ import "./task-workspace.css";
 const TOOL_BUTTONS = [
   { id: "preview", label: "Preview", icon: Eye },
   { id: "changes", label: "Changes", icon: GitCompare },
+  { id: "review", label: "Review", icon: DocMagnifyingGlass },
   { id: "files", label: "Files", icon: Folder },
   { id: "plan", label: "Plan", icon: Notes },
 ] as const;
-const TITLES: Record<TaskTool, string> = { preview: "Preview", changes: "Changes", files: "Files", plan: "Plan", artifacts: "Artifacts", sandboxes: "Sandboxes", worktrees: "Worktrees" };
+const TITLES: Record<TaskTool, string> = { preview: "Preview", changes: "Changes", review: "Review", files: "Files", plan: "Plan", artifacts: "Artifacts", sandboxes: "Sandboxes", worktrees: "Worktrees" };
 
-export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMessages, pending, tools, contextBar, sandboxes, worktrees, onSelectSandbox, onFeedback, children }: {
+export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMessages, pending, tools, contextBar, sandboxes, worktrees, onSelectSandbox, onFeedback, onSendMessage, children }: {
   sessionId: string;
   repo: Repo | null;
   sandbox: SandboxRecord | null;
@@ -43,6 +45,8 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   worktrees: ReactNode;
   onSelectSandbox: (id: string) => void;
   onFeedback: (text: string) => void;
+  /** Sends text to the agent; without it, review comments go to the composer. */
+  onSendMessage?: (text: string) => Promise<boolean>;
   children: ReactNode;
 }) {
   const { width, resizing, panelRef, resizerProps } = usePanelWidth({ storageKey: "mogplex.control.tools.width", defaultWidth: 520, minWidth: 320, maxWidth: 1000, handle: "left" });
@@ -70,6 +74,7 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
     ? [{ sandboxRecordId, sessionId }] : [], [running, sandboxRecordId, sessionId, tools.openedTools, tools.terminalOpened]);
   useSandboxPresence(interactivePresence);
   const previewUrl = sandbox?.runtime_summary.preview_url ?? undefined;
+  const defaultCommitMessage = lastUserMessageText(messages).split("\n")[0]?.slice(0, 72) ?? "";
   const inactiveMessage = !repo ? "Connect a repository to use its workspace tools." : sandbox ? "Resume this sandbox in Preview to access its files." : "Start or select a sandbox to access its files.";
   const panel = (tool: TaskTool) => {
     switch (tool) {
@@ -79,8 +84,10 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
       </div>;
       case "files": return running && sandbox ? <TaskFiles key={sandbox.id} sandboxId={sandbox.id} rootLabel={sandbox.root_directory ?? repo?.root_directory ?? "/"} /> : <p className="p-5 text-sm text-muted-foreground">{inactiveMessage}</p>;
       case "changes": return <div className="min-h-0 flex-1 overflow-auto">
-        {running && sandbox ? <ChangedFilesBar sandboxId={sandbox.id} disabled={pending} refreshToken={refreshToken} defaultCommitMessage={lastUserMessageText(messages).split("\n")[0]?.slice(0, 72) ?? ""} presentation="panel" /> : changed.length ? <ChangedFilesCard messages={messages} /> : <p className="p-5 text-sm text-muted-foreground">{sandbox ? "Resume the sandbox to inspect its working changes." : "No changes recorded for this task yet."}</p>}
+        {running && sandbox ? <ChangedFilesBar sandboxId={sandbox.id} disabled={pending} refreshToken={refreshToken} defaultCommitMessage={defaultCommitMessage} presentation="panel" onReview={() => tools.openTool("review")} /> : changed.length ? <ChangedFilesCard messages={messages} /> : <p className="p-5 text-sm text-muted-foreground">{sandbox ? "Resume the sandbox to inspect its working changes." : "No changes recorded for this task yet."}</p>}
       </div>;
+      case "review": return running && sandbox ? <ReviewPanel sessionId={sessionId} sandboxId={sandbox.id} pending={pending} refreshToken={refreshToken} defaultCommitMessage={defaultCommitMessage}
+        sendMode={onSendMessage ? "send" : "draft"} onSendComments={onSendMessage ?? (async text => { onFeedback(text); return true; })} /> : <p className="p-5 text-sm text-muted-foreground">{sandbox ? "Resume the sandbox to review its working changes." : "Start or select a sandbox to review its changes."}</p>;
       case "plan": return <TaskPlan messages={messages} />;
       case "artifacts": return <ArtifactSidePanel messages={messages} />;
       case "sandboxes": return sandboxes;
@@ -90,7 +97,7 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   return <div className="task-workspace flex min-h-0 flex-1 flex-col" data-tool-open={Boolean(tools.tool)} data-drawer-open={Boolean(tools.drawer)} data-expanded-pane={tools.expanded ?? undefined}
     onKeyDown={event => { if (event.key === "Escape" && !event.defaultPrevented && tools.expanded) { event.preventDefault(); tools.restoreSize(); } }}>
     <div ref={toolbarRef} className="task-workspace-toolbar flex shrink-0 flex-wrap items-center gap-x-3 border-b border-border px-3 py-1">
-      <div className="task-tool-buttons flex min-w-0 items-center gap-1 overflow-x-auto" role="group" aria-label="Task tools">
+      <div className="task-tool-buttons flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label="Task tools">
         {TOOL_BUTTONS.map(({ id, label, icon: Icon }) => <button key={id} data-task-tool={id} type="button" aria-label={`Open ${label.toLowerCase()}`} aria-pressed={tools.tool === id} aria-expanded={tools.tool === id} onClick={() => tools.toggleTool(id)} className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-2 text-xs sm:gap-1.5 sm:px-2.5 transition-colors ${tools.tool === id ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
           <Icon className="size-4" aria-hidden="true" />{label}{id === "changes" && changed.length > 0 && <span className="rounded bg-muted px-1 text-xs">{changed.length}</span>}
         </button>)}

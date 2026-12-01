@@ -38,18 +38,25 @@ export function useControlComposerActions({
     [setChatError, updateSession]
   );
 
-  const sendInstruction = useCallback(
-    (text: string) => {
-      openChat();
-      void send(text, "mission", "IMPLEMENT", {
+  /** Sends text to the agent through the composer's path, leaving views as they are. */
+  const sendMessage = useCallback(
+    (text: string) =>
+      send(text, "mission", "IMPLEMENT", {
         model: null,
         permissions: MISSION_PERMISSION_OPTIONS[0],
         mode: "run",
         files: [],
-      });
-    },
-    [openChat, send]
+      }),
+    [send]
   );
 
-  return { selectModel, sendInstruction };
+  const sendInstruction = useCallback(
+    (text: string) => {
+      openChat();
+      void sendMessage(text);
+    },
+    [openChat, sendMessage]
+  );
+
+  return { selectModel, sendInstruction, sendMessage };
 }

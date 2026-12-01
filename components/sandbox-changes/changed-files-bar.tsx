@@ -8,7 +8,7 @@ import type {
 } from "@/lib/sandbox/changes";
 import { useSandboxChanges } from "./use-sandbox-changes";
 
-const STATUS_GLYPH: Record<SandboxChangedFile["status"], string> = {
+export const STATUS_GLYPH: Record<SandboxChangedFile["status"], string> = {
   modified: "M",
   added: "A",
   deleted: "D",
@@ -22,7 +22,7 @@ const QUIET_BUTTON = `${BUTTON} text-muted-foreground hover:bg-muted hover:text-
 const DANGER_BUTTON = `${BUTTON} text-accent-red hover:bg-accent-red/10`;
 const PRIMARY_BUTTON = `${BUTTON} bg-foreground text-background hover:opacity-90`;
 
-function Counts({ additions, deletions }: { additions: number; deletions: number }) {
+export function Counts({ additions, deletions }: { additions: number; deletions: number }) {
   return (
     <span className="shrink-0 font-mono text-[11px]">
       <span className="text-addg">+{additions}</span>{" "}
@@ -100,7 +100,7 @@ function FileRow({
   );
 }
 
-function CommitForm({
+export function CommitForm({
   initialMessage,
   busy,
   onCommit,
@@ -158,6 +158,8 @@ type Props = {
   refreshToken: number;
   defaultCommitMessage: string;
   presentation?: "inline" | "panel";
+  /** Opens the review view; shown in panel mode when files changed. */
+  onReview?: () => void;
 };
 
 export function ChangedFilesBar(props: Props) {
@@ -170,6 +172,7 @@ function SandboxChangedFilesBar({
   refreshToken,
   defaultCommitMessage,
   presentation = "inline",
+  onReview,
 }: Props) {
   const { changes, loading, busy, error, refresh, loadDiff, revert, commit } =
     useSandboxChanges({ sandboxId, refreshToken });
@@ -241,6 +244,16 @@ function SandboxChangedFilesBar({
           </span>
         ) : null}
         <span className="ml-auto flex items-center gap-1">
+          {onReview && files.length > 0 ? (
+            <button
+              type="button"
+              className={QUIET_BUTTON}
+              data-testid="changed-files-review"
+              onClick={onReview}
+            >
+              Review
+            </button>
+          ) : null}
           {files.length > 0 &&
             (confirmRevertAll ? (
               <>

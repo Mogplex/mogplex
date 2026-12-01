@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 export type TaskTool =
   | "preview"
   | "changes"
+  | "review"
   | "files"
   | "plan"
   | "artifacts"

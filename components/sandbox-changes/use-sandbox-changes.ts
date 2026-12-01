@@ -182,6 +182,14 @@ export function useSandboxChanges(input: {
     [post]
   );
 
+  /** Reverses one hunk, given exactly as the diff showed it. */
+  const revertHunk = useCallback(
+    async (path: string, hunk: string) =>
+      (await post({ action: "revert_hunk", path, hunk }, "Revert failed")) !==
+      null,
+    [post]
+  );
+
   const commit = useCallback(
     async (commitInput: CommitChangesInput) =>
       (await post({ action: "commit", ...commitInput }, "Commit failed")) as
@@ -190,5 +198,15 @@ export function useSandboxChanges(input: {
     [post]
   );
 
-  return { changes, loading, busy, error, refresh, loadDiff, revert, commit };
+  return {
+    changes,
+    loading,
+    busy,
+    error,
+    refresh,
+    loadDiff,
+    revert,
+    revertHunk,
+    commit,
+  };
 }

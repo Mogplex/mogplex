@@ -26,6 +26,12 @@ import {
   parseChangesOutput,
   parseCommitOutput,
 } from "@/lib/sandbox/changes";
+import { buildHunkRevertScript } from "@/lib/review/hunk-revert";
+import {
+  composeHunkPatch,
+  findHunk,
+  parseUnifiedDiff,
+} from "@/lib/review/hunks";
 
 const CHANGES_ROUTE_SELECT =
   "sandbox_id, root_directory, working_branch, base_branch, billing_source, billing_team_id, billing_project_id, vercel_team_id, vercel_project_id, repo:repos(root_directory, default_branch)";
@@ -264,6 +270,7 @@ export function createSandboxChangesGetHandler(
 
 type ChangesAction =
   | { action: "revert"; paths: string[] }
+  | { action: "revert_hunk"; path: string; hunk: string }
   | {
       action: "commit";
       message: string;
@@ -283,6 +290,13 @@ function parseAction(body: unknown): ChangesAction | { error: string } {
     }
     if (!paths.every(isSafeRepoPath)) return { error: "Invalid path" };
     return { action: "revert", paths };
+  }
+  if (record.action === "revert_hunk") {
+    const path = typeof record.path === "string" ? record.path : "";
+    const hunk = typeof record.hunk === "string" ? record.hunk : "";
+    if (!isSafeRepoPath(path)) return { error: "Invalid path" };
+    if (!hunk.startsWith("@@ ")) return { error: "hunk must be a diff hunk" };
+    return { action: "revert_hunk", path, hunk };
   }
   if (record.action === "commit") {
     const message =
@@ -331,6 +345,52 @@ export function createSandboxChangesPostHandler(
         const changes = await readStatus(ctx.sandbox, ctx.cwd, ctx.baseBranch);
         await deps.touchSandboxLastActive(id);
         return NextResponse.json({ reverted: action.paths, changes });
+      }
+      if (action.action === "revert_hunk") {
+        const diff = await runShell(
+          ctx.sandbox,
+          buildFileDiffScript(action.path),
+          ctx.cwd
+        );
+        if (diff.exitCode !== 0) {
+          return NextResponse.json(
+            { error: failureMessage(diff, "Could not read the diff") },
+            { status: 500 }
+          );
+        }
+        const match = findHunk(parseUnifiedDiff(diff.stdout), action.hunk);
+        if (match?.file.newPath !== action.path) {
+          return NextResponse.json(
+            {
+              error:
+                "This change no longer matches the file. Refresh and try again.",
+            },
+            { status: 409 }
+          );
+        }
+        let patch: string;
+        try {
+          patch = composeHunkPatch(match.file, match.hunk);
+        } catch {
+          return NextResponse.json(
+            { error: "Revert this file as a whole instead." },
+            { status: 409 }
+          );
+        }
+        const result = await runShell(
+          ctx.sandbox,
+          buildHunkRevertScript(patch),
+          ctx.cwd
+        );
+        if (result.exitCode !== 0) {
+          return NextResponse.json(
+            { error: failureMessage(result, "Revert failed") },
+            { status: 500 }
+          );
+        }
+        const changes = await readStatus(ctx.sandbox, ctx.cwd, ctx.baseBranch);
+        await deps.touchSandboxLastActive(id);
+        return NextResponse.json({ reverted: [action.path], changes });
       }
       if (!ctx.baseBranch) {
         return NextResponse.json(
