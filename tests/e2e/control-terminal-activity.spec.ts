@@ -81,7 +81,7 @@ test("control shows sandbox launch and command output in the task drawer", async
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("run the checks");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
 
   await page.getByRole("button", { name: /^Agent commands/ }).click();
   const terminal = page.getByTestId("control-terminal-activity");

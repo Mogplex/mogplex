@@ -262,7 +262,7 @@ test("new mission validates and creates an org-scoped project before starting", 
   await nameInput.fill("taken");
   await expect(page.getByText("acme/taken already exists.")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Start mission" })
+    page.getByRole("button", { name: "Start session" })
   ).toBeDisabled();
 
   await nameInput.fill("Analytics / redesign 🚀");
@@ -272,19 +272,19 @@ test("new mission validates and creates an org-scoped project before starting", 
   await expect(
     page.getByText("acme/Analytics-redesign is available.")
   ).toBeVisible();
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
 
   await expect.poll(() => repoCreates.length).toBe(1);
   await expect(
     page.getByText(
-      "Repository created, but the mission could not start. Try again."
+      "Repository created, but the session could not start. Try again."
     )
   ).toBeVisible();
   await expect(
-    page.getByText("Could not create the mission session. Please try again.")
+    page.getByText("Could not create the session. Try again.")
   ).toHaveCount(0);
   await expect(page.getByText("acme/Analytics-redesign")).toBeVisible();
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
 
   await expect.poll(() => sessionAttempts).toBe(2);
   expect(repoCreates).toHaveLength(1);
@@ -339,7 +339,7 @@ test("new project explains GitHub connection and org-scope requirements", async 
     // and bounces an existing account to /login/beta?error=waitlist_required.
   ).toHaveAttribute("href", /\/api\/auth\/github\?next=/);
   await expect(
-    page.getByRole("button", { name: "Start mission" })
+    page.getByRole("button", { name: "Start session" })
   ).toBeDisabled();
 
   await page.unroute("**/api/github/owners");
@@ -409,7 +409,7 @@ test("new project remains actionable when availability auth expires", async ({
     page.getByText("Availability could not be verified. You can still try.")
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Start mission" })
+    page.getByRole("button", { name: "Start session" })
   ).toBeEnabled();
 });
 

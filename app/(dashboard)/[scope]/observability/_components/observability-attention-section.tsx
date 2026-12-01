@@ -158,22 +158,22 @@ export function RunSuccessSummary({
   repaired: number;
 }) {
   return (
-    <div className="shrink-0 md:text-right">
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 md:ml-auto">
       <MetricLabel
         label="Run success"
         info="Successful runs as a share of runs that reached a verdict inside the selected window. Pending, running, and cancelled runs are excluded."
       />
-      <div
-        className={`mt-0.5 text-2xl font-medium ${
+      <span
+        className={`text-sm font-medium tabular-nums ${
           tone ? STAT_TONE_VALUE_CLASSES[tone] : "text-foreground"
         }`}
       >
         {rate === null ? "No verdicts" : `${rate}%`}
-      </div>
-      <div className="text-muted-foreground mt-0.5 text-xs">
+      </span>
+      <span className="text-muted-foreground text-xs">
         {countLabel(concluded, "concluded run")} ·{" "}
         {countLabel(repaired, "repaired run")}
-      </div>
+      </span>
     </div>
   );
 }

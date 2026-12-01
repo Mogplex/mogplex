@@ -13,6 +13,10 @@ export const test = base.extend({
       unmocked.push(`${request.method()} ${new URL(request.url()).pathname}`);
       await route.abort("blockedbyclient");
     });
+    // The app status bar reads pending approvals on every dashboard route.
+    await page.route("**/api/flows/approvals", (route) =>
+      fulfillJson(route, { approvals: [], hasMore: false })
+    );
     await mockSettingsShell(page);
     await runTest(page);
     await page.close();

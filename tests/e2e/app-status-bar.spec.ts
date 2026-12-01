@@ -1,0 +1,70 @@
+import { expect, test } from "@playwright/test";
+import { enableScopedE2EAuth, scopedPath } from "./helpers/auth";
+import {
+  fulfillJson,
+  mockBaseChrome,
+} from "./helpers/automation-control-plane-fixtures";
+import { mockControlWorkspace } from "./helpers/control-workspace-fixture";
+
+const pendingApproval = (id: string) => ({
+  id,
+  job_run_id: `job-${id}`,
+  flow_id: "flow-1",
+  node_id: "node-1",
+  wait_config: { kind: "manual_approval", message: "Ship it?" },
+  created_at: "2026-11-30T12:00:00Z",
+  expires_at: null,
+});
+
+test("status bar shows the session's repository, branch, sandbox, and waiting work", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.route("**/api/flows/approvals", (route) =>
+    fulfillJson(route, {
+      approvals: [pendingApproval("a"), pendingApproval("b")],
+      hasMore: false,
+    })
+  );
+  await mockControlWorkspace(page);
+
+  const bar = page.locator(".app-statusbar");
+  await expect(bar).toContainText("acme/widgets · work/one");
+  await expect(bar).toContainText("sandbox: running");
+  await expect(bar).toContainText("sessions: none running");
+  const attention = bar.getByRole("link", { name: "needs attention: 2" });
+  await expect(attention).toHaveAttribute(
+    "href",
+    /\/observability\?view=attention$/
+  );
+  await expect(bar).toContainText(/updates: (live|connecting|offline)/);
+
+  // Operational state only: no clock, version string, or setup hint.
+  await expect(bar).not.toContainText("mogplex v");
+  await expect(bar).not.toContainText(/\d{1,2}:\d{2}:\d{2}/);
+  await expect(bar).not.toContainText("next:");
+
+  await bar.getByRole("button", { name: "Sandboxes", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: /^Sandboxes,/ })
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("status bar keeps the setup hint only when no repository is available", async ({
+  page,
+}) => {
+  await enableScopedE2EAuth(page);
+  await mockBaseChrome(page);
+  await page.route("**/api/repos**", (route) => fulfillJson(route, []));
+  await page.route("**/api/flows/approvals", (route) =>
+    fulfillJson(route, { error: "Failed to load approvals" }, 500)
+  );
+  await page.goto(scopedPath("control"));
+
+  const bar = page.locator(".app-statusbar");
+  await expect(bar).toContainText("next: Sync repositories");
+  await expect(bar).toContainText("sessions: none running");
+  // An approvals failure hides the count instead of reporting zero.
+  await expect(bar).not.toContainText("needs attention");
+  await expect(bar).not.toContainText("acme/");
+});

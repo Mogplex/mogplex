@@ -69,41 +69,31 @@ export function ObservabilitySummary({
     runSuccessRate,
   });
   const healthState = HEALTH_STATES[healthStatus];
-  const healthSummary =
-    healthStatus === "needs_attention"
-      ? `This view includes failed or delayed runs in ${rangeLabel}. Approval and input requests appear under Needs attention.`
-      : runSuccessRate === null
-        ? `No automation runs reached a verdict in ${rangeLabel}. Check Needs attention for requests waiting on you.`
-        : "No failed or stuck automation runs were found in this view. Check Needs attention for approval and input requests.";
-
   return (
     <div className="space-y-4">
       <section
         aria-labelledby="automation-health-heading"
         className="border-border overflow-hidden rounded-md border"
       >
-        <div className="border-border bg-secondary/15 flex flex-col gap-4 border-b p-4 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="automation-health-heading" className="ui-section-title">
-                Automation health
-              </h2>
-              <span
-                className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${healthState.className}`}
-              >
-                {healthState.label}
-              </span>
-            </div>
-            <p className="text-muted-foreground max-w-2xl text-xs">
-              {healthSummary}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {countLabel(summary.job_runs_running, "running run")} ·{" "}
-              {countLabel(summary.job_runs_pending, "pending run")} ·{" "}
-              {summary.job_runs_total} tracked all time
-            </p>
+        <div className="border-border flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2">
+            <h2
+              id="automation-health-heading"
+              className="text-foreground text-xs font-medium"
+            >
+              Automation health
+            </h2>
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${healthState.className}`}
+            >
+              {healthState.label}
+            </span>
           </div>
-
+          <span className="text-muted-foreground">
+            {countLabel(summary.job_runs_running, "running run")} ·{" "}
+            {countLabel(summary.job_runs_pending, "pending run")} ·{" "}
+            {summary.job_runs_total} tracked all time
+          </span>
           <RunSuccessSummary
             rate={runSuccessRate}
             tone={runSuccessTone}

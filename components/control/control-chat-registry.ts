@@ -205,7 +205,9 @@ export class ControlChatRegistry {
       this.remoteErrors.delete(sessionId);
       this.assertNotArchiving(sessionId);
       if (this.chats.get(sessionId) !== chat)
-        throw new Error("This chat is no longer available. Select it again.");
+        throw new Error(
+          "This session is no longer available. Select it again."
+        );
       return sendMessage(...args);
     };
     const stop = chat.stop;
@@ -243,7 +245,9 @@ export class ControlChatRegistry {
       this.remoteErrors.delete(sessionId);
       this.assertNotArchiving(sessionId);
       if (this.chats.get(sessionId) !== chat)
-        throw new Error("This chat is no longer available. Select it again.");
+        throw new Error(
+          "This session is no longer available. Select it again."
+        );
       approvals.request(chat.messages, response.id);
       await addApproval({
         ...response,

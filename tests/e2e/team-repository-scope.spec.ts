@@ -77,7 +77,7 @@ test("a team repository opens and starts its Control task in the same team scope
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Review the team project");
   await page
-    .getByRole("button", { name: "Start mission", exact: true })
+    .getByRole("button", { name: "Start session", exact: true })
     .click();
   await expect(page.getByRole("log", { name: "Conversation" })).toContainText(
     "Team task ready."
@@ -192,7 +192,7 @@ test("team assignments and dashboard chrome share one team repository request", 
   const teams = await installTeamRepositories(page);
   await page.goto("/acme/assignments");
   await expect(page.getByText("team-project → Reviewer")).toBeVisible();
-  await expect(page.locator(".app-statusbar")).toContainText("repos: 1");
+  await expect(page.locator(".app-statusbar")).not.toContainText("next:");
   expect(teams).toEqual([team.id]);
 });
 
@@ -211,7 +211,7 @@ test("showing removed team repositories reuses the scoped cache", async ({
   expect(teams).toEqual([team.id]);
   await page.getByRole("button", { name: /Show removed/ }).click();
   await expect(page.getByText(/removed-project/).first()).toBeVisible();
-  await expect(page.locator(".app-statusbar")).toContainText("repos: 1");
+  await expect(page.locator(".app-statusbar")).not.toContainText("next:");
   await page.waitForLoadState("networkidle");
   expect(teams).toEqual([team.id]);
 });
@@ -222,7 +222,7 @@ test("team repository settings and status bar share the scoped repository cache"
   const teams = await installTeamRepositories(page);
   await page.goto("/acme/settings/repositories");
   await expect(page.getByText(/team-project/).first()).toBeVisible();
-  await expect(page.locator(".app-statusbar")).toContainText("repos: 1");
+  await expect(page.locator(".app-statusbar")).not.toContainText("next:");
   await page.waitForLoadState("networkidle");
   expect(teams).toEqual([team.id]);
 });

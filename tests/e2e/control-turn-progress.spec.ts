@@ -180,7 +180,7 @@ test("a follow-up preserves one continuous conversation with live command progre
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Review this repository");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   const composer = page.getByPlaceholder(
     "Ask for follow-up changes or attach images"
   );
@@ -202,7 +202,7 @@ test("a follow-up preserves one continuous conversation with live command progre
   const progress = page.getByRole("status", { name: "Current activity" });
   await expect(progress).toContainText("Running command");
   await expect(progress).toContainText("pnpm test");
-  const workers = page.getByRole("region", { name: "Mission workers" });
+  const workers = page.getByRole("region", { name: "Session workers" });
   await expect(workers).toContainText("5 workers failed");
   await expect(workers.getByRole("link", { name: /View work/ })).toHaveCount(0);
   await expect(page.getByTestId("control-terminal-activity")).not.toContainText(

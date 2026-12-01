@@ -16,7 +16,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <CommandPaletteProvider>
       <div
-        className="app-shell h-dvh bg-background p-1.5 pt-[calc(env(safe-area-inset-top)+6px)] text-foreground sm:p-3 sm:pt-[calc(env(safe-area-inset-top)+12px)]"
+        className="app-shell h-dvh bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground"
         data-testid="dashboard-shell"
       >
         <div className="app-window-frame flex h-full min-h-0 flex-col">

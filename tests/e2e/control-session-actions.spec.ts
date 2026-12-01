@@ -171,7 +171,7 @@ test("project and chat rows expose scoped actions without hijacking navigation",
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Review the last three pull requests");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   await expect(
     page.getByText("Review started in the selected project.")
   ).toBeVisible();

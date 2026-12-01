@@ -148,7 +148,7 @@ test("workspace bootstrap shows default panes and pane add/close works", async (
   await expect(page.getByText("Terminal")).toBeVisible();
   await expect(page.getByText("Terminal Ready")).toBeVisible();
   await expect(page.getByTestId("preview-grab-button")).toBeEnabled();
-  await expect(page.getByText("panes: 3")).toBeVisible();
+  await expect(page.locator("[data-pane-type]")).toHaveCount(3);
 
   const terminal = page
     .locator('[data-pane-type="terminal"]')
@@ -250,7 +250,7 @@ test("workspace bootstrap shows default panes and pane add/close works", async (
   // take the first (horizontal split).
   await page.getByRole("menuitem", { name: "Files" }).first().click();
 
-  await expect(page.getByText("panes: 4")).toBeVisible();
+  await expect(page.locator("[data-pane-type]")).toHaveCount(4);
   const filesPane = page.locator('[data-pane-type="files"]').last();
   // File tree renders names across multiple elements; use the treeitem role
   await expect(
@@ -259,7 +259,7 @@ test("workspace bootstrap shows default panes and pane add/close works", async (
 
   await filesPane.getByTitle("Close pane").click();
 
-  await expect(page.getByText("panes: 3")).toBeVisible();
+  await expect(page.locator("[data-pane-type]")).toHaveCount(3);
   await expect(page.locator('[data-pane-type="files"]')).toHaveCount(0);
 });
 

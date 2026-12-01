@@ -180,7 +180,7 @@ export function NewMissionComposer({
       } else if (createdRepo) {
         setChoice(createdRepo.id);
         setProjectError(
-          "Repository created, but the mission could not start. Try again."
+          "Repository created, but the session could not start. Try again."
         );
       }
     } catch (error) {
@@ -232,12 +232,9 @@ export function NewMissionComposer({
             mood={submitting ? "thinking" : text.trim() ? "listening" : "idle"}
             aria-hidden="true"
           />
-          <h2 className="text-[20px] leading-7 font-semibold">
-            Describe the outcome
-          </h2>
+          <h2 className="text-[20px] leading-7 font-semibold">New session</h2>
           <p className="text-secondary-foreground mt-1 text-sm leading-6">
-            Mogplex plans it, starts the sandbox, and streams the run state
-            here.
+            Choose a project and describe the change.
           </p>
         </div>
 
@@ -383,7 +380,7 @@ export function NewMissionComposer({
                 }`}
               >
                 <SendDiagonal className="size-3.5" strokeWidth={1.8} />
-                {submitting ? "Creating project…" : "Start mission"}
+                {submitting ? "Creating project…" : "Start session"}
               </button>
             </div>
           </div>

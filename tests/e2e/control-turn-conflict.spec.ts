@@ -55,7 +55,7 @@ test("a conversation conflict reloads the remote turn and keeps the rejected dra
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Start a conversation");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   const composer = page.getByPlaceholder(
     "Ask for follow-up changes or attach images"
   );

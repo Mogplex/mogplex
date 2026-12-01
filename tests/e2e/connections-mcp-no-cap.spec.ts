@@ -186,7 +186,7 @@ test("should list every global MCP server and keep adding open past five in the 
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("List the MCP servers");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
 
   await page.getByTitle("MCP tools status").click();

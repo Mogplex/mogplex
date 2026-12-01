@@ -34,9 +34,9 @@ test("Approve Edits explains Codex delivery restrictions in both composers", asy
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Check delivery permissions");
   await expect(
-    page.getByRole("button", { name: "Start mission" })
+    page.getByRole("button", { name: "Start session" })
   ).toBeEnabled();
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
   await page.getByRole("button", { name: "Skip Permissions" }).click();
   await expect(warning).toBeVisible();

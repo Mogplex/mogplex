@@ -303,7 +303,7 @@ export function SandboxCard({
     >
       <p id={descriptionId} className="sr-only">
         {badge.label} compute. Repository branch {sandbox.working_branch}.
-        {selected ? " Selected for chat and preview." : ""}
+        {selected ? " Selected for this session and its preview." : ""}
       </p>
       <div className="border-ink-800 flex min-w-0 items-start gap-3 border-b px-4 py-3">
         <span className="border-ink-700 bg-ink-850 text-ink-300 flex size-8 shrink-0 items-center justify-center rounded-lg border">

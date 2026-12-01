@@ -16,7 +16,7 @@ export function TaskPlan({ messages }: { messages: UIMessage[] }) {
   return <div className="space-y-5 p-5 text-sm">
     <div>
       <h2 className="font-semibold">{typeof input?.title === "string" ? input.title : "Plan"}</h2>
-      <p className="mt-1 text-muted-foreground">{tasks.length ? "The agent’s saved plan for this task." : "No plan saved yet. Plans the agent saves for this task will appear here."}</p>
+      <p className="mt-1 text-muted-foreground">{tasks.length ? "The agent’s saved plan for this session." : "No plan saved yet. Plans the agent saves for this session will appear here."}</p>
     </div>
     <ol className="space-y-5">
       {tasks.map((task, index) => <li key={String(task?.slug ?? index)} className="flex gap-3">

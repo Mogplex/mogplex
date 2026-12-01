@@ -55,9 +55,9 @@ export function useControlSend({
         });
         return getChatError() == null;
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Chat error";
+        const message = err instanceof Error ? err.message : "Session error";
         if (message.includes("404") || message.includes("Not Found")) {
-          setChatError("Control chat endpoint not yet deployed.");
+          setChatError("Command Center is not available on this deployment.");
         } else {
           setChatError(message);
         }

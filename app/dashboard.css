@@ -747,10 +747,9 @@
     background: var(--sidebar);
   }
 
+  /* Edge-to-edge: the shell fills the viewport with no outer frame. */
   .app-window-frame {
     overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 18px;
     background: var(--background);
   }
 

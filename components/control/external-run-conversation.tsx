@@ -50,7 +50,7 @@ export function ExternalRunConversation({ session, renderWorkspace, onContinued 
       onStreamingChange={reportStreaming}
       renderWorkspace={renderWorkspace}
       onContinue={async draft => {
-        await fetchJsonObject(`/api/control/runs/${session.external_run_id}`, "Could not continue this chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ continue: true }) });
+        await fetchJsonObject(`/api/control/runs/${session.external_run_id}`, "Could not continue this session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ continue: true }) });
         if (active.current) await onContinued(draft);
       }}
       renderTranscript={renderControlTranscript}

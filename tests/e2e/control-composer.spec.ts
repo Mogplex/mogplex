@@ -168,7 +168,9 @@ test("control composers expose permissions, model, and MCP controls without a sp
   // New-mission composer: permissions defaults to Skip Permissions (amber
   // warning), cycles to Approve Edits (blue), and no dollar spend-cap chip
   // exists anywhere.
-  await expect(page.getByText("Describe the outcome")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "New session", exact: true })
+  ).toBeVisible();
   // The session's project defaults to the connected repo.
   const projectPicker = page.getByLabel("Project", { exact: true });
   await expect(projectPicker).toBeVisible();
@@ -225,7 +227,7 @@ test("control composers expose permissions, model, and MCP controls without a sp
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Ship the new onboarding flow");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   // Streamed replies and tool status render in the conversation.
   const conversation = page.getByRole("log", { name: "Conversation" });
   await expect(
@@ -378,7 +380,7 @@ test("control chat surfaces request failures instead of swallowing them", async 
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Ship something");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
 
   // The failed first send must produce a visible error, not silence.
   await expect(
@@ -432,7 +434,7 @@ test("control timeline renders agent markdown as formatted HTML", async ({
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("List your tools");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
 
   await expect(
     page.getByRole("heading", { name: "Tool overview" }).first()
@@ -486,7 +488,7 @@ test("control timeline does not expose raw infrastructure details", async ({
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Ship the fix");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
 
   const conversation = page.getByRole("log", { name: "Conversation" });
   await expect(conversation).toContainText("development environment failed");

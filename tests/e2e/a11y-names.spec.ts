@@ -47,7 +47,7 @@ test("Control code actions have accessible names", async ({ page }, info) => {
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Show an example");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   await expect(
     page.getByRole("button", { name: /^Copy code$/i })
   ).toBeVisible();

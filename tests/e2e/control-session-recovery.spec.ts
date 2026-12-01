@@ -178,7 +178,7 @@ for (const hasOtherChats of [false, true]) {
     await page.getByRole("button", { name: "More options" }).click();
     await page.getByRole("menuitem", { name: "Archive", exact: true }).click();
     await expect(
-      page.getByRole("button", { name: "Start mission" })
+      page.getByRole("button", { name: "Start session" })
     ).toBeVisible();
     await expect(
       page.getByRole("status", { name: "Loading conversation" })
@@ -238,7 +238,7 @@ test("a slow automatic restore cannot replace a newly created mission", async ({
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Keep the new mission selected");
   await page
-    .getByRole("button", { name: "Start mission", exact: true })
+    .getByRole("button", { name: "Start session", exact: true })
     .click();
   await expect(
     page.getByText("Request recovered.", { exact: true })
@@ -281,7 +281,7 @@ test("Retry leaves a current chat confirmed deleted by refreshed history", async
   await expect(page.getByText("Saved request", { exact: true })).toBeVisible();
   await banner.getByRole("button", { name: "Retry" }).click();
   await expect(
-    page.getByRole("button", { name: "Start mission", exact: true })
+    page.getByRole("button", { name: "Start session", exact: true })
   ).toBeVisible();
   await expect(page.getByText("Saved request", { exact: true })).toHaveCount(0);
   await expect(banner).toHaveCount(0);
@@ -381,7 +381,7 @@ test("Retry recovers a failed manual selection with no active chat", async ({
   await page.getByRole("button", { name: "More options" }).click();
   await page.getByRole("menuitem", { name: "Archive", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Start mission", exact: true })
+    page.getByRole("button", { name: "Start session", exact: true })
   ).toBeVisible();
   await page.getByRole("button", { name: /^Another saved chat / }).click();
   const banner = page
@@ -437,7 +437,7 @@ test("a new mission remains usable after the history request fails", async ({
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Create despite unavailable history");
   await page
-    .getByRole("button", { name: "Start mission", exact: true })
+    .getByRole("button", { name: "Start session", exact: true })
     .click();
   await expect(
     page.getByText("Request recovered.", { exact: true })

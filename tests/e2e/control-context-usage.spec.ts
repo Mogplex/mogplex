@@ -59,7 +59,7 @@ test("context reflects one model step, not cumulative billing usage", async ({
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("check this repo");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   await expect(
     page.getByText("Ready for your next request.", { exact: true })
   ).toBeVisible();

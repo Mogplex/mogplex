@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import type { UIMessage } from "ai";
 import type { Repo, SandboxRecord } from "@/lib/types";
+import { useControlStatusStore } from "@/hooks/use-control-status";
 import { resolveControlSessionRepo } from "@/lib/control/session-project";
 import type { ControlChatRequestContext } from "./control-chat-request";
 import type { ControlSessionSummary } from "@/lib/control/session-types";
@@ -105,6 +106,26 @@ export function useControlSessionContext({
         missionTitle,
       }),
     [activeRepo, activeSandbox, missionTitle, selectedMissionId, sessionId]
+  );
+
+  // The app status bar shows the exact repository, branch, and sandbox the
+  // selected session uses.
+  const { repoFullName, repoBranch, sandboxId } = requestContext;
+  useEffect(() => {
+    useControlStatusStore.setState({
+      repoFullName,
+      branch: repoBranch,
+      sandboxId,
+    });
+  }, [repoFullName, repoBranch, sandboxId]);
+  useEffect(
+    () => () =>
+      useControlStatusStore.setState({
+        repoFullName: null,
+        branch: null,
+        sandboxId: null,
+      }),
+    []
   );
 
   return {
