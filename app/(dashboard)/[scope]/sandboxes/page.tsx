@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation"
 import { scopedHref } from "@/lib/scoped-href"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { SkeletonList } from "@/components/skeleton-list"
 import { useRepos } from "@/hooks/use-repos"
 import { useSandboxStore, useSandboxSync } from "@/hooks/use-sandbox"
 import { useSessionsStore } from "@/hooks/use-sessions"
@@ -20,6 +21,7 @@ import {
 import type { SandboxRecord } from "@/lib/types"
 
 type StatusFilter = "active" | "all"
+type LoadState = "loading" | "loaded" | "failed"
 
 function formatTimestamp(value?: string | null) {
   if (!value) return "Unknown"
@@ -74,12 +76,20 @@ export default function SandboxManagementPage() {
   const [search, setSearch] = useState("")
   const [stoppingId, setStoppingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  // The empty state is only true after a load succeeds; until then the
+  // inventory is unknown.
+  const [loadState, setLoadState] = useState<LoadState>("loading")
 
   useSandboxSync()
 
-  useEffect(() => {
-    void refresh()
+  const reload = useCallback(async () => {
+    const ok = await refresh()
+    setLoadState((current) => (ok || current === "loaded" ? "loaded" : "failed"))
   }, [refresh])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
 
   const repoMap = useMemo(() => {
     return new Map(repos.map((repo) => [repo.id, repo]))
@@ -222,7 +232,7 @@ export default function SandboxManagementPage() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => void refresh()}
+              onClick={() => void reload()}
               className="h-8 rounded-sm text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               Refresh
@@ -235,7 +245,16 @@ export default function SandboxManagementPage() {
       </div>
 
       <div className="flex-1 overflow-auto px-4 py-3">
-        {filteredSandboxes.length === 0 ? (
+        {filteredSandboxes.length === 0 && loadState === "loading" ? (
+          <SkeletonList label="Loading sandboxes" className="space-y-3" rowClassName="h-28 rounded-lg" />
+        ) : filteredSandboxes.length === 0 && loadState === "failed" ? (
+          <div role="alert" className="rounded-lg border border-border bg-card/70 px-4 py-8 text-center text-sm text-muted-foreground">
+            Could not load sandboxes.{" "}
+            <button type="button" onClick={() => void reload()} className="underline underline-offset-2">
+              Try again
+            </button>
+          </div>
+        ) : filteredSandboxes.length === 0 ? (
           <div className="rounded-lg border border-border bg-card/70 px-4 py-8 text-center text-sm text-muted-foreground">
             No sandboxes match the current filters.
           </div>

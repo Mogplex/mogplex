@@ -27,7 +27,8 @@ export function SkillsSection({ compact }: Props) {
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Skill | null>(null);
   const [creating, setCreating] = useState(false);
-  const [loading, setLoading] = useState(false);
+  // The default tab fetches the registry on mount.
+  const [loading, setLoading] = useState(true);
   const [registryError, setRegistryError] = useState<string | null>(null);
   const [vercelDocs, setVercelDocs] = useState<VercelDoc[]>([]);
   const [vercelPreview, setVercelPreview] = useState<string | null>(null);
@@ -38,8 +39,9 @@ export function SkillsSection({ compact }: Props) {
   const skillsKey = tab === "installed" && search
     ? `/api/skills?q=${encodeURIComponent(search)}`
     : "/api/skills";
-  const { data: skills = [], mutate: mutateSkills } = useSWR<Skill[]>(skillsKey, skillsFetcher);
-  const { data: allSkills = [], mutate: mutateAllSkills } = useSWR<Skill[]>("/api/skills", skillsFetcher);
+  const { data: skills = [], mutate: mutateSkills, isLoading: skillsLoading } = useSWR<Skill[]>(skillsKey, skillsFetcher);
+  const { data: allSkills = [], mutate: mutateAllSkills, isLoading: allSkillsLoading } = useSWR<Skill[]>("/api/skills", skillsFetcher);
+  const installedLabel = allSkillsLoading ? "Installed" : `Installed (${allSkills.length})`;
 
   const fetchRegistry = useCallback(async (q?: string) => {
     setRegistryError(null);
@@ -197,12 +199,12 @@ export function SkillsSection({ compact }: Props) {
             Vercel Docs
           </button>
           <button role="tab" aria-selected={tab === "installed"} onClick={() => setTab("installed")} className={`flex-1 px-2 py-2 text-[11px] ${tab === "installed" ? "bg-muted text-foreground border-b-2 border-foreground" : "text-muted-foreground hover:bg-secondary"}`}>
-            Installed ({allSkills.length})
+            {installedLabel}
           </button>
         </div>
         {tab === "browse" && <BrowseTab compact search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} />}
         {tab === "vercel" && <VercelTab compact search={search} setSearch={setSearch} fetchVercelDocs={fetchVercelDocs} loading={loading} vercelDocs={vercelDocs} vercelPreview={vercelPreview} vercelMarkdown={vercelMarkdown} previewVercelDoc={previewVercelDoc} installingVercelPath={installingVercelPath} installVercelDoc={installVercelDoc} />}
-        {tab === "installed" && <InstalledTab compact search={search} setSearch={setSearch} setCreating={setCreating} skills={skills} setEditing={setEditing} deleteSkill={deleteSkill} />}
+        {tab === "installed" && <InstalledTab compact search={search} setSearch={setSearch} setCreating={setCreating} skills={skills} loading={skillsLoading} setEditing={setEditing} deleteSkill={deleteSkill} />}
       </div>
     );
   }
@@ -215,7 +217,7 @@ export function SkillsSection({ compact }: Props) {
           <div className="ui-section-caption">
             Global · applies to every space unless excluded in that space&apos;s settings.
             {" "}
-            {allSkills.length} installed skills. Project-specific skills are managed in each space&apos;s settings.
+            {allSkillsLoading ? "" : `${allSkills.length} installed skills. `}Project-specific skills are managed in each space&apos;s settings.
           </div>
         </div>
       </div>
@@ -228,13 +230,13 @@ export function SkillsSection({ compact }: Props) {
           Vercel Docs
         </button>
         <button role="tab" aria-selected={tab === "installed"} onClick={() => setTab("installed")} className={`px-3 py-1.5 border text-sm cursor-pointer ${tab === "installed" ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
-          Installed ({allSkills.length})
+          {installedLabel}
         </button>
       </div>
 
       {tab === "browse" && <BrowseTab search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} />}
       {tab === "vercel" && <VercelTab search={search} setSearch={setSearch} fetchVercelDocs={fetchVercelDocs} loading={loading} vercelDocs={vercelDocs} vercelPreview={vercelPreview} vercelMarkdown={vercelMarkdown} previewVercelDoc={previewVercelDoc} installingVercelPath={installingVercelPath} installVercelDoc={installVercelDoc} />}
-      {tab === "installed" && <InstalledTab search={search} setSearch={setSearch} setCreating={setCreating} skills={skills} setEditing={setEditing} deleteSkill={deleteSkill} />}
+      {tab === "installed" && <InstalledTab search={search} setSearch={setSearch} setCreating={setCreating} skills={skills} loading={skillsLoading} setEditing={setEditing} deleteSkill={deleteSkill} />}
     </div>
   );
 }

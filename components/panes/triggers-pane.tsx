@@ -20,6 +20,7 @@ import {
 import { InlineTriggerForm } from "./inline-trigger-form";
 import { TriggersEmptyState } from "./triggers-empty-state";
 import { TriggerRow } from "./trigger-row";
+import { SkeletonList } from "@/components/skeleton-list";
 
 export function TriggersPane() {
   // Installation triggers belong to the user, independently of project scope.
@@ -97,8 +98,8 @@ export function TriggersPane() {
 
   if (isLoading) {
     return (
-      <div className="flex-1 p-3 text-xs text-muted-foreground">
-        Loading triggers...
+      <div className="flex-1 p-4">
+        <SkeletonList label="Loading triggers" rowClassName="h-14" />
       </div>
     );
   }

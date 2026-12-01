@@ -30,6 +30,8 @@ export function ConnectionsSection() {
   )
   const connections = connectionsData?.connections ?? EMPTY_CONNECTIONS
   const connError = connSWRError ? "Unable to load connections" : null
+  // Preset status and the table stay neutral until the first load resolves.
+  const connectionsLoading = !connectionsData && !connSWRError
   const [connectionError, setConnectionError] = useState<string | null>(null)
 
   const oauthNotice = useMemo(() => {
@@ -114,12 +116,14 @@ export function ConnectionsSection() {
           <PresetGrid
             presetStates={presetStates}
             configuredPresetIds={configuredPresetIds}
+            loading={connectionsLoading}
             mutateConnections={mutateConnections}
             initiateOAuth={initiateOAuth}
           />
         </div>
         <ConnectionsTable
           connections={connections}
+          loading={connectionsLoading}
           mutateConnections={mutateConnections}
           initiateOAuth={initiateOAuth}
           setConnectionError={setConnectionError}

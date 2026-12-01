@@ -10,6 +10,7 @@ import { fetchJsonObject } from "@/lib/client-fetch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { useRepos } from "@/hooks/use-repos"
+import { SkeletonList } from "@/components/skeleton-list"
 
 type DeliveryTab = "queue" | "pulls" | "deployments" | "releases"
 
@@ -160,7 +161,7 @@ function PullRequestsTab() {
       </div>
 
       {reposLoading || isLoading ? (
-        <div className="ui-meta">Loading pull requests...</div>
+        <SkeletonList label="Loading pull requests" className="space-y-1" rowClassName="h-11" />
       ) : repos.length === 0 ? (
         <div className="border border-border rounded-md bg-card p-6 text-center">
           <div className="mx-auto mb-3 size-10 rounded-full bg-muted flex items-center justify-center">

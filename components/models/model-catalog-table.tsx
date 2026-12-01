@@ -2,6 +2,7 @@
 
 import { ProviderIcon } from "@/components/provider-icon";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { ACCOUNT_FALLBACK_MODEL_MAX_COUNT } from "@/lib/models/fallback-limits";
 import { cn } from "@/lib/utils";
@@ -60,7 +61,10 @@ function chainRole(chain: ModelChain, id: string) {
   return index === -1 ? null : `Fallback ${index + 1}`;
 }
 
+const SKELETON_ROWS = ["a", "b", "c", "d", "e", "f"];
+
 type Props = {
+  loadState: "loading" | "loaded" | "failed";
   rows: CatalogRow[];
   chain: ModelChain;
   chainDisabled: boolean;
@@ -73,6 +77,7 @@ type Props = {
 };
 
 export function ModelCatalogTable({
+  loadState,
   rows,
   chain,
   chainDisabled,
@@ -99,6 +104,29 @@ export function ModelCatalogTable({
               <th scope="col" className={cn(HEAD_CLASS, "text-right")}>Routing</th>
             </tr>
           </thead>
+          {loadState === "loading" ? (
+            <tbody role="status" aria-label="Loading models">
+              {SKELETON_ROWS.map((key) => (
+                <tr key={key} className="border-b border-border/50 last:border-b-0">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="size-6 rounded-full" />
+                      <div className="space-y-1.5">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-3 w-40" />
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3"><Skeleton className="h-3 w-16" /></td>
+                  <td className="px-4 py-3"><Skeleton className="ml-auto h-4 w-12" /></td>
+                  <td className="px-4 py-3"><Skeleton className="ml-auto h-3 w-16" /></td>
+                  <td className="px-4 py-3"><Skeleton className="ml-auto h-3 w-16" /></td>
+                  <td className="px-4 py-3"><Skeleton className="h-5 w-24" /></td>
+                  <td className="px-4 py-3"><Skeleton className="ml-auto h-7 w-36" /></td>
+                </tr>
+              ))}
+            </tbody>
+          ) : (
           <tbody>
             {rows.map((model) => {
               const role = chainRole(chain, model.id);
@@ -186,12 +214,13 @@ export function ModelCatalogTable({
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-14 text-center text-sm text-muted-foreground">
-                  No models match the current filters.
+                <td colSpan={7} role={loadState === "failed" ? "alert" : undefined} className="px-4 py-14 text-center text-sm text-muted-foreground">
+                  {loadState === "failed" ? "Could not load the model catalog. Reload the page to try again." : "No models match the current filters."}
                 </td>
               </tr>
             )}
           </tbody>
+          )}
         </table>
       </div>
     </div>

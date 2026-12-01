@@ -7,6 +7,7 @@ import { useMemberships } from "@/hooks/use-memberships"
 import { ScopeIcon } from "@/components/scope-icon"
 import { formatTeamRole } from "@/lib/team-role-label"
 import { scopedHref } from "@/lib/scoped-href"
+import { SkeletonList } from "@/components/skeleton-list"
 
 /**
  * Personal Settings → Teams: one row per team. Members, keys, models, and
@@ -42,7 +43,7 @@ export function TeamsListSection() {
         )}
 
         {!error && isLoading && teams.length === 0 && (
-          <div className="text-sm text-muted-foreground">Loading teams…</div>
+          <SkeletonList label="Loading teams" rows={2} rowClassName="h-14 rounded-lg" />
         )}
 
         {!error && !isLoading && teams.length === 0 && (

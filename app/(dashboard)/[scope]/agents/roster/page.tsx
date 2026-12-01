@@ -24,6 +24,7 @@ import {
 } from "./_components/roster-hooks";
 import { useAgentEditor } from "./_components/use-agent-editor";
 import { useCategoryEditor } from "./_components/use-category-editor";
+import { SkeletonList } from "@/components/skeleton-list";
 
 export default function AgentRosterPage() {
   const { agents, isLoading, error, mutate } = useAgents();
@@ -105,7 +106,14 @@ export default function AgentRosterPage() {
         </div>
       )}
 
-      {isLoading && <div className="ui-meta">Loading agents...</div>}
+      {isLoading && (
+        <SkeletonList
+          label="Loading agents"
+          rows={6}
+          className="grid grid-cols-1 gap-2 space-y-0 sm:grid-cols-2 lg:grid-cols-3"
+          rowClassName="h-32 rounded-lg"
+        />
+      )}
 
       {!isLoading && (
         <Tabs defaultValue="all">

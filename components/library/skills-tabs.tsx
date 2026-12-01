@@ -1,6 +1,7 @@
 "use client";
 
 import { useSkillCatalog } from "@/hooks/use-skill-catalog";
+import { SkeletonList } from "@/components/skeleton-list";
 import { formatSkillScope } from "@/lib/skills";
 import type { Skill, RegistrySkill, VercelDoc } from "./skills-section-types";
 import { formatInstalls } from "./skills-section-types";
@@ -38,7 +39,7 @@ export function BrowseTab({
           <button onClick={() => fetchRegistry(search)} className="px-2 py-1 bg-secondary text-[11px] text-muted-foreground border border-border hover:text-foreground">Find</button>
         </div>
         <div className="flex-1 overflow-auto p-2 space-y-1">
-          {loading && <div className="text-muted-foreground text-[11px]">Searching...</div>}
+          {loading && <SkeletonList label="Searching skills" rowClassName="h-10" />}
           {!loading && registry.length === 0 && <div className="text-muted-foreground text-[11px]">No skills found</div>}
           {registryError && <div className="text-destructive text-[11px]">{registryError} <button onClick={() => { setRegistryError(null); fetchRegistry(); }} className="underline">Retry</button></div>}
           {registry.map((rs, i) => (
@@ -73,7 +74,7 @@ export function BrowseTab({
         <button onClick={() => fetchRegistry(search)} className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary cursor-pointer">Search</button>
       </div>
       <div className="max-h-[50vh] overflow-auto divide-y divide-border">
-        {loading && <div className="p-4 text-sm text-muted-foreground">Searching...</div>}
+        {loading && <SkeletonList label="Searching skills" className="p-4" rowClassName="h-12" />}
         {!loading && registry.length === 0 && <div className="p-4 text-sm text-muted-foreground">No skills found</div>}
         {registryError && <div className="p-4 text-sm text-destructive">{registryError} <button onClick={() => { setRegistryError(null); fetchRegistry(); }} className="underline">Retry</button></div>}
         {registry.map((rs, i) => (
@@ -136,7 +137,7 @@ export function VercelTab({
           <button onClick={() => fetchVercelDocs(search)} className="px-2 py-1 bg-secondary text-[11px] text-muted-foreground border border-border hover:text-foreground">Find</button>
         </div>
         <div className="flex-1 overflow-auto p-2 space-y-1">
-          {loading && <div className="text-muted-foreground text-[11px]">Searching...</div>}
+          {loading && <SkeletonList label="Searching docs" rowClassName="h-10" />}
           {!loading && vercelDocs.length === 0 && <div className="text-muted-foreground text-[11px]">No docs found</div>}
           {vercelDocs.map((doc) => (
             <div key={doc.path} className="border border-border p-2 group">
@@ -173,7 +174,7 @@ export function VercelTab({
         <button onClick={() => fetchVercelDocs(search)} className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary cursor-pointer">Search</button>
       </div>
       <div className="max-h-[50vh] overflow-auto divide-y divide-border">
-        {loading && <div className="p-4 text-sm text-muted-foreground">Searching...</div>}
+        {loading && <SkeletonList label="Searching docs" className="p-4" rowClassName="h-12" />}
         {!loading && vercelDocs.length === 0 && <div className="p-4 text-sm text-muted-foreground">No docs found</div>}
         {vercelDocs.map((doc) => (
           <div key={doc.path} className="px-4 py-3 hover:bg-secondary/50">
@@ -211,6 +212,7 @@ interface InstalledTabProps {
   setSearch: (v: string) => void;
   setCreating: (v: boolean) => void;
   skills: Skill[];
+  loading: boolean;
   setEditing: (s: Skill) => void;
   deleteSkill: (id: string) => void;
 }
@@ -221,6 +223,7 @@ export function InstalledTab({
   setSearch,
   setCreating,
   skills,
+  loading,
   setEditing,
   deleteSkill,
 }: InstalledTabProps) {
@@ -235,7 +238,7 @@ export function InstalledTab({
           <button onClick={() => setCreating(true)} className="px-2 py-1 bg-primary text-primary-foreground text-[11px] rounded">New</button>
         </div>
         <div className="flex-1 overflow-auto p-2 space-y-1">
-          {skills.length === 0 && (
+          {loading ? <SkeletonList label="Loading skills" rowClassName="h-14 rounded-lg" /> : skills.length === 0 && (
             <div className="text-muted-foreground text-[11px]">No skills yet</div>
           )}
           {skills.map(s => (
@@ -268,7 +271,9 @@ export function InstalledTab({
       </div>
 
       <div className="overflow-hidden rounded-lg border border-border bg-card">
-        {skills.length === 0 ? (
+        {loading ? (
+          <SkeletonList label="Loading skills" className="space-y-0 divide-y divide-border" rowClassName="h-16 rounded-none" />
+        ) : skills.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted-foreground">No skills yet.</div>
         ) : (
           <div className="divide-y divide-border">
