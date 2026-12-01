@@ -169,11 +169,14 @@ export type UserEvent = BaseTimelineEvent & {
 
 export type AssistantEvent = BaseTimelineEvent & {
   kind: "assistant";
+  /** The model is still writing this text; the report is not clamped yet. */
+  streaming?: boolean;
 };
 
 export type ProgressEvent = BaseTimelineEvent & {
   kind: "progress";
   state?: "running" | "done" | "failed";
+  toolName?: string;
 };
 
 export type PlanEvent = BaseTimelineEvent & {
@@ -187,10 +190,20 @@ export type DelegateEvent = BaseTimelineEvent & {
   chips: string[];
 };
 
+/** What a shell tool ran and printed, redacted for display. */
+export type CommandEvidence = {
+  command: string;
+  exitCode?: number;
+  stdout: string;
+  stderr: string;
+};
+
 export type ToolEvent = BaseTimelineEvent & {
   kind: "tool";
   state?: "running" | "done" | "failed";
   details?: string;
+  toolName?: string;
+  command?: CommandEvidence;
 };
 
 export type DiffEvent = BaseTimelineEvent & {
@@ -203,6 +216,7 @@ export type DiffEvent = BaseTimelineEvent & {
 export type FailEvent = BaseTimelineEvent & {
   kind: "fail";
   log: string;
+  command?: CommandEvidence;
 };
 
 export type ConflictEvent = BaseTimelineEvent & {

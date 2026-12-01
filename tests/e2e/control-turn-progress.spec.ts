@@ -195,6 +195,12 @@ test("a follow-up preserves one continuous conversation with live command progre
   const earlierTool = page
     .getByTestId("tool-activity")
     .filter({ hasText: "Reading file" });
+  // Finished tool work is folded into one collapsed activity line.
+  await page
+    .getByTestId("activity-group")
+    .filter({ has: earlierTool })
+    .getByRole("button", { name: /Read 1 file/ })
+    .click();
   await earlierTool.locator("summary").click();
   await expect(earlierTool.locator("details")).toHaveAttribute("open", "");
   await composer.fill("Fix the failing tests");
