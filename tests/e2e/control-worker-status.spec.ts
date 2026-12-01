@@ -102,11 +102,11 @@ test("a finished coordinator reply keeps worker failure and command output visib
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Fix the tests");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   await expect(
     page.getByText("Workers launched.", { exact: true })
   ).toBeVisible();
-  const workers = page.getByRole("region", { name: "Mission workers" });
+  const workers = page.getByRole("region", { name: "Session workers" });
   await expect(workers).toContainText("1 worker queued");
   await expect(
     page.getByRole("status", { name: "Current activity" })

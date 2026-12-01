@@ -259,7 +259,7 @@ test("control sandboxes panel shows live sandbox cards and preview", async ({
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Run the tests");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   await expect(page).toHaveURL(/\/control\?mission=sess-worktrees$/);
   // Environment tools open beside the persistent conversation.
   const worktreesButton = page.getByRole("button", {

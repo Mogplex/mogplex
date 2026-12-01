@@ -3,12 +3,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { UIMessage } from "ai";
 import { useRealtimeRouteRefresh } from "@/hooks/use-realtime-route-refresh";
+import { useControlStatusStore } from "@/hooks/use-control-status";
+import type { RealtimeState } from "@/lib/status-bar";
 import {
   ControlChatRegistry,
   type ChatSnapshot,
 } from "./control-chat-registry";
 
 export { ControlChatRegistry } from "./control-chat-registry";
+
+function publishRealtimeState(realtime: RealtimeState) {
+  useControlStatusStore.setState({ realtime });
+}
 
 const TURN_EVENTS = [
   { table: "ai_calls", filter: "user_id=eq.$USER_ID" },
@@ -102,7 +108,17 @@ export function useControlChats({
     channelName: "control-durable-turns",
     specs: TURN_EVENTS,
     onInvalidate: refreshRemote,
+    onConnectionChange: publishRealtimeState,
   });
+  const runningCount = runningSessionIds.size;
+  useEffect(() => {
+    useControlStatusStore.setState({ runningSessions: runningCount });
+  }, [runningCount]);
+  useEffect(
+    () => () =>
+      useControlStatusStore.setState({ runningSessions: null, realtime: null }),
+    []
+  );
   useEffect(() => {
     void refreshRemote();
   }, [refreshRemote]);
@@ -146,7 +162,7 @@ export function useControlChats({
     stop: activeChat.stop,
     error,
     persistError: persistErrors.has(activeChatId)
-      ? "This chat finished, but its messages could not be saved. They remain available in this tab. Copy them before closing; sending another message retries saving."
+      ? "This session finished, but its messages could not be saved. They remain available in this tab. Copy them before closing; sending another message retries saving."
       : null,
     clearError: activeChat.clearError,
     addToolApprovalResponse: activeChat.addToolApprovalResponse,

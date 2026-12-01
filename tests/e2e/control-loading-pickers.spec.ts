@@ -56,18 +56,18 @@ test("new chat waits for projects and models without opening project creation", 
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Investigate this project");
   await expect(
-    page.getByRole("button", { name: "Start mission" })
+    page.getByRole("button", { name: "Start session" })
   ).toBeDisabled();
   releaseRepos();
   await expect(
     page.getByRole("combobox", { name: "Project", exact: true })
   ).toHaveText("acme/widgets");
   await expect(
-    page.getByRole("button", { name: "Start mission" })
+    page.getByRole("button", { name: "Start session" })
   ).toBeDisabled();
   releaseModels();
   await expect(
-    page.getByRole("button", { name: "Start mission" })
+    page.getByRole("button", { name: "Start session" })
   ).toBeEnabled();
   expect(ownersRequests).toBe(0);
 });
@@ -162,7 +162,7 @@ for (const newChat of [false, true]) {
       .fill("Continue investigation");
     await expect(
       page.getByRole("button", {
-        name: newChat ? "Start mission" : "Send",
+        name: newChat ? "Start session" : "Send",
         exact: true,
       })
     ).toBeEnabled();

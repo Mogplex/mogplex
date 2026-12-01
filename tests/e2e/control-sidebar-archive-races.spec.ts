@@ -42,7 +42,7 @@ for (const height of [390, 320]) {
         .click();
       const notification = page
         .locator('[data-variant="info"]')
-        .filter({ hasText: "1 chat archived" });
+        .filter({ hasText: "1 session archived" });
       await expect(notification).toBeVisible();
       await page.setViewportSize({ width: 844, height });
       const composer = page.locator("#control-composer");
@@ -115,7 +115,7 @@ test("a failed archive releases the composer and preserves its draft", async ({
     await expect(composer).toBeDisabled();
     response.resolve();
     await expect(
-      page.getByText("Could not archive 1 chat. Try again.", { exact: true })
+      page.getByText("Could not archive 1 session. Try again.", { exact: true })
     ).toBeVisible();
     await expect(composer).toBeEnabled();
     await expect(composer).toHaveValue("Keep this draft after failure");
@@ -179,7 +179,7 @@ test("an archive reserves its chat until the delayed server response arrives", a
     expect(submitted).toEqual([]);
     response.resolve();
     await expect(
-      page.getByText("1 chat archived", { exact: true })
+      page.getByText("1 session archived", { exact: true })
     ).toBeVisible();
     expect(submitted).toEqual([]);
     await sidebar.getByRole("button", { name: /^Fix 6 / }).click();
@@ -211,7 +211,7 @@ for (const explicitNew of [false, true])
         if (mutation === "restore") {
           await archiveSelected(page);
           await expect(
-            page.getByText("1 chat archived", { exact: true })
+            page.getByText("1 session archived", { exact: true })
           ).toBeVisible();
         }
         holdSelection = true;
@@ -222,7 +222,7 @@ for (const explicitNew of [false, true])
         if (mutation === "archive") {
           await archiveSelected(page);
           await expect(
-            page.getByText("1 chat archived", { exact: true })
+            page.getByText("1 session archived", { exact: true })
           ).toBeVisible();
         } else {
           await sidebar
@@ -246,7 +246,7 @@ for (const explicitNew of [false, true])
         await expect(page).toHaveURL(/mission=other/);
         await (explicitNew
           ? expect(
-              page.getByRole("button", { name: "Start mission" })
+              page.getByRole("button", { name: "Start session" })
             ).toBeVisible()
           : expect(
               page.getByPlaceholder(
@@ -275,7 +275,7 @@ test("Undo waits for another archive instead of discarding the restore", async (
   try {
     await archiveSelected(page);
     await expect(
-      page.getByText("1 chat archived", { exact: true })
+      page.getByText("1 session archived", { exact: true })
     ).toBeVisible();
     await sidebar.getByRole("button", { name: /^Fix 6 / }).click();
     // A visible Undo must not cover the menu needed for the next action.
@@ -330,7 +330,7 @@ test("Undo preserves older archives while the archived list is loading", async (
   try {
     await archiveSelected(page);
     await expect(
-      page.getByText("1 chat archived", { exact: true })
+      page.getByText("1 session archived", { exact: true })
     ).toBeVisible();
     await sidebar
       .getByRole("button", { name: "Archived chats", exact: true })
@@ -378,7 +378,7 @@ test("a late selection response cannot reopen a chat that was archived", async (
       .getByRole("menuitem", { name: "Archive chats", exact: true })
       .click();
     await expect(
-      page.getByText("7 chats archived", { exact: true })
+      page.getByText("7 sessions archived", { exact: true })
     ).toBeVisible();
     const completed = page.waitForResponse((response) =>
       response.url().includes("sessions?id=chat-6")

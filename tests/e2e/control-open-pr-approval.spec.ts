@@ -138,7 +138,7 @@ for (const decision of ["Approve", "Deny"] as const) {
         response.request().method() === "PUT" &&
         response.request().postData()?.includes("approval-requested") === true
     );
-    await page.getByRole("button", { name: "Start mission" }).click();
+    await page.getByRole("button", { name: "Start session" }).click();
     expect((await request).ok()).toBe(true);
     await expect(
       page.getByRole("button", { name: "Approve", exact: true })

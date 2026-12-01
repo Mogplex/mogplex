@@ -34,7 +34,7 @@ export function useSessionArchive({ setSessionArchived, reserveArchiveSession }:
       const archived = await loadControlSessionList(true);
       if (revision === loadRevision.current) setSessions(archived);
     } catch {
-      if (revision === loadRevision.current) setError("Could not load archived chats. Try again.");
+      if (revision === loadRevision.current) setError("Could not load archived sessions. Try again.");
     } finally {
       if (revision === loadRevision.current) setLoading(false);
     }
@@ -72,11 +72,11 @@ export function useSessionArchive({ setSessionArchived, reserveArchiveSession }:
       // Replace the invalidated load so recovery always includes those chats.
       if (viewingRef.current) await show();
       if (failed) {
-        const message = `Could not ${archived ? "archive" : "restore"} ${failed} ${failed === 1 ? "chat" : "chats"}. Try again.`;
+        const message = `Could not ${archived ? "archive" : "restore"} ${failed} ${failed === 1 ? "session" : "sessions"}. Try again.`;
         setError(message);
         if (!archived || !changed.length) toast({ title: message, variant: "destructive" });
       } else if (!changed.length && skipped) {
-        toast({ variant: "info", title: "Chats with active or unsaved work stay in the sidebar." });
+        toast({ variant: "info", title: "Sessions with active or unsaved work stay in the sidebar." });
       }
       return { changed, failed, skipped };
     } finally {
@@ -97,9 +97,9 @@ export function useSessionArchive({ setSessionArchived, reserveArchiveSession }:
     if (!changed.length) return;
     toast({
       variant: failed ? "warning" : "info",
-      title: `${changed.length} ${changed.length === 1 ? "chat" : "chats"} archived`,
-      description: failed ? `${failed} could not be archived. Try again.` : skipped ? "Chats with active or unsaved work stay in the sidebar." : undefined,
-      action: <ToastAction altText="Restore archived chats" onClick={() => { void change(changed, false); }}>Undo</ToastAction>,
+      title: `${changed.length} ${changed.length === 1 ? "session" : "sessions"} archived`,
+      description: failed ? `${failed} could not be archived. Try again.` : skipped ? "Sessions with active or unsaved work stay in the sidebar." : undefined,
+      action: <ToastAction altText="Restore archived sessions" onClick={() => { void change(changed, false); }}>Undo</ToastAction>,
     });
   }, [change]);
 

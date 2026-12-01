@@ -67,7 +67,7 @@ test("partial archive reports failures and Undo restores only the chats that cha
     .getByRole("menuitem", { name: "Archive chats", exact: true })
     .click();
   await expect(
-    page.getByText("6 chats archived", { exact: true })
+    page.getByText("6 sessions archived", { exact: true })
   ).toBeVisible();
   await expect(
     page.getByText("1 could not be archived. Try again.", { exact: true })
@@ -93,7 +93,7 @@ test("group archive includes hidden chats, supports Undo, and restores after rel
       .getByRole("menuitem", { name: "Archive chats", exact: true })
       .click();
     await expect(
-      page.getByText("7 chats archived", { exact: true })
+      page.getByText("7 sessions archived", { exact: true })
     ).toBeVisible();
   };
   await archive();
@@ -149,7 +149,7 @@ test("archive failure leaves chats visible and reports the error", async ({
     .getByRole("menuitem", { name: "Archive chats", exact: true })
     .click();
   await expect(
-    page.getByText("Could not archive 7 chats. Try again.", { exact: true })
+    page.getByText("Could not archive 7 sessions. Try again.", { exact: true })
   ).toBeVisible();
   await expect(
     sidebar.getByRole("button", { name: /acme\/widgets.*7/ })

@@ -21,7 +21,7 @@ export function MissionWorkers({ workers, error, loading, onRefresh, compact = f
   const commonError = workers.length > 1 && workers.every((worker) => worker.error && worker.error === workers[0].error) ? workers[0].error : null;
   if (!workers.length && !error && !loading) return null;
   return (
-    <section aria-label="Mission workers" className="border-ink-800 mt-4 min-w-0 border-t py-4">
+    <section aria-label="Session workers" className="border-ink-800 mt-4 min-w-0 border-t py-4">
       <p role="status" className="text-ink-200 text-sm font-medium">
         {workers.length ? workerSummary(workers) : loading ? "Loading worker status…" : "Worker status unavailable"}
       </p>

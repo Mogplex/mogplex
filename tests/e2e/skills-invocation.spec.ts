@@ -149,7 +149,7 @@ test("Control completes a skill handle and sends the message exactly as typed", 
   );
 
   await composer.fill("Draft the notes with $release-notes for v2");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
   await expect(
     page
       .getByRole("log", { name: "Conversation" })

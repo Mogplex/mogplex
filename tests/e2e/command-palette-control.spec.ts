@@ -121,16 +121,16 @@ test("session search reports a failed list and retries without closing the palet
   await page.keyboard.press("Meta+k");
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("option", { name: "Could not load chats. Try again." })
+    dialog.getByRole("option", { name: "Could not load sessions. Try again." })
   ).toBeVisible();
   failed = false;
   await dialog
-    .getByRole("option", { name: "Could not load chats. Try again." })
+    .getByRole("option", { name: "Could not load sessions. Try again." })
     .click();
   await expect(
     dialog.getByRole("option", { name: "Recovered invoice chat" })
   ).toBeVisible();
   await expect(
-    dialog.getByRole("option", { name: "Could not load chats. Try again." })
+    dialog.getByRole("option", { name: "Could not load sessions. Try again." })
   ).toHaveCount(0);
 });

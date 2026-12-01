@@ -1,19 +1,26 @@
 "use client"
-import { useState, useEffect } from "react"
+import { useMemo } from "react"
+import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
+import useSWR from "swr"
+import { GitBranch, Server } from "iconoir-react"
 import { useRepos } from "@/hooks/use-repos"
-import { Server } from "iconoir-react"
 import { scopedHref } from "@/lib/scoped-href"
 import { useSandboxStore } from "@/hooks/use-sandbox"
-import {
-  isSandboxUiRuntimeRunning,
-  resolveSandboxUiState,
-} from "@/lib/sandbox/ui-state"
+import { resolveSandboxUiState } from "@/lib/sandbox/ui-state"
+import type { SandboxRecord } from "@/lib/types"
 import { CONTROL_VIEW_EVENT } from "@/lib/control/utils"
 import { useUser } from "@/hooks/use-user"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useSessionsStore } from "@/hooks/use-sessions"
-import { countPanes } from "@/hooks/use-split-panes"
+import { useControlStatusStore } from "@/hooks/use-control-status"
+import {
+  buildStatusSegments,
+  resolveSetupHint,
+  sandboxRuntimeFromUiState,
+  type StatusSegment,
+  type StatusTone,
+} from "@/lib/status-bar"
 import {
   Sheet,
   SheetContent,
@@ -21,159 +28,222 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 
+type ApprovalsResponse = { approvals?: unknown[]; hasMore?: boolean }
 
-function Separator() {
-  return <div className="h-3 w-px shrink-0 bg-border" />
+// Shares the SWR key with the Observability "Needs attention" approvals list,
+// so resolving an approval there updates this count without another request.
+const APPROVALS_KEY = "/api/flows/approvals"
+
+async function fetchApprovals(url: string): Promise<ApprovalsResponse> {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`Failed to fetch ${url}`)
+  return res.json() as Promise<ApprovalsResponse>
 }
 
+const DOT_CLASSES: Partial<Record<StatusTone, string>> = {
+  ok: "text-accent-green",
+  warn: "text-accent-amber",
+  error: "text-accent-red",
+}
+
+const BAR_CLASSES =
+  "app-statusbar flex min-h-8 items-center gap-4 overflow-x-auto border-t border-border bg-card px-3 pb-[env(safe-area-inset-bottom)] font-mono text-[11px] text-muted-foreground whitespace-nowrap"
+
+function SegmentLabel({ segment }: { segment: StatusSegment }) {
+  const dot = DOT_CLASSES[segment.tone]
+  return (
+    <>
+      {segment.id === "context" ? (
+        <GitBranch className="size-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+      ) : null}
+      {segment.id === "sandbox" ? (
+        <Server className="size-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+      ) : null}
+      {dot ? <span aria-hidden="true" className={dot}>●</span> : null}
+      <span className={segment.tone === "neutral" ? "truncate text-foreground" : "truncate"}>
+        {segment.label}
+      </span>
+    </>
+  )
+}
+
+function Segment({
+  segment,
+  scope,
+  sandboxOpensPanel,
+}: {
+  segment: StatusSegment
+  scope: string
+  sandboxOpensPanel: boolean
+}) {
+  const className = "flex min-w-0 shrink-0 items-center gap-[5px]"
+  if (segment.id === "sandbox" && sandboxOpensPanel) {
+    return (
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new Event(CONTROL_VIEW_EVENT))}
+        className={`${className} hover:text-foreground`}
+        title="Open sandboxes"
+        data-status-segment={segment.id}
+      >
+        <SegmentLabel segment={segment} />
+      </button>
+    )
+  }
+  if (segment.id === "attention") {
+    return (
+      <Link
+        href={`${scopedHref(scope, "/observability")}?view=attention`}
+        className={`${className} hover:text-foreground`}
+        data-status-segment={segment.id}
+      >
+        <SegmentLabel segment={segment} />
+      </Link>
+    )
+  }
+  return (
+    <span className={className} data-status-segment={segment.id}>
+      <SegmentLabel segment={segment} />
+    </span>
+  )
+}
+
+type RouteFlags = { control: boolean; workspace: boolean; sandboxes: boolean }
+
+function routeFlags(scope: string | undefined, pathname: string): RouteFlags {
+  if (!scope) return { control: false, workspace: false, sandboxes: false }
+  const under = (path: string) => pathname.startsWith(scopedHref(scope, path))
+  return {
+    control: under("/control"),
+    workspace: under("/projects/workspace"),
+    sandboxes: under("/sandboxes"),
+  }
+}
+
+function runtimeOf(record: SandboxRecord) {
+  return sandboxRuntimeFromUiState(resolveSandboxUiState({ session: null, record }).kind)
+}
+
+function useSandboxCounts(sandboxesById: Record<string, SandboxRecord>) {
+  return useMemo(() => {
+    let running = 0
+    let paused = 0
+    for (const record of Object.values(sandboxesById)) {
+      const state = runtimeOf(record)
+      if (state === "running" || state === "starting") running += 1
+      else if (state === "paused") paused += 1
+    }
+    return { running, paused }
+  }, [sandboxesById])
+}
+
+function useApprovalAttention(userId: string | undefined) {
+  const { data, error } = useSWR(userId ? APPROVALS_KEY : null, fetchApprovals, {
+    shouldRetryOnError: false,
+  })
+  if (!data || error) return null
+  return { count: data.approvals?.length ?? 0, hasMore: Boolean(data.hasMore) }
+}
+
+function githubActionLabelFor(user: ReturnType<typeof useUser>["user"]) {
+  if (user?.github_primary_action) return user.github_primary_action.label
+  if (!user || user.github_connected) return null
+  return user.github_app_available ? "Install GitHub App" : "Connect GitHub"
+}
+
+function useStatusSegments(scope: string | undefined, pathname: string) {
+  const route = routeFlags(scope, pathname)
+  const { repos, isLoading: reposLoading } = useRepos()
+  const { user } = useUser()
+  const sandboxesById = useSandboxStore((state) => state.sandboxesById)
+  const control = useControlStatusStore()
+  const workspaceSession = useSessionsStore((s) =>
+    route.workspace ? s.sessions.find((sess) => sess.id === s.activeSessionId) : undefined
+  )
+  const sandboxCounts = useSandboxCounts(sandboxesById)
+  const attention = useApprovalAttention(user?.id)
+
+  // Control publishes its selected session's context; the repository
+  // workspace keeps it on the active pane session.
+  const workspaceRepo = workspaceSession?.activeRepo ?? null
+  const sandboxId = route.control ? control.sandboxId : (workspaceSession?.activeSandboxId ?? null)
+  const sandbox = sandboxId ? sandboxesById[sandboxId] : undefined
+  const context = route.control
+    ? { repoFullName: control.repoFullName, branch: control.branch }
+    : {
+        repoFullName: workspaceRepo?.full_name ?? null,
+        branch: sandbox?.working_branch ?? workspaceRepo?.default_branch ?? null,
+      }
+
+  const segments = buildStatusSegments({
+    onControl: route.control || route.workspace,
+    ...context,
+    taskSandbox: sandbox ? runtimeOf(sandbox) : null,
+    sandboxCounts,
+    sandboxCountsLoaded: route.control || route.workspace || route.sandboxes,
+    runningSessions: route.control ? control.runningSessions : null,
+    realtime: route.control ? control.realtime : null,
+    attention,
+    setupHint: resolveSetupHint({
+      reposLoading,
+      repoCount: repos?.length ?? 0,
+      githubActionLabel: githubActionLabelFor(user),
+    }),
+  })
+  return { segments, isControlRoute: route.control }
+}
+
+/** Operational state for the current route: context, sandbox, sessions, and waiting work. */
 export function StatusBar() {
-  const [datetime, setDatetime] = useState("")
   const isMobile = useIsMobile()
   const pathname = usePathname() || ""
   const { scope } = useParams<{ scope: string }>()
-  const isWorkspaceRoute = scope
-    ? pathname.startsWith(scopedHref(scope, "/projects/workspace"))
-    : false
-  const isControlRoute = scope
-    ? pathname.startsWith(scopedHref(scope, "/control"))
-    : false
+  const { segments, isControlRoute } = useStatusSegments(scope, pathname)
 
-  const { repos } = useRepos()
-  const sandboxesById = useSandboxStore((state) => state.sandboxesById)
-  const { user } = useUser()
-  const githubPrimaryAction = user?.github_primary_action
-    || (!user?.github_connected
-      ? {
-          label: user?.github_app_available ? "Install GitHub App" : "Connect GitHub",
-        }
-      : null)
-
-  const activeSession = useSessionsStore((s) =>
-    s.sessions.find((sess) => sess.id === s.activeSessionId)
-  )
-
-  const sessionName = isWorkspaceRoute ? activeSession?.name : undefined
-  const activeRepo = isWorkspaceRoute ? activeSession?.activeRepo ?? null : null
-  const paneCount =
-    isWorkspaceRoute && activeSession?.paneTree
-      ? countPanes(activeSession.paneTree)
-      : null
-
-  const resolvedRepoCount = repos?.length ?? 0
-  const resolvedSandboxCount = Object.values(sandboxesById).filter((sandbox) =>
-    isSandboxUiRuntimeRunning(
-      resolveSandboxUiState({ session: null, record: sandbox })
-    )
-  ).length
-
-  useEffect(() => {
-    const update = () => {
-      setDatetime(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }))
-    }
-    update()
-    const id = setInterval(update, 1000)
-    return () => clearInterval(id)
-  }, [])
-
-  const nextStep =
-    resolvedRepoCount === 0
-      ? (
-          githubPrimaryAction
-            ? githubPrimaryAction.label
-            : "Sync spaces"
-        )
-      : !activeRepo
-        ? "Open a workspace"
-        : resolvedSandboxCount === 0
-          ? "Start preview"
-          : "Ask the agent for a task"
-
-  if (isMobile && !isControlRoute) {    return (
+  if (isMobile && !isControlRoute) {
+    const summary = segments[0]
+    return (
       <Sheet>
         <SheetTrigger asChild>
-          <div className="app-statusbar flex min-h-8 items-center justify-between border-t border-border bg-card px-3 pb-[env(safe-area-inset-bottom)] font-mono text-[10px] tracking-wide text-muted-foreground uppercase">
-            <div className="flex items-center gap-2">
-              <span className="text-accent-green">●</span>
-              <span className="truncate">{activeRepo?.full_name || nextStep}</span>
-            </div>
-            <span className="shrink-0 text-secondary-foreground">{datetime}</span>
-          </div>
+          <button
+            type="button"
+            aria-label={summary ? `Show status: ${summary.label}` : "Show status"}
+            className={`${BAR_CLASSES} w-full justify-between text-left`}
+          >
+            {summary ? (
+              <span className="flex min-w-0 items-center gap-[5px]">
+                <SegmentLabel segment={summary} />
+              </span>
+            ) : <span />}
+            {segments.length > 1 ? (
+              <span className="shrink-0">+{segments.length - 1}</span>
+            ) : null}
+          </button>
         </SheetTrigger>
         <SheetContent side="bottom" className="max-h-[50vh]">
           <SheetTitle className="text-sm">Status</SheetTitle>
-          <div className="flex flex-col gap-3 pt-3 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <span className="text-accent-green">●</span>
-              <span>mogplex v0.1.0</span>
-            </div>
-            {sessionName && (
-              <div>Session: <span className="font-mono text-secondary-foreground">{sessionName}</span></div>
-            )}
-            {activeRepo && (
-              <div>Repo: <span className="font-mono text-foreground">{activeRepo.full_name}</span></div>
-            )}
-            {paneCount != null && (
-              <div>Panes: <span className="text-secondary-foreground">{paneCount}</span></div>
-            )}
-            <div>Repos: <span className="text-secondary-foreground">{resolvedRepoCount}</span></div>
-            <div>Previews: <span className="text-secondary-foreground">{resolvedSandboxCount} live</span></div>
-            <div>Upcoming: <span className="text-secondary-foreground">{nextStep}</span></div>
-          </div>
+          <ul className="flex flex-col gap-3 pt-3 font-mono text-xs text-muted-foreground">
+            {segments.map((segment) => (
+              <li key={segment.id} className="flex min-w-0 items-center gap-[5px]">
+                <Segment segment={segment} scope={scope} sandboxOpensPanel={false} />
+              </li>
+            ))}
+          </ul>
         </SheetContent>
       </Sheet>
     )
   }
 
-  if (isControlRoute) {
-    return (
-      <div className="app-statusbar flex min-h-8 items-center gap-4 overflow-x-auto border-t border-border bg-card px-3 pb-[env(safe-area-inset-bottom)] font-mono text-[10px] tracking-wide text-muted-foreground uppercase whitespace-nowrap">
-        <span>Command Center</span>
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new Event(CONTROL_VIEW_EVENT))}
-          className="flex shrink-0 items-center gap-[5px] hover:text-foreground"
-        >
-          <Server className="size-3" strokeWidth={1.8} />
-          <span>Sandboxes</span>
-        </button>
-        <div className="ml-auto flex shrink-0 items-center gap-4 pl-4">
-          <span className="shrink-0 text-secondary-foreground">{datetime}</span>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="app-statusbar flex h-8 items-center gap-4 overflow-x-auto border-t border-border bg-card px-3 font-mono text-[10px] tracking-wide text-muted-foreground uppercase whitespace-nowrap">
-      <div className="flex shrink-0 items-center gap-[5px]">
-        <span className="text-accent-green">●</span>
-        <span>mogplex v0.1.0</span>
-      </div>
-      {sessionName && (
-        <>
-          <Separator />
-          <span className="shrink-0">session: <span className="font-mono text-secondary-foreground">{sessionName}</span></span>
-        </>
-      )}
-      {activeRepo && (
-        <>
-          <Separator />
-          <span className="shrink-0">repo: <span className="font-mono text-foreground">{activeRepo.full_name}</span></span>
-        </>
-      )}
-      {paneCount != null && (
-        <>
-          <Separator />
-          <span className="shrink-0">panes: <span className="text-secondary-foreground">{paneCount}</span></span>
-        </>
-      )}
-      <Separator />
-      <span className="shrink-0">repos: <span className="text-secondary-foreground">{resolvedRepoCount}</span></span>
-      <Separator />
-      <span className="shrink-0">previews: <span className="text-secondary-foreground">{resolvedSandboxCount} live</span></span>
-      <div className="ml-auto flex shrink-0 items-center gap-4 pl-4">
-        <span className="shrink-0 text-secondary-foreground">{datetime}</span>
-      </div>
+    <div className={BAR_CLASSES}>
+      {segments.map((segment) => (
+        <Segment
+          key={segment.id}
+          segment={segment}
+          scope={scope}
+          sandboxOpensPanel={isControlRoute}
+        />
+      ))}
     </div>
   )
 }

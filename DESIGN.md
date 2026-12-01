@@ -231,8 +231,24 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
 - **[Badge](./components/ui/badge.tsx):** 3px corners, 12px medium text, and
   padding of 2px vertically and 8px horizontally. Reuse `live`, `warn`, and
   `error` variants for their existing meanings and include a readable label.
+- **[App shell](./components/dashboard-shell.tsx):** edge-to-edge. The shell
+  fills the viewport with no outer padding, frame border, or rounded corners;
+  only safe-area insets are kept. The logo and top bar sit in one header row
+  above the sidebar and content.
+- **[Status bar](./components/status-bar.tsx):** operational state only, built
+  by `buildStatusSegments` in [lib/status-bar.ts](./lib/status-bar.ts). In
+  Command Center it shows the selected session's repository and branch, its
+  sandbox lifecycle (running, starting, paused, stopped, error, none), running
+  sessions, and realtime update state; every route shows pending approvals
+  (linking to Observability's Needs attention view). Unknown values are
+  omitted rather than shown as zero. No clock or version string. A setup hint
+  appears only when no repository is available. On narrow screens outside
+  Command Center the bar opens a bottom sheet with the same segments.
 - **[App navigation](./components/app-sidebar.tsx):** app links use 40px rows,
   6px corners, Iconoir icons, and `aria-current` on the active destination.
+  Icons are restrained console glyphs: Terminal (Command Center), Repeat
+  (Automations), Server (Sandboxes), GitPullRequest (Delivery), Activity
+  (Observe), Group (Agents), Cpu (Models), Link (Connections), Settings.
   The generic [sidebar menu](./components/ui/sidebar-menu.tsx) has different
   defaults (32px rows, 4px corners); these are separate components.
   Settings opens a secondary menu in the same sidebar, with a back arrow to
@@ -242,17 +258,17 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   Connections has Integrations and MCP Servers tabs; MCP Servers is not a
   Settings section.
 - **[Command Center](./components/control/task-workspace.tsx):** use a compact
-  app navigation rail, a resizable task sidebar, and a persistent conversation.
+  app navigation rail, a resizable session sidebar, and a persistent conversation.
   Preview, changes, files, and plan open in a resizable right pane; commands,
   terminal, and logs open in a bottom drawer. Closing a pane hides its content
   without ending execution. At narrow workspace widths, tools fill the available
   space and their close control returns to the same conversation. Sandbox
-  selection belongs to the task; ambiguous environments require an explicit
+  selection belongs to the session; ambiguous environments require an explicit
   choice. Read-only command output and the interactive shell remain separate tabs.
-  Repository workspace links select the repository's latest task, or a new
+  Repository workspace links select the repository's latest session, or a new
   composer with that repository selected. Run links open the original run in
   Command Center. Live runs accept guidance; completed runs can continue in
-  the same chat after saved history loads. Opening a link never starts an agent.
+  the same session after saved history loads. Opening a link never starts an agent.
   Follow-ups and steering stay in one continuous, scrollable transcript. Keep
   earlier requests and their open tool details mounted when another turn arrives;
   do not move them behind an automatic history disclosure. Only the latest
@@ -290,6 +306,11 @@ keyboard flow and narrow layouts when changing UI.
 ## Do's and Don'ts
 
 - Do show the exact resource and context affected by an action.
+- Do call a Command Center conversation a **session** in user-facing copy
+  ("New session", "Start session", "3 sessions archived"). Do not mix in
+  mission, chat, or task for the same object. Internal identifiers, URL
+  parameters such as `?mission=`, API routes, and database columns keep their
+  existing names.
 - Do reuse semantic theme tokens and existing primitives.
 - Do distinguish repository state, agent execution, and sandbox lifecycle.
 - Do explain unavailable actions and errors in language the operator can act on.

@@ -103,7 +103,7 @@ test("dashboard chrome exposes the branded shell and compact navigation mark", a
   assert.match(topBar, /className="app-topbar /);
   assert.doesNotMatch(topBar, /import \{ MogplexMark \}/);
   assert.doesNotMatch(topBar, /className="app-brand-mark /);
-  assert.match(statusBar, /className="app-statusbar /);
+  assert.match(statusBar, /"app-statusbar /);
   assert.match(dashboardLayout, /<AppSidebar \/>/);
   // The brand mark lives in the window chrome and stays inside the app:
   // it links to the scoped control route, never the marketing homepage.

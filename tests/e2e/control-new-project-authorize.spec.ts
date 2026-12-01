@@ -85,7 +85,7 @@ test("new project offers authorization when a create finds it missing", async ({
   await expect(
     page.getByRole("link", { name: "Authorize GitHub" })
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
 
   await expect(
     page.getByText("Authorize Mogplex to create repositories in alex.")

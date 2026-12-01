@@ -151,7 +151,7 @@ for (const reload of [false, true])
         mimeType: "text/plain",
         buffer: Buffer.alloc(4 * 1024 * 1024, 65),
       });
-    await page.getByRole("button", { name: "Start mission" }).click();
+    await page.getByRole("button", { name: "Start session" }).click();
     await expect(
       page
         .getByRole("alert")
@@ -257,7 +257,7 @@ test("a first response interrupted after assistant output is not offered as an u
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Deliver this request once");
   await page
-    .getByRole("button", { name: "Start mission", exact: true })
+    .getByRole("button", { name: "Start session", exact: true })
     .click();
   await expect(
     page.getByText("Partial answer received.", { exact: true })
@@ -338,7 +338,7 @@ test("first-message Retry sends from this tab when attachment recovery storage i
       buffer: Buffer.from("Keep this context"),
     });
   await page
-    .getByRole("button", { name: "Start mission", exact: true })
+    .getByRole("button", { name: "Start session", exact: true })
     .click();
   const banner = page
     .getByRole("alert")

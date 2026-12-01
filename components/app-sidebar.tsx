@@ -10,21 +10,21 @@ import {
 } from "@/components/active-scope-provider";
 import { useMemberships } from "@/hooks/use-memberships";
 import {
+  Activity,
   ArrowUpCircle,
-  Binocular,
   Cpu,
   Coins,
-  Community,
-  Cube,
-  DeliveryTruck,
-  Flash,
-  PlugTypeA,
+  GitPullRequest,
+  Group,
+  Link as LinkIcon,
   NavArrowRight,
-  Rocket,
+  Repeat,
   Search,
+  Server,
   Settings,
   SidebarCollapse,
   SidebarExpand,
+  Terminal,
 } from "iconoir-react";
 import {
   buildAppNavItems,
@@ -48,16 +48,16 @@ const MAX_WIDTH = 320;
 const SETTINGS_MIN_WIDTH = 240;
 
 const NAV_ICONS = {
-  control: Rocket,
-  automations: Flash,
-  sandboxes: Cube,
-  delivery: DeliveryTruck,
-  observe: Binocular,
-  agents: Community,
+  control: Terminal,
+  automations: Repeat,
+  sandboxes: Server,
+  delivery: GitPullRequest,
+  observe: Activity,
+  agents: Group,
   models: Cpu,
-  connections: PlugTypeA,
+  connections: LinkIcon,
   settings: Settings,
-} satisfies Record<AppNavItemId, typeof Rocket>;
+} satisfies Record<AppNavItemId, typeof Terminal>;
 
 function clampWidth(value: number) {
   return Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, value));

@@ -84,7 +84,7 @@ for (const stopResult of [true, "activity_unknown"] as const) {
     await page
       .getByPlaceholder("Ask anything or run a command...")
       .fill("Run the checks");
-    await page.getByRole("button", { name: "Start mission" }).click();
+    await page.getByRole("button", { name: "Start session" }).click();
     const transcript = page.getByRole("log", { name: "Conversation" });
     await expect(transcript).toContainText("Typecheck passed.");
     await expect(transcript).not.toContainText("Compute:");

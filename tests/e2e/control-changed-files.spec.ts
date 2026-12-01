@@ -149,7 +149,7 @@ test("control shows the sandbox working tree with diff, revert, and commit", asy
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Rename the constant");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
 
   await page.getByRole("button", { name: "Open changes", exact: true }).click();
   const bar = page.getByTestId("changed-files-bar");

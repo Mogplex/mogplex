@@ -258,7 +258,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
           { revalidate: false }
         );
       const missionTitle =
-        text.slice(0, 80) || options.files[0]?.filename || "New mission";
+        text.slice(0, 80) || options.files[0]?.filename || "New session";
       const createdSessionId = await createSession(
         missionTitle,
         project,
@@ -269,7 +269,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
       if (!createdSessionId) {
         if (!createdRepo)
           setChatError(
-            "Could not create the mission session. Please try again."
+            "Could not create the session. Try again."
           );
         return false;
       }
@@ -385,7 +385,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
   return (
     <div className="app-control-shell bg-ink-950 text-ink-100 flex h-full overflow-hidden">
       <SessionList {...sessionListProps} />
-      {activeSession?.external_run_id && messages.length === 0 ? <div className="flex min-w-0 flex-1 flex-col"><div className="border-b border-ink-800 px-4 py-1 md:hidden"><MobileSessionList {...sessionListProps} /></div><ExternalRunConversation key={activeSession.id} session={{ ...activeSession, external_run_id: activeSession.external_run_id }} renderWorkspace={renderWorkspace} onContinued={async draft => { if (!await selectSession(activeSession.id)) throw new Error("Could not reload this chat. Try again."); setComposerInput(draft); }} /></div> : <div className="control-task-column flex min-w-0 flex-1 flex-col">
+      {activeSession?.external_run_id && messages.length === 0 ? <div className="flex min-w-0 flex-1 flex-col"><div className="border-b border-ink-800 px-4 py-1 md:hidden"><MobileSessionList {...sessionListProps} /></div><ExternalRunConversation key={activeSession.id} session={{ ...activeSession, external_run_id: activeSession.external_run_id }} renderWorkspace={renderWorkspace} onContinued={async draft => { if (!await selectSession(activeSession.id)) throw new Error("Could not reload this session. Try again."); setComposerInput(draft); }} /></div> : <div className="control-task-column flex min-w-0 flex-1 flex-col">
         <ControlTopBar
           sessionNavigation={<MobileSessionList {...sessionListProps} />}
           projectName={
