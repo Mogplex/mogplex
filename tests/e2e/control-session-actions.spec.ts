@@ -164,7 +164,7 @@ test("project and chat rows expose scoped actions without hijacking navigation",
   });
 
   await projectRow.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "New chat" }).click();
+  await page.getByRole("menuitem", { name: "New session" }).click();
   await expect(page.getByLabel("Project", { exact: true })).toContainText(
     "acme/widgets"
   );
@@ -195,7 +195,7 @@ test("project and chat rows expose scoped actions without hijacking navigation",
     name: "Delete Old investigation?",
   });
   await expect(inactiveDialog).toContainText(
-    "This permanently deletes the chat history."
+    "This permanently deletes the session history."
   );
   await inactiveDialog.getByRole("button", { name: "Cancel" }).click();
   await expect.poll(() => deletedIds).toEqual([]);
@@ -212,7 +212,7 @@ test("project and chat rows expose scoped actions without hijacking navigation",
   });
   await inactiveDialog.getByRole("button", { name: "Delete session" }).click();
   await expect(inactiveDialog.getByRole("alert")).toHaveText(
-    "The chat could not be deleted. Try again."
+    "The session could not be deleted. Try again."
   );
   await expect.poll(() => deletedIds).toEqual([]);
   await inactiveDialog.getByRole("button", { name: "Delete session" }).click();
