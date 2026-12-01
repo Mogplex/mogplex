@@ -23,6 +23,7 @@ type PresetStatus = {
 type PresetGridProps = {
   presetStates: Record<string, PresetConnectionState>
   configuredPresetIds: Set<string>
+  loading: boolean
   mutateConnections: () => Promise<unknown>
   initiateOAuth: (connection: Pick<Connection, "id" | "source_preset">) => void
 }
@@ -30,6 +31,7 @@ type PresetGridProps = {
 export function PresetGrid({
   presetStates,
   configuredPresetIds,
+  loading,
   mutateConnections,
   initiateOAuth,
 }: PresetGridProps) {
@@ -185,7 +187,7 @@ export function PresetGrid({
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs text-foreground font-medium truncate">{preset.name}</span>
-                    {!isConfigured && (
+                    {!isConfigured && !loading && (
                       <button
                         onClick={() => { setActivePreset(isActive ? null : preset); setPresetCredentials({}); setPresetMcpUrl(""); setPresetStatus(null) }}
                         className="text-[11px] text-accent-blue hover:underline shrink-0"

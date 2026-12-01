@@ -159,7 +159,8 @@ export function useExternalRun(runId: string) {
   // A finished ai_call is one pass, not necessarily the end of the run:
   // planning passes finish successfully before pausing for approval. The
   // owned run snapshot is authoritative, including across resumed passes.
-  const status = context?.status ?? "pending";
+  // Until it arrives the status is unknown, never assumed to be running.
+  const status = context?.status ?? null;
   return {
     context,
     events,

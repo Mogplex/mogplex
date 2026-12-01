@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useModels } from "@/hooks/use-models";
 import { chainIncludes } from "@/components/library/model-chain";
 import { ChainDraftBar } from "./chain-draft-bar";
@@ -24,12 +25,18 @@ import {
 const CONTROL_CLASS =
   "h-9 rounded-md border border-border/70 bg-background/70 px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+function Stat({ label, value, hint, loading }: { label: string; value: string | number; hint?: string; loading: boolean }) {
   return (
     <div className="min-w-0 border-l border-border/70 pl-4 first:border-l-0 first:pl-0">
       <div className="ui-kicker">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-foreground">{value}</div>
-      {hint ? <div className="ui-meta mt-0.5 truncate">{hint}</div> : null}
+      {loading ? (
+        <Skeleton className="mt-2 h-6 w-12" />
+      ) : (
+        <>
+          <div className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-foreground">{value}</div>
+          {hint ? <div className="ui-meta mt-0.5 truncate">{hint}</div> : null}
+        </>
+      )}
     </div>
   );
 }
@@ -37,7 +44,9 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
 export function ModelCatalog() {
   const chain = useModelChainContext();
   const defaultModel = chain.value.primary;
-  const { catalog, toggleModel } = useModels();
+  const { catalog, toggleModel, isLoading, error } = useModels();
+  // No counts or empty-filter message until the catalog has loaded once.
+  const loading = isLoading && catalog.length === 0;
   const [filters, setFilters] = useState<CatalogFilters>({ search: "", provider: "all", state: "all", pricing: "all" });
   const [sortKey, setSortKey] = useState<SortKey>("provider");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -84,17 +93,23 @@ export function ModelCatalog() {
   return (
     <div data-testid="models-content" className="w-full min-w-0 space-y-5">
       <section aria-label="Catalog summary" className="grid grid-cols-2 gap-4 rounded-lg border border-border/70 bg-card px-5 py-4 md:grid-cols-4">
-        <Stat label="Enabled" value={enabledCount} hint={`of ${visible.length} ${visible.length === 1 ? "model" : "models"}`} />
-        <Stat label="Providers" value={providers.length} />
-        <Stat label="In routing chain" value={inChainCount} hint={defaultModel ? `Primary: ${nameOf(defaultModel)}` : "No primary set"} />
+        <Stat loading={loading} label="Enabled" value={enabledCount} hint={`of ${visible.length} ${visible.length === 1 ? "model" : "models"}`} />
+        <Stat loading={loading} label="Providers" value={providers.length} />
+        <Stat loading={loading} label="In routing chain" value={inChainCount} hint={defaultModel ? `Primary: ${nameOf(defaultModel)}` : "No primary set"} />
         <div data-testid="models-recommendation-freshness" className="min-w-0 border-l border-border/70 pl-4">
           <div className="ui-kicker">Showing</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-foreground">
-            {rows.length} of {visible.length} models
-          </div>
-          <div className="ui-meta mt-0.5 truncate">
-            {latestRecommendation ? `Recommendations refreshed ${timeAgo(latestRecommendation)}` : "Catalog synced from the gateway"}
-          </div>
+          {loading ? (
+            <Skeleton className="mt-2 h-6 w-28" />
+          ) : (
+            <>
+              <div className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-foreground">
+                {rows.length} of {visible.length} models
+              </div>
+              <div className="ui-meta mt-0.5 truncate">
+                {latestRecommendation ? `Recommendations refreshed ${timeAgo(latestRecommendation)}` : "Catalog synced from the gateway"}
+              </div>
+            </>
+          )}
         </div>
       </section>
 
@@ -144,6 +159,7 @@ export function ModelCatalog() {
       </div>
 
       <ModelCatalogTable
+        loadState={loading ? "loading" : error && catalog.length === 0 ? "failed" : "loaded"}
         rows={rows}
         chain={chain.value}
         chainDisabled={chain.disabled}

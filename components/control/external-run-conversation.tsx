@@ -6,8 +6,10 @@ import type { ControlSessionSummary } from "@/lib/control/session-types";
 import { fetchJsonObject } from "@/lib/client-fetch";
 import { buildCombinedTimeline } from "./build-combined-timeline";
 import { Timeline } from "./timeline";
+import { ControlConversationLoading } from "./control-load-state";
 
 const reportStreaming = () => {};
+const loadingTranscript = <ControlConversationLoading />;
 
 function renderControlTranscript(messages: UIMessage[], running: boolean) {
   return <ControlTranscript messages={messages} running={running} />;
@@ -52,6 +54,7 @@ export function ExternalRunConversation({ session, renderWorkspace, onContinued 
         if (active.current) await onContinued(draft);
       }}
       renderTranscript={renderControlTranscript}
+      loadingTranscript={loadingTranscript}
     />
   </div>;
 }

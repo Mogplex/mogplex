@@ -3,6 +3,7 @@ import { useState } from "react"
 import useSWR from "swr"
 import { mutateJson } from "@/lib/client-fetch"
 import { toast } from "@/hooks/use-toast"
+import { SkeletonList } from "@/components/skeleton-list"
 
 type FileItem = { id: string; name: string; content: string; type: string }
 
@@ -14,7 +15,7 @@ interface Props {
 const fetcher = (url: string) => fetch(url).then(res => res.ok ? res.json() : [])
 
 export function RulesSection({ compact }: Props) {
-  const { data: files = [], mutate } = useSWR<FileItem[]>("/api/rules?table=agent_rules", fetcher)
+  const { data: files = [], mutate, isLoading } = useSWR<FileItem[]>("/api/rules?table=agent_rules", fetcher)
   const [selected, setSelected] = useState<FileItem | null>(null)
   const [editing, setEditing] = useState(false)
   const [content, setContent] = useState("")
@@ -87,7 +88,7 @@ export function RulesSection({ compact }: Props) {
             </div>
           )}
           <div className="flex-1 overflow-auto">
-            {files.length === 0 && <div className="p-2 text-muted-foreground text-[11px]">No rules yet</div>}
+            {isLoading ? <SkeletonList label="Loading rules" className="p-2" rowClassName="h-5" /> : files.length === 0 && <div className="p-2 text-muted-foreground text-[11px]">No rules yet</div>}
             {files.map(f => (
               <div key={f.id} onClick={() => selectFile(f)} className={`flex items-center justify-between px-2 py-1 cursor-pointer hover:bg-secondary group ${selected?.id === f.id ? "bg-secondary text-foreground" : ""}`}>
                 <span className="text-[11px] truncate">{f.name}</span>
@@ -134,7 +135,7 @@ export function RulesSection({ compact }: Props) {
           <div className="ui-section-title">Agent Rules</div>
           <div className="ui-section-caption">
             Global · applies to every space unless excluded in that space&apos;s settings.
-            {" "}{files.length} rules total. Rules provide instructions and constraints for your agents.
+            {isLoading ? " " : ` ${files.length} rules total. `}Rules provide instructions and constraints for your agents.
           </div>
         </div>
         <button onClick={() => setShowNew(true)} className="border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary cursor-pointer">
@@ -159,7 +160,9 @@ export function RulesSection({ compact }: Props) {
       )}
 
       <div className="overflow-hidden rounded-lg border border-border bg-card">
-        {files.length === 0 ? (
+        {isLoading ? (
+          <SkeletonList label="Loading rules" className="space-y-0 divide-y divide-border" rowClassName="h-12 rounded-none" />
+        ) : files.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted-foreground">No rules yet. Create one to get started.</div>
         ) : (
           <div className="divide-y divide-border">

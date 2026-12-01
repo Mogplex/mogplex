@@ -28,9 +28,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { getPresetIcon } from "@/components/settings/preset-icons"
+import { SkeletonList } from "@/components/skeleton-list"
 
 type ConnectionsTableProps = {
   connections: Connection[]
+  loading: boolean
   mutateConnections: () => Promise<unknown>
   initiateOAuth: (connection: Pick<Connection, "id" | "source_preset">) => void
   setConnectionError: (error: string | null) => void
@@ -38,6 +40,7 @@ type ConnectionsTableProps = {
 
 export function ConnectionsTable({
   connections,
+  loading,
   mutateConnections,
   initiateOAuth,
   setConnectionError,
@@ -100,6 +103,10 @@ export function ConnectionsTable({
     setTesting(null)
     await mutateConnections()
   }, [mutateConnections, setConnectionError])
+
+  if (loading) {
+    return <SkeletonList label="Loading connections" rows={2} className="px-4 py-3" rowClassName="h-10" />
+  }
 
   if (connections.length === 0) {
     return null

@@ -1,4 +1,6 @@
 "use client"
+import Link from "next/link"
+import { useParams } from "next/navigation"
 import { useState } from "react"
 import { mutateJson } from "@/lib/client-fetch"
 import { toast } from "@/hooks/use-toast"
@@ -6,6 +8,8 @@ import { useAssignments } from "@/hooks/use-assignments"
 import { getActiveTeamRequestHeaders, useActiveTeamId } from "@/components/active-scope-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { SkeletonList } from "@/components/skeleton-list"
+import { scopedHref } from "@/lib/scoped-href"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,7 +17,31 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+function AssignmentsEmptyState({ scope }: { scope: string }) {
+  return (
+    <div
+      data-testid="assignments-empty-state"
+      className="rounded-lg border border-border bg-secondary/20 p-6 shadow-sm"
+    >
+      <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent-blue/80">
+        Automation
+      </div>
+      <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground">
+        No assignments
+      </h2>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+        Assignments are read-only and no new ones can be created. To run an
+        agent on a repository, build an automation instead.
+      </p>
+      <Button asChild size="sm" className="mt-5">
+        <Link href={scopedHref(scope, "/automations")}>Open automations</Link>
+      </Button>
+    </div>
+  )
+}
+
 export default function AssignmentsPage() {
+  const { scope } = useParams<{ scope: string }>()
   const teamId = useActiveTeamId()
   const { assignments, repos, agents, isLoading, error, mutate } = useAssignments()
   const [jobActionId, setJobActionId] = useState<string | null>(null)
@@ -58,7 +86,8 @@ export default function AssignmentsPage() {
         </div>
       )}
       <div className="space-y-1">
-        {isLoading && <div className="ui-meta">Loading assignments...</div>}
+        {isLoading && <SkeletonList label="Loading assignments" className="space-y-1" rowClassName="h-[68px]" />}
+        {!isLoading && !error && assignments.length === 0 && <AssignmentsEmptyState scope={scope} />}
         {assignments.map(a => (
           <div key={a.id} className="px-3 py-3 bg-card border border-border text-sm rounded-sm flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">

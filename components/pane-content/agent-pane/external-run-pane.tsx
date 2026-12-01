@@ -7,9 +7,10 @@ import { useSessionsStore } from "@/hooks/use-sessions";
 import { useUser } from "@/hooks/use-user";
 import type { PaneNode } from "@/hooks/use-split-panes";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { scopedHref } from "@/lib/scoped-href";
-import { isRunActive } from "@/lib/run-workspace/types";
+import { presentRunStatus } from "@/lib/run-workspace/status-presentation";
 import { projectRunTranscript } from "@/lib/run-workspace/transcript";
 import { ChatMessageList } from "./chat-message-list";
 import { useExternalRun } from "./use-external-run";
@@ -20,7 +21,9 @@ import { fetchJsonObject } from "@/lib/client-fetch";
 
 export type ExternalRunWorkspaceRenderer = (input: { messages: UIMessage[]; running: boolean; children: ReactNode; onFeedback: (text: string) => void }) => ReactNode;
 
-export function ExternalRunPane({ pane, onStreamingChange, onUpdatePane, workspaceHref, renderTranscript, renderWorkspace, onContinue }: {
+const DEFAULT_LOADING_TRANSCRIPT = <div role="status" aria-label="Loading conversation" className="space-y-3 p-3"><span className="sr-only">Loading conversation</span><Skeleton className="h-4 w-1/3" /><Skeleton className="h-16 w-3/4" /><Skeleton className="h-20 w-3/4" /></div>;
+
+export function ExternalRunPane({ pane, onStreamingChange, onUpdatePane, workspaceHref, renderTranscript, renderWorkspace, onContinue, loadingTranscript = DEFAULT_LOADING_TRANSCRIPT }: {
   pane: PaneNode & { externalRunId: string };
   onStreamingChange: (value: boolean) => void;
   onUpdatePane?: (updates: Partial<PaneNode>) => void;
@@ -28,6 +31,8 @@ export function ExternalRunPane({ pane, onStreamingChange, onUpdatePane, workspa
   renderTranscript?: (messages: UIMessage[], running: boolean) => ReactNode;
   renderWorkspace?: ExternalRunWorkspaceRenderer;
   onContinue?: (draft: string) => Promise<void>;
+  /** Shown in place of the transcript until the run snapshot has loaded. */
+  loadingTranscript?: ReactNode;
 }) {
   const { scope } = useParams<{ scope: string }>();
   const { user } = useUser();
@@ -37,9 +42,12 @@ export function ExternalRunPane({ pane, onStreamingChange, onUpdatePane, workspa
   const [receipt, setReceipt] = useState<string | null>(null);
   const submission = useRef<{ id: string; text: string } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
-  const running = isRunActive(status);
-  const messages = useMemo(() => [...projectRunTranscript(pane.externalRunId, context?.prompt ?? "Loading request…", events, status),
-    ...(context?.guidance ?? []).map(item => ({ id: item.id, role: "user" as const, parts: [{ type: "text" as const, text: `${item.body}\n(${item.status === "received" ? "Saved for the next agent step" : item.status === "delivered" ? "Delivered to agent" : "Not applied before the run stopped"})` }] }))], [context?.prompt, context?.guidance, events, pane.externalRunId, status]);
+  const presentation = presentRunStatus(status, Boolean(error));
+  const running = presentation.running;
+  // Until the run snapshot arrives there is no request to show; never project
+  // a placeholder prompt as if the user had written it.
+  const messages = useMemo(() => context ? [...projectRunTranscript(pane.externalRunId, context.prompt, events, context.status),
+    ...(context.guidance ?? []).map(item => ({ id: item.id, role: "user" as const, parts: [{ type: "text" as const, text: `${item.body}\n(${item.status === "received" ? "Saved for the next agent step" : item.status === "delivered" ? "Delivered to agent" : "Not applied before the run stopped"})` }] }))] : [], [context, events, pane.externalRunId]);
   useEffect(() => { onStreamingChange(running); return () => onStreamingChange(false); }, [running, onStreamingChange]);
   useEffect(() => { if (!renderTranscript) endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [events, renderTranscript]);
 
@@ -95,12 +103,14 @@ export function ExternalRunPane({ pane, onStreamingChange, onUpdatePane, workspa
 
   const content = <>
     <div className="border-border flex items-center gap-2 border-b px-2 py-1.5 text-xs">
-      <span role="status">{status === "success" ? "Agent finished" : status === "failed" ? "Run failed" : status === "cancelled" ? "Run cancelled" : status === "awaiting_input" ? "Waiting for input" : "Agent is working"}</span>
-      <span className="text-muted-foreground">{connection}</span>
+      {presentation.kind === "loading" ? <span role="status" aria-label="Loading run status" className="flex items-center gap-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-16" /></span> : <>
+        <span role="status">{presentation.label}</span>
+        {presentation.kind === "resolved" && <span className="text-muted-foreground">{connection}</span>}
+      </>}
       <a className="ml-auto underline" href={scopedHref(scope, `/runs/${pane.externalRunId}?view=details`)}>Run details</a>
     </div>
     {context && (context.deliveryFollowThrough || context.delivery || status === "success") && <RunDeliveryStatus context={context} onRefresh={reload} />}
-    {renderTranscript ? renderTranscript(messages, running) : <ChatMessageList messages={messages} localMsgs={[]} liveConversationRuns={[]} activeCallEvents={[]} isAgentRunning={running} endRef={endRef} />}
+    {!context ? (error ? null : loadingTranscript) : renderTranscript ? renderTranscript(messages, running) : <ChatMessageList messages={messages} localMsgs={[]} liveConversationRuns={[]} activeCallEvents={[]} isAgentRunning={running} endRef={endRef} />}
     {error && <div role="alert" className="px-2 py-1 text-accent-red">{error}</div>}
     {receipt && <div role="status" className="px-2 py-1 text-xs">{receipt}</div>}
     {status === "awaiting_input" && context ? <RunCheckpointControls key={context.aiCallId} context={context} onRefresh={reload} /> : running && context?.canGuide ? <form className="border-border space-y-2 border-t p-2" onSubmit={event => { event.preventDefault(); void sendGuidance(); }}>
@@ -109,7 +119,7 @@ export function ExternalRunPane({ pane, onStreamingChange, onUpdatePane, workspa
     </form> : !running && status !== "awaiting_input" && context ? <div className="border-border border-t p-2">
       {!historyReady && <p role="status" className="text-muted-foreground mb-2 text-xs">Loading run history before continuing…</p>}
       {workspaceHref ? <Button size="sm" asChild><a href={workspaceHref}>Continue in workspace chat</a></Button> : <Button size="sm" onClick={() => void continueChat()} disabled={sending || !user || !historyReady}>{onContinue ? "Continue in this chat" : "Continue in workspace chat"}</Button>}
-    </div> : <p className="text-muted-foreground p-2 text-xs">Watching this run. Open run details for controls.</p>}
+    </div> : context ? <p className="text-muted-foreground p-2 text-xs">Watching this run. Open run details for controls.</p> : null}
   </>;
   return renderWorkspace ? renderWorkspace({ messages, running, children: content, onFeedback: feedback => setText(current => [current, feedback].filter(Boolean).join("\n\n")) }) : content;
 }

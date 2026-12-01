@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import type { Memory, MemoryLane } from "./context-section-types";
 import { LANE_INFO } from "./context-section-types";
 import { MemoryCard } from "./memory-card";
+import { SkeletonList } from "@/components/skeleton-list";
 
 interface MemoryListProps {
   memories: Memory[];
@@ -52,16 +53,14 @@ export function MemoryList({
     <div className="flex-1 overflow-auto">
       <div className={cn("space-y-2", compact ? "p-2" : "p-3")}>
         {loading && (
-          <div className="text-muted-foreground text-[11px]">
-            Loading memories...
-          </div>
+          <SkeletonList label="Loading memories" rowClassName="h-20 rounded-lg" />
         )}
         {memoriesError && (
           <div className="text-destructive text-[11px]">
             {memoriesError.message}
           </div>
         )}
-        {!loading && memories.length === 0 && (
+        {!loading && !memoriesError && memories.length === 0 && (
           <div className="text-muted-foreground flex min-h-28 items-center justify-center px-4 text-center text-[11px]">
             No {LANE_INFO[lane].label.toLowerCase()} memories match these
             filters.

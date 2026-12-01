@@ -32,6 +32,7 @@ import { ConfirmRemoveButton, RepositoryRow } from "./repository-row";
 import { RepositoryOwnerGroup } from "./repository-owner-group";
 import { useRepositoryAdmin } from "./use-repository-admin";
 import { useRepositoryContext } from "./use-repository-context";
+import { SkeletonList } from "@/components/skeleton-list";
 
 /**
  * Settings home for connected repositories: GitHub sync, project settings,
@@ -223,9 +224,7 @@ export function RepositoriesSection() {
           {admin.loadError}
         </p>
       ) : admin.isLoading ? (
-        <p role="status" className="text-muted-foreground text-xs">
-          Loading repositories…
-        </p>
+        <SkeletonList label="Loading repositories" rowClassName="h-12 rounded-md" />
       ) : (
         connected.length === 0 ? (
           <p className="border-border text-muted-foreground rounded-md border px-3 py-4 text-xs">
