@@ -16,6 +16,11 @@
 .task-workspace[data-expanded-pane="terminal"] .task-terminal [role="separator"] { display: none; }
 .task-changes > div:first-child { flex-wrap: wrap; padding: 12px; gap: 12px; }
 .task-changes [data-testid^="changed-file-"] { min-height: 36px; font-size: 12px; }
+/* Below laptop widths the tool tabs show icons only (name in aria-label and
+   title) so the row, including Terminal, fits without scrolling. */
+@container (max-width: 1100px) {
+  .task-tool-label { display: none; }
+}
 @container (max-width: 740px) {
   .control-task-header [data-task-header-context],
   .control-task-header [data-task-header-label] { display: none; }
