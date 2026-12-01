@@ -44,7 +44,7 @@ test("status bar shows the session's repository, branch, sandbox, and waiting wo
   await expect(bar).not.toContainText(/\d{1,2}:\d{2}:\d{2}/);
   await expect(bar).not.toContainText("next:");
 
-  await bar.getByRole("button", { name: "sandbox: running" }).click();
+  await bar.getByRole("button", { name: "Sandboxes", exact: true }).click();
   await expect(
     page.getByRole("button", { name: /^Sandboxes,/ })
   ).toHaveAttribute("aria-pressed", "true");

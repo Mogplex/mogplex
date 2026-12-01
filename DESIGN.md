@@ -239,7 +239,8 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   by `buildStatusSegments` in [lib/status-bar.ts](./lib/status-bar.ts). In
   Command Center it shows the selected session's repository and branch, its
   sandbox lifecycle (running, starting, paused, stopped, error, none), running
-  sessions, and realtime update state; every route shows pending approvals
+  sessions, realtime update state, and a Sandboxes button that opens the
+  Sandboxes view; every route shows pending approvals
   (linking to Observability's Needs attention view). Unknown values are
   omitted rather than shown as zero. No clock or version string. A setup hint
   appears only when no repository is available. On narrow screens outside

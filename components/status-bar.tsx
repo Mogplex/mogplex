@@ -56,9 +56,6 @@ function SegmentLabel({ segment }: { segment: StatusSegment }) {
       {segment.id === "context" ? (
         <GitBranch className="size-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
       ) : null}
-      {segment.id === "sandbox" ? (
-        <Server className="size-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-      ) : null}
       {dot ? <span aria-hidden="true" className={dot}>●</span> : null}
       <span className={segment.tone === "neutral" ? "truncate text-foreground" : "truncate"}>
         {segment.label}
@@ -67,29 +64,24 @@ function SegmentLabel({ segment }: { segment: StatusSegment }) {
   )
 }
 
-function Segment({
-  segment,
-  scope,
-  sandboxOpensPanel,
-}: {
-  segment: StatusSegment
-  scope: string
-  sandboxOpensPanel: boolean
-}) {
-  const className = "flex min-w-0 shrink-0 items-center gap-[5px]"
-  if (segment.id === "sandbox" && sandboxOpensPanel) {
-    return (
-      <button
-        type="button"
-        onClick={() => window.dispatchEvent(new Event(CONTROL_VIEW_EVENT))}
-        className={`${className} hover:text-foreground`}
-        title="Open sandboxes"
-        data-status-segment={segment.id}
-      >
-        <SegmentLabel segment={segment} />
-      </button>
-    )
-  }
+const SEGMENT_CLASSES = "flex min-w-0 shrink-0 items-center gap-[5px]"
+
+/** Opens Command Center's Sandboxes view, as the previous status bar did. */
+function SandboxesButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event(CONTROL_VIEW_EVENT))}
+      className={`${SEGMENT_CLASSES} ml-auto hover:text-foreground`}
+    >
+      <Server className="size-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+      <span>Sandboxes</span>
+    </button>
+  )
+}
+
+function Segment({ segment, scope }: { segment: StatusSegment; scope: string }) {
+  const className = SEGMENT_CLASSES
   if (segment.id === "attention") {
     return (
       <Link
@@ -225,7 +217,7 @@ export function StatusBar() {
           <ul className="flex flex-col gap-3 pt-3 font-mono text-xs text-muted-foreground">
             {segments.map((segment) => (
               <li key={segment.id} className="flex min-w-0 items-center gap-[5px]">
-                <Segment segment={segment} scope={scope} sandboxOpensPanel={false} />
+                <Segment segment={segment} scope={scope} />
               </li>
             ))}
           </ul>
@@ -237,13 +229,9 @@ export function StatusBar() {
   return (
     <div className={BAR_CLASSES}>
       {segments.map((segment) => (
-        <Segment
-          key={segment.id}
-          segment={segment}
-          scope={scope}
-          sandboxOpensPanel={isControlRoute}
-        />
+        <Segment key={segment.id} segment={segment} scope={scope} />
       ))}
+      {isControlRoute ? <SandboxesButton /> : null}
     </div>
   )
 }
