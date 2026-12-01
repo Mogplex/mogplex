@@ -200,6 +200,9 @@ function keyIndex(shortcut: ShortcutDefinition, event: ShortcutKeyEvent) {
   // Option and Shift change the produced character (⌥N types "˜", ⇧1 types
   // "!"), so fall back to the physical key in those cases only.
   if (!event.altKey && !event.shiftKey) return -1;
+  // A Shift-optional key already matched by character above on the layouts
+  // that need Shift for it; by position, ⇧⌘/ would match "?" on US layouts.
+  if (shortcut.shift === "any") return -1;
   if (!event.code) return -1;
   return shortcut.keys.findIndex((entry) => codeForKey(entry) === event.code);
 }
@@ -299,4 +302,28 @@ export function detectShortcutPlatform(
 ): ShortcutPlatform {
   const source = `${nav?.platform ?? ""} ${nav?.userAgent ?? ""}`;
   return /Mac|iPhone|iPad|iPod/i.test(source) ? "mac" : "other";
+}
+
+export type ShortcutAction = "ignore" | "block" | "run";
+
+/**
+ * What a listener does with a match: run its handler, only block the browser
+ * default, or leave the key alone. Blocking wins over a missing handler and
+ * over overlays, so ⌘[ / ⌘] never become history Back/Forward on Control.
+ */
+export function resolveShortcutAction(
+  match: ShortcutMatch,
+  context: {
+    defaultPrevented: boolean;
+    inOverlay: boolean;
+    hasHandler: boolean;
+  }
+): ShortcutAction {
+  const shortcut = getShortcut(match.id);
+  // Editors (Monaco, xterm) swallow keys they also bind. Shortcuts that are
+  // meant to work while typing still fire; the rest defer to them.
+  if (context.defaultPrevented && !shortcut.allowInEditable) return "ignore";
+  if (match.blocked || context.inOverlay)
+    return shortcut.blockInEditable ? "block" : "ignore";
+  return context.hasHandler ? "run" : "ignore";
 }

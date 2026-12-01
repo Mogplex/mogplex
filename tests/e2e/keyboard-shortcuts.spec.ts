@@ -58,11 +58,28 @@ test("⌘/ opens the keyboard shortcuts sheet and ⌘B collapses navigation", as
   await expect(sidebar).toHaveAttribute("data-compact", "true");
   await page.keyboard.press("ControlOrMeta+b");
   await expect(sidebar).toHaveAttribute("data-compact", "false");
-  // Two presses in quick succession must each act on the state the previous
-  // one produced, ending where they started.
-  await page.keyboard.press("ControlOrMeta+b");
-  await page.keyboard.press("ControlOrMeta+b");
-  await expect(sidebar).toHaveAttribute("data-compact", "false");
+
+  // Two presses with no time between them, not even a task boundary: each
+  // must commit before the next arrives and act on the state it produced.
+  const statesAfterEachPress = await page.evaluate(() => {
+    const mac = navigator.platform.includes("Mac");
+    const aside = document.querySelector('[data-testid="app-sidebar"]');
+    const press = () => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "b",
+          code: "KeyB",
+          metaKey: mac,
+          ctrlKey: !mac,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      return aside?.getAttribute("data-compact");
+    };
+    return [press(), press()];
+  });
+  expect(statesAfterEachPress).toEqual(["true", "false"]);
 });
 
 test("palette navigates to current destinations and opens the shortcuts sheet", async ({

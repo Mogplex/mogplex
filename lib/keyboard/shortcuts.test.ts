@@ -6,6 +6,7 @@ import {
   getShortcut,
   isEditableTarget,
   matchShortcut,
+  resolveShortcutAction,
   shortcutKeys,
   type ShortcutKeyEvent,
 } from "./shortcuts";
@@ -95,6 +96,16 @@ describe("matchShortcut", () => {
       "keyboard-shortcuts"
     );
     expect(formatShortcut(getShortcut("keyboard-shortcuts"), "mac")).toBe("⌘/");
+  });
+
+  it("should not match ⇧⌘/ where Shift turns the slash into a question mark", () => {
+    // US layout: Shift+/ types "?" on the same physical key.
+    expect(
+      matchShortcut(
+        keydown("?", { metaKey: true, shiftKey: true, code: "Slash" }),
+        "mac"
+      )
+    ).toBeNull();
   });
 
   it("should match ⌥⌘N by physical key when Option changes the character", () => {
@@ -259,5 +270,48 @@ describe("session navigation", () => {
     expect(adjacentSession(ids, null, 1)).toBe("a");
     expect(adjacentSession(ids, "missing", -1)).toBe("a");
     expect(adjacentSession([], "a", 1)).toBeNull();
+  });
+});
+
+describe("resolveShortcutAction", () => {
+  const plain = { defaultPrevented: false, inOverlay: false, hasHandler: true };
+  const previous = { id: "control-previous-session", index: 0 } as const;
+  const blockedPrevious = { ...previous, blocked: true } as const;
+
+  it("should run a matched shortcut that has a handler", () => {
+    expect(resolveShortcutAction(previous, plain)).toBe("run");
+  });
+
+  it("should still block ⌘[ / ⌘] inside an overlay such as the command palette", () => {
+    expect(
+      resolveShortcutAction(blockedPrevious, { ...plain, inOverlay: true })
+    ).toBe("block");
+    expect(resolveShortcutAction(previous, { ...plain, inOverlay: true })).toBe(
+      "block"
+    );
+  });
+
+  it("should block ⌘[ / ⌘] typed in a text field even without a handler", () => {
+    expect(
+      resolveShortcutAction(blockedPrevious, { ...plain, hasHandler: false })
+    ).toBe("block");
+  });
+
+  it("should leave other shortcuts alone inside overlays or without a handler", () => {
+    const terminal = { id: "control-toggle-terminal", index: 0 } as const;
+    expect(resolveShortcutAction(terminal, { ...plain, inOverlay: true })).toBe(
+      "ignore"
+    );
+    expect(
+      resolveShortcutAction(terminal, { ...plain, hasHandler: false })
+    ).toBe("ignore");
+  });
+
+  it("should defer to an editor that already handled the key unless the shortcut works while typing", () => {
+    const handled = { ...plain, defaultPrevented: true };
+    expect(resolveShortcutAction(previous, handled)).toBe("ignore");
+    expect(
+      resolveShortcutAction({ id: "command-palette", index: 0 }, handled)
+    ).toBe("run");
   });
 });

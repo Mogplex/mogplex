@@ -6,11 +6,12 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
+import { flushSync } from "react-dom";
 import { APP_SIDEBAR_TOGGLE_EVENT } from "@/lib/keyboard/app-sidebar-toggle";
 import {
   detectShortcutPlatform,
-  getShortcut,
   matchShortcut,
+  resolveShortcutAction,
   type ShortcutId,
   type ShortcutMatch,
   type ShortcutPlatform,
@@ -62,18 +63,14 @@ export function useShortcutListener(
     const onKeyDown = (event: KeyboardEvent) => {
       const match = matchShortcut(event, platform, scope);
       if (!match) return;
-      // Editors (Monaco, xterm) swallow keys they also bind. Shortcuts that
-      // are meant to work while typing still fire; the rest defer to them.
-      if (event.defaultPrevented && !getShortcut(match.id).allowInEditable)
-        return;
-      if (ignoreInOverlays && isInsideOverlay(event.target)) return;
       const handler = handlersRef.current[match.id];
-      if (!handler) return;
-      if (match.blocked) {
-        event.preventDefault();
-        return;
-      }
-      if (handler(match) === false) return;
+      const action = resolveShortcutAction(match, {
+        defaultPrevented: event.defaultPrevented,
+        inOverlay: ignoreInOverlays && isInsideOverlay(event.target),
+        hasHandler: Boolean(handler),
+      });
+      if (action === "ignore") return;
+      if (action === "run" && handler?.(match) === false) return;
       event.preventDefault();
     };
     window.addEventListener("keydown", onKeyDown);
@@ -103,7 +100,10 @@ export function useAppSidebarToggle(onToggle: () => void) {
     onToggleRef.current = onToggle;
   });
   useEffect(() => {
-    const listener = () => onToggleRef.current();
+    // The toggle arrives as a custom window event, which React schedules at
+    // default priority rather than as discrete input. Commit it now so the
+    // next ⌘B, however soon, reads the collapsed or expanded state it made.
+    const listener = () => flushSync(() => onToggleRef.current());
     window.addEventListener(APP_SIDEBAR_TOGGLE_EVENT, listener);
     return () => window.removeEventListener(APP_SIDEBAR_TOGGLE_EVENT, listener);
   }, []);
