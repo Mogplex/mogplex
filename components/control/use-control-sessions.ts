@@ -22,6 +22,7 @@ import { controlSelectionFailure } from "@/lib/control/session-list-state";
 import { ClientFetchError, fetchJsonObject } from "@/lib/client-fetch";
 import { useControlDeepLink } from "./use-control-deep-link";
 import { createControlSessionRecord } from "./session-create";
+import { useSessionQueueRefresh } from "./use-session-queue-refresh";
 
 const LAST_CONTROL_SESSION_KEY = "mogplex.control.lastSessionId";
 const SESSION_EVENTS = [
@@ -179,6 +180,7 @@ export function useControlSessions({
     specs: SESSION_EVENTS,
     onInvalidate: refreshList,
   });
+  useSessionQueueRefresh(refreshList);
 
   const selectSession = useCallback(
     async (id: string) => {
@@ -373,6 +375,11 @@ export function useControlSessions({
             ? {
                 ...entry,
                 title: session.title,
+                // A rename is an explicit title; show it until the next read.
+                queue:
+                  entry.queue && session.title !== entry.title
+                    ? { ...entry.queue, displayTitle: session.title }
+                    : entry.queue,
                 model_id: session.model_id,
                 pinned: session.pinned,
                 updated_at: session.updated_at,

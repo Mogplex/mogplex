@@ -76,6 +76,7 @@ it.each([false, true])(
     const get = createControlSessionsGetHandler({
       client,
       requireUserId: async () => owner,
+      loadQueues: async () => new Map(),
     });
     let requests = 0;
     const originalFetch = globalThis.fetch;
@@ -173,6 +174,7 @@ it("lists and restores only the owner's archives across page boundaries without 
   const get = createControlSessionsGetHandler({
     client,
     requireUserId: async () => owner,
+    loadQueues: async () => new Map(),
   });
   const list = async (query = "") =>
     (

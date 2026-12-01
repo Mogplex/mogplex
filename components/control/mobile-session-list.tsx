@@ -29,7 +29,7 @@ export function MobileSessionList(props: SessionListProps) {
       <SheetContent side="left" style={{ width: 360 }} className="gap-0 border-ink-800 bg-ink-900 text-ink-100 md:hidden [&_.sheet-resizer]:hidden">
         <SheetHeader className="shrink-0">
           <SheetTitle className="text-ink-100">Sessions</SheetTitle>
-          <SheetDescription className="sr-only">Select a chat or start a new session.</SheetDescription>
+          <SheetDescription className="sr-only">Select a session or start a new one.</SheetDescription>
         </SheetHeader>
         <SessionList {...props} presentation="drawer"
           onSelect={id => { props.onSelect(id); setOpen(false); }}

@@ -34,7 +34,7 @@ export function SessionListOptions({ grouping, sort, onGroupingChange, onSortCha
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger>Sort chats by</DropdownMenuSubTrigger>
+          <DropdownMenuSubTrigger>Sort sessions by</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuRadioGroup value={sort} onValueChange={value => onSortChange(value as SessionSort)}>
               <DropdownMenuRadioItem value="recent" indicator={<Check aria-hidden="true" />}>Recent activity</DropdownMenuRadioItem>

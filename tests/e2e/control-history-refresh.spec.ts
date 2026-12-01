@@ -161,11 +161,11 @@ for (const mutation of ["archive", "delete"] as const) {
         .getByRole("button", { name: "Actions for Saved investigation" })
         .click();
       await page
-        .getByRole("menuitem", { name: "Delete chat", exact: true })
+        .getByRole("menuitem", { name: "Delete session", exact: true })
         .click();
       await page
         .getByRole("alertdialog", { name: "Delete Saved investigation?" })
-        .getByRole("button", { name: "Delete chat", exact: true })
+        .getByRole("button", { name: "Delete session", exact: true })
         .click();
     }
     await expect(

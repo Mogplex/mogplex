@@ -190,7 +190,7 @@ test("project and chat rows expose scoped actions without hijacking navigation",
     name: /^Old investigation /,
   });
   await oldSessionRow.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Delete chat" }).click();
+  await page.getByRole("menuitem", { name: "Delete session" }).click();
   let inactiveDialog = page.getByRole("alertdialog", {
     name: "Delete Old investigation?",
   });
@@ -206,16 +206,16 @@ test("project and chat rows expose scoped actions without hijacking navigation",
   });
   await oldSessionActions.focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("menuitem", { name: "Delete chat" }).click();
+  await page.getByRole("menuitem", { name: "Delete session" }).click();
   inactiveDialog = page.getByRole("alertdialog", {
     name: "Delete Old investigation?",
   });
-  await inactiveDialog.getByRole("button", { name: "Delete chat" }).click();
+  await inactiveDialog.getByRole("button", { name: "Delete session" }).click();
   await expect(inactiveDialog.getByRole("alert")).toHaveText(
     "The chat could not be deleted. Try again."
   );
   await expect.poll(() => deletedIds).toEqual([]);
-  await inactiveDialog.getByRole("button", { name: "Delete chat" }).click();
+  await inactiveDialog.getByRole("button", { name: "Delete session" }).click();
   await expect.poll(() => deletedIds).toEqual(["session-old"]);
   await expect(
     sidebar.getByRole("button", { name: /Old investigation/ })
@@ -228,10 +228,10 @@ test("project and chat rows expose scoped actions without hijacking navigation",
   await sidebar
     .getByRole("button", { name: "Actions for Active investigation" })
     .click();
-  await page.getByRole("menuitem", { name: "Delete chat" }).click();
+  await page.getByRole("menuitem", { name: "Delete session" }).click();
   await page
     .getByRole("alertdialog", { name: "Delete Active investigation?" })
-    .getByRole("button", { name: "Delete chat" })
+    .getByRole("button", { name: "Delete session" })
     .click();
 
   await expect

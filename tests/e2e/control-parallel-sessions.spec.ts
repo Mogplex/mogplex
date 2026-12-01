@@ -215,10 +215,10 @@ test("control chats keep independent streams, status, and cancellation across sw
     conversation.getByText("session-b progress still running")
   ).toBeVisible();
   await expect(
-    sidebar.getByRole("button", { name: /Working.*Parallel task A/ })
+    sidebar.getByRole("button", { name: /Parallel task A.*Running/ })
   ).toBeVisible();
   await expect(
-    sidebar.getByRole("button", { name: /Working.*Parallel task B/ })
+    sidebar.getByRole("button", { name: /Parallel task B.*Running/ })
   ).toBeVisible();
 
   await sidebar
@@ -247,10 +247,10 @@ test("control chats keep independent streams, status, and cancellation across sw
     )
     .toEqual(["session-b"]);
   await expect(
-    sidebar.getByRole("button", { name: /Working.*Parallel task A/ })
+    sidebar.getByRole("button", { name: /Parallel task A.*Running/ })
   ).toBeVisible();
   await expect(
-    sidebar.getByRole("button", { name: /Working.*Parallel task B/ })
+    sidebar.getByRole("button", { name: /Parallel task B.*Running/ })
   ).toHaveCount(0);
 
   await page.evaluate(() => {

@@ -38,7 +38,7 @@ for (const height of [390, 320]) {
         .getByRole("button", { name: "Actions for acme/other", exact: true })
         .click();
       await page
-        .getByRole("menuitem", { name: "Archive chats", exact: true })
+        .getByRole("menuitem", { name: "Archive sessions", exact: true })
         .click();
       const notification = page
         .locator('[data-variant="info"]')
@@ -226,7 +226,7 @@ for (const explicitNew of [false, true])
           ).toBeVisible();
         } else {
           await sidebar
-            .getByRole("button", { name: "Archived chats", exact: true })
+            .getByRole("button", { name: "Archived sessions", exact: true })
             .click();
           const restore = sidebar.getByRole("button", {
             name: "Restore Zebra investigation",
@@ -236,7 +236,7 @@ for (const explicitNew of [false, true])
         }
         if (explicitNew && mutation === "restore")
           await sidebar
-            .getByRole("button", { name: "Back to chats", exact: true })
+            .getByRole("button", { name: "Back to sessions", exact: true })
             .click();
         if (explicitNew)
           await sidebar
@@ -333,7 +333,7 @@ test("Undo preserves older archives while the archived list is loading", async (
       page.getByText("1 chat archived", { exact: true })
     ).toBeVisible();
     await sidebar
-      .getByRole("button", { name: "Archived chats", exact: true })
+      .getByRole("button", { name: "Archived sessions", exact: true })
       .click();
     await requested.promise;
     await page.getByRole("button", { name: "Undo", exact: true }).click();
@@ -375,7 +375,7 @@ test("a late selection response cannot reopen a chat that was archived", async (
       .getByRole("button", { name: "Actions for acme/widgets" })
       .click();
     await page
-      .getByRole("menuitem", { name: "Archive chats", exact: true })
+      .getByRole("menuitem", { name: "Archive sessions", exact: true })
       .click();
     await expect(
       page.getByText("7 chats archived", { exact: true })

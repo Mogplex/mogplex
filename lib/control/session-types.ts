@@ -15,6 +15,44 @@ export type ControlSessionSummary = {
   external_run_id?: string | null;
   pinned: boolean;
   updated_at: string;
+  /** Work-queue state for the active list; absent when it could not be read. */
+  queue?: ControlSessionQueue;
+};
+
+/** Where a session's work stands. */
+export type SessionQueueStatus =
+  | "queued"
+  | "running"
+  | "needs_input"
+  | "ready_for_review"
+  | "pr_open"
+  | "merged"
+  | "failed"
+  | "done";
+
+export type SessionPullRequest = {
+  number: number;
+  state: "open" | "closed" | "merged";
+  draft: boolean;
+  /** Combined check result; null when no check status was observed. */
+  checks: "success" | "failure" | "pending" | null;
+  /** Open, not draft, checks passed, and no outstanding review feedback. */
+  ready: boolean;
+};
+
+export type ControlSessionQueue = {
+  status: SessionQueueStatus;
+  /** Title to show: the stored one, or a short summary of the first request. */
+  displayTitle: string;
+  /** Repository full name (owner/name) for linked sessions. */
+  repo: string | null;
+  /** Working branch, only when a sandbox or worktree holds it. */
+  branch: string | null;
+  pullRequest: SessionPullRequest | null;
+  /** Summed recorded model cost in cents; null until any cost is recorded. */
+  costCents: number | null;
+  /** When the current queued or running work started. */
+  startedAt: string | null;
 };
 
 export type ControlSessionRecord = ControlSessionSummary & {
