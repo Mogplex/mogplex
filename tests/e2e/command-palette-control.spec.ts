@@ -48,8 +48,10 @@ test("command palette opens Control and restores a saved session from another da
   await page.getByRole("button", { name: "New Agent", exact: true }).waitFor();
   await page.keyboard.press("Meta+k");
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("combobox").fill("Control");
-  await expect(dialog.getByRole("option", { name: /Control/ })).toBeVisible();
+  await dialog.getByRole("combobox").fill("Command Center");
+  await expect(
+    dialog.getByRole("option", { name: /Command Center/ })
+  ).toBeVisible();
   await dialog.getByRole("combobox").press("Enter");
   await expect(page).toHaveURL(new RegExp(`${scopedPath("control")}$`));
   await page.goto(scopedPath("agents/roster"));

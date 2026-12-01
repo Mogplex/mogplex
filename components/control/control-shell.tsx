@@ -56,6 +56,7 @@ import { useControlSandboxStart } from "./use-control-sandbox-start";
 import { useControlComposerActions } from "./use-control-composer-actions";
 import { useControlWorkers } from "./use-control-workers";
 import { useSessionArchive } from "./use-session-archive";
+import { useControlShortcuts } from "@/hooks/use-control-shortcuts";
 export type ControlShellProps = {
   initialData: ControlSeedData;
   initialMissionId?: string;
@@ -343,6 +344,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
   }, [setView]);
 
   const shellView = resolveShellView({ newMission, hasMission: Boolean(mission && sessionId), sessionId, sessionsLoaded, restoring: restoringSelection });
+  useControlShortcuts({ tools: shellView === "mission" ? taskTools : null, sessionIds: displaySessions.map((entry) => entry.id), selectedSessionId: sessionId, onSelectSession: handleSelectSession, onNewSession: () => startNewSession() });
   const loadState = { loaded: sessionsLoaded, error: sessionsError, onRetry: () => void retryList() };
   if (shellView !== "mission") {
     return (
