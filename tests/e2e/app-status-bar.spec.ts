@@ -31,7 +31,7 @@ test("status bar shows the session's repository, branch, sandbox, and waiting wo
   const bar = page.locator(".app-statusbar");
   await expect(bar).toContainText("acme/widgets · work/one");
   await expect(bar).toContainText("sandbox: running");
-  await expect(bar).toContainText("sessions: none running");
+  await expect(bar).toContainText("sessions: none running in this tab");
   const attention = bar.getByRole("link", { name: "needs attention: 2" });
   await expect(attention).toHaveAttribute(
     "href",
@@ -63,7 +63,7 @@ test("status bar keeps the setup hint only when no repository is available", asy
 
   const bar = page.locator(".app-statusbar");
   await expect(bar).toContainText("next: Sync repositories");
-  await expect(bar).toContainText("sessions: none running");
+  await expect(bar).toContainText("sessions: none running in this tab");
   // An approvals failure hides the count instead of reporting zero.
   await expect(bar).not.toContainText("needs attention");
   await expect(bar).not.toContainText("acme/");

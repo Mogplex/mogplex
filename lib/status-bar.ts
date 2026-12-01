@@ -44,7 +44,10 @@ export type StatusBarInput = {
   sandboxCounts: { running: number; paused: number };
   /** True when this route loads the sandbox list, so zero is real. */
   sandboxCountsLoaded: boolean;
-  /** Sessions streaming in this tab; null when Command Center is not mounted. */
+  /**
+   * Sessions streaming in this browser tab (client state, not the server's
+   * count); null when Command Center is not mounted.
+   */
   runningSessions: number | null;
   /** Command Center's realtime subscription; null when not mounted. */
   realtime: RealtimeState | null;
@@ -113,8 +116,8 @@ export function buildStatusSegments(input: StatusBarInput): StatusSegment[] {
       id: "sessions",
       label:
         input.runningSessions > 0
-          ? `sessions: ${input.runningSessions} running`
-          : "sessions: none running",
+          ? `sessions: ${input.runningSessions} running in this tab`
+          : "sessions: none running in this tab",
       tone: input.runningSessions > 0 ? "ok" : "muted",
     });
   }
@@ -156,15 +159,39 @@ export function resolveSetupHint({
   return githubActionLabel ?? "Sync repositories";
 }
 
-/** Collapses the sandbox UI state machine into the lifecycle words shown. */
+/**
+ * Lifecycle for a sandbox that may still be launching. A failed launch reads
+ * as error and an in-flight launch as starting, even before a record exists;
+ * otherwise the record's own state applies (null when there is none).
+ */
+export function resolveLaunchAwareSandbox({
+  record,
+  creating,
+  launchFailed,
+}: {
+  record: SandboxRuntimeState | null;
+  creating: boolean;
+  launchFailed: boolean;
+}): SandboxRuntimeState | null {
+  if (launchFailed) return "error";
+  if (creating) return "starting";
+  return record;
+}
+
+/**
+ * Collapses the sandbox UI state machine into the lifecycle words shown. A
+ * booting record that is pausing reads as paused, matching the operator's
+ * last action.
+ */
 export function sandboxRuntimeFromUiState(
-  kind: SandboxUiState["kind"]
+  state: SandboxUiState
 ): SandboxRuntimeState {
-  switch (kind) {
+  switch (state.kind) {
     case "live":
     case "degraded":
       return "running";
     case "booting":
+      return state.runtimeStatus === "pausing" ? "paused" : "starting";
     case "starting":
       return "starting";
     case "paused":

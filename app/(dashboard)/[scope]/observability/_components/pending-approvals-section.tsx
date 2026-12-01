@@ -4,30 +4,13 @@ import { useId, useState } from "react"
 import useSWR from "swr"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import type {
-  FlowAwaitEventConfig,
-  FlowToolApprovalWaitConfig,
-} from "@/lib/types"
 import { timeAgo } from "@/lib/observability/formatters"
 import { useRealtimeRouteRefresh } from "@/hooks/use-realtime-route-refresh"
-
-type PendingApproval = {
-  id: string
-  job_run_id: string
-  flow_id: string
-  node_id: string
-  wait_config:
-    | FlowToolApprovalWaitConfig
-    | Extract<FlowAwaitEventConfig, { kind: "manual_approval" }>
-  created_at: string
-  expires_at: string | null
-}
-
-const fetcher = async (url: string) => {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`Failed to fetch ${url}`)
-  return res.json()
-}
+import {
+  fetchPendingApprovals,
+  PENDING_APPROVALS_KEY,
+  type PendingApproval,
+} from "@/lib/flows/approvals-client"
 
 function expiresIn(expiresAt: string | null): string | null {
   if (!expiresAt) return null
@@ -155,10 +138,11 @@ function PendingApprovalRow({
 // Human workflow decisions. Renders nothing while no run is waiting so the
 // page stays uncluttered.
 export function PendingApprovalsSection({ showEmpty = false }: { showEmpty?: boolean }) {
-  const { data, mutate, error, isLoading } = useSWR<{
-    approvals: PendingApproval[]
-    hasMore?: boolean
-  }>("/api/flows/approvals", fetcher, { shouldRetryOnError: false })
+  const { data, mutate, error, isLoading } = useSWR(
+    PENDING_APPROVALS_KEY,
+    fetchPendingApprovals,
+    { shouldRetryOnError: false }
+  )
   useRealtimeRouteRefresh({ channelName: "observability-approvals", specs: [{ table: "flow_waits", filter: "user_id=eq.$USER_ID" }, { table: "job_runs" }], onInvalidate: mutate })
   const approvals = data?.approvals ?? []
   if (error) return <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">Approval requests could not be loaded.<Button variant="outline" onClick={() => void mutate()}>Try again</Button></div>

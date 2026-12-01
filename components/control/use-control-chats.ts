@@ -3,18 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { UIMessage } from "ai";
 import { useRealtimeRouteRefresh } from "@/hooks/use-realtime-route-refresh";
-import { useControlStatusStore } from "@/hooks/use-control-status";
-import type { RealtimeState } from "@/lib/status-bar";
+import {
+  publishControlRealtime,
+  usePublishControlActivity,
+} from "@/hooks/use-control-status";
 import {
   ControlChatRegistry,
   type ChatSnapshot,
 } from "./control-chat-registry";
 
 export { ControlChatRegistry } from "./control-chat-registry";
-
-function publishRealtimeState(realtime: RealtimeState) {
-  useControlStatusStore.setState({ realtime });
-}
 
 const TURN_EVENTS = [
   { table: "ai_calls", filter: "user_id=eq.$USER_ID" },
@@ -108,17 +106,10 @@ export function useControlChats({
     channelName: "control-durable-turns",
     specs: TURN_EVENTS,
     onInvalidate: refreshRemote,
-    onConnectionChange: publishRealtimeState,
+    onConnectionChange: publishControlRealtime,
   });
-  const runningCount = runningSessionIds.size;
-  useEffect(() => {
-    useControlStatusStore.setState({ runningSessions: runningCount });
-  }, [runningCount]);
-  useEffect(
-    () => () =>
-      useControlStatusStore.setState({ runningSessions: null, realtime: null }),
-    []
-  );
+  // Tab-local: counts chats streaming in this browser tab only.
+  usePublishControlActivity(runningSessionIds.size);
   useEffect(() => {
     void refreshRemote();
   }, [refreshRemote]);
