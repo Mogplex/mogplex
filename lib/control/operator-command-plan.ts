@@ -17,15 +17,18 @@ export type OperatorCheck = {
  * Project settings store install and dev commands only, so check commands come
  * from the launch directory's package.json scripts, the same source run_checks
  * uses. The probe reads script names and lockfiles; it never prints script
- * bodies or file contents.
+ * bodies or file contents. A manifest that exists but does not parse is
+ * reported as unreadable, not missing.
  */
 export function buildOperatorCheckProbeCommand() {
-  const script = `const fs=require("node:fs");let pkg=null;try{pkg=JSON.parse(fs.readFileSync("package.json","utf8"))}catch{}const scripts=pkg&&pkg.scripts&&typeof pkg.scripts==="object"?Object.fromEntries(Object.entries(pkg.scripts).filter(([,v])=>typeof v==="string"&&v.trim()).map(([k])=>[k,"defined"])):{};console.log(JSON.stringify({available:Boolean(pkg),packageManager:pkg?pkg.packageManager:undefined,scripts,lockfiles:${JSON.stringify(REPOSITORY_CHECK_LOCKFILES)}.filter(f=>fs.existsSync(f))}))`;
+  const script = `const fs=require("node:fs");let pkg=null;try{pkg=JSON.parse(fs.readFileSync("package.json","utf8"))}catch{}const scripts=pkg&&pkg.scripts&&typeof pkg.scripts==="object"?Object.fromEntries(Object.entries(pkg.scripts).filter(([,v])=>typeof v==="string"&&v.trim()).map(([k])=>[k,"defined"])):{};console.log(JSON.stringify({available:fs.existsSync("package.json"),parsed:pkg!==null&&typeof pkg==="object"&&!Array.isArray(pkg),packageManager:pkg?pkg.packageManager:undefined,scripts,lockfiles:${JSON.stringify(REPOSITORY_CHECK_LOCKFILES)}.filter(f=>fs.existsSync(f))}))`;
   return `node -e '${script.replace(/'/g, String.raw`'\''`)}'`;
 }
 
 const probeSchema = z.object({
   available: z.boolean(),
+  /** False when package.json exists but is not a JSON object. */
+  parsed: z.boolean().optional(),
   packageManager: z.unknown().optional(),
   scripts: z.record(z.string(), z.string()),
   lockfiles: z.array(z.string()),
@@ -54,6 +57,7 @@ export function resolveOperatorChecks(probe: {
     return unavailable(UNREADABLE);
   }
   if (!parsed.available) return unavailable(NO_MANIFEST);
+  if (parsed.parsed === false) return unavailable(UNREADABLE);
   return buildRepositoryCheckPlan(parsed).map((check) => {
     if (check.command) return { kind: check.kind, command: check.command };
     const ambiguous = /package manager/i.test(check.reason ?? "");

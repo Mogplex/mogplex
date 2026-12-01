@@ -1,6 +1,10 @@
 "use client";
 
 import { create } from "zustand";
+import {
+  finishedCommandState,
+  type CommandsTabState,
+} from "@/lib/control/commands-tab";
 import type { OperatorCommandKind } from "@/lib/control/operator-commands";
 
 /** A command the operator started from this browser, while its output streams. */
@@ -8,7 +12,7 @@ export type LiveOperatorCommand = {
   id: string;
   kind: OperatorCommandKind;
   command: string;
-  state: "running" | "done" | "failed";
+  state: "running" | CommandsTabState;
   exitCode: number | null;
   durationMs: number | null;
   output: string;
@@ -28,7 +32,13 @@ type State = {
   finish: (
     sessionId: string,
     id: string,
-    result: { exitCode: number | null; error?: string; finishedAt: number }
+    result: {
+      exitCode: number | null;
+      error?: string;
+      finishedAt: number;
+      /** False when the server refused the command before it started. */
+      started: boolean;
+    }
   ) => void;
   remove: (sessionId: string, id: string) => void;
 };
@@ -80,7 +90,7 @@ export const useOperatorCommandsStore = create<State>((set) => ({
     set((state) =>
       update(state, sessionId, id, (entry) => ({
         ...entry,
-        state: result.exitCode === 0 ? "done" : "failed",
+        state: finishedCommandState(result.exitCode, result),
         exitCode: result.exitCode,
         durationMs: Math.max(0, result.finishedAt - entry.startedAt),
         output: result.error

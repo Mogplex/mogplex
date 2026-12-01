@@ -83,7 +83,12 @@ export async function observeOperatorCommandStream(
 /** Record for a command the exec route answered without a stream. */
 export function immediateOperatorCommandRecord(
   run: OperatorCommandRun,
-  result: { exitCode?: unknown; stdout?: unknown; stderr?: unknown },
+  result: {
+    exitCode?: unknown;
+    stdout?: unknown;
+    stderr?: unknown;
+    error?: unknown;
+  },
   now: number
 ): OperatorCommandRecord {
   return buildOperatorCommandRecord({
@@ -95,6 +100,10 @@ export function immediateOperatorCommandRecord(
     durationMs: now - run.startedAt,
     stdout: typeof result.stdout === "string" ? result.stdout : "",
     stderr: typeof result.stderr === "string" ? result.stderr : "",
+    error:
+      typeof result.error === "string" && result.error.trim()
+        ? result.error.trim()
+        : undefined,
     finishedAt: new Date(now),
   });
 }

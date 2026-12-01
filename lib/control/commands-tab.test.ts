@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UIMessage } from "ai";
-import { buildCommandsTabEntries } from "./commands-tab";
+import { buildCommandsTabEntries, finishedCommandState } from "./commands-tab";
 import {
   buildOperatorCommandMessage,
   buildOperatorCommandRecord,
@@ -74,5 +74,36 @@ describe("buildCommandsTabEntries", () => {
     expect(entries[0].lines).toEqual(["full live output"]);
     expect(entries[1]).toMatchObject({ source: "operator", state: "running" });
     expect(entries[1].exitCode).toBeUndefined();
+  });
+});
+
+describe("unconfirmed results", () => {
+  it("should show a stored record without an exit code as unconfirmed, not failed", () => {
+    const unconfirmed = buildOperatorCommandMessage(
+      buildOperatorCommandRecord({
+        id: "cmd-3",
+        kind: "build",
+        command: "CI=1 pnpm run build",
+        sandboxId: "sandbox-1",
+        exitCode: null,
+        durationMs: 900,
+        stdout: "",
+        stderr: "",
+        error: "The connection ended before the command finished.",
+        finishedAt: new Date("2026-12-01T12:00:00Z"),
+      })
+    );
+    const [entry] = buildCommandsTabEntries([unconfirmed], []);
+    expect(entry).toMatchObject({ state: "unconfirmed", exitCode: null });
+    expect(entry.lines).toContain(
+      "The connection ended before the command finished."
+    );
+  });
+
+  it("should map a finished live command to done, failed or unconfirmed", () => {
+    expect(finishedCommandState(0, { started: true })).toBe("done");
+    expect(finishedCommandState(2, { started: true })).toBe("failed");
+    expect(finishedCommandState(null, { started: true })).toBe("unconfirmed");
+    expect(finishedCommandState(null, { started: false })).toBe("failed");
   });
 });
