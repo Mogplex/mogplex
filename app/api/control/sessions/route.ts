@@ -15,9 +15,10 @@ import {
   type LoadSessionQueues,
 } from "@/lib/control/session-queue-store";
 import type { ControlSessionSummary } from "@/lib/control/session-types";
+import { parseParallelGroupId } from "@/lib/control/parallel-runs";
 
 const LIST_COLUMNS =
-  "id, title, project, repo_id, model_id, orchestration_run_id, external_run_id, pinned, archived, created_at, updated_at";
+  "id, title, project, repo_id, model_id, orchestration_run_id, external_run_id, parallel_group_id, pinned, archived, created_at, updated_at";
 
 async function getSessionRecord(
   id: string,
@@ -144,10 +145,18 @@ export async function POST(req: Request) {
     repo_id?: unknown;
     model_id?: unknown;
     request?: string;
+    parallel_group_id?: unknown;
   };
   const modelId = parseControlSessionModelId(body.model_id);
   if (!modelId.ok) {
     return NextResponse.json({ error: "Invalid model_id" }, { status: 400 });
+  }
+  const parallelGroupId = parseParallelGroupId(body.parallel_group_id);
+  if (!parallelGroupId.ok) {
+    return NextResponse.json(
+      { error: "Invalid parallel_group_id" },
+      { status: 400 }
+    );
   }
   const repoAccess = await validateControlSessionRepoAccess({
     request: req,
@@ -188,6 +197,9 @@ export async function POST(req: Request) {
       project: body.project?.trim().slice(0, 160) || null,
       repo_id: repoAccess.value,
       model_id: modelId.value,
+      ...(parallelGroupId.value
+        ? { parallel_group_id: parallelGroupId.value }
+        : {}),
     })
     .select("*")
     .single();

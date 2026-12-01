@@ -271,7 +271,8 @@ export function useControlSessions({
       project?: string,
       repoId?: string | null,
       request?: string,
-      modelId?: string | null
+      modelId?: string | null,
+      parallelGroupId?: string
     ) => {
       const record = await createControlSessionRecord({
         title,
@@ -279,6 +280,7 @@ export function useControlSessions({
         repoId,
         request,
         modelId,
+        parallelGroupId,
       });
       if (!record) return null;
       mutationRevisionRef.current += 1;
