@@ -83,6 +83,20 @@ describe("matchShortcut", () => {
     ).toBeNull();
   });
 
+  it("should match ⌘/ on layouts that type the slash with Shift", () => {
+    // German QWERTZ: "/" is Shift+7.
+    expect(
+      matchShortcut(
+        keydown("/", { ctrlKey: true, shiftKey: true, code: "Digit7" }),
+        "other"
+      )?.id
+    ).toBe("keyboard-shortcuts");
+    expect(matchShortcut(keydown("/", { metaKey: true }), "mac")?.id).toBe(
+      "keyboard-shortcuts"
+    );
+    expect(formatShortcut(getShortcut("keyboard-shortcuts"), "mac")).toBe("⌘/");
+  });
+
   it("should match ⌥⌘N by physical key when Option changes the character", () => {
     expect(
       matchShortcut(

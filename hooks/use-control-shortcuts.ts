@@ -11,14 +11,15 @@ export type ControlShortcutTools = {
   expanded: "tools" | "terminal" | null;
   drawer: string | null;
   openTool: (tool: "changes" | "files" | "plan") => void;
-  toggleDrawer: () => void;
+  openDrawer: (drawer: "terminal") => void;
   closeDrawer: () => void;
   restoreSize: () => void;
 };
 
 /**
- * Session rows in the order the sidebar shows them. Rows inside collapsed
- * groups or a hidden layout have no box and are skipped.
+ * Session rows in the order the sidebar shows them (`SessionRow` renders
+ * `data-control-session-id`). Rows inside collapsed groups or a hidden layout
+ * have no box and are skipped. With no rows on screen, `fallback` is used.
  */
 function visibleSessionIds(fallback: readonly string[]): readonly string[] {
   const rows = document.querySelectorAll<HTMLElement>(
@@ -58,18 +59,22 @@ export function useControlShortcuts({
     if (!id) return false;
     if (id !== selectedSessionId) onSelectSession(id);
   };
+  // ⌘[ / ⌘] are browser Back/Forward. Always consume them in Command Center,
+  // including at either end of the list, so they never leave the page.
   const step = (delta: -1 | 1) => {
     const ids = visibleSessionIds(sessionIds);
     const id = adjacentSession(ids, selectedSessionId, delta);
-    if (!id || id === selectedSessionId) return false;
-    onSelectSession(id);
+    if (id && id !== selectedSessionId) onSelectSession(id);
   };
 
   useShortcutListener(
     "control",
     {
       "control-new-session": () => onNewSession(),
-      "control-toggle-terminal": () => withTools((t) => t.toggleDrawer()),
+      "control-toggle-terminal": () =>
+        withTools((t) =>
+          t.drawer === "terminal" ? t.closeDrawer() : t.openDrawer("terminal")
+        ),
       "control-open-changes": () => withTools((t) => t.openTool("changes")),
       "control-open-files": () => withTools((t) => t.openTool("files")),
       "control-open-plan": () => withTools((t) => t.openTool("plan")),

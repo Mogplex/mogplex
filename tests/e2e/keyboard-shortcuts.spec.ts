@@ -129,7 +129,17 @@ test("Command Center shortcuts drive the terminal, tool panes, and sessions", as
 
   await page.keyboard.press("ControlOrMeta+j");
   await expect(terminal).toBeVisible();
+  const terminalTab = terminal.getByRole("tab", {
+    name: "Terminal",
+    exact: true,
+  });
+  await expect(terminalTab).toHaveAttribute("aria-selected", "true");
+  // With another drawer tab showing, ⌘J switches to the terminal instead of closing.
+  await terminal.getByRole("tab", { name: "Commands", exact: true }).click();
   await blurFocus(page);
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect(terminal).toBeVisible();
+  await expect(terminalTab).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Escape");
   await expect(terminal).toBeHidden();
 
@@ -138,6 +148,24 @@ test("Command Center shortcuts drive the terminal, tool panes, and sessions", as
   await page.keyboard.press("ControlOrMeta+[");
   await expect(page).toHaveURL(/\/control\?mission=task-one$/);
   await page.keyboard.press("ControlOrMeta+]");
+  await expect(page).toHaveURL(/\/control\?mission=task-two$/);
+
+  // At the end of the list ⌘] still belongs to Command Center: the browser
+  // must not treat it as history Forward.
+  await page.evaluate(() => {
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "]")
+        document.body.setAttribute(
+          "data-bracket-prevented",
+          String(event.defaultPrevented)
+        );
+    });
+  });
+  await page.keyboard.press("ControlOrMeta+]");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-bracket-prevented",
+    "true"
+  );
   await expect(page).toHaveURL(/\/control\?mission=task-two$/);
 
   await composer.fill("Typing ⌘1 here must not switch sessions");

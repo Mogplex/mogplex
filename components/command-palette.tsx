@@ -23,7 +23,8 @@ import type { Agent, Repo, SandboxRecord } from "@/lib/types";
 import { useSessionSearch } from "@/components/control/use-session-search";
 import { SessionCommands } from "@/components/control/session-commands";
 import { ShortcutKeys } from "@/components/keyboard-shortcut-keys";
-import { NAVIGATION_ITEMS, QUICK_ACTIONS } from "@/components/command-palette-items";
+import { QUICK_ACTIONS } from "@/components/command-palette-items";
+import { NAVIGATION_ITEMS } from "@/lib/command-palette-navigation";
 
 interface Props {
   open: boolean;

@@ -28,7 +28,11 @@ export type ShortcutDefinition = {
   keys: readonly string[];
   /** ⌘ on macOS, Ctrl elsewhere. */
   mod: boolean;
-  shift?: boolean;
+  /**
+   * `"any"` accepts the key with or without Shift, for characters some
+   * layouts only type with Shift (German and Swedish "/" is Shift+7).
+   */
+  shift?: boolean | "any";
   alt?: boolean;
   /** Fires while focus is in a text field, textarea, or contenteditable. */
   allowInEditable?: boolean;
@@ -53,6 +57,7 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     scope: "global",
     keys: ["/"],
     mod: true,
+    shift: "any",
   },
   {
     id: "toggle-sidebar",
@@ -226,7 +231,8 @@ function modifiersMatch(
 ) {
   if (shortcut.mod !== primaryModifier(event, platform)) return false;
   if (!shortcut.mod && (event.metaKey || event.ctrlKey)) return false;
-  if (Boolean(shortcut.shift) !== event.shiftKey) return false;
+  if (shortcut.shift !== "any" && Boolean(shortcut.shift) !== event.shiftKey)
+    return false;
   return Boolean(shortcut.alt) === event.altKey;
 }
 
@@ -259,7 +265,7 @@ export function shortcutKeys(
   const caps: string[] = [];
   if (shortcut.mod) caps.push(mac ? "⌘" : "Ctrl");
   if (shortcut.alt) caps.push(mac ? "⌥" : "Alt");
-  if (shortcut.shift) caps.push(mac ? "⇧" : "Shift");
+  if (shortcut.shift === true) caps.push(mac ? "⇧" : "Shift");
   const first = shortcut.keys[0] ?? "";
   caps.push(shortcut.keyLabel ?? KEY_LABELS[first] ?? first.toUpperCase());
   return caps;
