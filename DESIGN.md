@@ -262,7 +262,9 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   The mobile navigation sheet follows the same pattern and closes after a
   section is selected. Billing has Billing Settings and Usage tabs.
   Connections has Integrations and MCP Servers tabs; MCP Servers is not a
-  Settings section.
+  Settings section. Automations has Flows, Triggers, and Assignments tabs
+  selected by `?view=`; only Flows shows the automation counts and
+  New automation.
 - **[Command Center](./components/control/task-workspace.tsx):** use a compact
   app navigation rail, a resizable session sidebar, and a persistent conversation.
   Preview, changes, files, and plan open in a resizable right pane; commands,

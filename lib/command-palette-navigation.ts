@@ -22,10 +22,13 @@ const APP_NAV_KEYWORDS: Record<AppNavItemId, string> = {
   settings: "",
 };
 
+/** Served only while `MOGPLEX_LEGACY_WORKSPACE` is on. */
+const LEGACY_WORKSPACE_PATH = "/projects/workspace";
+
 /** Destinations below the app navigation, which the sidebar does not list. */
 const DEEPER_DESTINATIONS: NavigationItem[] = [
   {
-    path: "/projects/workspace",
+    path: LEGACY_WORKSPACE_PATH,
     value: "go to projects workspace",
     label: "Workspace",
   },
@@ -37,7 +40,11 @@ const DEEPER_DESTINATIONS: NavigationItem[] = [
   { path: "/agents/skills", value: "go to agent skills", label: "Skills" },
   { path: "/agents/rules", value: "go to agent rules", label: "Rules" },
   { path: "/agents/context", value: "go to agent memories", label: "Memories" },
-  { path: "/assignments", value: "go to assignments", label: "Assignments" },
+  {
+    path: "/automations?view=assignments",
+    value: "go to assignments",
+    label: "Assignments",
+  },
   {
     path: "/models/configuration",
     value: "go to model configuration primary fallback",
@@ -58,3 +65,13 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   })),
   ...DEEPER_DESTINATIONS,
 ];
+
+/** Navigate rows, without the legacy Workspace entry unless its flag is on. */
+export function getNavigationItems({
+  legacyWorkspace,
+}: {
+  legacyWorkspace: boolean;
+}): NavigationItem[] {
+  if (legacyWorkspace) return NAVIGATION_ITEMS;
+  return NAVIGATION_ITEMS.filter((item) => item.path !== LEGACY_WORKSPACE_PATH);
+}

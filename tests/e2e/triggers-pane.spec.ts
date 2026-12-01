@@ -120,7 +120,7 @@ test("triggers installation combobox shows scope and supports repo-name search",
     );
   });
 
-  await page.goto(scopedPath("triggers"));
+  await page.goto(scopedPath("automations?view=triggers"));
   await page.waitForLoadState("networkidle");
 
   const emptyState = page.getByTestId("triggers-empty-state");
@@ -209,7 +209,7 @@ test("triggers empty state explains missing GitHub App installations", async ({
   );
   await page.route("**/api/triggers", (route) => fulfillJson(route, []));
 
-  await page.goto(scopedPath("triggers"));
+  await page.goto(scopedPath("automations?view=triggers"));
   await page.waitForLoadState("networkidle");
 
   const emptyState = page.getByTestId("triggers-empty-state");

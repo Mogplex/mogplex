@@ -3,7 +3,7 @@
 Status: Implemented
 Date: 2026-04-30
 Updated: 2026-07-24
-Scope: `/workflows` flow graph operators, execution semantics, durable waits, observability, assistant tools, and flow editor UX.
+Scope: Automations (`/<scope>/automations`, formerly `/workflows`) flow graph operators, execution semantics, durable waits, observability, assistant tools, and flow editor UX.
 
 ## Implementation Status
 
@@ -37,7 +37,7 @@ personal template storage, sanitization, and target binding.
 
 ## Summary
 
-The `/workflows` route renders the flow editor through `components/panes/flows-pane.tsx`. The current graph supports these node types:
+The Automations route (`/<scope>/automations`, formerly `/workflows`) renders the flow editor through `components/panes/flows-pane.tsx`. The current graph supports these node types:
 
 - `start`
 - `agent`
@@ -67,7 +67,7 @@ The editor should feel like a workflow builder, but the runtime should stay dete
 
 Relevant files:
 
-- `app/(dashboard)/[scope]/workflows/page.tsx` renders `FlowsPane`
+- `app/(dashboard)/[scope]/automations/page.tsx` renders `FlowsPane` in its flows view
 - `components/panes/flows-pane.tsx` owns editor UI, insertion menus, inspector controls, and run rail integration
 - `lib/types.ts` owns `FlowNodeType`, node data contracts, graph contracts, and `FlowNodeRun`
 - `lib/flows/graph.ts` owns graph validation, condition evaluation, coercion, delay duration, and helper traversal

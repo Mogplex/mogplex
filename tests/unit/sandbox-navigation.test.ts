@@ -62,7 +62,7 @@ test("navigateToSandboxHealth opens the matching repo health tab and routes home
       },
     },
   ]);
-  assert.deepEqual(pushed, ["/acme/projects/workspace"]);
+  assert.deepEqual(pushed, ["/acme/projects/workspace?repo=repo-1"]);
 });
 
 test("navigateToSandboxHealth preserves an explicit sandbox target when provided", () => {

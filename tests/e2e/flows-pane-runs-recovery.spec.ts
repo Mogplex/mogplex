@@ -275,7 +275,7 @@ test("a run that recovered through an error edge shows a failed node and a succe
     fulfillJson(route, { run: runDetail })
   );
 
-  await page.goto(scopedPath("workflows"));
+  await page.goto(scopedPath("automations"));
   await page.waitForLoadState("networkidle");
   await page.getByRole("tab", { name: /^Runs/ }).click();
 

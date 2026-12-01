@@ -46,7 +46,7 @@ test("a multi-account PR trigger shows every account and keeps them across edits
     )?.data.filter;
 
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   const filterBar = page.getByTestId("flow-browser-filters");
@@ -113,7 +113,7 @@ test("an org-scoped PR trigger keeps its account-type scope across edits", async
     )?.data.filter;
 
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   const filterBar = page.getByTestId("flow-browser-filters");
@@ -159,7 +159,7 @@ test("a single-repository trigger bound to a disconnected account prompts for on
   });
 
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page
@@ -190,7 +190,7 @@ test("a multi-account trigger with a disconnected account stays editable", async
   });
 
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page
@@ -230,7 +230,7 @@ test("switching a multi-account trigger to a schedule binds one account", async 
     )?.data;
 
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page
@@ -254,7 +254,7 @@ test("re-selecting All accounts does not add an undo step", async ({
   await stubFlowsPage(page, { installations });
 
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page

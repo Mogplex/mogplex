@@ -33,6 +33,13 @@ export function navigateToSandboxHealth(input: {
     focusPaneType: "preview",
     ...(input.sandboxRecordId ? { sandboxId: input.sandboxRecordId } : {}),
   });
-  input.router.push(scopedHref(input.scope, "/projects/workspace"));
+  // `?repo=` lets the route hand off to Command Center when the legacy
+  // workspace is off; the workspace itself ignores it.
+  input.router.push(
+    scopedHref(
+      input.scope,
+      `/projects/workspace?repo=${encodeURIComponent(repo.id)}`
+    )
+  );
   return true;
 }

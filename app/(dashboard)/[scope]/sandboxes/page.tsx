@@ -147,7 +147,7 @@ export default function SandboxManagementPage() {
       previewTab: "preview",
       focusPaneType: "preview",
     })
-    router.push(scopedHref(scope, "/projects/workspace"))
+    router.push(scopedHref(scope, `/projects/workspace?repo=${encodeURIComponent(repo.id)}`))
   }, [openWorkspaceSession, repoMap, router, scope])
 
   const handleStopSandbox = useCallback(async (sandbox: SandboxRecord) => {
@@ -168,7 +168,7 @@ export default function SandboxManagementPage() {
       previewTab: "health",
       focusPaneType: "preview",
     })
-    router.push(scopedHref(scope, "/projects/workspace"))
+    router.push(scopedHref(scope, `/projects/workspace?repo=${encodeURIComponent(repo.id)}`))
   }, [openWorkspaceSession, repoMap, router, scope])
 
   const handleDeleteSandbox = useCallback(async (sandbox: SandboxRecord) => {

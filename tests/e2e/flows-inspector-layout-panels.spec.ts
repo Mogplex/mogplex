@@ -6,7 +6,7 @@ test("assistant panel keeps its own scroller inside the sheet", async ({
 }) => {
   await setupWorkflowsPage(page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("flow-assistant-toggle").click();
   await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();

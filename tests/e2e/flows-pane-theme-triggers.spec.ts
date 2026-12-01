@@ -13,7 +13,7 @@ test("trigger presets configure GitHub, schedules, signed webhooks, and Dependab
     fulfillJson(route, { secret: "whsec_test_generated_once" })
   );
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page.getByTestId("flow-trigger-preset-github").click();
@@ -105,7 +105,7 @@ test("API trigger test payload follows the declared inputs", async ({
 }) => {
   await setupWorkflowsPage(page, "dark");
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page.locator(".react-flow__node-start").click();
@@ -145,7 +145,7 @@ test("Slack mention trigger selects a connected workspace and channel", async ({
   );
 
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("flow-trigger-preset-slack-mention").click();
   await selectAppOption(page.getByTestId("flow-trigger-slack-workspace"), "T1");

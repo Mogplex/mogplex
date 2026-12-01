@@ -51,7 +51,7 @@ test("docked panel header sits flush and lines up with the canvas toolbar", asyn
 }) => {
   await setupWorkflowsPage(page);
   await page.setViewportSize(DOCKED_VIEWPORT);
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   // Empty state: the panel is the column, so it carries no gutter and no
@@ -169,7 +169,7 @@ test("workflows editor fits every width from tablet up without page scroll", asy
   page,
 }) => {
   await setupWorkflowsPage(page);
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   // 768px used to overflow because the pane carried a hard 760px min-width on

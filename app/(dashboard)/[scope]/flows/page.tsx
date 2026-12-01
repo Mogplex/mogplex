@@ -1,19 +1,19 @@
 import { redirect } from "next/navigation"
 import {
-  buildScopedWorkflowsHref,
-  type WorkflowRouteSearchParams,
-} from "@/lib/flows/workflows-route"
+  buildAutomationsHref,
+  type RouteSearchParams,
+} from "@/lib/automations-route"
 
 export default async function FlowsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ scope: string }>
-  searchParams: Promise<WorkflowRouteSearchParams>
+  searchParams: Promise<RouteSearchParams>
 }) {
   const [{ scope }, resolvedSearchParams] = await Promise.all([
     params,
     searchParams,
   ])
-  redirect(buildScopedWorkflowsHref(scope, resolvedSearchParams))
+  redirect(buildAutomationsHref(scope, resolvedSearchParams))
 }

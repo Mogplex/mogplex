@@ -1,10 +1,19 @@
-"use client"
-import { FlowsPane } from "@/components/panes/flows-pane"
+import { redirect } from "next/navigation"
+import {
+  buildAutomationsHref,
+  type RouteSearchParams,
+} from "@/lib/automations-route"
 
-export default function WorkflowsPage() {
-  return (
-    <div className="h-full min-h-0">
-      <FlowsPane />
-    </div>
-  )
+export default async function WorkflowsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ scope: string }>
+  searchParams: Promise<RouteSearchParams>
+}) {
+  const [{ scope }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ])
+  redirect(buildAutomationsHref(scope, resolvedSearchParams))
 }

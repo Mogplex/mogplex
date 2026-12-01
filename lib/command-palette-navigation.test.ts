@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { APP_NAV_ITEM_DEFS } from "./app-navigation";
-import { NAVIGATION_ITEMS } from "./command-palette-navigation";
+import {
+  getNavigationItems,
+  NAVIGATION_ITEMS,
+} from "./command-palette-navigation";
 
 describe("NAVIGATION_ITEMS", () => {
   it("should offer every app navigation destination under its sidebar label", () => {
@@ -30,5 +33,21 @@ describe("NAVIGATION_ITEMS", () => {
       (item) => item.path === "/automations"
     );
     expect(automations?.value).toContain("workflows");
+  });
+});
+
+describe("getNavigationItems", () => {
+  it("should list the legacy Workspace row only while its flag is on", () => {
+    const paths = (legacyWorkspace: boolean) =>
+      getNavigationItems({ legacyWorkspace }).map((item) => item.path);
+    expect(paths(true)).toContain("/projects/workspace");
+    expect(paths(false)).not.toContain("/projects/workspace");
+    expect(paths(false)).toContain("/control");
+  });
+
+  it("should open Assignments inside Automations", () => {
+    expect(
+      NAVIGATION_ITEMS.find((item) => item.label === "Assignments")?.path
+    ).toBe("/automations?view=assignments");
   });
 });
