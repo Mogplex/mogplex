@@ -9,13 +9,6 @@ export type ViewedMarks = Record<string, string>;
 
 const STORAGE_PREFIX = "mogplex.control.review.viewed.";
 
-/**
- * Marks are a per-browser convenience. A session's marks are dropped from
- * storage after this long without a change, so the browser does not keep
- * one entry per session ever reviewed.
- */
-export const VIEWED_MARKS_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-
 export function reviewViewedStorageKey(sessionId: string) {
   return `${STORAGE_PREFIX}${sessionId}`;
 }
@@ -30,9 +23,7 @@ export function fileFingerprint(file: SandboxChangedFile): string {
   ].join(":");
 }
 
-type StoredRecord = { updatedAt: number; marks: ViewedMarks };
-
-function parseRecord(raw: string | null): StoredRecord | null {
+function parseRecord(raw: string | null): ViewedMarks | null {
   if (!raw) return null;
   let value: unknown;
   try {
@@ -41,44 +32,35 @@ function parseRecord(raw: string | null): StoredRecord | null {
     return null;
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const { updatedAt, marks } = value as Record<string, unknown>;
-  if (typeof updatedAt !== "number" || !Number.isFinite(updatedAt)) return null;
+  const { marks } = value as Record<string, unknown>;
   if (!marks || typeof marks !== "object" || Array.isArray(marks)) return null;
   const narrowed: ViewedMarks = {};
   for (const [path, fingerprint] of Object.entries(marks)) {
     if (typeof fingerprint === "string") narrowed[path] = fingerprint;
   }
-  return { updatedAt, marks: narrowed };
+  return narrowed;
 }
 
 /** Narrows stored JSON to path → fingerprint pairs, dropping anything else. */
 export function parseViewedMarks(raw: string | null): ViewedMarks {
-  return parseRecord(raw)?.marks ?? {};
+  return parseRecord(raw) ?? {};
 }
 
 /** The stored form of a session's marks; null means remove the entry. */
-export function serializeViewedMarks(
-  marks: ViewedMarks,
-  now: number
-): string | null {
+export function serializeViewedMarks(marks: ViewedMarks): string | null {
   if (Object.keys(marks).length === 0) return null;
-  return JSON.stringify({ updatedAt: now, marks } satisfies StoredRecord);
+  return JSON.stringify({ marks });
 }
 
 /**
- * Storage keys holding review marks that are unreadable or older than the
- * retention window. Other keys are never returned.
+ * Storage keys holding review marks that cannot be read. Other keys are
+ * never returned.
  */
-export function staleViewedKeys(
-  entries: Array<[key: string, raw: string | null]>,
-  now: number
+export function unreadableViewedKeys(
+  entries: Array<[key: string, raw: string | null]>
 ): string[] {
   return entries
-    .filter(([key, raw]) => {
-      if (!key.startsWith(STORAGE_PREFIX)) return false;
-      const record = parseRecord(raw);
-      return !record || now - record.updatedAt > VIEWED_MARKS_RETENTION_MS;
-    })
+    .filter(([key, raw]) => key.startsWith(STORAGE_PREFIX) && !parseRecord(raw))
     .map(([key]) => key);
 }
 

@@ -7,7 +7,7 @@ import {
   parseViewedMarks,
   reviewViewedStorageKey,
   serializeViewedMarks,
-  staleViewedKeys,
+  unreadableViewedKeys,
   toggleViewed,
   type ViewedMarks,
 } from "@/lib/review/viewed";
@@ -22,7 +22,7 @@ function readMarks(sessionId: string): ViewedMarks {
   }
 }
 
-function pruneStaleMarks() {
+function pruneUnreadableMarks() {
   try {
     const storage = window.localStorage;
     const entries: Array<[string, string | null]> = [];
@@ -30,7 +30,7 @@ function pruneStaleMarks() {
       const key = storage.key(index);
       if (key) entries.push([key, storage.getItem(key)]);
     }
-    for (const key of staleViewedKeys(entries, Date.now())) {
+    for (const key of unreadableViewedKeys(entries)) {
       storage.removeItem(key);
     }
   } catch {
@@ -44,12 +44,12 @@ export function useReviewViewed(sessionId: string) {
   // Only write after the reviewer changes a mark, so opening a session
   // never creates a storage entry for it.
   const [edited, setEdited] = useState(false);
-  useEffect(pruneStaleMarks, []);
+  useEffect(pruneUnreadableMarks, []);
   useEffect(() => {
     if (!edited) return;
     try {
       const key = reviewViewedStorageKey(sessionId);
-      const value = serializeViewedMarks(marks, Date.now());
+      const value = serializeViewedMarks(marks);
       if (value === null) window.localStorage.removeItem(key);
       else window.localStorage.setItem(key, value);
     } catch {

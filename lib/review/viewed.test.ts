@@ -6,9 +6,8 @@ import {
   parseViewedMarks,
   reviewViewedStorageKey,
   serializeViewedMarks,
-  staleViewedKeys,
   toggleViewed,
-  VIEWED_MARKS_RETENTION_MS,
+  unreadableViewedKeys,
 } from "./viewed";
 
 function file(overrides: Partial<SandboxChangedFile> = {}): SandboxChangedFile {
@@ -21,8 +20,6 @@ function file(overrides: Partial<SandboxChangedFile> = {}): SandboxChangedFile {
     ...overrides,
   };
 }
-
-const NOW = 1_800_000_000_000;
 
 describe("viewed marks", () => {
   it("toggles a file and counts it as viewed", () => {
@@ -59,8 +56,8 @@ describe("viewed marks", () => {
 describe("viewed mark storage", () => {
   it("round-trips marks and removes the entry when none are left", () => {
     const marks = toggleViewed({}, file());
-    expect(parseViewedMarks(serializeViewedMarks(marks, NOW))).toEqual(marks);
-    expect(serializeViewedMarks({}, NOW)).toBeNull();
+    expect(parseViewedMarks(serializeViewedMarks(marks))).toEqual(marks);
+    expect(serializeViewedMarks({})).toBeNull();
   });
 
   it.each([
@@ -68,38 +65,26 @@ describe("viewed mark storage", () => {
     ["invalid JSON", "not json"],
     ["an array", "[1,2]"],
     ["a bare mark map", '{"a.ts":"x"}'],
-    ["a non-numeric timestamp", '{"updatedAt":"now","marks":{"a.ts":"x"}}'],
-    ["marks as an array", '{"updatedAt":1,"marks":["x"]}'],
+    ["marks as an array", '{"marks":["x"]}'],
   ])("reads %s storage as no marks", (_, raw) => {
     expect(parseViewedMarks(raw)).toEqual({});
   });
 
   it("drops non-string fingerprints and keeps the rest", () => {
     expect(
-      parseViewedMarks(
-        '{"updatedAt":1,"marks":{"a.ts":"x","b.ts":3,"c.ts":null}}'
-      )
+      parseViewedMarks('{"marks":{"a.ts":"x","b.ts":3,"c.ts":null}}')
     ).toEqual({ "a.ts": "x" });
   });
 
-  it("prunes only review entries that are unreadable or past retention", () => {
-    const fresh = reviewViewedStorageKey("fresh");
-    const old = reviewViewedStorageKey("old");
+  it("cleans up only unreadable review entries, whatever their age", () => {
+    const kept = reviewViewedStorageKey("kept");
     const broken = reviewViewedStorageKey("broken");
-    const marks = toggleViewed({}, file());
     expect(
-      staleViewedKeys(
-        [
-          [fresh, serializeViewedMarks(marks, NOW - 1000)],
-          [
-            old,
-            serializeViewedMarks(marks, NOW - VIEWED_MARKS_RETENTION_MS - 1),
-          ],
-          [broken, "{"],
-          ["mogplex.control.tools.width", "{"],
-        ],
-        NOW
-      )
-    ).toEqual([old, broken]);
+      unreadableViewedKeys([
+        [kept, serializeViewedMarks(toggleViewed({}, file()))],
+        [broken, "{"],
+        ["mogplex.control.tools.width", "{"],
+      ])
+    ).toEqual([broken]);
   });
 });
