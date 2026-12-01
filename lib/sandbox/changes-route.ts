@@ -26,10 +26,7 @@ import {
   parseChangesOutput,
   parseCommitOutput,
 } from "@/lib/sandbox/changes";
-import {
-  buildHunkDiffScript,
-  buildHunkRevertScript,
-} from "@/lib/review/hunk-revert";
+import { buildHunkRevertScript } from "@/lib/review/hunk-revert";
 import {
   composeHunkPatch,
   findHunk,
@@ -352,7 +349,7 @@ export function createSandboxChangesPostHandler(
       if (action.action === "revert_hunk") {
         const diff = await runShell(
           ctx.sandbox,
-          buildHunkDiffScript(action.path),
+          buildFileDiffScript(action.path),
           ctx.cwd
         );
         if (diff.exitCode !== 0) {

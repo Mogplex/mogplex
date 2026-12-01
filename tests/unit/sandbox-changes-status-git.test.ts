@@ -61,17 +61,30 @@ test("status preserves Unicode, tabs, newlines, and renamed filenames end to end
     write(tracked, "replacement\nextra\n");
     write(untracked, "new\nlines\n");
     git("mv", original, destination);
+    const blob = (path: string) => git("hash-object", "--", path).trim();
     const status = parseChangesOutput(
       shell(buildChangesStatusScript(null)),
       null
     );
     assert.deepEqual(
       status.files.find((file) => file.path === tracked),
-      { path: tracked, status: "modified", additions: 2, deletions: 1 }
+      {
+        path: tracked,
+        status: "modified",
+        additions: 2,
+        deletions: 1,
+        contentHash: blob(tracked),
+      }
     );
     assert.deepEqual(
       status.files.find((file) => file.path === untracked),
-      { path: untracked, status: "untracked", additions: 2, deletions: 0 }
+      {
+        path: untracked,
+        status: "untracked",
+        additions: 2,
+        deletions: 0,
+        contentHash: blob(untracked),
+      }
     );
     assert.deepEqual(
       status.files.find((file) => file.path === destination),
@@ -81,10 +94,45 @@ test("status preserves Unicode, tabs, newlines, and renamed filenames end to end
         status: "renamed",
         additions: 0,
         deletions: 0,
+        contentHash: blob(destination),
       }
     );
     assert.match(shell(buildFileDiffScript(untracked)), /\+new/);
     assert.match(shell(buildFileDiffScript(tracked)), /\+replacement/);
     shell(buildRevertScript(status.files.map((file) => file.path)));
     assert.equal(git("status", "--porcelain"), "");
+  }));
+
+test("an edit that keeps line counts equal still changes the content hash", () =>
+  fixture((git, shell, write) => {
+    write("value.ts", "export const value = 1;\n");
+    git("add", ".");
+    git("commit", "-qm", "initial");
+    const read = () =>
+      parseChangesOutput(shell(buildChangesStatusScript(null)), null).files[0];
+    write("value.ts", "export const value = 2;\n");
+    const first = read();
+    write("value.ts", "export const value = 3;\n");
+    const second = read();
+    assert.equal(first?.additions, second?.additions);
+    assert.equal(first?.deletions, second?.deletions);
+    assert.ok(first?.contentHash);
+    assert.notEqual(first?.contentHash, second?.contentHash);
+    git("rm", "-qf", "value.ts");
+    assert.equal(read()?.contentHash, "deleted");
+  }));
+
+test("file diffs ignore the checkout's color, prefix, and external diff settings", () =>
+  fixture((git, shell, write) => {
+    write("a.ts", "one\n");
+    git("add", ".");
+    git("commit", "-qm", "initial");
+    git("config", "color.ui", "always");
+    git("config", "diff.noprefix", "true");
+    git("config", "diff.external", "false");
+    write("a.ts", "two\n");
+    const diff = shell(buildFileDiffScript("a.ts"));
+    assert.match(diff, /^--- a\/a\.ts$/m);
+    assert.match(diff, /^\+two$/m);
+    assert.equal(diff.includes(`${String.fromCharCode(27)}[`), false);
   }));

@@ -42,43 +42,68 @@ export function useReviewViewed(sessionId: string) {
   return [marks, toggle] as const;
 }
 
+export type DiffLoadState = "loading" | "loaded" | "error";
+
+type DiffEntry = { status: "loaded"; patch: string } | { status: "error" };
+
 type DiffCache = {
   source: SandboxChanges | null;
-  patches: Record<string, string>;
+  entries: Record<string, DiffEntry>;
 };
 
 /**
- * Loads the selected file's diff and parses it. Diffs are cached until the
- * working tree is re-read, so moving between files does not refetch.
+ * Loads the selected file's diff and parses it. Results, failures included,
+ * are cached per file until the working tree is re-read, so a refresh
+ * retries failed files and moving between files does not refetch.
  */
 export function useReviewDiff(
   changes: SandboxChanges | null,
   path: string | null,
   loadDiff: (path: string) => Promise<string | null>
 ) {
-  const [cache, setCache] = useState<DiffCache>({ source: null, patches: {} });
-  const patch =
-    path && cache.source === changes ? cache.patches[path] : undefined;
+  const [cache, setCache] = useState<DiffCache>({ source: null, entries: {} });
+  const entry =
+    path && cache.source === changes ? cache.entries[path] : undefined;
+  const status: DiffLoadState = entry?.status ?? "loading";
+  const store = useCallback(
+    (key: string, next: DiffEntry | null) =>
+      setCache((current) => {
+        const entries =
+          current.source === changes ? { ...current.entries } : {};
+        if (next) entries[key] = next;
+        else delete entries[key];
+        return { source: changes, entries };
+      }),
+    [changes]
+  );
   useEffect(() => {
-    if (!changes || !path || patch !== undefined) return;
+    if (!changes || !path || entry) return;
     let active = true;
-    void loadDiff(path).then((result) => {
-      if (!active || result === null) return;
-      setCache((current) => ({
-        source: changes,
-        patches: {
-          ...(current.source === changes ? current.patches : {}),
-          [path]: result,
-        },
-      }));
-    });
+    // null means the request failed or a newer working-tree read replaced
+    // it. Either way record an error the reviewer can retry; the next read
+    // of the working tree clears it and loads again.
+    void loadDiff(path)
+      .catch(() => null)
+      .then((result) => {
+        if (!active) return;
+        store(
+          path,
+          result === null
+            ? { status: "error" }
+            : { status: "loaded", patch: result }
+        );
+      });
     return () => {
       active = false;
     };
-  }, [changes, path, patch, loadDiff]);
+  }, [changes, path, entry, loadDiff, store]);
+  const patch = entry?.status === "loaded" ? entry.patch : undefined;
   const file = useMemo(
     () => (patch ? (parseUnifiedDiff(patch)[0] ?? null) : null),
     [patch]
   );
-  return { patch, file };
+  const retry = useCallback(() => {
+    if (path) store(path, null);
+  }, [path, store]);
+  return { patch, file, status, retry };
 }

@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { buildHunkRevertScript } from "../../lib/review/hunk-revert";
+import { buildFileDiffScript } from "../../lib/sandbox/changes";
 import {
   composeHunkPatch,
   parseUnifiedDiff,
@@ -201,6 +202,29 @@ test("a renamed file's hunk reverses in place and keeps the rename", () => {
     );
     assert.equal(repo.read(path), ORIGINAL);
     assert.equal(existsSync(join(repo.cwd, "old name.txt")), false);
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test("revert_hunk matches the displayed hunk whatever the checkout's diff config", async () => {
+  const repo = makeRepo({ "multi.txt": ORIGINAL });
+  try {
+    repo.git("config", "color.ui", "always");
+    repo.git("config", "diff.noprefix", "true");
+    repo.write("multi.txt", ORIGINAL.replace("line 3\n", "line three\n"));
+    // The hunk exactly as the review view shows it (GET ?path=).
+    const shown = spawnSync("sh", ["-c", buildFileDiffScript("multi.txt")], {
+      cwd: repo.cwd,
+      encoding: "utf8",
+    }).stdout;
+    const hunk = parseUnifiedDiff(shown)[0]?.hunks[0];
+    const { sandbox } = localSandbox(repo);
+    const response = await (
+      await handlerFor(sandbox)
+    )(revertRequest({ path: "multi.txt", hunk: hunk?.raw }), params);
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.equal(repo.read("multi.txt"), ORIGINAL);
   } finally {
     repo.cleanup();
   }

@@ -161,15 +161,13 @@ type HunkProps = {
   layout: ReviewLayout;
   revertible: boolean;
   disabled: boolean;
-  kept: boolean;
   comments: ReviewComment[];
-  onKeep: () => void;
   onRevert: () => void;
   onAddComment: (lineIndex: number, body: string) => void;
   onRemoveComment: (id: string) => void;
 };
 
-/** One hunk with Keep / Revert hunk actions and per-line comments. */
+/** One hunk with a Revert hunk action and per-line comments. */
 export function ReviewHunk(props: HunkProps) {
   const { path, hunk, hunkIndex, hunkCount, layout, comments } = props;
   const [editing, setEditing] = useState<number | null>(null);
@@ -256,15 +254,6 @@ export function ReviewHunk(props: HunkProps) {
         <span>{hunk.header}</span>
         {hunk.section ? <span className="min-w-0 flex-1 truncate">{hunk.section}</span> : <span className="flex-1" />}
         <span className="flex items-center gap-1 font-sans">
-          <button
-            type="button"
-            className={QUIET}
-            aria-pressed={props.kept}
-            aria-label={`Keep hunk ${hunk.header}`}
-            onClick={props.onKeep}
-          >
-            {props.kept ? "Kept" : "Keep"}
-          </button>
           {props.revertible ? (
             confirming ? (
               <>

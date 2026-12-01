@@ -134,7 +134,7 @@ test("review walks changed files, marks them viewed, reverts a hunk, and sends l
   await page
     .getByPlaceholder("Ask anything or run a command...")
     .fill("Rename the constant");
-  await page.getByRole("button", { name: "Start mission" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
 
   await page.getByRole("button", { name: "Open review", exact: true }).click();
   const review = page.getByRole("region", { name: "Review changes" });

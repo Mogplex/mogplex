@@ -17,6 +17,7 @@ export function fileFingerprint(file: SandboxChangedFile): string {
     file.previousPath ?? "",
     file.additions,
     file.deletions,
+    file.contentHash ?? "",
   ].join(":");
 }
 

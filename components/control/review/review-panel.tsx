@@ -58,7 +58,6 @@ function SandboxReviewPanel({
   const [marks, toggleViewedMark] = useReviewViewed(sessionId);
   const [selected, setSelected] = useState<string | null>(null);
   const [layout, setLayout] = useState<ReviewLayout>("unified");
-  const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
   const [comments, setComments] = useState<ReviewComment[]>([]);
   const [sending, setSending] = useState(false);
   const [activeHunk, setActiveHunk] = useState(-1);
@@ -68,7 +67,7 @@ function SandboxReviewPanel({
   const files = changes?.files ?? [];
   const selectedIndex = Math.max(0, files.findIndex((file) => file.path === selected));
   const current = files[selectedIndex] ?? null;
-  const { patch, file: diff } = useReviewDiff(changes, current?.path ?? null, loadDiff);
+  const { patch, file: diff, status: diffStatus, retry: retryDiff } = useReviewDiff(changes, current?.path ?? null, loadDiff);
   const viewedCount = countViewed(marks, files);
   const allViewed = files.length > 0 && viewedCount === files.length;
   const actionReason = pending ? RUNNING_REASON : busy ? "Applying…" : null;
@@ -128,14 +127,6 @@ function SandboxReviewPanel({
       setSending(false);
     }
   };
-  const toggleKept = (hunk: DiffHunk) =>
-    setKept((previous) => {
-      const next = new Set(previous);
-      if (next.has(hunk.raw)) next.delete(hunk.raw);
-      else next.add(hunk.raw);
-      return next;
-    });
-
   if (!changes) {
     return (
       <div className="p-4 text-sm text-muted-foreground">
@@ -211,11 +202,11 @@ function SandboxReviewPanel({
                 file={current}
                 diff={diff}
                 patch={patch}
+                loadState={diffStatus}
+                onRetry={retryDiff}
                 layout={layout}
                 disabled={Boolean(actionReason)}
-                kept={kept}
                 comments={comments.filter((comment) => comment.path === current.path)}
-                onKeep={toggleKept}
                 onRevertHunk={(hunk) => void revertHunk(current.path, hunk.raw)}
                 onRevertFile={() => void revert([current.path])}
                 onAddComment={addComment}

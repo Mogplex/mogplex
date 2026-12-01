@@ -128,6 +128,12 @@ describe("viewed marks", () => {
     const marks = toggleViewed({}, file());
     expect(isViewed(marks, file({ additions: 4 }))).toBe(false);
   });
+
+  it("reads as unviewed after an edit that keeps the line counts", () => {
+    const marks = toggleViewed({}, file({ contentHash: "blob-a" }));
+    expect(isViewed(marks, file({ contentHash: "blob-a" }))).toBe(true);
+    expect(isViewed(marks, file({ contentHash: "blob-b" }))).toBe(false);
+  });
 });
 
 describe("review keys", () => {

@@ -5,17 +5,18 @@ import type { SandboxChangedFile } from "@/lib/sandbox/changes";
 import type { ReviewComment } from "@/lib/review/comments";
 import { canRevertHunk, type DiffHunk, type FileDiff } from "@/lib/review/hunks";
 import { DANGER, QUIET, ReviewHunk, type ReviewLayout } from "./review-hunk";
+import type { DiffLoadState } from "./use-review-state";
 
 type Props = {
   file: SandboxChangedFile;
   diff: FileDiff | null;
   /** Undefined while the diff loads; "" when git has no textual diff. */
   patch: string | undefined;
+  loadState: DiffLoadState;
+  onRetry: () => void;
   layout: ReviewLayout;
   disabled: boolean;
-  kept: ReadonlySet<string>;
   comments: ReviewComment[];
-  onKeep: (hunk: DiffHunk) => void;
   onRevertHunk: (hunk: DiffHunk) => void;
   onRevertFile: () => void;
   onAddComment: (hunk: DiffHunk, lineIndex: number, body: string) => void;
@@ -33,7 +34,8 @@ export function ReviewFileDiff(props: Props) {
   const revertible = diff ? canRevertHunk(diff) : false;
   const hunks = diff?.hunks ?? [];
   let body;
-  if (patch === undefined) body = <p role="status" className="px-3 py-4 text-xs text-muted-foreground">Loading diff…</p>;
+  if (props.loadState === "error") body = <div role="alert" className="flex items-center gap-2 px-3 py-4 text-xs text-muted-foreground"><span>Could not load this diff.</span><button type="button" className={QUIET} onClick={props.onRetry}>Retry</button></div>;
+  else if (patch === undefined) body = <p role="status" className="px-3 py-4 text-xs text-muted-foreground">Loading diff…</p>;
   else if (diff?.binary) body = <Note>Binary file. It can only be reverted as a whole file.</Note>;
   else if (hunks.length === 0) body = <Note>No textual diff for this file.</Note>;
   else {
@@ -56,9 +58,7 @@ export function ReviewFileDiff(props: Props) {
             layout={props.layout}
             revertible={revertible}
             disabled={props.disabled}
-            kept={props.kept.has(hunk.raw)}
             comments={props.comments}
-            onKeep={() => props.onKeep(hunk)}
             onRevert={() => props.onRevertHunk(hunk)}
             onAddComment={(lineIndex, text) => props.onAddComment(hunk, lineIndex, text)}
             onRemoveComment={props.onRemoveComment}

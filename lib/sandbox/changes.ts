@@ -19,6 +19,11 @@ export type SandboxChangedFile = {
   previousPath?: string;
   additions: number;
   deletions: number;
+  /**
+   * Git blob id of the working-tree file ("deleted" when it is gone), so a
+   * later edit with the same line counts still reads as a change.
+   */
+  contentHash?: string;
 };
 
 export type SandboxChanges = {
@@ -44,6 +49,7 @@ const MARKERS = {
   status: "MOGPLEX_STATUS_BEGIN",
   numstat: "MOGPLEX_NUMSTAT_BEGIN",
   untracked: "MOGPLEX_UNTRACKED_BEGIN",
+  content: "MOGPLEX_CONTENT_BEGIN",
   committed: "MOGPLEX_COMMITTED=",
   sha: "MOGPLEX_SHA=",
   pushed: "MOGPLEX_PUSHED=",
@@ -78,11 +84,26 @@ echo ${MARKERS.untracked}
 git ls-files -z --others --exclude-standard -- . ${RUNTIME_EXCLUDE} | while IFS= read -r -d '' f; do
   if [ -L "$f" ]; then count=1; else count="$(wc -l < "$f" | tr -d ' ')"; fi
   printf '%s\\t%s\\0' "$count" "$f"
+done | base64
+echo ${MARKERS.content}
+{ git diff --name-only -z HEAD -- . ${RUNTIME_EXCLUDE}; git ls-files -z --others --exclude-standard -- . ${RUNTIME_EXCLUDE}; } | while IFS= read -r -d '' f; do
+  if [ -L "$f" ]; then hash="$(readlink -- "$f" | git hash-object --stdin)"
+  elif [ -f "$f" ]; then hash="$(git hash-object -- "$f")"
+  else hash=deleted; fi
+  printf '%s\\t%s\\0' "$hash" "$f"
 done | base64`;
   // Encode the NUL-delimited sections for text-only sandbox transports. Git
   // filenames can contain newlines and even our section marker strings.
   return `bash -c ${shellQuote(script)}`;
 }
+
+/**
+ * Git diff with fixed output whatever the checkout's git config says (color,
+ * external diff tools, prefixes, path quoting). The review view and the
+ * hunk-revert route both read diffs through this so their hunks match.
+ */
+const PINNED_GIT_DIFF =
+  "git -c core.quotePath=true diff --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/";
 
 export function buildFileDiffScript(path: string): string {
   const quoted = assertSafePath(path);
@@ -91,9 +112,9 @@ ${REPO_ROOT}
 p=${quoted}
 export GIT_LITERAL_PATHSPECS=1
 if git cat-file -e "HEAD:$p" 2>/dev/null || git ls-files --error-unmatch -- "$p" >/dev/null 2>&1; then
-  git diff HEAD -- "$p"
+  ${PINNED_GIT_DIFF} HEAD -- "$p"
 else
-  git diff --no-index -- /dev/null "$p" || [ "$?" -eq 1 ]
+  ${PINNED_GIT_DIFF} --no-index -- /dev/null "$p" || [ "$?" -eq 1 ]
 fi`;
 }
 
@@ -252,7 +273,7 @@ export function parseChangesOutput(
       deletions: count.deletions,
     });
   }
-  for (const line of section(lines, MARKERS.untracked)) {
+  for (const line of section(lines, MARKERS.untracked, MARKERS.content)) {
     const tab = line.indexOf("\t");
     if (tab === -1) continue;
     files.push({
@@ -262,12 +283,20 @@ export function parseChangesOutput(
       deletions: 0,
     });
   }
+  const hashes = new Map<string, string>();
+  for (const line of section(lines, MARKERS.content)) {
+    const tab = line.indexOf("\t");
+    if (tab > 0) hashes.set(line.slice(tab + 1), line.slice(0, tab));
+  }
   return {
     branch: readMarker(lines, MARKERS.branch) || null,
     baseBranch,
     ahead: Number.parseInt(ahead, 10) || 0,
     behind: Number.parseInt(behind, 10) || 0,
-    files,
+    files: files.map((file) => {
+      const contentHash = hashes.get(file.path);
+      return contentHash ? { ...file, contentHash } : file;
+    }),
   };
 }
 
