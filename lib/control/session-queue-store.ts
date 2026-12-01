@@ -92,6 +92,9 @@ LEFT JOIN LATERAL (
   JOIN ai_calls c ON c.id = e.ai_call_id
   WHERE c.conversation_id = s.id::text AND c.user_id = s.user_id
     AND e.state = 'completed' AND e.tool_name = ANY($3::text[])
+    -- A later failed attempt (a refused merge) must not hide the real PR.
+    AND e.output->>'ok' = 'true'
+    AND jsonb_typeof(e.output->'pullRequestNumber') = 'number'
   ORDER BY e.finished_at DESC NULLS LAST LIMIT 1
 ) pr ON true
 WHERE s.user_id = $1 AND s.id = ANY($2::uuid[])`;

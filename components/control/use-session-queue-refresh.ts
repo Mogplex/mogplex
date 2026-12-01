@@ -7,12 +7,16 @@ const QUEUE_EVENTS = [
   { table: "ai_calls", filter: "user_id=eq.$USER_ID" },
   { table: "external_agent_runs", filter: "user_id=eq.$USER_ID" },
 ];
-const QUEUE_REFRESH_DELAY_MS = 1000;
+// Queue state is advisory, and these tables change on most steps of a live
+// turn. Table events carry no row id, so they cannot be narrowed to the
+// listed sessions; one trailing read per window bounds the cost instead.
+// Turn ends and renames still refresh at once through control_sessions.
+const QUEUE_REFRESH_DELAY_MS = 5000;
 
 /**
  * Turn, approval, and run changes move a session's queue state without
- * touching control_sessions. Rereads the list when they change; a burst of
- * events (step checkpoints) collapses into one read.
+ * touching control_sessions. Rereads the list at most once per window while
+ * they keep changing.
  */
 export function useSessionQueueRefresh(refreshList: () => Promise<void>) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

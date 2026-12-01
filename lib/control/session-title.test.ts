@@ -66,6 +66,21 @@ describe("deriveSessionTitle", () => {
     ).toBe("ship the queue view");
   });
 
+  it("should keep a short operator title even when the request starts with it", () => {
+    expect(
+      deriveSessionTitle({
+        title: "Fix",
+        request: "Fix the checkout total rounding in the cart summary",
+      })
+    ).toBe("Fix");
+    expect(
+      deriveSessionTitle({
+        title: "Fix the checkout total",
+        request: "Fix the checkout total rounding in the cart summary",
+      })
+    ).toBe("Fix the checkout total");
+  });
+
   it("should name an empty session", () => {
     expect(deriveSessionTitle({ title: "  ", request: null })).toBe(
       "New session"
