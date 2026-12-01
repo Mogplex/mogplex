@@ -8,6 +8,10 @@ import { readFileSync } from "node:fs";
 import { applyNeonMigrations } from "@/lib/db/neon-migrations";
 import { createPostgrestShim } from "@/lib/db/postgrest-shim";
 import { createControlSessionsGetHandler } from "@/app/api/control/sessions/route";
+import {
+  createSessionQueueLoader,
+  type SessionQueueQuery,
+} from "@/lib/control/session-queue-store";
 
 test("Slack runs atomically create one owned Control session without starting another run", async () => {
   const db = await PGlite.create({
@@ -48,11 +52,17 @@ test("Slack runs atomically create one owned Control session without starting an
         rows: (await db.query<Record<string, unknown>>(sql, values ?? [])).rows,
       }),
     });
+    const loadQueues = createSessionQueueLoader(async (sql, values) => ({
+      rows: (await db.query(sql, values)).rows as Awaited<
+        ReturnType<SessionQueueQuery>
+      >["rows"],
+    }));
     const get = createControlSessionsGetHandler({
       requireUserId: async () => owner,
       client: client as unknown as NonNullable<
         Parameters<typeof createControlSessionsGetHandler>[0]
       >["client"],
+      loadQueues,
     });
     const response = await get(
       new Request("https://example.test/api/control/sessions")
@@ -65,6 +75,11 @@ test("Slack runs atomically create one owned Control session without starting an
         title: "Mobile hero",
         project: "acme/widgets",
         repo_id: repo,
+        // The pending run is the session's queued work.
+        queue: expect.objectContaining({
+          status: "queued",
+          repo: "acme/widgets",
+        }),
       }),
     ]);
     const foreignGet = createControlSessionsGetHandler({

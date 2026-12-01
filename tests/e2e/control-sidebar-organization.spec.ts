@@ -27,7 +27,7 @@ test("sidebar organization and sorting persist across reload and preserve select
     sidebar.getByRole("button", { name: "Actions for acme/widgets" })
   ).toHaveCount(0);
   await sidebar.getByRole("button", { name: "Sidebar options" }).click();
-  await page.getByRole("menuitem", { name: "Sort chats by" }).hover();
+  await page.getByRole("menuitem", { name: "Sort sessions by" }).hover();
   await page.getByRole("menuitemradio", { name: "Name" }).click();
   await expect(
     sidebar.locator("nav button:not([aria-label])").nth(1)
@@ -64,7 +64,7 @@ test("partial archive reports failures and Undo restores only the chats that cha
     .getByRole("button", { name: "Actions for acme/widgets" })
     .click();
   await page
-    .getByRole("menuitem", { name: "Archive chats", exact: true })
+    .getByRole("menuitem", { name: "Archive sessions", exact: true })
     .click();
   await expect(
     page.getByText("6 sessions archived", { exact: true })
@@ -90,7 +90,7 @@ test("group archive includes hidden chats, supports Undo, and restores after rel
       .getByRole("button", { name: "Actions for acme/widgets" })
       .click();
     await page
-      .getByRole("menuitem", { name: "Archive chats", exact: true })
+      .getByRole("menuitem", { name: "Archive sessions", exact: true })
       .click();
     await expect(
       page.getByText("7 sessions archived", { exact: true })
@@ -116,7 +116,7 @@ test("group archive includes hidden chats, supports Undo, and restores after rel
   ).toHaveCount(0);
   await page.reload();
   await sidebar
-    .getByRole("button", { name: "Archived chats", exact: true })
+    .getByRole("button", { name: "Archived sessions", exact: true })
     .click();
   await expect(
     sidebar.getByRole("button", { name: "Restore Zebra investigation" })
@@ -131,7 +131,7 @@ test("group archive includes hidden chats, supports Undo, and restores after rel
   await expect(
     sidebar.getByRole("button", { name: "Restore Zebra investigation" })
   ).toHaveCount(0);
-  await sidebar.getByRole("button", { name: "Back to chats" }).click();
+  await sidebar.getByRole("button", { name: "Back to sessions" }).click();
   await expect(
     sidebar.getByRole("button", { name: /^Zebra investigation/ })
   ).toBeVisible();
@@ -146,7 +146,7 @@ test("archive failure leaves chats visible and reports the error", async ({
     .getByRole("button", { name: "Actions for acme/widgets" })
     .click();
   await page
-    .getByRole("menuitem", { name: "Archive chats", exact: true })
+    .getByRole("menuitem", { name: "Archive sessions", exact: true })
     .click();
   await expect(
     page.getByText("Could not archive 7 sessions. Try again.", { exact: true })
@@ -183,19 +183,19 @@ test("group archive keeps a submitted chat running while it archives the other c
     await page.keyboard.press("Enter");
     await sidebar.getByRole("button", { name: "Show more" }).click();
     await expect(
-      sidebar.getByRole("button", { name: /^Working Zebra investigation/ })
+      sidebar.getByRole("button", { name: /^Zebra investigation.*Running/ })
     ).toBeVisible();
     await sidebar
       .getByRole("button", { name: "Actions for acme/widgets" })
       .click();
     await page
-      .getByRole("menuitem", { name: "Archive chats", exact: true })
+      .getByRole("menuitem", { name: "Archive sessions", exact: true })
       .click();
     await expect(
       sidebar.getByRole("button", { name: /acme\/widgets.*1/ })
     ).toBeVisible();
     await expect(
-      sidebar.getByRole("button", { name: /^Working Zebra investigation/ })
+      sidebar.getByRole("button", { name: /^Zebra investigation.*Running/ })
     ).toBeVisible();
     expect(sessions.filter((session) => session.archived)).toHaveLength(6);
     expect(sessions.find((session) => session.id === "chat-0")?.archived).toBe(

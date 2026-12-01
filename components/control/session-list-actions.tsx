@@ -38,6 +38,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { sessionDisplayTitle } from "@/lib/control/session-presentation";
 import type { ControlSessionSummary } from "@/lib/control/session-types";
 
 export type { NewSessionTarget } from "@/lib/control/session-project";
@@ -92,7 +93,7 @@ export function ProjectRowActions({
       <ContextMenuContent aria-label={`Actions for ${projectName}`}>
         <ContextMenuItem onSelect={onNew}>
           <ChatPlusIn aria-hidden="true" />
-          New chat
+          New session
         </ContextMenuItem>
         {onOpenSettings ? (
           <>
@@ -109,7 +110,7 @@ export function ProjectRowActions({
         <ContextMenuSeparator />
         <ContextMenuItem onSelect={onArchive} disabled={archiveDisabled}>
           <Archive aria-hidden="true" />
-          Archive chats
+          Archive sessions
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
@@ -137,7 +138,7 @@ export function ProjectActionButton({
       <DropdownMenuContent align="end" aria-label={`Actions for ${projectName}`}>
         <DropdownMenuItem onSelect={onNew}>
           <ChatPlusIn aria-hidden="true" />
-          New chat
+          New session
         </DropdownMenuItem>
         {onOpenSettings ? (
           <>
@@ -154,7 +155,7 @@ export function ProjectActionButton({
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onArchive} disabled={archiveDisabled}>
           <Archive aria-hidden="true" />
-          Archive chats
+          Archive sessions
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -187,7 +188,7 @@ export function SessionRowActions({
     const deleted = await onDelete(session.id);
     setDeleting(false);
     if (deleted) setConfirmOpen(false);
-    else setDeleteError("The chat could not be deleted. Try again.");
+    else setDeleteError("The session could not be deleted. Try again.");
   };
 
   return (
@@ -202,10 +203,10 @@ export function SessionRowActions({
             />
           </div>
         </ContextMenuTrigger>
-        <ContextMenuContent aria-label={`Actions for ${session.title}`}>
+        <ContextMenuContent aria-label={`Actions for ${sessionDisplayTitle(session)}`}>
           <ContextMenuItem variant="destructive" onSelect={openConfirmation}>
             <Trash aria-hidden="true" />
-            Delete chat
+            Delete session
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
@@ -213,9 +214,9 @@ export function SessionRowActions({
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{`Delete ${session.title}?`}</AlertDialogTitle>
+            <AlertDialogTitle>{`Delete ${sessionDisplayTitle(session)}?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently deletes the chat history. Repository work and
+              This permanently deletes the session history. Repository work and
               running agents are not deleted.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -231,7 +232,7 @@ export function SessionRowActions({
               onClick={confirmDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleting ? "Deleting…" : "Delete chat"}
+              {deleting ? "Deleting…" : "Delete session"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -250,12 +251,12 @@ export function SessionActionButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <ActionButton label={`Actions for ${session.title}`} />
+        <ActionButton label={`Actions for ${sessionDisplayTitle(session)}`} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" aria-label={`Actions for ${session.title}`}>
+      <DropdownMenuContent align="end" aria-label={`Actions for ${sessionDisplayTitle(session)}`}>
         <DropdownMenuItem variant="destructive" onSelect={onDelete}>
           <Trash aria-hidden="true" />
-          Delete chat
+          Delete session
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

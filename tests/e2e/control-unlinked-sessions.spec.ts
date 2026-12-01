@@ -119,7 +119,7 @@ test("unlinked legacy sessions show truthful repository context and retain saved
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await page
-    .getByRole("button", { name: "Archived chats", exact: true })
+    .getByRole("button", { name: "Archived sessions", exact: true })
     .click();
   await expect(
     page.getByText("Archived legacy investigation", { exact: true })

@@ -3,6 +3,7 @@
 import useSWR from "swr";
 import { useUser } from "@/hooks/use-user";
 import { useRealtimeRouteRefresh } from "@/hooks/use-realtime-route-refresh";
+import { sessionDisplayTitle } from "@/lib/control/session-presentation";
 import { loadControlSessionList } from "./session-list-data";
 
 const SESSION_EVENTS = [
@@ -25,7 +26,9 @@ export function useSessionSearch(open: boolean, query: string) {
   });
   return {
     sessions: (data ?? []).filter((session) =>
-      `${session.title} ${session.project ?? ""}`.toLowerCase().includes(query)
+      `${session.title} ${sessionDisplayTitle(session)} ${session.project ?? ""}`
+        .toLowerCase()
+        .includes(query)
     ),
     error,
     isLoading,

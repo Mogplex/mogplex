@@ -10,6 +10,11 @@ import { redactSecretsInValue } from "@/lib/ai-telemetry";
 import { parseControlSessionModelId } from "@/lib/control/session-model";
 import { mergePersistedControlMessages } from "@/lib/control/transcript-store";
 import { validateControlChatMessages } from "@/lib/control/chat/messages";
+import {
+  createSessionQueueLoader,
+  type LoadSessionQueues,
+} from "@/lib/control/session-queue-store";
+import type { ControlSessionSummary } from "@/lib/control/session-types";
 
 const LIST_COLUMNS =
   "id, title, project, repo_id, model_id, orchestration_run_id, external_run_id, pinned, archived, created_at, updated_at";
@@ -33,9 +38,44 @@ async function getSessionRecord(
   return data;
 }
 
-const defaultGetDeps = { requireUserId, client: supabaseAdmin };
+type ControlSessionsGetDeps = {
+  requireUserId: typeof requireUserId;
+  client: typeof supabaseAdmin;
+  loadQueues?: LoadSessionQueues;
+};
+
+const defaultLoadQueues = createSessionQueueLoader();
+
+/** Adds each active session's queue state; the list still loads without it. */
+async function withQueues(
+  rows: ControlSessionSummary[],
+  userId: string,
+  loadQueues: LoadSessionQueues
+) {
+  try {
+    const queues = await loadQueues(
+      userId,
+      rows.map((row) => row.id)
+    );
+    return rows.map((row) => {
+      const queue = queues.get(row.id);
+      return queue ? { ...row, queue } : row;
+    });
+  } catch (error) {
+    console.error("[control/sessions] could not read session queue state", {
+      message: error instanceof Error ? error.message : "unknown error",
+    });
+    return rows;
+  }
+}
+
+const defaultGetDeps: ControlSessionsGetDeps = {
+  requireUserId,
+  client: supabaseAdmin,
+};
 
 export function createControlSessionsGetHandler(deps = defaultGetDeps) {
+  const loadQueues = deps.loadQueues ?? defaultLoadQueues;
   return async function GET(req: Request) {
     const userId = await deps.requireUserId();
     if (userId instanceof Response) return userId;
@@ -84,7 +124,11 @@ export function createControlSessionsGetHandler(deps = defaultGetDeps) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json(data || []);
+    const rows = (data || []) as ControlSessionSummary[];
+    // Archived sessions are not part of the work queue.
+    return NextResponse.json(
+      archived === "true" ? rows : await withQueues(rows, userId, loadQueues)
+    );
   };
 }
 
