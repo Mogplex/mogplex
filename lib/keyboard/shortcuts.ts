@@ -28,10 +28,20 @@ export type ShortcutDefinition = {
   keys: readonly string[];
   /** ⌘ on macOS, Ctrl elsewhere. */
   mod: boolean;
-  shift?: boolean;
+  /**
+   * `"any"` accepts the key with or without Shift, for characters some
+   * layouts only type with Shift (German and Swedish "/" is Shift+7).
+   */
+  shift?: boolean | "any";
   alt?: boolean;
   /** Fires while focus is in a text field, textarea, or contenteditable. */
   allowInEditable?: boolean;
+  /**
+   * In a text field the action does not run, but the key's browser default is
+   * still blocked. For combos whose default would leave the page (⌘[ / ⌘] are
+   * history Back/Forward) and that editors such as Monaco bind themselves.
+   */
+  blockInEditable?: boolean;
   /** Label for the key range when `keys` holds several alternatives. */
   keyLabel?: string;
 };
@@ -53,6 +63,7 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     scope: "global",
     keys: ["/"],
     mod: true,
+    shift: "any",
   },
   {
     id: "toggle-sidebar",
@@ -116,6 +127,7 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     scope: "control",
     keys: ["["],
     mod: true,
+    blockInEditable: true,
   },
   {
     id: "control-next-session",
@@ -123,6 +135,7 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     scope: "control",
     keys: ["]"],
     mod: true,
+    blockInEditable: true,
   },
   {
     id: "control-dismiss",
@@ -157,6 +170,8 @@ export type ShortcutMatch = {
   id: ShortcutId;
   /** Position of the matched key in `keys`; the session number minus one for ⌘1–9. */
   index: number;
+  /** Typed in a text field: block the browser default, skip the action. */
+  blocked?: true;
 };
 
 const KEY_CODES: Record<string, string> = {
@@ -185,6 +200,9 @@ function keyIndex(shortcut: ShortcutDefinition, event: ShortcutKeyEvent) {
   // Option and Shift change the produced character (⌥N types "˜", ⇧1 types
   // "!"), so fall back to the physical key in those cases only.
   if (!event.altKey && !event.shiftKey) return -1;
+  // A Shift-optional key already matched by character above on the layouts
+  // that need Shift for it; by position, ⇧⌘/ would match "?" on US layouts.
+  if (shortcut.shift === "any") return -1;
   if (!event.code) return -1;
   return shortcut.keys.findIndex((entry) => codeForKey(entry) === event.code);
 }
@@ -226,7 +244,8 @@ function modifiersMatch(
 ) {
   if (shortcut.mod !== primaryModifier(event, platform)) return false;
   if (!shortcut.mod && (event.metaKey || event.ctrlKey)) return false;
-  if (Boolean(shortcut.shift) !== event.shiftKey) return false;
+  if (shortcut.shift !== "any" && Boolean(shortcut.shift) !== event.shiftKey)
+    return false;
   return Boolean(shortcut.alt) === event.altKey;
 }
 
@@ -240,10 +259,14 @@ export function matchShortcut(
   const editable = isEditableTarget(event.target);
   for (const shortcut of SHORTCUTS) {
     if (scope && shortcut.scope !== scope) continue;
-    if (editable && !shortcut.allowInEditable) continue;
+    const blocked = editable && !shortcut.allowInEditable;
+    if (blocked && !shortcut.blockInEditable) continue;
     if (!modifiersMatch(shortcut, event, platform)) continue;
     const index = keyIndex(shortcut, event);
-    if (index !== -1) return { id: shortcut.id, index };
+    if (index === -1) continue;
+    return blocked
+      ? { id: shortcut.id, index, blocked }
+      : { id: shortcut.id, index };
   }
   return null;
 }
@@ -259,7 +282,7 @@ export function shortcutKeys(
   const caps: string[] = [];
   if (shortcut.mod) caps.push(mac ? "⌘" : "Ctrl");
   if (shortcut.alt) caps.push(mac ? "⌥" : "Alt");
-  if (shortcut.shift) caps.push(mac ? "⇧" : "Shift");
+  if (shortcut.shift === true) caps.push(mac ? "⇧" : "Shift");
   const first = shortcut.keys[0] ?? "";
   caps.push(shortcut.keyLabel ?? KEY_LABELS[first] ?? first.toUpperCase());
   return caps;
@@ -279,4 +302,28 @@ export function detectShortcutPlatform(
 ): ShortcutPlatform {
   const source = `${nav?.platform ?? ""} ${nav?.userAgent ?? ""}`;
   return /Mac|iPhone|iPad|iPod/i.test(source) ? "mac" : "other";
+}
+
+export type ShortcutAction = "ignore" | "block" | "run";
+
+/**
+ * What a listener does with a match: run its handler, only block the browser
+ * default, or leave the key alone. Blocking wins over a missing handler and
+ * over overlays, so ⌘[ / ⌘] never become history Back/Forward on Control.
+ */
+export function resolveShortcutAction(
+  match: ShortcutMatch,
+  context: {
+    defaultPrevented: boolean;
+    inOverlay: boolean;
+    hasHandler: boolean;
+  }
+): ShortcutAction {
+  const shortcut = getShortcut(match.id);
+  // Editors (Monaco, xterm) swallow keys they also bind. Shortcuts that are
+  // meant to work while typing still fire; the rest defer to them.
+  if (context.defaultPrevented && !shortcut.allowInEditable) return "ignore";
+  if (match.blocked || context.inOverlay)
+    return shortcut.blockInEditable ? "block" : "ignore";
+  return context.hasHandler ? "run" : "ignore";
 }

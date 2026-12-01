@@ -58,6 +58,28 @@ test("⌘/ opens the keyboard shortcuts sheet and ⌘B collapses navigation", as
   await expect(sidebar).toHaveAttribute("data-compact", "true");
   await page.keyboard.press("ControlOrMeta+b");
   await expect(sidebar).toHaveAttribute("data-compact", "false");
+
+  // Two presses with no time between them, not even a task boundary: each
+  // must commit before the next arrives and act on the state it produced.
+  const statesAfterEachPress = await page.evaluate(() => {
+    const mac = navigator.platform.includes("Mac");
+    const aside = document.querySelector('[data-testid="app-sidebar"]');
+    const press = () => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "b",
+          code: "KeyB",
+          metaKey: mac,
+          ctrlKey: !mac,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      return aside?.getAttribute("data-compact");
+    };
+    return [press(), press()];
+  });
+  expect(statesAfterEachPress).toEqual(["true", "false"]);
 });
 
 test("palette navigates to current destinations and opens the shortcuts sheet", async ({
@@ -129,7 +151,17 @@ test("Command Center shortcuts drive the terminal, tool panes, and sessions", as
 
   await page.keyboard.press("ControlOrMeta+j");
   await expect(terminal).toBeVisible();
+  const terminalTab = terminal.getByRole("tab", {
+    name: "Terminal",
+    exact: true,
+  });
+  await expect(terminalTab).toHaveAttribute("aria-selected", "true");
+  // With another drawer tab showing, ⌘J switches to the terminal instead of closing.
+  await terminal.getByRole("tab", { name: "Commands", exact: true }).click();
   await blurFocus(page);
+  await page.keyboard.press("ControlOrMeta+j");
+  await expect(terminal).toBeVisible();
+  await expect(terminalTab).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Escape");
   await expect(terminal).toBeHidden();
 
@@ -140,7 +172,37 @@ test("Command Center shortcuts drive the terminal, tool panes, and sessions", as
   await page.keyboard.press("ControlOrMeta+]");
   await expect(page).toHaveURL(/\/control\?mission=task-two$/);
 
+  // At the end of the list ⌘] still belongs to Command Center: the browser
+  // must not treat it as history Forward.
+  await page.evaluate(() => {
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "]" || event.key === "[")
+        document.body.setAttribute(
+          "data-bracket-prevented",
+          String(event.defaultPrevented)
+        );
+    });
+  });
+  await page.keyboard.press("ControlOrMeta+]");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-bracket-prevented",
+    "true"
+  );
+  await expect(page).toHaveURL(/\/control\?mission=task-two$/);
+
   await composer.fill("Typing ⌘1 here must not switch sessions");
   await composer.press("ControlOrMeta+1");
   await expect(page).toHaveURL(/\/control\?mission=task-two$/);
+
+  // In the composer ⌘[ neither switches sessions nor reaches browser Back.
+  await page.evaluate(() =>
+    document.body.removeAttribute("data-bracket-prevented")
+  );
+  await composer.press("ControlOrMeta+[");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-bracket-prevented",
+    "true"
+  );
+  await expect(page).toHaveURL(/\/control\?mission=task-two$/);
+  await expect(composer).toHaveValue("Typing ⌘1 here must not switch sessions");
 });
