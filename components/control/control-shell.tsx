@@ -5,7 +5,8 @@ import type { UIMessage } from "ai";
 import { type Mission, type ControlSeedData } from "@/lib/control/types";
 import { NewMissionView } from "./new-mission-view";
 import { usePendingInitialMessage } from "./use-pending-initial-message";
-import type { ComposerSendOptions } from "./composer";
+import { useParallelSessionLaunch, type NewSessionSendOptions } from "./parallel/use-parallel-launch";
+import { LaneChip } from "./parallel/lane-chip";
 import {
   CONTROL_VIEW_EVENT,
   approveMissionEvent,
@@ -250,7 +251,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
       text: string,
       project: string,
       repoId: string | null,
-      options: ComposerSendOptions,
+      options: NewSessionSendOptions,
       createdRepo?: (typeof repos)[number]
     ) => {
       if (createdRepo)
@@ -265,7 +266,8 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
         project,
         repoId,
         text,
-        options.model
+        options.model,
+        options.parallelGroupId
       );
       if (!createdSessionId) {
         if (!createdRepo)
@@ -309,6 +311,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
     ]
   );
 
+  const handleCreateSessions = useParallelSessionLaunch({ create: handleCreateMission, refreshList: retryList });
   const contextUsage = latestControlContext(messages);
   const combinedTimeline = buildCombinedTimeline(mission?.timeline, messages);
 
@@ -356,7 +359,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
         workingIds={runningSessionIds}
         canCancel={Boolean(sessionId)}
         onCancel={closeNewSession}
-        onCreate={handleCreateMission}
+        onCreate={handleCreateSessions}
         onSelectSession={handleSelectSession}
         onNewSession={startNewSession}
         onDeleteSession={deleteChat}
@@ -390,6 +393,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
       {activeSession?.external_run_id && messages.length === 0 ? <div className="flex min-w-0 flex-1 flex-col"><div className="border-b border-ink-800 px-4 py-1 md:hidden"><MobileSessionList {...sessionListProps} /></div><ExternalRunConversation key={activeSession.id} session={{ ...activeSession, external_run_id: activeSession.external_run_id }} renderWorkspace={renderWorkspace} onContinued={async draft => { if (!await selectSession(activeSession.id)) throw new Error("Could not reload this session. Try again."); setComposerInput(draft); }} /></div> : <div className="control-task-column flex min-w-0 flex-1 flex-col">
         <ControlTopBar
           sessionNavigation={<MobileSessionList {...sessionListProps} />}
+          laneChip={<LaneChip session={activeSession} sessions={displaySessions} onOpenLane={handleSelectSession} onArchive={archive.archive} />}
           projectName={
             (activeSession ? (activeSession.repo_id ? activeSession.project : UNLINKED_GROUP_NAME) : null) ??
             (mission ? (getWorkspace(mission.ws)?.name ?? null) : null)

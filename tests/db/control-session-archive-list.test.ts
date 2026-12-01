@@ -42,6 +42,7 @@ beforeAll(async () => {
     "20260813120000_orchestration_worktrees.sql",
     "20260830120000_control_session_model.sql",
     "20260917172000_slack_control_sessions.sql",
+    "20261201230000_control_sessions_parallel_group.sql",
   ])
     await db.exec(
       await readFile(

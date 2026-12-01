@@ -13,6 +13,8 @@ export type ControlSessionSummary = {
   orchestration_run_id: string | null;
   /** An existing Slack run shown in Control without launching a second agent. */
   external_run_id?: string | null;
+  /** Shared by sibling sessions started together to compare (lanes). */
+  parallel_group_id?: string | null;
   pinned: boolean;
   updated_at: string;
   /** Work-queue state for the active list; absent when it could not be read. */

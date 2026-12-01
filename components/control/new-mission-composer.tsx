@@ -18,7 +18,8 @@ import {
   deriveProjectName,
   repoProjectName,
 } from "@/lib/control/session-project";
-import type { ComposerSendOptions } from "./composer";
+import { ParallelLanesControl } from "./parallel/parallel-lanes-control";
+import type { NewSessionSendOptions } from "./parallel/use-parallel-launch";
 import { ModelChip } from "./model-chip";
 import { ControlPermissionsNote } from "./permissions-note";
 import {
@@ -52,7 +53,7 @@ type Props = {
     text: string,
     project: string,
     repoId: string | null,
-    options: ComposerSendOptions,
+    options: NewSessionSendOptions,
     createdRepo?: Repo
   ) => Promise<boolean>;
 };
@@ -77,6 +78,7 @@ export function NewMissionComposer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { modelIds, defaultModelId, isLoading: modelsLoading, error: modelsError, mutate: mutateModels } = useModels("control");
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
+  const [laneModels, setLaneModels] = useState<Array<string | null>>([null]);
   const { isDraggingFiles, addFiles, dropZoneProps } = useControlFileDrop({
     existingCount: files.length,
     onAttachments: useCallback(
@@ -131,11 +133,12 @@ export function NewMissionComposer({
     // Every session is tied to a project: the selected repo, or a new project
     // named explicitly (falling back to a slug derived from the mission).
     const repo = repos.find((r) => r.id === selectedRepoId);
-    const options: ComposerSendOptions = {
+    const options: NewSessionSendOptions = {
       model: modelId,
       permissions: MISSION_PERMISSION_OPTIONS[permissionsIdx],
       mode: "run",
       files,
+      laneModels,
     };
 
     try {
@@ -193,6 +196,7 @@ export function NewMissionComposer({
   }, [
     effectiveNewProjectName,
     files,
+    laneModels,
     modelId,
     nameValidation,
     onCreate,
@@ -361,6 +365,7 @@ export function NewMissionComposer({
               loading={modelsLoading}
             />
 
+            <ParallelLanesControl laneModels={laneModels} onChange={setLaneModels} modelId={modelId} modelIds={modelIds} modelsLoading={modelsLoading} disabled={submitting} />
             <div className="ml-auto flex items-center gap-2">
               {onCancel ? (
                 <button
@@ -380,7 +385,7 @@ export function NewMissionComposer({
                 }`}
               >
                 <SendDiagonal className="size-3.5" strokeWidth={1.8} />
-                {submitting ? "Creating project…" : "Start session"}
+                {submitting ? "Creating project…" : laneModels.length > 1 ? `Start ${laneModels.length} sessions` : "Start session"}
               </button>
             </div>
           </div>

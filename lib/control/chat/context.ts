@@ -8,6 +8,8 @@ import type {
   ControlChatRunMetadata,
 } from "./types";
 import { listWorktrees } from "@/lib/worktrees/service";
+import type { ParallelLanePosition } from "@/lib/control/parallel-runs";
+import { loadParallelLanePosition } from "@/lib/control/parallel-runs-store";
 import type {
   ResourceDecisionSource,
   ResourceRejectionReason,
@@ -197,6 +199,7 @@ type ControlPromptWorktreeSession = {
   user_id: string;
   repo_id: string | null;
   orchestration_run_id: string | null;
+  parallel_group_id?: string | null;
 };
 
 type ControlPromptWorktreeDeps = {
@@ -205,6 +208,7 @@ type ControlPromptWorktreeDeps = {
     userId: string;
   }) => Promise<ControlPromptWorktreeSession | null>;
   listWorktrees: typeof listWorktrees;
+  loadParallelLane?: typeof loadParallelLanePosition;
   warn?: (message: string, context: Record<string, unknown>) => void;
 };
 
@@ -212,7 +216,7 @@ const defaultControlPromptWorktreeDeps: ControlPromptWorktreeDeps = {
   async loadSession(input) {
     const { data, error } = await supabaseAdmin
       .from("control_sessions")
-      .select("user_id, repo_id, orchestration_run_id")
+      .select("user_id, repo_id, orchestration_run_id, parallel_group_id")
       .eq("id", input.conversationId)
       .eq("user_id", input.userId)
       .maybeSingle();
@@ -220,6 +224,7 @@ const defaultControlPromptWorktreeDeps: ControlPromptWorktreeDeps = {
     return data;
   },
   listWorktrees,
+  loadParallelLane: loadParallelLanePosition,
   warn: (message, context) => console.warn(message, context),
 };
 
@@ -237,6 +242,8 @@ export type ControlPromptWorktreeContext = {
     checkoutPath: string;
     agentId?: string;
   }>;
+  /** Set when the session is one of several parallel lanes. */
+  parallelLane?: ParallelLanePosition | null;
 };
 
 function resolveWorktreeSession(
@@ -310,12 +317,20 @@ export async function resolveControlPromptWorktrees(
     if (!sessionResolution.ok) {
       return { ...empty, rejectionReason: sessionResolution.reason };
     }
-    const worktrees = await deps.listWorktrees({
-      userId,
-      runId: sessionResolution.runId,
-      repoId,
-    });
+    const groupId = session?.parallel_group_id;
+    const [worktrees, parallelLane] = await Promise.all([
+      deps.listWorktrees({ userId, runId: sessionResolution.runId, repoId }),
+      groupId && deps.loadParallelLane
+        ? deps
+            .loadParallelLane({ userId, sessionId: conversationId, groupId })
+            .catch((error: unknown) => {
+              warn("[control] parallel lane context unavailable", { error });
+              return null;
+            })
+        : null,
+    ]);
     return {
+      ...(parallelLane ? { parallelLane } : {}),
       controlSessionId: conversationId,
       orchestrationRunId: sessionResolution.runId,
       decisionSource: "owned_control_session",

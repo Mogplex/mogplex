@@ -7,6 +7,8 @@ export async function createControlSessionRecord(input: {
   repoId?: string | null;
   request?: string;
   modelId?: string | null;
+  /** Links sibling lanes started together from one request. */
+  parallelGroupId?: string;
 }): Promise<ControlSessionRecord | null> {
   const res = await fetch("/api/control/sessions", {
     method: "POST",
@@ -19,6 +21,9 @@ export async function createControlSessionRecord(input: {
       repo_id: input.repoId || null,
       model_id: input.modelId ?? null,
       request: input.request?.trim() || input.title,
+      ...(input.parallelGroupId
+        ? { parallel_group_id: input.parallelGroupId }
+        : {}),
     }),
   });
   return res.ok ? ((await res.json()) as ControlSessionRecord) : null;

@@ -44,6 +44,8 @@ import { copyText } from "@/lib/clipboard";
 
 export type ControlTopBarProps = {
   sessionNavigation?: ReactNode;
+  /** Lane chip for a session started as one of several parallel lanes. */
+  laneChip?: ReactNode;
   /** Project/repo label for the breadcrumb; null when nothing is selected. */
   projectName: string | null;
   /** Selected session title; null when nothing is selected. */
@@ -74,6 +76,7 @@ export type ControlTopBarProps = {
 
 export function ControlTopBar({
   sessionNavigation,
+  laneChip,
   projectName,
   sessionTitle,
   branch,
@@ -143,6 +146,7 @@ export function ControlTopBar({
         <span className="truncate font-semibold text-ink-100">
           {sessionTitle ?? "No session selected"}
         </span>
+        {laneChip}
       </div>
 
       <div className="task-header-actions ml-auto flex shrink-0 items-center gap-2">

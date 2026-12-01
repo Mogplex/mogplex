@@ -43,6 +43,7 @@ export function buildControlPromptContext(input: {
     sandboxSelectionRequired: input.sandboxContext.selectionRequired,
     activeSandboxes: input.sandboxContext.sandboxes,
     activeWorktrees: input.worktreeContext.worktrees,
+    parallelLane: input.worktreeContext.parallelLane ?? null,
     memoryContext: input.knowledge.memoryContext,
     skills: input.knowledge.skills,
   };

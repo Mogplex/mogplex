@@ -2,7 +2,7 @@
 
 import { Network } from "iconoir-react";
 import type { Repo } from "@/lib/types";
-import type { ComposerSendOptions } from "./composer";
+import type { NewSessionSendOptions } from "./parallel/use-parallel-launch";
 import { NewMissionComposer } from "./new-mission-composer";
 import { SessionList } from "./session-list";
 import { MobileSessionList } from "./mobile-session-list";
@@ -46,7 +46,7 @@ export function NewMissionView({
     text: string,
     project: string,
     repoId: string | null,
-    options: ComposerSendOptions,
+    options: NewSessionSendOptions,
     createdRepo?: Repo
   ) => Promise<boolean>;
   onSelectSession: (id: string) => void;
