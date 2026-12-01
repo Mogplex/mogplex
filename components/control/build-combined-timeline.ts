@@ -370,7 +370,12 @@ export function buildCombinedTimeline(
 
         // Handle other tool states
         const toolInput = "input" in part ? part.input : undefined;
-        const command = commandFields(toolName, toolInput, output);
+        const command = commandFields(
+          toolName,
+          toolInput,
+          "output" in part ? part.output : undefined,
+          state === "output-available"
+        );
         if (state === "output-error") {
           const log =
             "errorText" in part ? String(part.errorText) : "unknown error";

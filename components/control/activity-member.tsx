@@ -1,5 +1,6 @@
 "use client"
 
+import { useMemo } from "react"
 import { Check, RefreshDouble, WarningTriangle, XmarkCircle } from "iconoir-react"
 import type { DiffFile } from "@/lib/control/types"
 import type { ActivityMember } from "./activity-summary"
@@ -28,8 +29,13 @@ function memberStatus(state: ActivityMember["event"]["state"], live: boolean) {
 export function ActivityMemberRow({ member, live, deferPatch }: { member: ActivityMember; live: boolean; deferPatch: boolean }) {
   const { event, kind, diff } = member
   const status = memberStatus(event.state, live)
+  const running = event.state === "running" && live
+  const failed = event.state === "failed"
   const details = event.kind === "tool" ? event.details : undefined
   const command = event.kind === "tool" ? event.command : undefined
+  // The evidence object is stable once its tool finishes, so streamed
+  // chunks do not re-join every command's output.
+  const output = useMemo(() => (command ? commandOutput(command, failed) : ""), [command, failed])
   const totals = diff ? diffTotals(diff.files) : null
   const path = diff?.files.map(file => file.path).join(", ") || details
   return <div className="flex min-w-0 items-start gap-3 py-1 text-sm" data-testid="tool-activity">
@@ -37,11 +43,11 @@ export function ActivityMemberRow({ member, live, deferPatch }: { member: Activi
     <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-x-3">
         <span className="text-foreground">{event.body}</span>
-        {kind === "edit" && path && <span className="min-w-0 truncate font-mono text-xs text-muted-foreground" title={path}>{path}</span>}
+        {(kind === "edit" || diff) && path && <span className="min-w-0 truncate font-mono text-xs text-muted-foreground" title={path}>{path}</span>}
         {totals && <span className="font-mono text-xs"><span className="text-addg">+{totals.add}</span> <span className="text-delr">−{totals.del}</span></span>}
         <span className="text-muted-foreground text-xs">{status.text}</span>
       </div>
-      {command ? <CommandBlock command={command.command} exitCode={command.exitCode} output={commandOutput(command, event.state === "failed")} running={status.text === "Running"} />
+      {command ? <CommandBlock command={command.command} exitCode={command.exitCode} output={output} running={running} />
         : kind !== "edit" && details && <details className="mt-1 text-muted-foreground text-xs">
           <summary className="cursor-pointer truncate font-mono hover:text-foreground">{details}</summary>
           <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-xs">{details}</pre>

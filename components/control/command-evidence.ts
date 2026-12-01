@@ -1,6 +1,5 @@
 import { redactSecretsInText } from "@/lib/ai-telemetry";
 import type { CommandEvidence } from "@/lib/control/types";
-import { sanitizeObservabilityPayload } from "@/lib/observability/user-facing-errors";
 
 const SHELL_TOOL = /(?:^|_)(?:bash|terminal_exec|run_command|command)(?:$|_)/i;
 
@@ -9,11 +8,15 @@ export function isShellTool(toolName: string) {
   return SHELL_TOOL.test(toolName);
 }
 
+/**
+ * The operator's own command and what it printed, with secrets redacted.
+ * Stack traces, localhost URLs and provider errors are the point of a
+ * command transcript, so the customer-facing failure sanitizer never runs
+ * here.
+ */
 function shownText(value: unknown) {
   if (typeof value !== "string") return "";
-  return redactSecretsInText(
-    sanitizeObservabilityPayload(value, "TOOL", "control-timeline")
-  ).trimEnd();
+  return redactSecretsInText(value).trimEnd();
 }
 
 function asRecord(value: unknown) {
@@ -22,9 +25,13 @@ function asRecord(value: unknown) {
     : null;
 }
 
-// Timelines are rebuilt on every streamed chunk; finished outputs keep their
-// object identity, so their redaction runs once.
-const evidenceCache = new WeakMap<object, CommandEvidence | null>();
+// Timelines are rebuilt on every streamed chunk. A finished output keeps its
+// object identity, so its redaction runs once per tool and command that
+// produced it. Unfinished outputs may still change and are never cached.
+const evidenceCache = new WeakMap<
+  object,
+  Map<string, CommandEvidence | null>
+>();
 
 function buildEvidence(
   toolName: string,
@@ -53,18 +60,26 @@ function buildEvidence(
 export function commandFields(
   toolName: string,
   input: unknown,
-  output: unknown
+  output: unknown,
+  finished = false
 ): { command?: CommandEvidence } {
-  const key = asRecord(output);
-  let evidence = key ? evidenceCache.get(key) : undefined;
+  const holder = finished ? asRecord(output) : null;
+  const command = asRecord(input)?.command;
+  const key = `${toolName}\u0000${typeof command === "string" ? command : ""}`;
+  const entries = holder ? evidenceCache.get(holder) : undefined;
+  let evidence = entries?.get(key);
   if (evidence === undefined) {
     evidence = buildEvidence(toolName, input, output);
-    if (key) evidenceCache.set(key, evidence);
+    if (holder)
+      evidenceCache.set(holder, (entries ?? new Map()).set(key, evidence));
   }
   return evidence ? { command: evidence } : {};
 }
 
-/** stdout and stderr in reading order: a failure leads with stderr. */
+/**
+ * stdout and stderr in reading order: a failure leads with stderr. The
+ * failure card passes its failure detail (which ends with stderr) as stderr.
+ */
 export function commandOutput(command: CommandEvidence, failed: boolean) {
   const streams =
     failed || (command.exitCode ?? 0) !== 0

@@ -23,6 +23,7 @@ import { EnvRequestCard } from "./env-request-card"
 import { RepositoryCheckCard } from "./repository-check-card"
 import { ClampedReport } from "./clamped-report"
 import { CommandBlock } from "./command-block"
+import { commandOutput } from "./command-evidence"
 import { TimelinePatch } from "./timeline-patch"
 
 export type ToolApprovalResponse = {
@@ -292,7 +293,7 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
 
         {/* Fail log */}
         {event.kind === "fail" && event.command && (
-          <CommandBlock command={event.command.command} exitCode={event.command.exitCode} output={[event.log, event.command.stdout].filter(Boolean).join("\n")} />
+          <CommandBlock command={event.command.command} exitCode={event.command.exitCode} output={commandOutput({ ...event.command, stderr: event.log }, true)} />
         )}
         {event.kind === "fail" && !event.command && (
           <div className="mt-2">
