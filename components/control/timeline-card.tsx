@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { MessageResponse } from "@/components/ai-elements/message"
-import { PatchViewer } from "@/components/diffs/patch-viewer"
 import {
   User,
   Notes,
@@ -22,6 +21,10 @@ import {
 import type { TimelineEvent, Worktree, PlanEvent, DelegateEvent, DiffEvent, FailEvent, CompareEvent, ApprovalEvent } from "@/lib/control/types"
 import { EnvRequestCard } from "./env-request-card"
 import { RepositoryCheckCard } from "./repository-check-card"
+import { ClampedReport } from "./clamped-report"
+import { CommandBlock } from "./command-block"
+import { commandOutput } from "./command-evidence"
+import { TimelinePatch } from "./timeline-patch"
 
 export type ToolApprovalResponse = {
   approvalId: string
@@ -193,18 +196,6 @@ function ToolApprovalCard({
   )
 }
 
-function TimelinePatch({ patch, defer }: { patch: string; defer: boolean }) {
-  const [open, setOpen] = useState(!defer)
-  const [mounted, setMounted] = useState(!defer)
-  return <details open={open} onToggle={event => {
-    setOpen(event.currentTarget.open)
-    if (event.currentTarget.open) setMounted(true)
-  }} className="text-xs text-muted-foreground">
-    <summary className="cursor-pointer py-1 hover:text-foreground">View patch</summary>
-    {mounted && <PatchViewer patch={patch} />}
-  </details>
-}
-
 export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onToolApprovalResponse, active = false, deferPatch = false }: Props) {
   if (event.kind === "verification") return <RepositoryCheckCard event={event} />
   const style = KIND_STYLES[event.kind] || KIND_STYLES.tool
@@ -212,24 +203,6 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
   const Icon = inProgress ? RefreshDouble : style.icon
   const isSubdued = event.kind === "tool" || event.kind === "delegate"
   const isUser = event.kind === "user"
-
-  if (event.kind === "tool" || event.kind === "progress") {
-    const running = active && event.state === "running"
-    const ActivityIcon = running ? RefreshDouble : event.state === "running" ? XmarkCircle : Check
-    return <div className="flex min-w-0 items-start gap-3 py-1 text-sm" data-testid="tool-activity">
-      <ActivityIcon aria-hidden="true" className={`mt-0.5 size-4 shrink-0 ${running ? "text-accent-blue motion-safe:animate-spin" : "text-muted-foreground"}`} />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-3">
-          <span className="text-foreground">{event.body}</span>
-          <span className="text-muted-foreground text-xs">{running ? "Running" : event.state === "done" ? "Complete" : event.state === "running" ? "Status unconfirmed" : ""}</span>
-        </div>
-        {event.kind === "tool" && event.details && <details className="mt-1 text-muted-foreground text-xs">
-          <summary className="cursor-pointer truncate hover:text-foreground">{event.details}</summary>
-          <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-xs">{event.details}</pre>
-        </details>}
-      </div>
-    </div>
-  }
 
   return (
     <div className={`${isUser || event.kind === "assistant" ? "" : "rounded-md border border-border bg-card"} ${isSubdued ? "opacity-80" : ""}`}>
@@ -246,11 +219,15 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
 
       {/* Body */}
       <div className={isUser ? "px-9 py-1" : "px-4 py-3"}>
-        {event.body && (
+        {event.body && (event.kind === "assistant" ? (
+          <ClampedReport streaming={event.streaming === true && active}>
+            <MessageResponse className="text-sm leading-6">{event.body}</MessageResponse>
+          </ClampedReport>
+        ) : (
           <MessageResponse className="text-sm leading-6">
             {event.body}
           </MessageResponse>
-        )}
+        ))}
 
         {/* Plan steps */}
         {event.kind === "plan" && (
@@ -315,7 +292,10 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
         )}
 
         {/* Fail log */}
-        {event.kind === "fail" && (
+        {event.kind === "fail" && event.command && (
+          <CommandBlock command={event.command.command} exitCode={event.command.exitCode} output={commandOutput({ ...event.command, stderr: event.log }, true)} />
+        )}
+        {event.kind === "fail" && !event.command && (
           <div className="mt-2">
             <pre className="overflow-x-auto rounded bg-[var(--terminal-background)] p-2 font-mono text-[10px] leading-relaxed text-[var(--terminal-foreground)]">
               {(event as FailEvent).log}

@@ -16,6 +16,8 @@ import {
   toolActivityDetail,
   toolInvocationDetail,
 } from "@/lib/control/turn-progress";
+import { commandFields } from "./command-evidence";
+import { envRequestEvent } from "./env-request-event";
 import { operatorCheckEvents, verificationEvent } from "./verification-event";
 import {
   controlToolOutcome,
@@ -243,42 +245,6 @@ function toolFailureBody(
   return FAILURE_LABELS[toolName] ?? `${toolName} failed`;
 }
 
-function stringList(value: unknown) {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
-}
-
-/** A finished project_env_request becomes a "Set variables" card. */
-function envRequestEvent(
-  toolName: string,
-  state: string,
-  output: Record<string, unknown> | null
-): TimelineEvent | null {
-  if (toolName !== "project_env_request" || state !== "output-available")
-    return null;
-  if (output?.ok !== true || typeof output.repoId !== "string") return null;
-  const names = stringList(output.requested);
-  if (names.length === 0) return null;
-  const missing = stringList(output.missing);
-  // Model-written prose: redact credentials like other model text here.
-  const reason =
-    typeof output.reason === "string" ? redactSecretsInText(output.reason) : "";
-  return {
-    kind: "env_request",
-    label: "VARIABLES",
-    time: "now",
-    body:
-      reason ||
-      (missing.length > 0
-        ? "This project needs environment variables only you can set."
-        : "These environment variables are already set."),
-    repoId: output.repoId,
-    names,
-    missing,
-  };
-}
-
 /**
  * Builds a combined timeline by merging mission timeline events with chat
  * messages. User messages become YOU events; assistant text becomes MOGPLEX
@@ -403,6 +369,13 @@ export function buildCombinedTimeline(
         }
 
         // Handle other tool states
+        const toolInput = "input" in part ? part.input : undefined;
+        const command = commandFields(
+          toolName,
+          toolInput,
+          "output" in part ? part.output : undefined,
+          state === "output-available"
+        );
         if (state === "output-error") {
           const log =
             "errorText" in part ? String(part.errorText) : "unknown error";
@@ -412,9 +385,9 @@ export function buildCombinedTimeline(
             time: "now",
             body: toolFailureBody(toolName),
             log: sanitizeAgentUserFacingError(log),
+            ...command,
           });
         } else {
-          const toolInput = "input" in part ? part.input : undefined;
           if (controlToolOutcome(state, output) === "failed") {
             append({
               kind: "fail",
@@ -422,6 +395,7 @@ export function buildCombinedTimeline(
               time: "now",
               body: failureBody(toolName, output, toolInput),
               log: sanitizeAgentUserFacingError(failureLog(toolName, output)),
+              ...command,
             });
             continue;
           }
@@ -446,6 +420,7 @@ export function buildCombinedTimeline(
                   time: "now",
                   body: progressBody,
                   state: controlToolOutcome(state, output),
+                  toolName,
                 }
               : {
                   kind: "tool",
@@ -456,6 +431,8 @@ export function buildCombinedTimeline(
                   details:
                     toolActivityDetail(toolInput) ??
                     toolInvocationDetail(toolName, toolInput),
+                  toolName,
+                  ...command,
                 }
           );
 
@@ -489,6 +466,9 @@ export function buildCombinedTimeline(
           label: "MOGPLEX",
           time: "now",
           body: text,
+          ...("state" in part && part.state === "streaming"
+            ? { streaming: true }
+            : {}),
         });
       }
     }

@@ -442,6 +442,7 @@ test("tool activity identifies the file without exposing its contents", () => {
       body: "Editing file",
       state: "running",
       details: "private/path.ts",
+      toolName: "write_file",
       id: '["assistant-1","part:0","event"]',
       messageId: "assistant-1",
     },
