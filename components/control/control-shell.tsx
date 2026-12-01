@@ -320,7 +320,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
   const chatError =
     initialMessage.error ?? localChatError ?? activeChatError?.message ?? persistError ?? null;
 
-  const { selectModel, sendInstruction } = useControlComposerActions({
+  const { selectModel, sendInstruction, sendMessage: sendChatText } = useControlComposerActions({
     updateSession,
     setChatError,
     send: handleSend,
@@ -375,7 +375,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
   const renderWorkspace: ExternalRunWorkspaceRenderer = ({ messages: taskMessages, running, children, onFeedback }) => <TaskWorkspace
     sessionId={activeChatId} repo={activeRepo} sandbox={activeSandbox}
     messages={taskMessages} terminalMessages={activeSession?.external_run_id && messages.length === 0 ? taskMessages : terminalMessages} pending={running}
-    tools={taskTools} onSelectSandbox={selectSandbox} onFeedback={onFeedback}
+    tools={taskTools} onSelectSandbox={selectSandbox} onFeedback={onFeedback} onSendMessage={activeSession?.external_run_id && messages.length === 0 ? undefined : sendChatText}
     contextBar={<WorkspaceTabs view={view} onViewChange={setView} sandboxes={sandboxes} worktrees={controlWorktrees.worktrees} repositoryName={activeRepo?.full_name ?? "Repository"} selectedSandboxId={activeSandbox?.id ?? null}
       onFocusSandbox={id => { selectSandbox(id); setFocusSandboxId(id); }} />}
     sandboxes={<SandboxesPanel sandboxes={sandboxes} loading={sandboxesLoading} hasRepository={Boolean(activeRepo)} repositoryLoading={reposLoading}
