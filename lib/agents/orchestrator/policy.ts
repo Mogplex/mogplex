@@ -7,6 +7,7 @@ import {
 } from "@/lib/control/approvals-store";
 import { redactSecretsInText } from "@/lib/ai-telemetry";
 import { isRemoteDestructiveCommand } from "@/lib/decisions/shell";
+import { extractCommand, planModeDenial } from "./plan-mode-policy";
 import { controlDecisionScope } from "./decision-scope";
 import {
   ORCHESTRATOR_TOOLS,
@@ -114,14 +115,9 @@ export function checkToolPolicy(
     return { allowed: true };
   }
 
-  // Persisting the plan itself is the one state change plan mode permits.
-  // Repository, sandbox, and execution mutations remain hard-denied.
-  if (ctx.controlMode === "plan" && def.name !== "plan_mission") {
-    return {
-      allowed: false,
-      reason: "policy_violation",
-      summary: `Plan mode blocks the ${def.name} tool because it can mutate state. Ask the operator to switch to run mode before executing tools.`,
-    };
+  if (ctx.controlMode === "plan") {
+    const denial = planModeDenial(def.name, input);
+    if (denial) return denial;
   }
 
   // The tool definition is the source of truth for unconditional approvals.
@@ -231,12 +227,6 @@ const RISK_ASSESSED_TOOLS = new Set(["run_command"]);
 
 const RISKY_COMMAND_SUMMARY =
   "This command appears to irreversibly change a remote system, for example a force push, a remote deletion, or dropping data. It requires operator approval before it runs.";
-
-function extractCommand(input: unknown): string | null {
-  if (!input || typeof input !== "object") return null;
-  const command = (input as { command?: unknown }).command;
-  return typeof command === "string" && command.trim() ? command : null;
-}
 
 const defaultApprovalDeps: PolicyApprovalDeps = {
   createApproval: (input) => createControlApproval(input),

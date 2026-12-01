@@ -22,6 +22,11 @@ import type { AgentRuntimeRow } from "@/lib/agents/runtime/types";
 import { defineTool } from "../helpers";
 import type { HarnessExecutionMode } from "@/lib/harness/claude-permissions";
 import type { OrchestratorToolContext } from "../types";
+import { saveAgentSessionPlan } from "@/lib/control/session-plan-store";
+import {
+  MAX_PLAN_STEP_TEXT_LENGTH,
+  PLAN_STEP_STATES,
+} from "@/lib/control/session-plan";
 
 export const planMissionSchema = z.object({
   objective: z.string().min(1).describe("High-level objective for the mission"),
@@ -51,7 +56,26 @@ export const planMissionSchema = z.object({
       })
     )
     .min(1)
-    .describe("Concrete tasks that can each receive a worktree"),
+    .optional()
+    .describe(
+      "Concrete tasks that can each receive a worktree. Send only when delegating to workers."
+    ),
+  steps: z
+    .array(
+      z.object({
+        id: z
+          .string()
+          .optional()
+          .describe("Keep the id shown in <session-plan> for an existing step"),
+        text: z.string().min(1).max(MAX_PLAN_STEP_TEXT_LENGTH),
+        state: z.enum(PLAN_STEP_STATES).default("pending"),
+      })
+    )
+    .min(1)
+    .optional()
+    .describe(
+      "The session plan the operator reviews: the full ordered step list with each step's state. Resend it whenever a step starts, finishes, or is skipped."
+    ),
 });
 
 export const spawnSubagentSchema = z.object({
@@ -77,11 +101,15 @@ export const listAgentsSchema = z.object({});
 type PlanMissionDeps = {
   getRunDetails: typeof getOrchestrationRunDetails;
   createPlan: typeof createOrchestrationPlan;
+  saveSessionPlan: (
+    input: Parameters<typeof saveAgentSessionPlan>[0]
+  ) => ReturnType<typeof saveAgentSessionPlan>;
 };
 
 const defaultPlanMissionDeps: PlanMissionDeps = {
   getRunDetails: getOrchestrationRunDetails,
   createPlan: createOrchestrationPlan,
+  saveSessionPlan: (input) => saveAgentSessionPlan(input),
 };
 
 /**
@@ -104,6 +132,131 @@ function missingRun() {
   };
 }
 
+type PlanMissionInput = z.infer<typeof planMissionSchema>;
+type MissionTask = NonNullable<PlanMissionInput["tasks"]>[number];
+
+async function createMissionTasks(
+  ctx: OrchestratorToolContext,
+  deps: PlanMissionDeps,
+  input: PlanMissionInput & { tasks: MissionTask[] }
+) {
+  if (!ctx.orchestrationRunId) return missingRun();
+  try {
+    const details = await deps.getRunDetails({
+      runId: ctx.orchestrationRunId,
+      userId: ctx.userId,
+    });
+    if (!details || details.run.repo_id !== ctx.repoId) {
+      return { status: "error" as const, error: "Mission not found." };
+    }
+    const firstOrderIndex =
+      Math.max(
+        -1,
+        ...details.specs
+          .filter((spec) => spec.kind === "task")
+          .map((spec) => spec.order_index ?? -1)
+      ) + 1;
+
+    const taskSlugs = new Set(input.tasks.map((task) => task.slug));
+    if (taskSlugs.size !== input.tasks.length) {
+      return {
+        status: "error" as const,
+        error: "Task slugs must be unique.",
+      };
+    }
+    for (const task of input.tasks) {
+      for (const dependency of task.dependsOn ?? []) {
+        if (!taskSlugs.has(dependency)) {
+          return {
+            status: "error" as const,
+            error: `Task ${task.slug} depends on unknown task ${dependency}.`,
+          };
+        }
+      }
+    }
+    const overlaps = findOwnedPathOverlaps(
+      input.tasks.map((task) => ({
+        slug: task.slug,
+        ownedPaths: task.ownedPaths,
+        dependsOn: task.dependsOn,
+      }))
+    );
+    if (overlaps.length > 0) {
+      const overlap = overlaps[0];
+      return {
+        status: "error" as const,
+        error: `Tasks ${overlap.leftSlug} and ${overlap.rightSlug} overlap at ${overlap.leftPath} and ${overlap.rightPath}. Add a dependency or split ownership.`,
+      };
+    }
+
+    const tasks = await deps.createPlan({
+      runId: details.run.id,
+      userId: ctx.userId,
+      objective: input.objective,
+      context: input.context,
+      constraints: input.constraints,
+      tasks: input.tasks.map((taskInput, index) => ({
+        orderIndex: firstOrderIndex + index,
+        slug: taskInput.slug,
+        title: taskInput.title,
+        filePath: buildTaskSpecPath(
+          details.run.slug,
+          firstOrderIndex + index,
+          taskInput.slug
+        ),
+        branchName: buildTaskBranch(details.run.slug, taskInput.slug),
+        ownedPaths: taskInput.ownedPaths,
+        blockedPaths: taskInput.blockedPaths ?? [],
+        dependsOn: taskInput.dependsOn ?? [],
+        acceptanceCriteria: taskInput.acceptanceCriteria ?? [],
+        validationCommands: taskInput.validationCommands ?? [],
+        prompt: taskInput.prompt,
+        harness: taskInput.harness,
+      })),
+    });
+    return { status: "ok" as const, reused: false, tasks };
+  } catch (error) {
+    return {
+      status: "error" as const,
+      error: error instanceof Error ? error.message : "Mission planning failed",
+    };
+  }
+}
+
+async function saveSessionSteps(
+  ctx: OrchestratorToolContext,
+  deps: PlanMissionDeps,
+  input: PlanMissionInput & { steps: NonNullable<PlanMissionInput["steps"]> }
+) {
+  const sessionId = ctx.missionId ?? ctx.conversationId;
+  if (!sessionId) {
+    return {
+      status: "error" as const,
+      error: "This Control session has no saved plan to update.",
+    };
+  }
+  try {
+    const saved = await deps.saveSessionPlan({
+      userId: ctx.userId,
+      sessionId,
+      title: input.objective,
+      steps: input.steps,
+    });
+    if (!saved) {
+      return {
+        status: "error" as const,
+        error: "The Control session was not found, so the plan was not saved.",
+      };
+    }
+    return { plan: saved.plan, planChange: saved.change };
+  } catch (error) {
+    return {
+      status: "error" as const,
+      error: error instanceof Error ? error.message : "Plan could not be saved",
+    };
+  }
+}
+
 export function createPlanMissionTool(
   ctx: OrchestratorToolContext,
   overrides: Partial<PlanMissionDeps> = {}
@@ -111,91 +264,25 @@ export function createPlanMissionTool(
   const deps = { ...defaultPlanMissionDeps, ...overrides };
   return defineTool({
     description:
-      "Persist mission tasks. For a follow-up in an existing thread, send only the new tasks under new slugs: earlier tasks and their instructions are preserved automatically, and re-sending an existing slug with any difference fails the whole call. Call once per launch request after constructing the full input; tasks must be a JSON array of task objects, never a serialized string. Each returned task ID can be assigned its own worktree.",
+      "Save the session plan and persist mission tasks. `steps` is the plan the operator reviews and edits in the Plan panel: send the full ordered list with each step's state (pending, in_progress, done, skipped), keep the ids shown in <session-plan>, and resend it whenever a step starts, finishes, or is skipped. Steps alone never create tasks or worktrees. `tasks` is only for delegating to workers. For a follow-up in an existing thread, send only the new tasks under new slugs: earlier tasks and their instructions are preserved automatically, and re-sending an existing slug with any difference fails the whole call. Call once per launch request after constructing the full input; tasks must be a JSON array of task objects, never a serialized string. Each returned task ID can be assigned its own worktree.",
     inputSchema: planMissionSchema,
-    execute: async (input: z.infer<typeof planMissionSchema>) => {
-      if (!ctx.orchestrationRunId) return missingRun();
-      try {
-        const details = await deps.getRunDetails({
-          runId: ctx.orchestrationRunId,
-          userId: ctx.userId,
-        });
-        if (!details || details.run.repo_id !== ctx.repoId) {
-          return { status: "error" as const, error: "Mission not found." };
-        }
-        const firstOrderIndex =
-          Math.max(
-            -1,
-            ...details.specs
-              .filter((spec) => spec.kind === "task")
-              .map((spec) => spec.order_index ?? -1)
-          ) + 1;
-
-        const taskSlugs = new Set(input.tasks.map((task) => task.slug));
-        if (taskSlugs.size !== input.tasks.length) {
-          return {
-            status: "error" as const,
-            error: "Task slugs must be unique.",
-          };
-        }
-        for (const task of input.tasks) {
-          for (const dependency of task.dependsOn ?? []) {
-            if (!taskSlugs.has(dependency)) {
-              return {
-                status: "error" as const,
-                error: `Task ${task.slug} depends on unknown task ${dependency}.`,
-              };
-            }
-          }
-        }
-        const overlaps = findOwnedPathOverlaps(
-          input.tasks.map((task) => ({
-            slug: task.slug,
-            ownedPaths: task.ownedPaths,
-            dependsOn: task.dependsOn,
-          }))
-        );
-        if (overlaps.length > 0) {
-          const overlap = overlaps[0];
-          return {
-            status: "error" as const,
-            error: `Tasks ${overlap.leftSlug} and ${overlap.rightSlug} overlap at ${overlap.leftPath} and ${overlap.rightPath}. Add a dependency or split ownership.`,
-          };
-        }
-
-        const tasks = await deps.createPlan({
-          runId: details.run.id,
-          userId: ctx.userId,
-          objective: input.objective,
-          context: input.context,
-          constraints: input.constraints,
-          tasks: input.tasks.map((taskInput, index) => ({
-            orderIndex: firstOrderIndex + index,
-            slug: taskInput.slug,
-            title: taskInput.title,
-            filePath: buildTaskSpecPath(
-              details.run.slug,
-              firstOrderIndex + index,
-              taskInput.slug
-            ),
-            branchName: buildTaskBranch(details.run.slug, taskInput.slug),
-            ownedPaths: taskInput.ownedPaths,
-            blockedPaths: taskInput.blockedPaths ?? [],
-            dependsOn: taskInput.dependsOn ?? [],
-            acceptanceCriteria: taskInput.acceptanceCriteria ?? [],
-            validationCommands: taskInput.validationCommands ?? [],
-            prompt: taskInput.prompt,
-            harness: taskInput.harness,
-          })),
-        });
-        return { status: "ok" as const, reused: false, tasks };
-      } catch (error) {
+    execute: async (input: PlanMissionInput) => {
+      const { tasks, steps } = input;
+      if (!tasks && !steps) {
         return {
           status: "error" as const,
           error:
-            error instanceof Error ? error.message : "Mission planning failed",
+            "Send steps to save the session plan, tasks to delegate work, or both.",
         };
       }
+      const taskResult = tasks
+        ? await createMissionTasks(ctx, deps, { ...input, tasks })
+        : null;
+      if (taskResult && taskResult.status !== "ok") return taskResult;
+      if (!steps) return taskResult;
+      const planResult = await saveSessionSteps(ctx, deps, { ...input, steps });
+      if ("status" in planResult) return planResult;
+      return { ...(taskResult ?? { status: "ok" as const }), ...planResult };
     },
   });
 }

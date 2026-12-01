@@ -183,6 +183,8 @@ export type PlanEvent = BaseTimelineEvent & {
   kind: "plan";
   steps: PlanStep[];
   planApproved: boolean;
+  /** The latest plan in a Plan mode session: shows "Approve plan and build". */
+  approvable?: boolean;
 };
 
 export type DelegateEvent = BaseTimelineEvent & {

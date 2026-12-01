@@ -140,6 +140,52 @@ describe("wrapWithPolicy approval gate", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it.each(["edit_file", "write_file"])(
+    "should tell the agent to save a plan instead when %s runs in plan mode",
+    async (toolName) => {
+      const { deps } = makeDeps();
+      const { tool, calls } = fakeTool();
+      const wrapped = wrapWithPolicy(
+        toolName,
+        tool,
+        { ...ctx, controlMode: "plan" },
+        deps
+      ) as unknown as WrappedTool;
+
+      const result = (await wrapped.execute({
+        path: "lib/new.ts",
+      })) as PolicyDeniedResponse;
+      expect(result.status).toBe("policy_denied");
+      expect(result.summary).toContain("plan_mission");
+      expect(result.summary).toContain("Build");
+      expect(calls).toHaveLength(0);
+    }
+  );
+
+  it("should let plan mode run read-only shell commands", async () => {
+    const { deps } = makeDeps();
+    const { tool, calls } = fakeTool();
+    const wrapped = wrapWithPolicy(
+      "run_command",
+      tool,
+      { ...ctx, controlMode: "plan" },
+      deps
+    ) as unknown as WrappedTool;
+
+    expect(await wrapped.execute({ command: "git diff --stat" })).toEqual({
+      ok: true,
+    });
+    const refused = (await wrapped.execute({
+      command: "pnpm install",
+    })) as PolicyDeniedResponse;
+    expect(refused).toMatchObject({
+      status: "policy_denied",
+      reason: "policy_violation",
+    });
+    expect(refused.summary).toContain("read-only");
+    expect(calls).toEqual([{ command: "git diff --stat" }]);
+  });
+
   it("should allow plan mode to persist the mission plan", async () => {
     const { deps } = makeDeps();
     const { tool, calls } = fakeTool();

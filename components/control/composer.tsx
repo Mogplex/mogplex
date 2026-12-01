@@ -22,6 +22,8 @@ import {
 } from "./control-attachments";
 import { useControlFileDrop } from "./use-control-file-drop";
 import { useSkillSuggestionMenu } from "./skill-suggestions";
+import { ModeChip } from "./plan/mode-chip";
+import type { ControlSessionPlanController } from "./plan/use-control-session-plan";
 export type ComposerSendOptions = {
   model: string | null;
   permissions: MissionPermissions;
@@ -46,6 +48,8 @@ type Props = {
   contextUsage?: ControlContextUsage | null;
   /** Narrows skill completion to the open repo's catalog. */
   repoId?: string | null;
+  /** The session's Plan/Build mode and plan progress. */
+  plan?: ControlSessionPlanController;
 };
 
 /** Circular context gauge: percent of the model's context window used. */
@@ -107,7 +111,9 @@ export function Composer({
   onModelSelect,
   contextUsage = null,
   repoId,
+  plan,
 }: Props) {
+  const mode = plan?.mode ?? "run";
   const [permissionsIdx, setPermissionsIdx] = useState(0); // Default: Skip Permissions
   const [files, setFiles] = useState<ControlComposerFile[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
@@ -176,7 +182,7 @@ export function Composer({
         sent = await onSend(value.trim(), "mission", "IMPLEMENT", {
           model: modelId,
           permissions: MISSION_PERMISSION_OPTIONS[permissionsIdx],
-          mode: "run",
+          mode,
           files,
         });
       } catch (error) {
@@ -198,6 +204,7 @@ export function Composer({
     modelsLoading,
     modelId,
     permissionsIdx,
+    mode,
     onSend,
     onChange,
   ]);
@@ -312,6 +319,14 @@ export function Composer({
             onSelect={(nextModelId) => void selectModel(nextModelId)}
             disabled={pending || modelSaving}
           />
+          {plan ? (
+            <ModeChip
+              mode={mode}
+              plan={plan.plan}
+              disabled={pending || plan.saving}
+              onChange={(next) => void plan.setMode(next)}
+            />
+          ) : null}
           <button
             type="button"
             onClick={cyclePermissions}

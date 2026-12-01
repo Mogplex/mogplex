@@ -10,6 +10,11 @@ import { REQUEST_AUTHORIZATION_INSTRUCTIONS } from "../request-authorization-ins
 import type { InfrastructureDiagnosticScope } from "../user-facing-output";
 import type { Connection } from "@/lib/types";
 import { buildEnvironmentSetupBlock } from "./environment-setup-prompt";
+import type { SessionPlan } from "@/lib/control/session-plan";
+import {
+  buildSessionPlanBlock,
+  PLAN_MODE_INSTRUCTIONS,
+} from "./session-plan-prompt";
 
 /**
  * Context for building the orchestrator system prompt.
@@ -26,6 +31,8 @@ export type OrchestratorPromptContext = {
   controlTarget?: string;
   controlPermissions?: string;
   controlMode?: string;
+  /** The session's saved plan; the operator may have edited it. */
+  sessionPlan?: SessionPlan | null;
   /** Authenticated user's explicitly requested infrastructure categories. */
   infrastructureDiagnosticScope?: InfrastructureDiagnosticScope;
   /** Exact tool names exposed to this model invocation. */
@@ -74,7 +81,7 @@ export function buildOrchestratorSystemPrompt(
 
   return `You are MOGPLEX, the coding agent for this repository. You read, edit, run, and verify code directly in the selected sandbox. You can also delegate independent tasks to worker agents in isolated Git worktrees when parallel work is worth it, then integrate and deliver their results.
 
-${buildRepositoryBlock(ctx)}${buildMissionBlock(ctx)}${ctx.parallelLaneBlock ?? ""}${buildControlIntentBlock(ctx)}${buildRequiredSandboxSelectionBlock(ctx)}${buildResourceAuthorityBlock()}${buildResourceDecisionBlock(ctx)}${buildExecutionEnvironmentsBlock(ctx)}${buildSandboxTaskLifecycleBlock()}${buildEnvironmentSetupBlock(ctx)}${buildUserFacingInfrastructureBlock(ctx)}${buildMemoryBlock(ctx)}${buildSkillsBlock(ctx)}
+${buildRepositoryBlock(ctx)}${buildMissionBlock(ctx)}${ctx.parallelLaneBlock ?? ""}${buildControlIntentBlock(ctx)}${buildSessionPlanBlock(ctx.sessionPlan)}${buildRequiredSandboxSelectionBlock(ctx)}${buildResourceAuthorityBlock()}${buildResourceDecisionBlock(ctx)}${buildExecutionEnvironmentsBlock(ctx)}${buildSandboxTaskLifecycleBlock()}${buildEnvironmentSetupBlock(ctx)}${buildUserFacingInfrastructureBlock(ctx)}${buildMemoryBlock(ctx)}${buildSkillsBlock(ctx)}
 <role>
 Do the work yourself by default. For a coding request: find the relevant code, make the change with the file tools, run the checks with run_command, and report what changed. Delegation is a tool, not a requirement:
 - Delegate with plan_mission, spawn_worktree, and spawn_subagent only when the operator asks for workers or background execution, or when the request splits into two or more independent tasks that are worth running concurrently.
@@ -322,7 +329,7 @@ Permissions: ${ctx.controlPermissions || "default"}
 
 ${
   mode === "plan"
-    ? "The operator requested planning only. Produce or update the plan, identify assumptions and acceptance criteria, and do not spawn workers or mutate repository files unless the operator explicitly asks you to continue."
+    ? PLAN_MODE_INSTRUCTIONS
     : "The operator requested execution. Plan enough to act safely, then use the available tools according to policy."
 }
 </control-intent>

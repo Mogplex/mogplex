@@ -13,7 +13,8 @@ import { ChangedFilesBar } from "@/components/sandbox-changes/changed-files-bar"
 import { PaneErrorBoundary } from "@/components/pane-content/pane-error-boundary";
 import { TaskFiles } from "./task-files";
 import { TaskPreview } from "./task-preview";
-import { TaskPlan } from "./task-plan";
+import { TaskPlan } from "./plan/plan-panel";
+import type { ControlSessionPlanController } from "./plan/use-control-session-plan";
 import { TaskTerminal } from "./task-terminal";
 import { ChangedFilesCard } from "./changed-files-card";
 import { ReviewPanel } from "./review/review-panel";
@@ -32,7 +33,7 @@ const TOOL_BUTTONS = [
 ] as const;
 const TITLES: Record<TaskTool, string> = { preview: "Preview", changes: "Changes", review: "Review", files: "Files", plan: "Plan", artifacts: "Artifacts", sandboxes: "Sandboxes", worktrees: "Worktrees" };
 
-export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMessages, pending, tools, contextBar, sandboxes, worktrees, onSelectSandbox, onFeedback, onSendMessage, children }: {
+export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMessages, pending, tools, contextBar, sandboxes, worktrees, onSelectSandbox, onFeedback, onSendMessage, plan, children }: {
   sessionId: string;
   repo: Repo | null;
   sandbox: SandboxRecord | null;
@@ -47,6 +48,8 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   onFeedback: (text: string) => void;
   /** Sends text to the agent; without it, review comments go to the composer. */
   onSendMessage?: (text: string) => Promise<boolean>;
+  /** Live session plan; absent for recorded runs, whose plan is read-only. */
+  plan?: ControlSessionPlanController;
   children: ReactNode;
 }) {
   const { width, resizing, panelRef, resizerProps } = usePanelWidth({ storageKey: "mogplex.control.tools.width", defaultWidth: 520, minWidth: 320, maxWidth: 1000, handle: "left" });
@@ -88,7 +91,7 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
       </div>;
       case "review": return running && sandbox ? <ReviewPanel sessionId={sessionId} sandboxId={sandbox.id} pending={pending} refreshToken={refreshToken} defaultCommitMessage={defaultCommitMessage}
         sendMode={onSendMessage ? "send" : "draft"} onSendComments={onSendMessage ?? (async text => { onFeedback(text); return true; })} /> : <p className="p-5 text-sm text-muted-foreground">{sandbox ? "Resume the sandbox to review its working changes." : "Start or select a sandbox to review its changes."}</p>;
-      case "plan": return <TaskPlan messages={messages} />;
+      case "plan": return <TaskPlan messages={messages} controller={plan} />;
       case "artifacts": return <ArtifactSidePanel messages={messages} />;
       case "sandboxes": return sandboxes;
       case "worktrees": return worktrees;

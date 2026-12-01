@@ -213,8 +213,8 @@ test("control composers expose permissions, model, and MCP controls without a sp
   });
   await initialModelChip.click();
   await page.getByRole("button", { name: "anthropic/claude-sonnet-5" }).click();
-  // No manual plan-mode gate: the composer sends straight to the agent.
-  await expect(page.getByRole("button", { name: "Plan mode" })).toHaveCount(0);
+  // Sessions start in Build: the composer sends straight to the agent.
+  await expect(page.getByTestId("control-mode-chip")).toHaveText("Build");
   await page
     .locator('input[type="file"]')
     .first()
@@ -303,7 +303,7 @@ test("control composers expose permissions, model, and MCP controls without a sp
   await expect
     .poll(() => sessionUpdates.some((update) => update.model_id === modelId))
     .toBe(true);
-  await expect(page.getByRole("button", { name: "Plan mode" })).toHaveCount(0);
+  await expect(page.getByTestId("control-mode-chip")).toHaveText("Build");
   await page
     .getByPlaceholder("Ask for follow-up changes or attach images")
     .fill("Summarize progress");
