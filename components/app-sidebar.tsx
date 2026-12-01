@@ -38,6 +38,7 @@ import { scopedHref } from "@/lib/scoped-href";
 import { SettingsNavigation } from "@/components/settings/settings-navigation";
 import { useSettingsNavigation } from "@/hooks/use-settings-navigation";
 import { useSelfHostedMode } from "@/components/self-hosted-provider";
+import { useAppSidebarToggle } from "@/hooks/use-app-shortcuts";
 
 const SIDEBAR_WIDTH_KEY = "mogplex.appSidebar.width";
 const SIDEBAR_COLLAPSED_KEY = "mogplex.appSidebar.collapsed";
@@ -211,6 +212,16 @@ export function AppSidebar() {
       window.removeEventListener("pointercancel", stopResizing);
     };
   }, [resizing]);
+
+  useAppSidebarToggle(() => {
+    if (compact) {
+      const stored = Number(window.localStorage.getItem(SIDEBAR_WIDTH_KEY));
+      setControlExpanded(true);
+      if (width <= COMPACT_THRESHOLD) setWidth(stored > COMPACT_THRESHOLD ? clampWidth(stored) : DEFAULT_WIDTH);
+    } else if (inControl) setControlExpanded(false);
+    else setWidth(MIN_WIDTH);
+    if (!inControl) window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(!compact));
+  });
 
   function resizeFromKeyboard(event: React.KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;

@@ -12,6 +12,9 @@ import {
 import { useParams, useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import { CommandPalette } from "@/components/command-palette"
+import { KeyboardShortcutsSheet } from "@/components/keyboard-shortcuts-sheet"
+import { useAppShortcuts } from "@/hooks/use-app-shortcuts"
+import { requestAppSidebarToggle } from "@/lib/keyboard/app-sidebar-toggle"
 import { getActiveTeamRequestHeaders } from "@/components/active-scope-provider"
 import { scopedHref } from "@/lib/scoped-href"
 import { useRepos } from "@/hooks/use-repos"
@@ -33,6 +36,7 @@ type CommandPaletteContextValue = {
   close: () => void
   toggle: () => void
   isOpen: boolean
+  openShortcuts: () => void
 }
 
 type CommandPaletteActionsContextValue = {
@@ -66,16 +70,15 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
     })
   }, [])
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault()
-        toggle()
-      }
-    }
-    window.addEventListener("keydown", handler)
-    return () => window.removeEventListener("keydown", handler)
-  }, [toggle])
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const openShortcuts = useCallback(() => setShortcutsOpen(true), [])
+  const toggleShortcuts = useCallback(() => setShortcutsOpen((prev) => !prev), [])
+
+  useAppShortcuts({
+    togglePalette: toggle,
+    toggleShortcutsSheet: toggleShortcuts,
+    toggleSidebar: requestAppSidebarToggle,
+  })
 
   const register = useCallback((actions: PaletteActions) => {
     actionsRef.current = { ...actionsRef.current, ...actions }
@@ -179,8 +182,8 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
   )
 
   const value = useMemo<CommandPaletteContextValue>(
-    () => ({ open, close, toggle, isOpen }),
-    [open, close, toggle, isOpen],
+    () => ({ open, close, toggle, isOpen, openShortcuts }),
+    [open, close, toggle, isOpen, openShortcuts],
   )
 
   const actionsValue = useMemo<CommandPaletteActionsContextValue>(
@@ -203,6 +206,11 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
           onAssignAgent={handleAssignAgent}
           onSyncRepos={handleSyncRepos}
           onToggleTheme={handleToggleTheme}
+          onOpenShortcuts={openShortcuts}
+        />
+        <KeyboardShortcutsSheet
+          open={shortcutsOpen}
+          onOpenChange={setShortcutsOpen}
         />
       </CommandPaletteActionsContext.Provider>
     </CommandPaletteContext.Provider>

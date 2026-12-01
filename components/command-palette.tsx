@@ -22,6 +22,8 @@ import {
 import type { Agent, Repo, SandboxRecord } from "@/lib/types";
 import { useSessionSearch } from "@/components/control/use-session-search";
 import { SessionCommands } from "@/components/control/session-commands";
+import { ShortcutKeys } from "@/components/keyboard-shortcut-keys";
+import { NAVIGATION_ITEMS, QUICK_ACTIONS } from "@/components/command-palette-items";
 
 interface Props {
   open: boolean;
@@ -33,64 +35,8 @@ interface Props {
   onAssignAgent?: (repo: Repo) => void;
   onSyncRepos?: () => void;
   onToggleTheme?: () => void;
+  onOpenShortcuts?: () => void;
 }
-
-type PaletteActionItem = {
-  key: string;
-  value: string;
-  label: string;
-  icon: string;
-};
-
-type NavigationItem = {
-  path: string;
-  value: string;
-  label: string;
-};
-
-const QUICK_ACTIONS: PaletteActionItem[] = [
-  {
-    key: "sync-repos",
-    value: "sync github repos",
-    label: "Sync GitHub",
-    icon: "↻",
-  },
-  {
-    key: "toggle-theme",
-    value: "toggle theme dark light",
-    label: "Toggle Theme",
-    icon: "◐",
-  },
-];
-
-const NAVIGATION_ITEMS: NavigationItem[] = [
-  { path: "/control", value: "go to control", label: "Control" },
-  { path: "/projects/workspace", value: "go to projects workspace", label: "Workspace" },
-  { path: "/settings/repositories", value: "go to repository settings sync github", label: "Repository settings" },
-  {
-    path: "/sandboxes",
-    value: "go to sandboxes manage running previews",
-    label: "Sandboxes",
-  },
-  { path: "/agents/roster", value: "go to agents roster", label: "Agents" },
-  { path: "/agents/skills", value: "go to agent skills", label: "Skills" },
-  { path: "/agents/rules", value: "go to agent rules", label: "Rules" },
-  { path: "/agents/context", value: "go to agent memories", label: "Memories" },
-  { path: "/assignments", value: "go to assignments", label: "Assignments" },
-  { path: "/workflows", value: "go to workflows automations", label: "Workflows" },
-  {
-    path: "/observability",
-    value: "go to observability",
-    label: "Observability",
-  },
-  { path: "/models/catalog", value: "go to models catalog", label: "Models" },
-  {
-    path: "/models/configuration",
-    value: "go to model configuration primary fallback",
-    label: "Model configuration",
-  },
-  { path: "/settings", value: "go to settings", label: "Settings" },
-];
 
 export function CommandPalette({
   open,
@@ -102,6 +48,7 @@ export function CommandPalette({
   onAssignAgent,
   onSyncRepos,
   onToggleTheme,
+  onOpenShortcuts,
 }: Props) {
   const sandboxes = useSandboxStore((state) => state.sandboxes);
   const sandboxesById = useSandboxStore((state) => state.sandboxesById);
@@ -269,11 +216,16 @@ export function CommandPalette({
       if (action === "toggle-theme") {
         onToggleTheme?.();
       }
+
+      if (action === "keyboard-shortcuts") {
+        onOpenShortcuts?.();
+      }
     },
     [
       onAssignAgent,
       onOpenChange,
       onOpenChat,
+      onOpenShortcuts,
       onStopSandbox,
       onSyncRepos,
       onToggleTheme,
@@ -435,6 +387,7 @@ export function CommandPalette({
                 >
                   <span className="text-muted-foreground">{item.icon}</span>
                   <span>{item.label}</span>
+                  {item.shortcut ? <ShortcutKeys id={item.shortcut} className="ml-auto" /> : null}
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -457,6 +410,7 @@ export function CommandPalette({
                 >
                   <span className="text-muted-foreground">→</span>
                   <span>{item.label}</span>
+                  {item.shortcut ? <ShortcutKeys id={item.shortcut} className="ml-auto" /> : null}
                 </CommandItem>
               ))}
             </CommandGroup>

@@ -282,6 +282,12 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   Provide a title and description. Use inline disclosure when it can complete
   the task without interrupting the surrounding work.
 
+Keyboard shortcuts come from one registry, [lib/keyboard/shortcuts.ts](./lib/keyboard/shortcuts.ts).
+Add a binding there, mount it through `useAppShortcuts` or `useControlShortcuts`,
+and show its key caps with `ShortcutKeys`; ⌘/ lists every entry. While focus is
+in a text field only the command palette and terminal shortcuts fire, and
+shortcuts never claim Enter or Shift+Enter from composers.
+
 For each changed interaction, account for hover, focus, active, disabled,
 loading, empty, error, and success states where applicable. Use semantic controls
 and accessible names for icon actions. Preserve usable touch targets and verify

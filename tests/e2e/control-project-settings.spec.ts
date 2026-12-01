@@ -226,7 +226,7 @@ test("leaving Control with project settings open does not reopen them on return"
   await expect(projectActions).toBeVisible();
   await navigateWithPalette(page, "Repository settings");
   await expect(page).toHaveURL(/\/settings\//);
-  await navigateWithPalette(page, "Control");
+  await navigateWithPalette(page, "Command Center");
   await expect(projectActions).toBeVisible();
   await openFromProjectMenu(page, "Environment variables");
   await page.goBack();

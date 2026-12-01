@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useCommandPalette } from "@/components/command-palette-provider";
+import { ShortcutKeys } from "@/components/keyboard-shortcut-keys";
 import {
   buildAppNavItems,
   isAppNavItemActive,
@@ -122,7 +123,7 @@ export function TopBar() {
   const navItems = useMemo(() => buildAppNavItems(scope), [scope]);
   const primaryItems = navItems.filter((item) => item.section === "primary");
   const adminItems = navItems.filter((item) => item.section === "admin");
-  const { open: openCommandPalette } = useCommandPalette();
+  const { open: openCommandPalette, openShortcuts } = useCommandPalette();
   const { memberships } = useMemberships({ enabled: Boolean(user) });
   // Personal scope wins, matching the project switcher's resolution.
   const activeTeam =
@@ -312,6 +313,7 @@ export function TopBar() {
                   ⌘K
                 </span>
               </DropdownMenuItem>
+              <DropdownMenuItem onSelect={openShortcuts}>Keyboard Shortcuts<ShortcutKeys id="keyboard-shortcuts" className="ml-auto" /></DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <a
                   href={DOCS_URL}
