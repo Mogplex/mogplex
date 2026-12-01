@@ -6,6 +6,7 @@ import type {
 } from "./context";
 import type { ControlKnowledgeContext } from "./knowledge-context";
 import type { ControlChatRequestBody } from "./types";
+import { buildParallelLanePromptBlock } from "@/lib/control/parallel-runs";
 
 type PromptSandboxContext = Awaited<
   ReturnType<typeof resolveControlPromptSandboxContext>
@@ -43,7 +44,10 @@ export function buildControlPromptContext(input: {
     sandboxSelectionRequired: input.sandboxContext.selectionRequired,
     activeSandboxes: input.sandboxContext.sandboxes,
     activeWorktrees: input.worktreeContext.worktrees,
-    parallelLane: input.worktreeContext.parallelLane ?? null,
+    parallelLaneBlock: buildParallelLanePromptBlock(
+      input.worktreeContext.parallelLane,
+      { worktrees: input.worktreeContext.worktrees, mode: body.mode }
+    ),
     memoryContext: input.knowledge.memoryContext,
     skills: input.knowledge.skills,
   };

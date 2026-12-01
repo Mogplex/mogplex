@@ -1,6 +1,6 @@
 import { requireUserId } from "@/lib/auth";
 import { isUuid } from "@/lib/uuid";
-import { summarizeParallelGroup } from "@/lib/control/parallel-runs";
+import { summarizeParallelGroup } from "@/lib/control/parallel-summary";
 import { loadParallelGroupRows } from "@/lib/control/parallel-runs-store";
 
 export const dynamic = "force-dynamic";

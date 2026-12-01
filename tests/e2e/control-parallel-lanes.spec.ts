@@ -121,7 +121,24 @@ test("starting a session with two parallel lanes opens lane 1 and compares both 
         title: entry.title,
         modelId: entry.model_id,
         archived: entry.archived,
-        status: index === 0 ? "succeeded" : "running",
+        queue: {
+          status: index === 0 ? "pr_open" : "running",
+          displayTitle: entry.title,
+          repo: "acme/widgets",
+          branch: index === 0 ? "mogplex/lane-1" : null,
+          pullRequest:
+            index === 0
+              ? {
+                  number: 7,
+                  state: "open",
+                  draft: false,
+                  checks: "success",
+                  ready: false,
+                }
+              : null,
+          costCents: index === 0 ? 42 : null,
+          startedAt: null,
+        },
         files:
           index === 0
             ? [{ path: "app/theme.ts", additions: 12, deletions: 3 }]
@@ -139,9 +156,6 @@ test("starting a session with two parallel lanes opens lane 1 and compares both 
                 })),
               }
             : null,
-        pullRequestUrl: null,
-        branches: [],
-        usage: null,
       }));
     return fulfillJson(route, { groupId, lanes });
   });
@@ -158,6 +172,10 @@ test("starting a session with two parallel lanes opens lane 1 and compares both 
     .click();
   await expect(page.getByTestId("parallel-lane-count")).toHaveText(
     "2 sessions"
+  );
+  // No cap on lanes; the cost is stated before Start instead.
+  await expect(page.getByTestId("parallel-lanes-cost")).toHaveText(
+    "2 agent runs will start now, each billed separately."
   );
   // Lane 2 gets its own model through the same model chip.
   const lane2 = page.getByRole("group", { name: "Lane 2 model" });
@@ -209,7 +227,12 @@ test("starting a session with two parallel lanes opens lane 1 and compares both 
   await expect(cards).toHaveCount(2);
   const first = compare.getByRole("region", { name: "Lane 1" });
   await expect(first.getByText("This session")).toBeVisible();
-  await expect(first.getByText("Finished")).toBeVisible();
+  await expect(first.getByText("PR open")).toBeVisible();
+  await expect(first.getByText("mogplex/lane-1")).toBeVisible();
+  await expect(first.getByText("$0.42")).toBeVisible();
+  await expect(
+    first.getByRole("link", { name: /pull request #7/ })
+  ).toHaveAttribute("href", "https://github.com/acme/widgets/pull/7");
   await expect(first.getByText("All checks passed")).toBeVisible();
   await expect(first.getByText("app/theme.ts")).toBeVisible();
   const second = compare.getByRole("region", { name: "Lane 2" });

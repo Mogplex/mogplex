@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { resolveControlPromptWorktrees } from "../../lib/control/chat/context";
+import { buildControlPromptContext } from "../../lib/control/chat/prompt-context";
 import { buildOrchestratorSystemPrompt } from "../../lib/agents/orchestrator/system-prompt";
+import type { ControlChatRequestBody } from "../../lib/control/chat/types";
+import type { OrchestrationWorktreeDTO } from "../../lib/worktrees/types";
 
 const body = { messages: [], conversationId: "session-2", repoId: "repo-1" };
+const WORKTREE_ID = "0b6f2d4e-1c3a-4e5f-8a9b-1c2d3e4f5a6b";
 
 function session(parallelGroupId: string | null) {
   return async () => ({
@@ -14,27 +18,72 @@ function session(parallelGroupId: string | null) {
   });
 }
 
-test("a parallel lane's prompt context carries its lane position", async () => {
-  const lookups: unknown[] = [];
-  const result = await resolveControlPromptWorktrees("user-1", body, {
+function worktreeRow(): OrchestrationWorktreeDTO {
+  return {
+    id: WORKTREE_ID,
+    user_id: "user-1",
+    run_id: "run-1",
+    task_id: "task-1",
+    repo_id: "repo-1",
+    sandbox_id: "sandbox-1",
+    agent_id: null,
+    branch_name: "mogplex/lane-2",
+    base_branch: "main",
+    checkout_path: `/repo/.worktrees/${WORKTREE_ID}`,
+    status: "active",
+    latest_commit_sha: null,
+    error: null,
+    metadata: {},
+    created_at: "2026-12-01T00:00:00.000Z",
+    updated_at: "2026-12-01T00:00:00.000Z",
+    archived_at: null,
+    pruned_at: null,
+  };
+}
+
+async function lanePrompt(
+  worktrees: OrchestrationWorktreeDTO[],
+  mode: ControlChatRequestBody["mode"]
+) {
+  const worktreeContext = await resolveControlPromptWorktrees("user-1", body, {
     loadSession: session("group-1"),
-    listWorktrees: async () => [],
-    loadParallelLane: async (input) => {
-      lookups.push(input);
-      return { index: 2, count: 3 };
-    },
+    listWorktrees: async () => worktrees,
+    loadParallelLane: async () => ({ index: 2, count: 3 }),
   });
-  assert.deepEqual(result.parallelLane, { index: 2, count: 3 });
-  assert.deepEqual(lookups, [
-    { userId: "user-1", sessionId: "session-2", groupId: "group-1" },
-  ]);
-  const prompt = buildOrchestratorSystemPrompt({
-    repoFullName: "acme/widgets",
-    parallelLane: result.parallelLane,
+  const context = buildControlPromptContext({
+    body: { ...body, repoFullName: "acme/widgets", mode },
+    missionId: "session-2",
+    infrastructureDiagnosticScope: {} as never,
+    sandboxContext: { selectionRequired: false, sandboxes: [] } as never,
+    worktreeContext,
+    knowledge: { memoryContext: null, skills: { invoked: [], available: [] } },
   });
+  return buildOrchestratorSystemPrompt(context);
+}
+
+test("a lane's first run turn is told to create its own worktree", async () => {
+  const prompt = await lanePrompt([], "run");
   assert.match(prompt, /<parallel-lane>/);
   assert.match(prompt, /lane 2 of 3/);
-  assert.match(prompt, /spawn_worktree/);
+  assert.match(prompt, /call spawn_worktree for that task/);
+});
+
+test("a lane that has its worktree gets a one-line reminder, not a second plan", async () => {
+  const prompt = await lanePrompt([worktreeRow()], "run");
+  const block = /<parallel-lane>\n(.*)\n<\/parallel-lane>/.exec(prompt);
+  assert.ok(block, "expected a one-line lane block");
+  assert.match(
+    block[1],
+    /Work only in this lane's worktree on branch mogplex\/lane-2/
+  );
+  assert.match(block[1], new RegExp(`\\.worktrees/${WORKTREE_ID}/`));
+  assert.doesNotMatch(prompt, /call spawn_worktree for that task/);
+});
+
+test("a plan-only lane turn is not told to override the editing default", async () => {
+  const prompt = await lanePrompt([], "plan");
+  assert.match(prompt, /lane 2 of 3/);
+  assert.doesNotMatch(prompt, /call spawn_worktree for that task/);
 });
 
 test("an ordinary session never looks up or prompts for lanes", async () => {

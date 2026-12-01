@@ -299,6 +299,15 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   and scroll state. Use short, interruptible transform transitions for these
   layout changes, keeping controls interactive and live previews and editors
   mounted. Respect reduced-motion preferences with immediate updates.
+  Parallel sessions ([components/control/parallel](./components/control/parallel))
+  start one request as N lanes. The composer states the cost before Start
+  ("N agent runs will start now, each billed separately") and has no lane
+  maximum. A lane shows a "Lane k of N" chip after the session title; its menu
+  switches lanes and opens Compare lanes, one card per lane with the session
+  list's state glyph and label, changed files, check rows, branch, pull request,
+  and cost. "Keep lane k" confirms, then archives the other lanes' sessions
+  through the normal archive action and leaves their worktrees untouched. The
+  session list folds a group's lanes under one parent row.
 - **[Dialog](./components/ui/dialog.tsx):** reuse the Radix-backed focus and
   dismissal behavior, 6px corners, 24px padding, and responsive action layout.
   Provide a title and description. Use inline disclosure when it can complete

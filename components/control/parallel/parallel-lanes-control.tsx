@@ -11,6 +11,10 @@ const STEP_CLASS =
  * "Parallel" control for the new-session composer: how many sibling sessions
  * (lanes) to start from one request, and the model each added lane uses.
  * Lane 1 always uses the composer's model chip; added lanes default to it.
+ *
+ * There is deliberately no maximum: AGENTS.md forbids user-facing limits
+ * without explicit approval. The cost is stated instead: every lane is its own
+ * agent run, and the note below says so before Start.
  */
 export function ParallelLanesControl({
   laneModels,
@@ -66,12 +70,22 @@ export function ParallelLanesControl({
           type="button"
           className={STEP_CLASS}
           aria-label="Add a parallel session"
+          aria-describedby={count > 1 ? "parallel-lanes-cost" : undefined}
           disabled={disabled}
           onClick={() => setCount(count + 1)}
         >
           <Plus className="size-3.5" strokeWidth={1.8} />
         </button>
       </div>
+      {count > 1 ? (
+        <p
+          id="parallel-lanes-cost"
+          data-testid="parallel-lanes-cost"
+          className="w-full text-[11px] text-ink-400"
+        >
+          {count} agent runs will start now, each billed separately.
+        </p>
+      ) : null}
       {laneModels.slice(1).map((laneModel, offset) => {
         const lane = offset + 2;
         return (

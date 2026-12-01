@@ -22,27 +22,50 @@ import {
 import type {
   ParallelGroupSummary,
   ParallelLaneSummary,
-} from "@/lib/control/parallel-runs";
-import { formatTokens } from "@/lib/control/session-usage";
-import { formatCost } from "@/lib/control/utils";
+} from "@/lib/control/parallel-summary";
+import {
+  formatCostCents,
+  pullRequestBadge,
+  sessionState,
+} from "@/lib/control/session-presentation";
+import { SessionStateGlyph } from "../session-list-row";
 import {
   CHECK_LABEL,
   CHECK_STATUS,
-  LANE_STATUS,
+  laneIsWorking,
   shortModelName,
 } from "./lane-presentation";
 
 const ACTION_CLASS =
   "h-8 rounded-md border border-ink-700 px-3 text-xs font-medium text-ink-200 transition-colors hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-50";
 
+/** The same state glyph and label the session list shows for this lane. */
 function LaneStatus({ lane }: { lane: ParallelLaneSummary }) {
-  const status = LANE_STATUS[lane.status];
-  const Icon = status.icon;
+  const state = sessionState(lane);
   return (
-    <span className={`inline-flex items-center gap-1 text-xs ${status.tone}`}>
-      <Icon className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
-      {status.label}
+    <span className="inline-flex items-center gap-1 text-xs text-ink-300">
+      <SessionStateGlyph state={state} />
+      {state?.label ?? "Status unavailable"}
     </span>
+  );
+}
+
+function LanePullRequest({ lane }: { lane: ParallelLaneSummary }) {
+  const pr = lane.queue?.pullRequest;
+  const repo = lane.queue?.repo;
+  if (!pr || !repo) return <p className="text-xs text-ink-400">No pull request</p>;
+  const badge = pullRequestBadge(pr);
+  return (
+    <a
+      href={`https://github.com/${repo}/pull/${pr.number}`}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1.5 text-xs text-accent-blue underline-offset-2 hover:underline"
+    >
+      <GitPullRequest className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
+      <span aria-hidden="true">Pull request {badge.text}</span>
+      <span className="sr-only">Lane {lane.lane} {badge.label} (opens in a new tab)</span>
+    </a>
   );
 }
 
@@ -101,13 +124,13 @@ function LaneCard({
         <dd className="text-ink-200">{lane.checks?.headline ?? "No checks recorded"}</dd>
         <dt className="text-ink-400">Branch</dt>
         <dd className="truncate font-mono text-ink-200">
-          {lane.branches.length ? lane.branches.join(", ") : "No worktree yet"}
+          {lane.queue?.branch ?? "No worktree yet"}
         </dd>
-        <dt className="text-ink-400">Usage</dt>
+        <dt className="text-ink-400">Cost</dt>
         <dd className="text-ink-200">
-          {lane.usage
-            ? `${formatTokens(lane.usage.inputTokens + lane.usage.outputTokens)} tokens · ${formatCost(lane.usage.costUsd)}`
-            : "No usage recorded"}
+          {lane.queue?.costCents == null
+            ? "No cost recorded"
+            : formatCostCents(lane.queue.costCents)}
         </dd>
       </dl>
       {lane.files.length > 0 ? (
@@ -141,20 +164,7 @@ function LaneCard({
           })}
         </ul>
       ) : null}
-      {lane.pullRequestUrl ? (
-        <a
-          href={lane.pullRequestUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs text-accent-blue underline-offset-2 hover:underline"
-        >
-          <GitPullRequest className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
-          View pull request
-          <span className="sr-only">for lane {lane.lane} (opens in a new tab)</span>
-        </a>
-      ) : (
-        <p className="text-xs text-ink-400">No pull request</p>
-      )}
+      <LanePullRequest lane={lane} />
       <div className="mt-auto flex flex-wrap gap-2">
         <button
           type="button"
@@ -209,7 +219,7 @@ export function CompareView({
   const others = keeping
     ? lanes.filter((lane) => lane.sessionId !== keeping.sessionId && !lane.archived)
     : [];
-  const runningOthers = others.filter((lane) => lane.status === "running");
+  const runningOthers = others.filter(laneIsWorking);
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>

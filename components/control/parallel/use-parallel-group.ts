@@ -1,21 +1,34 @@
 "use client";
 
 import useSWR from "swr";
-import { useCallback } from "react";
+import { useEffect, useRef } from "react";
 import { fetchJsonObject } from "@/lib/client-fetch";
-import { useRealtimeRouteRefresh } from "@/hooks/use-realtime-route-refresh";
-import type { ParallelGroupSummary } from "@/lib/control/parallel-runs";
-
-const SPECS = ["control_sessions", "ai_calls"].map((table) => ({
-  table,
-  filter: "user_id=eq.$USER_ID",
-}));
+import type { ParallelGroupSummary } from "@/lib/control/parallel-summary";
+import type { ControlSessionSummary } from "@/lib/control/session-types";
 
 /**
- * One request per group for every lane's summary. While `live` is set (the
- * compare view is open), session and call changes refresh it.
+ * Revision of a group's listed lanes: changes only when one of this group's
+ * sessions changes (added, updated, or moved to another work-queue state).
+ * The session list already refreshes these rows on realtime events, so the
+ * compare data follows them without its own subscription.
  */
-export function useParallelGroup(groupId: string | null, live = false) {
+export function laneRevision(
+  sessions: readonly ControlSessionSummary[],
+  groupId: string | null
+): string {
+  if (!groupId) return "";
+  return sessions
+    .filter((session) => session.parallel_group_id === groupId)
+    .map(
+      (session) =>
+        `${session.id}:${session.updated_at}:${session.queue?.status ?? ""}`
+    )
+    .sort()
+    .join("|");
+}
+
+/** One request per group for every lane's summary. */
+export function useParallelGroup(groupId: string | null, revision: string) {
   const swr = useSWR<ParallelGroupSummary>(
     groupId ? `/api/control/parallel/${encodeURIComponent(groupId)}` : null,
     (url: string) =>
@@ -26,14 +39,11 @@ export function useParallelGroup(groupId: string | null, live = false) {
     { revalidateOnFocus: false }
   );
   const { mutate } = swr;
-  const refresh = useCallback(() => {
+  const seen = useRef(revision);
+  useEffect(() => {
+    if (seen.current === revision) return;
+    seen.current = revision;
     void mutate();
-  }, [mutate]);
-  useRealtimeRouteRefresh({
-    channelName: `control-parallel-${groupId ?? "none"}`,
-    specs: SPECS,
-    enabled: Boolean(groupId) && live,
-    onInvalidate: refresh,
-  });
-  return { ...swr, refresh };
+  }, [revision, mutate]);
+  return swr;
 }

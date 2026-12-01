@@ -1,27 +1,9 @@
-import {
-  CheckCircle,
-  Circle,
-  Pause,
-  RefreshDouble,
-  WarningCircle,
-  XmarkCircle,
-} from "iconoir-react";
-import type {
-  ParallelLaneCheck,
-  ParallelLaneStatus,
-} from "@/lib/control/parallel-runs";
+import { CheckCircle, Circle, WarningCircle, XmarkCircle } from "iconoir-react";
+import type { ParallelLaneCheck } from "@/lib/control/parallel-summary";
 
 type Presentation = { label: string; icon: typeof Circle; tone: string };
 
-/** Lane state as text plus icon; color is a third, redundant cue. */
-export const LANE_STATUS: Record<ParallelLaneStatus, Presentation> = {
-  running: { label: "Running", icon: RefreshDouble, tone: "text-accent-blue" },
-  succeeded: { label: "Finished", icon: CheckCircle, tone: "text-addg" },
-  failed: { label: "Failed", icon: XmarkCircle, tone: "text-delr" },
-  stopped: { label: "Stopped", icon: Pause, tone: "text-accent-amber" },
-  not_started: { label: "Not started", icon: Circle, tone: "text-ink-400" },
-};
-
+/** Check state as text plus icon; color is a third, redundant cue. */
 export const CHECK_STATUS: Record<ParallelLaneCheck["status"], Presentation> = {
   passed: { label: "passed", icon: CheckCircle, tone: "text-addg" },
   failed: { label: "failed", icon: XmarkCircle, tone: "text-delr" },
@@ -44,4 +26,9 @@ export const CHECK_LABEL: Record<ParallelLaneCheck["kind"], string> = {
 export function shortModelName(modelId: string | null): string {
   if (!modelId) return "Default model";
   return modelId.split("/").pop() ?? modelId;
+}
+
+/** A lane is still working when its queue state is queued or running. */
+export function laneIsWorking(lane: { queue?: { status: string } }): boolean {
+  return lane.queue?.status === "running" || lane.queue?.status === "queued";
 }

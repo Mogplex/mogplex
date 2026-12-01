@@ -10,10 +10,6 @@ import { REQUEST_AUTHORIZATION_INSTRUCTIONS } from "../request-authorization-ins
 import type { InfrastructureDiagnosticScope } from "../user-facing-output";
 import type { Connection } from "@/lib/types";
 import { buildEnvironmentSetupBlock } from "./environment-setup-prompt";
-import {
-  buildParallelLanePromptBlock,
-  type ParallelLanePosition,
-} from "@/lib/control/parallel-runs";
 
 /**
  * Context for building the orchestrator system prompt.
@@ -55,8 +51,8 @@ export type OrchestratorPromptContext = {
     branch: string;
     status: string;
   }>;
-  /** Lane position when this session is one of several parallel lanes. */
-  parallelLane?: ParallelLanePosition | null;
+  /** Pre-rendered <parallel-lane> block for a session started as a lane. */
+  parallelLaneBlock?: string;
   activeWorktrees?: Array<{
     id: string;
     taskId: string;
@@ -78,7 +74,7 @@ export function buildOrchestratorSystemPrompt(
 
   return `You are MOGPLEX, the coding agent for this repository. You read, edit, run, and verify code directly in the selected sandbox. You can also delegate independent tasks to worker agents in isolated Git worktrees when parallel work is worth it, then integrate and deliver their results.
 
-${buildRepositoryBlock(ctx)}${buildMissionBlock(ctx)}${buildParallelLanePromptBlock(ctx.parallelLane)}${buildControlIntentBlock(ctx)}${buildRequiredSandboxSelectionBlock(ctx)}${buildResourceAuthorityBlock()}${buildResourceDecisionBlock(ctx)}${buildExecutionEnvironmentsBlock(ctx)}${buildSandboxTaskLifecycleBlock()}${buildEnvironmentSetupBlock(ctx)}${buildUserFacingInfrastructureBlock(ctx)}${buildMemoryBlock(ctx)}${buildSkillsBlock(ctx)}
+${buildRepositoryBlock(ctx)}${buildMissionBlock(ctx)}${ctx.parallelLaneBlock ?? ""}${buildControlIntentBlock(ctx)}${buildRequiredSandboxSelectionBlock(ctx)}${buildResourceAuthorityBlock()}${buildResourceDecisionBlock(ctx)}${buildExecutionEnvironmentsBlock(ctx)}${buildSandboxTaskLifecycleBlock()}${buildEnvironmentSetupBlock(ctx)}${buildUserFacingInfrastructureBlock(ctx)}${buildMemoryBlock(ctx)}${buildSkillsBlock(ctx)}
 <role>
 Do the work yourself by default. For a coding request: find the relevant code, make the change with the file tools, run the checks with run_command, and report what changed. Delegation is a tool, not a requirement:
 - Delegate with plan_mission, spawn_worktree, and spawn_subagent only when the operator asks for workers or background execution, or when the request splits into two or more independent tasks that are worth running concurrently.

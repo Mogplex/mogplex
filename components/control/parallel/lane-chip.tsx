@@ -1,7 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { GitCompare, NavArrowDown, ViewColumns3 } from "iconoir-react";
+import { useState } from "react";
+import {
+  GitCompare,
+  NavArrowDown,
+  OpenNewWindow,
+  ViewColumns3,
+} from "iconoir-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { laneLabel, lanePosition } from "@/lib/control/parallel-runs";
+import { sessionState } from "@/lib/control/session-presentation";
 import type { ControlSessionSummary } from "@/lib/control/session-types";
 import {
   MENU_CLASS,
@@ -16,8 +22,7 @@ import {
   TopBarMenuItem as Item,
 } from "../control-top-bar-menu";
 import { CompareView } from "./compare-view";
-import { LANE_STATUS } from "./lane-presentation";
-import { useParallelGroup } from "./use-parallel-group";
+import { laneRevision, useParallelGroup } from "./use-parallel-group";
 
 /**
  * "Lane k of N" for a session started as one of several parallel lanes, with
@@ -38,15 +43,10 @@ export function LaneChip({
 }) {
   const groupId = session?.parallel_group_id ?? null;
   const [comparing, setComparing] = useState(false);
-  const group = useParallelGroup(groupId, comparing);
-  const { refresh } = group;
-  // Siblings are created after lane 1 opens; recount when they arrive.
-  const listedLanes = groupId
-    ? sessions.filter((entry) => entry.parallel_group_id === groupId).length
-    : 0;
-  useEffect(() => {
-    if (listedLanes > 0) refresh();
-  }, [listedLanes, refresh]);
+  // Siblings arrive after lane 1 opens and lanes change state while they
+  // run; the summary refetches only when this group's listed lanes change.
+  const group = useParallelGroup(groupId, laneRevision(sessions, groupId));
+  const refresh = () => void group.mutate();
 
   if (!session || !groupId) return null;
   const lanes = group.data?.lanes ?? [];
@@ -86,7 +86,7 @@ export function LaneChip({
           {lanes.map((lane) => (
             <Item
               key={lane.sessionId}
-              icon={LANE_STATUS[lane.status].icon}
+              icon={OpenNewWindow}
               disabled={lane.sessionId === session.id || lane.archived}
               title={
                 lane.sessionId === session.id
@@ -99,7 +99,9 @@ export function LaneChip({
             >
               <span className="flex-1">Lane {lane.lane}</span>
               <span className="text-[11px] text-ink-400">
-                {lane.archived ? "Archived" : LANE_STATUS[lane.status].label}
+                {lane.archived
+                  ? "Archived"
+                  : (sessionState(lane)?.label ?? "")}
               </span>
             </Item>
           ))}

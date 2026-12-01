@@ -8,27 +8,30 @@ const GROUP = "6f1c2a8e-4b1d-4c2e-9a7b-0d3e5f6a7b8c";
 type Rows = Awaited<ReturnType<typeof loadParallelGroupRows>>;
 
 function rowsFor(userId: string): Rows {
-  if (userId !== "owner") return { sessions: [], calls: [], worktrees: [] };
+  if (userId !== "owner")
+    return { sessions: [], queues: new Map(), executions: [] };
   return {
     sessions: ["lane-a", "lane-b"].map((id) => ({
       id,
       title: "Add dark mode",
       model_id: id === "lane-a" ? "openai/gpt-5" : "anthropic/claude-sonnet-5",
       archived: false,
-      orchestration_run_id: null,
-      messages: [],
     })),
-    calls: [
-      {
-        conversation_id: "lane-b",
-        status: "streaming",
-        input_tokens: 10,
-        output_tokens: 5,
-        cost_usd: 0.01,
-        started_at: "2026-12-01T10:00:00Z",
-      },
-    ],
-    worktrees: [],
+    queues: new Map([
+      [
+        "lane-b",
+        {
+          status: "running" as const,
+          displayTitle: "Add dark mode",
+          repo: "acme/widgets",
+          branch: null,
+          pullRequest: null,
+          costCents: 1,
+          startedAt: "2026-12-01T10:00:00Z",
+        },
+      ],
+    ]),
+    executions: [],
   };
 }
 
@@ -62,14 +65,14 @@ test("parallel group route returns every lane's summary for the owner in lane or
   assert.equal(body.groupId, GROUP);
   assert.deepEqual(
     body.lanes.map(
-      (lane: { lane: number; sessionId: string; status: string }) => [
-        lane.lane,
-        lane.sessionId,
-        lane.status,
-      ]
+      (lane: {
+        lane: number;
+        sessionId: string;
+        queue?: { status: string };
+      }) => [lane.lane, lane.sessionId, lane.queue?.status ?? null]
     ),
     [
-      [1, "lane-a", "not_started"],
+      [1, "lane-a", null],
       [2, "lane-b", "running"],
     ]
   );

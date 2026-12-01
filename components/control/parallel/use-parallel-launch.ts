@@ -2,7 +2,11 @@
 
 import { useCallback } from "react";
 import type { Repo } from "@/lib/types";
-import { resolveLaneModels } from "@/lib/control/parallel-runs";
+import {
+  describeLaneFailure,
+  resolveLaneModels,
+  type LaneFailure,
+} from "@/lib/control/parallel-runs";
 import { toast } from "@/hooks/use-toast";
 import type { ComposerSendOptions } from "../composer";
 import { launchSiblingLane } from "./launch-lanes";
@@ -52,10 +56,11 @@ export function useParallelSessionLaunch({
       if (!opened) return false;
       const title =
         text.slice(0, 80) || options.files[0]?.filename || "New session";
-      const failedLanes: number[] = [];
+      const failures: LaneFailure[] = [];
       // Sequential on purpose: creation order is lane order.
       for (const [offset, model] of models.slice(1).entries()) {
         const result = await launchSiblingLane({
+          lane: offset + 2,
           groupId,
           title,
           project,
@@ -65,13 +70,23 @@ export function useParallelSessionLaunch({
           permissions: options.permissions,
           files: options.files,
         });
-        if (!result.ok) failedLanes.push(offset + 2);
+        if (!result.ok) {
+          const { lane, stage, status, error } = result;
+          failures.push({ lane, stage, status, error });
+          console.error("[control/parallel] lane did not start", {
+            groupId,
+            lane,
+            stage,
+            status,
+            error,
+          });
+        }
       }
       await refreshList().catch(() => undefined);
-      if (failedLanes.length > 0) {
+      if (failures.length > 0) {
         toast.warning({
-          title: `${failedLanes.length} of ${models.length} sessions did not start`,
-          description: `Lane ${failedLanes.join(", ")}: open the session and send the request again, or start a new session.`,
+          title: `${failures.length} of ${models.length} sessions did not start`,
+          description: failures.map(describeLaneFailure).join(" "),
         });
       } else {
         toast.success({
