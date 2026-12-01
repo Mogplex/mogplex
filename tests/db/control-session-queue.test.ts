@@ -172,3 +172,17 @@ test("resolving the approval returns the session to running", async () => {
     Date.parse("2026-12-01T11:00:00Z")
   );
 });
+
+test("a later failed merge attempt keeps the successful pull request and its open state", async () => {
+  await db.exec(`
+    insert into control_tool_executions(ai_call_id,tool_call_id,user_id,tool_name,output,state,finished_at) values
+      ('${liveCall}','merge-1','${owner}','github_merge_pull_request',
+        '{"ok":false,"pullRequestNumber":12,"merged":false,"queued":false,"reason":"not mergeable"}','completed','2026-12-01T11:05:00Z');
+    update ai_calls set status = 'success' where id = '${liveCall}';
+  `);
+  const queue = (await load(owner, [native])).get(native);
+  expect(queue).toMatchObject({
+    status: "pr_open",
+    pullRequest: { number: 12, state: "open" },
+  });
+});

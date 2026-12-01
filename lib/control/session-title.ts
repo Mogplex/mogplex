@@ -23,12 +23,21 @@ function normalize(text: string) {
   return text.replace(/\s+/g, " ").trim();
 }
 
-/** Stored titles that are a prefix of the first request were cut from it. */
+/**
+ * Shortest stored title treated as cut from the request. Mogplex cuts at 80
+ * (Control) or 160 (runs) characters; shorter prefixes are operator names.
+ */
+const GENERATED_PREFIX_MIN = 40;
+
+/** Long stored titles that are a prefix of the first request were cut from it. */
 function isPromptPrefix(title: string, request: string | null) {
   if (!request) return false;
-  const shortTitle = normalize(title).replace(/(?:…|\.\.\.)$/, "");
+  const shortTitle = normalize(title)
+    .replace(/(?:…|\.\.\.)$/, "")
+    .trim();
   return (
-    shortTitle.length > 0 && normalize(request).startsWith(shortTitle.trim())
+    shortTitle.length >= GENERATED_PREFIX_MIN &&
+    normalize(request).startsWith(shortTitle)
   );
 }
 

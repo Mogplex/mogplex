@@ -85,6 +85,7 @@ export function SessionRow({
   onDelete: (id: string) => Promise<boolean>;
   showProject?: boolean;
 }) {
+  const displayTitle = sessionDisplayTitle(session);
   const live = state?.status === "running" || state?.status === "queued";
   const parts = sessionMetaParts(session, {
     showRepo: showProject,
@@ -106,8 +107,8 @@ export function SessionRow({
       >
         <SessionStateGlyph state={state} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate" title={session.title}>
-            {sessionDisplayTitle(session)}
+          <span className="block truncate" title={displayTitle}>
+            {displayTitle}
           </span>
           <span
             title={session.repo_id ? undefined : UNLINKED_SESSION_DESCRIPTION}
