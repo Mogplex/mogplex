@@ -9,17 +9,51 @@ import {
   readOperatorCommand,
 } from "./operator-commands";
 
-export type CommandsTabEntry = Omit<TerminalActivityEntry, "exitCode"> & {
+/**
+ * "unconfirmed" is an operator command with no confirmed exit code (the stream
+ * broke or was cancelled). It matches the timeline card, which never calls it
+ * failed.
+ */
+export type CommandsTabState = TerminalActivityEntry["state"] | "unconfirmed";
+
+const STORED_STATE = {
+  passed: "done",
+  failed: "failed",
+  unconfirmed: "unconfirmed",
+} as const satisfies Record<
+  ReturnType<typeof operatorCommandStatus>,
+  CommandsTabState
+>;
+
+export type CommandsTabEntry = Omit<
+  TerminalActivityEntry,
+  "exitCode" | "state"
+> & {
+  state: CommandsTabState;
   source: "agent" | "operator";
   exitCode?: number | null;
   durationMs?: number | null;
 };
 
+/**
+ * State of a command that finished in this browser. A command the server
+ * refused never started, so it failed; one that started but ended without an
+ * exit code is unconfirmed.
+ */
+export function finishedCommandState(
+  exitCode: number | null,
+  options: { started: boolean }
+): CommandsTabState {
+  if (!options.started) return "failed";
+  if (exitCode === null) return "unconfirmed";
+  return exitCode === 0 ? "done" : "failed";
+}
+
 /** The live state the drawer holds for a command started in this browser. */
 export type LiveOperatorCommandView = {
   id: string;
   command: string;
-  state: "running" | "done" | "failed";
+  state: "running" | CommandsTabState;
   exitCode: number | null;
   durationMs: number | null;
   output: string;
@@ -73,8 +107,7 @@ export function buildCommandsTabEntries(
               toolName: "operator_command",
               command: redactSecretsInText(record.command),
               sandboxId: record.sandboxId,
-              state:
-                operatorCommandStatus(record) === "passed" ? "done" : "failed",
+              state: STORED_STATE[operatorCommandStatus(record)],
               lines: outputLines(
                 [record.stdout, record.stderr, record.error ?? ""].join("\n")
               ),

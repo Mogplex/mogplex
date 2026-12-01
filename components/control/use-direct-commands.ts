@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { CheckKind } from "@/lib/agents/orchestrator/checks/plan";
 import { getActiveTeamRequestHeaders } from "@/lib/active-team-request";
 import type { OperatorCheck } from "@/lib/control/operator-command-plan";
@@ -60,6 +60,13 @@ export function useDirectCommands({
     Record<string, ChecksState>
   >({});
   const checks = sandboxId ? checksBySandbox[sandboxId] : undefined;
+  // The load guard reads this ref, so loadChecks keeps one identity across
+  // loading, ready and error, and a second open during a load is a no-op.
+  const checksRef = useRef<Record<string, ChecksState>>({});
+  const setChecks = useCallback((id: string, state: ChecksState) => {
+    checksRef.current = { ...checksRef.current, [id]: state };
+    setChecksBySandbox(checksRef.current);
+  }, []);
   const [confirmation, setConfirmation] = useState<PendingConfirmation | null>(
     null
   );
@@ -72,10 +79,9 @@ export function useDirectCommands({
   /** Resolve the project's check commands when the menu opens, once per sandbox. */
   const loadChecks = useCallback(async () => {
     if (!sessionId || !sandboxId) return;
-    if (checks && checks.status !== "error") return;
-    const setChecks = (state: ChecksState) =>
-      setChecksBySandbox((current) => ({ ...current, [sandboxId]: state }));
-    setChecks({ status: "loading" });
+    const current = checksRef.current[sandboxId];
+    if (current && current.status !== "error") return;
+    setChecks(sandboxId, { status: "loading" });
     try {
       const response = await fetch(
         `/api/control/commands?sessionId=${encodeURIComponent(sessionId)}&sandboxId=${encodeURIComponent(sandboxId)}`,
@@ -83,18 +89,18 @@ export function useDirectCommands({
       );
       if (!response.ok) {
         const { error } = await readError(response);
-        setChecks({ status: "error", error });
+        setChecks(sandboxId, { status: "error", error });
         return;
       }
       const body = (await response.json()) as { checks: OperatorCheck[] };
-      setChecks({ status: "ready", checks: body.checks });
+      setChecks(sandboxId, { status: "ready", checks: body.checks });
     } catch {
-      setChecks({
+      setChecks(sandboxId, {
         status: "error",
         error: "Could not read the project's scripts",
       });
     }
-  }, [checks, sandboxId, sessionId]);
+  }, [sandboxId, sessionId, setChecks]);
 
   const checkFor = useCallback(
     (kind: CheckKind): { command: string | null; reason?: string } => {
@@ -118,11 +124,16 @@ export function useDirectCommands({
       const id = crypto.randomUUID();
       store.start(sessionId, { id, kind, command, startedAt: Date.now() });
       openCommands();
-      const finish = (exitCode: number | null, error?: string) =>
+      const finish = (
+        exitCode: number | null,
+        error?: string,
+        started = true
+      ) =>
         store.finish(sessionId, id, {
           exitCode,
           error,
           finishedAt: Date.now(),
+          started,
         });
       try {
         const response = await fetch("/api/control/commands", {
@@ -147,7 +158,7 @@ export function useDirectCommands({
             setConfirmation({ kind, command, message: error });
             return;
           }
-          finish(null, error);
+          finish(null, error, false);
           return;
         }
         const immediate = await readTerminalExecImmediateResponse(response);

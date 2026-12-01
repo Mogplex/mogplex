@@ -28,18 +28,32 @@ const STATUS: Record<
     dot: "bg-accent-red",
     text: "text-accent-red",
   },
+  unconfirmed: {
+    label: "Unconfirmed",
+    dot: "bg-accent-amber",
+    text: "text-accent-amber",
+  },
 };
 
 const SANDBOX_TITLE: Record<CommandsTabEntry["state"], string> = {
   running: "Starting sandbox",
   done: "Sandbox ready",
   failed: "Sandbox failed",
+  unconfirmed: "Sandbox state unconfirmed",
 };
 
 const SANDBOX_FALLBACK: Record<CommandsTabEntry["state"], string> = {
   running: "Automatic recovery will continue through any active cleanup…",
   done: "Sandbox state updated.",
   failed: "Sandbox failed to start.",
+  unconfirmed: "Sandbox state could not be confirmed.",
+};
+
+const COMMAND_FALLBACK: Record<CommandsTabEntry["state"], string> = {
+  running: "Command is running…",
+  done: "Command completed.",
+  failed: "Command failed.",
+  unconfirmed: "The command's result could not be confirmed.",
 };
 
 const SOURCE_LABEL: Record<CommandsTabEntry["source"], string> = {
@@ -54,11 +68,7 @@ function TerminalRow({ entry }: { entry: CommandsTabEntry }) {
   const fallback =
     entry.kind === "sandbox"
       ? SANDBOX_FALLBACK[entry.state]
-      : entry.state === "running"
-        ? "Command is running…"
-        : entry.state === "done"
-          ? "Command completed."
-          : "Command failed.";
+      : COMMAND_FALLBACK[entry.state];
   const facts = [
     typeof entry.exitCode === "number" ? `exit ${entry.exitCode}` : null,
     typeof entry.durationMs === "number" ? formatDuration(entry.durationMs) : null,
