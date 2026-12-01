@@ -21,6 +21,7 @@ import {
   loadOwnedSandboxRouteContext,
 } from "@/lib/sandbox/route-context";
 import { ensureTerminalBridgeInstalled } from "@/lib/sandbox/terminal-bridge-install";
+import { buildTerminalBridgeUrl } from "@/lib/sandbox/terminal-bridge-url";
 import {
   isTerminalPtyEnabled,
   type TerminalPtyConnectInfo,
@@ -117,22 +118,6 @@ function normalizeOptionalPath(value: unknown) {
   if (typeof value !== "string") return undefined;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
-}
-
-function buildTerminalBridgeUrl(input: {
-  httpsUrl: string;
-  token: string;
-  terminalSessionKey: string;
-  cwd?: string;
-}) {
-  const wsUrl = new URL("/session", input.httpsUrl);
-  wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
-  wsUrl.searchParams.set("token", input.token);
-  wsUrl.searchParams.set("session", input.terminalSessionKey);
-  if (input.cwd) {
-    wsUrl.searchParams.set("cwd", input.cwd);
-  }
-  return wsUrl.toString();
 }
 
 async function parseConnectRequest(request: Request) {
@@ -299,7 +284,6 @@ async function handleConnect(
       sandboxData.sandbox,
       { env: terminalEnv }
     );
-    const cwd = parsedRequest.cwd ?? sandboxData.rootDirectory ?? undefined;
     const payload: TerminalPtyConnectInfo = {
       available: true,
       terminalSessionKey: parsedRequest.terminalSessionKey,
@@ -307,7 +291,8 @@ async function handleConnect(
         httpsUrl: sandboxData.sandbox.domain(installation.port),
         token: installation.token,
         terminalSessionKey: parsedRequest.terminalSessionKey,
-        cwd,
+        requestedCwd: parsedRequest.cwd,
+        rootDirectory: sandboxData.rootDirectory,
       }),
       token: installation.token,
       expiresAt: installation.installedAt + DEFAULT_TOKEN_TTL_MS,

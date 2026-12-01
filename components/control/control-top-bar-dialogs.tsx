@@ -30,7 +30,7 @@ const PROMPT_META: Record<
     label: "Branch name",
     submit: "Commit",
   },
-  rename: { title: "Rename task", label: "Title", submit: "Rename" },
+  rename: { title: "Rename session", label: "Title", submit: "Rename" },
 };
 
 /** Single text-input dialog shared by the top bar's prompt actions. */
@@ -116,6 +116,45 @@ export function DiscardChangesDialog({
             onClick={onConfirm}
           >
             Discard changes
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** A command the decision layer flagged as remote-destructive waits for consent. */
+export function ConfirmCommandDialog({
+  pending,
+  onCancel,
+  onConfirm,
+}: {
+  pending: { command: string; message: string } | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialog
+      open={pending !== null}
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
+      <AlertDialogContent className="border-ink-700 bg-ink-900">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Run this command?</AlertDialogTitle>
+          <AlertDialogDescription>{pending?.message}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <code className="block break-words rounded-md border border-ink-700 bg-ink-950 px-3 py-2 font-mono text-xs text-ink-100">
+          {pending?.command}
+        </code>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-delr text-ink-950 hover:bg-delr/90"
+            onClick={onConfirm}
+          >
+            Run command
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

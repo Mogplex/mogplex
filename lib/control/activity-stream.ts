@@ -141,6 +141,7 @@ export type TerminalActivityEntry = {
   sandboxId: string | null;
   state: "running" | "done" | "failed";
   lines: string[];
+  exitCode?: number;
   workerBranch?: string;
 };
 
@@ -238,6 +239,9 @@ function terminalEntryFromPart(
     sandboxId,
     state,
     lines,
+    ...(commandTool && Number.isInteger(output.exitCode)
+      ? { exitCode: output.exitCode as number }
+      : {}),
   };
 }
 

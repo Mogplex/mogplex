@@ -4,39 +4,41 @@ import { useState, type ReactNode } from "react";
 import {
   Archive,
   Book,
-  Clock,
   Copy,
   Download,
   EditPencil,
   Eye,
-  Flask,
-  GitBranch,
-  GitCommit,
-  GitPullRequest,
   Github,
   Link,
   MoreVert,
   NavArrowDown,
-  Package,
   Play,
-  Plus,
-  Refresh,
   Terminal,
-  Trash,
-  Type,
 } from "iconoir-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  ConfirmCommandDialog,
   DiscardChangesDialog,
   TopBarPromptDialog,
   type TopBarPromptKind,
 } from "./control-top-bar-dialogs";
+import { ControlTopBarActionsMenu } from "./control-top-bar-actions-menu";
+import { ControlTopBarGitMenu } from "./control-top-bar-git-menu";
+import {
+  MENU_CLASS,
+  SEPARATOR_CLASS,
+  TopBarMenuItem as Item,
+  TRIGGER_CLASS,
+} from "./control-top-bar-menu";
+import {
+  useDirectCommands,
+  type DirectCommandsTarget,
+} from "./use-direct-commands";
 import { toast } from "@/hooks/use-toast";
 import { copyText } from "@/lib/clipboard";
 
@@ -44,11 +46,11 @@ export type ControlTopBarProps = {
   sessionNavigation?: ReactNode;
   /** Project/repo label for the breadcrumb; null when nothing is selected. */
   projectName: string | null;
-  /** Selected session/mission title; null when nothing is selected. */
+  /** Selected session title; null when nothing is selected. */
   sessionTitle: string | null;
   /** Working branch reported by the active sandbox; null when unknown. */
   branch: string | null;
-  /** A chat session is active, so agent instructions can be sent. */
+  /** A session is active, so agent instructions can be sent. */
   hasSession: boolean;
   /** A run is streaming; agent instructions are blocked until it ends. */
   chatPending: boolean;
@@ -56,6 +58,8 @@ export type ControlTopBarProps = {
   previewUrl: string | null;
   /** full_name of the repo behind the active sandbox, if known. */
   repoFullName: string | null;
+  /** Where header checks and custom commands run directly. */
+  directCommands: DirectCommandsTarget;
   /** Streams an instruction to the agent (same path as the composer). */
   onSendInstruction: (text: string) => void;
   onOpenTerminal: () => void;
@@ -68,45 +72,6 @@ export type ControlTopBarProps = {
   onCopyLink: () => void;
 };
 
-const TRIGGER_CLASS =
-  "flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-850 px-3 py-1.5 text-[13px] font-medium text-ink-200 transition-colors hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-50";
-const MENU_CLASS =
-  "w-64 rounded-lg border border-ink-700 bg-ink-850 py-1.5 text-[13px] shadow-2xl shadow-black/50";
-const SEPARATOR_CLASS = "my-1.5 bg-ink-700/70";
-
-function Item({
-  icon: Icon,
-  danger = false,
-  disabled,
-  title,
-  onSelect,
-  children,
-}: {
-  icon: typeof Flask;
-  danger?: boolean;
-  disabled?: boolean;
-  title?: string;
-  onSelect: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <DropdownMenuItem
-      disabled={disabled}
-      title={title}
-      onSelect={onSelect}
-      className={`flex items-center gap-2.5 px-3 py-1.5 ${
-        danger ? "text-delr" : "text-ink-200"
-      }`}
-    >
-      <Icon
-        className={`size-3.5 shrink-0 ${danger ? "" : "text-ink-400"}`}
-        strokeWidth={1.8}
-      />
-      {children}
-    </DropdownMenuItem>
-  );
-}
-
 export function ControlTopBar({
   sessionNavigation,
   projectName,
@@ -116,6 +81,7 @@ export function ControlTopBar({
   chatPending,
   previewUrl,
   repoFullName,
+  directCommands,
   onSendInstruction,
   onOpenTerminal,
   onOpenPreview,
@@ -129,6 +95,7 @@ export function ControlTopBar({
   const [prompt, setPrompt] = useState<TopBarPromptKind | null>(null);
   const [promptValue, setPromptValue] = useState("");
   const [discardOpen, setDiscardOpen] = useState(false);
+  const commands = useDirectCommands(directCommands);
 
   const agentReady = hasSession && !chatPending;
   const agentBlockReason = !hasSession
@@ -146,9 +113,7 @@ export function ControlTopBar({
     const value = promptValue.trim();
     if (!value) return;
     if (prompt === "command") {
-      onSendInstruction(
-        `Run this command in the project and report its output: \`${value}\``
-      );
+      commands.runCustom(value);
     } else if (prompt === "branch") {
       onSendInstruction(
         `Create a new branch named \`${value}\` from the current state, commit the current changes with a conventional commit message, and push the new branch.`
@@ -181,88 +146,17 @@ export function ControlTopBar({
       </div>
 
       <div className="task-header-actions ml-auto flex shrink-0 items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button type="button" data-action-trigger aria-label="Add action" className={TRIGGER_CLASS}>
-              <Plus className="size-3.5" strokeWidth={2} />
-              <span data-task-header-label>Add action</span>
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className={MENU_CLASS}>
-            <Item
-              icon={Flask}
-              disabled={!agentReady}
-              title={agentBlockReason}
-              onSelect={() =>
-                onSendInstruction(
-                  "Run the project's test suite and report the results. If anything fails, show the failing output."
-                )
-              }
-            >
-              Run tests
-            </Item>
-            <Item
-              icon={Type}
-              disabled={!agentReady}
-              title={agentBlockReason}
-              onSelect={() =>
-                onSendInstruction(
-                  "Run the project's typecheck (for example `tsc --noEmit` or the repo's typecheck script) and report the results."
-                )
-              }
-            >
-              Typecheck
-            </Item>
-            <Item
-              icon={Terminal}
-              disabled={!agentReady}
-              title={agentBlockReason}
-              onSelect={() => openPrompt("command")}
-            >
-              Run custom command…
-            </Item>
-            <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-            <Item
-              icon={GitPullRequest}
-              disabled={!agentReady}
-              title={agentBlockReason}
-              onSelect={() =>
-                onSendInstruction(
-                  "Create a pull request for the current work: commit any pending changes with a conventional commit message, push the branch, and open a pull request with a clear title and summary."
-                )
-              }
-            >
-              Create pull request
-            </Item>
-            <Item
-              icon={Eye}
-              disabled={!previewUrl && !agentReady}
-              title={
-                previewUrl
-                  ? previewUrl
-                  : (agentBlockReason ?? "No sandbox preview available")
-              }
-              onSelect={() => {
-                if (previewUrl) {
-                  onOpenPreview();
-                } else {
-                  onSendInstruction(
-                    "Start the project's dev server in the sandbox and share its preview URL."
-                  );
-                }
-              }}
-            >
-              Deploy preview
-            </Item>
-            <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-            <Item icon={Package} onSelect={onStartSandbox}>
-              Start sandbox
-            </Item>
-            <Item icon={Clock} onSelect={onScheduleAutomation}>
-              Schedule automation
-            </Item>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ControlTopBarActionsMenu
+          commands={commands}
+          agentReady={agentReady}
+          agentBlockReason={agentBlockReason}
+          previewUrl={previewUrl}
+          onSendInstruction={onSendInstruction}
+          onOpenPreview={onOpenPreview}
+          onRunCustom={() => openPrompt("command")}
+          onStartSandbox={onStartSandbox}
+          onScheduleAutomation={onScheduleAutomation}
+        />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -321,104 +215,15 @@ export function ControlTopBar({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className={TRIGGER_CLASS}
-              data-action-trigger aria-label="Commit & push"
-              disabled={!hasSession}
-              title={hasSession ? undefined : "Select a session to commit from"}
-            >
-              <GitCommit className="size-3.5" strokeWidth={1.8} />
-              <span data-task-header-label>Commit &amp; push</span>
-              <NavArrowDown data-task-header-label className="size-3 text-ink-400" strokeWidth={2} />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className={MENU_CLASS}>
-            <Item
-              icon={GitCommit}
-              disabled={!agentReady || !branch}
-              title={branch ? agentBlockReason : "Start a sandbox to enable commit and push"}
-              onSelect={() => {
-                if (!agentReady || !branch) return;
-                onSendInstruction(
-                  `Commit the current changes with a conventional commit message and push the \`${branch}\` branch.`
-                );
-              }}
-            >
-              Commit &amp; push{branch && <> to <span className="font-mono text-[12px]">{branch}</span></>}
-            </Item>
-            <Item
-              icon={GitCommit}
-              disabled={!agentReady}
-              title={agentBlockReason}
-              onSelect={() =>
-                onSendInstruction(
-                  "Commit the current changes with a conventional commit message. Do not push."
-                )
-              }
-            >
-              Commit only
-            </Item>
-            <Item
-              icon={GitBranch}
-              disabled={!agentReady}
-              title={agentBlockReason}
-              onSelect={() => openPrompt("branch")}
-            >
-              Commit to new branch…
-            </Item>
-            <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-            <Item
-              icon={EditPencil}
-              disabled={!agentReady}
-              title={agentBlockReason}
-              onSelect={() =>
-                onSendInstruction(
-                  "Amend the last commit to include the current changes. Do not push."
-                )
-              }
-            >
-              Amend last commit
-            </Item>
-            <Item
-              icon={Refresh}
-              disabled={!agentReady}
-              title={agentBlockReason}
-              onSelect={() =>
-                onSendInstruction(
-                  "Pull the latest `main` and rebase the current branch on it, resolving any conflicts."
-                )
-              }
-            >
-              Pull &amp; rebase on{" "}
-              <span className="font-mono text-[12px]">main</span>
-            </Item>
-            <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-            <Item
-              icon={Archive}
-              disabled={!agentReady}
-              title={agentBlockReason}
-              onSelect={() =>
-                onSendInstruction(
-                  "Stash the current uncommitted changes with a descriptive stash message."
-                )
-              }
-            >
-              Stash changes
-            </Item>
-            <Item
-              icon={Trash}
-              danger
-              disabled={!agentReady}
-              title={agentBlockReason}
-              onSelect={() => setDiscardOpen(true)}
-            >
-              Discard all changes…
-            </Item>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ControlTopBarGitMenu
+          hasSession={hasSession}
+          branch={branch}
+          agentReady={agentReady}
+          agentBlockReason={agentBlockReason}
+          onSendInstruction={onSendInstruction}
+          onCommitToNewBranch={() => openPrompt("branch")}
+          onDiscard={() => setDiscardOpen(true)}
+        />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -437,7 +242,7 @@ export function ControlTopBar({
               title={hasSession ? undefined : "Select a session first"}
               onSelect={() => openPrompt("rename", sessionTitle ?? "")}
             >
-              Rename task
+              Rename session
             </Item>
             <Item
               icon={Link}
@@ -483,6 +288,11 @@ export function ControlTopBar({
             "Discard ALL uncommitted changes in the working tree (staged and unstaged) and remove untracked files. This is destructive; do exactly this and nothing more."
           )
         }
+      />
+      <ConfirmCommandDialog
+        pending={commands.confirmation}
+        onCancel={commands.cancelConfirmation}
+        onConfirm={commands.confirm}
       />
     </header>
   );

@@ -86,7 +86,7 @@ test("control shows sandbox launch and command output in the task drawer", async
   await page.getByRole("button", { name: /^Agent commands/ }).click();
   const terminal = page.getByTestId("control-terminal-activity");
   await expect(terminal).toBeVisible();
-  await expect(terminal).toContainText("Read only.");
+  await expect(terminal).toContainText("Commands for the current request");
   await expect(terminal).not.toContainText("sandbox-demo");
   await expect(terminal).toContainText("pnpm test");
   await expect(

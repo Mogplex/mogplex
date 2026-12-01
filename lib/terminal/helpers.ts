@@ -61,3 +61,17 @@ export function describeExecFallback(
       return normalizedDetail ?? null;
   }
 }
+
+/**
+ * Prompt label for a terminal that has not changed directory yet. Commands
+ * start in the sandbox launch directory (the checkout at /vercel/sandbox, or
+ * the repository subdirectory the sandbox was launched for), so the prompt
+ * names that directory rather than `~`.
+ */
+export function terminalPromptLabel(
+  cwd: string | null,
+  rootDirectory?: string | null
+): string {
+  const path = cwd ?? rootDirectory?.trim() ?? "";
+  return path.split("/").findLast(Boolean) ?? (cwd ? "/" : "sandbox");
+}
