@@ -58,6 +58,11 @@ test("⌘/ opens the keyboard shortcuts sheet and ⌘B collapses navigation", as
   await expect(sidebar).toHaveAttribute("data-compact", "true");
   await page.keyboard.press("ControlOrMeta+b");
   await expect(sidebar).toHaveAttribute("data-compact", "false");
+  // Two presses in quick succession must each act on the state the previous
+  // one produced, ending where they started.
+  await page.keyboard.press("ControlOrMeta+b");
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect(sidebar).toHaveAttribute("data-compact", "false");
 });
 
 test("palette navigates to current destinations and opens the shortcuts sheet", async ({
@@ -154,7 +159,7 @@ test("Command Center shortcuts drive the terminal, tool panes, and sessions", as
   // must not treat it as history Forward.
   await page.evaluate(() => {
     window.addEventListener("keydown", (event) => {
-      if (event.key === "]")
+      if (event.key === "]" || event.key === "[")
         document.body.setAttribute(
           "data-bracket-prevented",
           String(event.defaultPrevented)
@@ -171,4 +176,16 @@ test("Command Center shortcuts drive the terminal, tool panes, and sessions", as
   await composer.fill("Typing ⌘1 here must not switch sessions");
   await composer.press("ControlOrMeta+1");
   await expect(page).toHaveURL(/\/control\?mission=task-two$/);
+
+  // In the composer ⌘[ neither switches sessions nor reaches browser Back.
+  await page.evaluate(() =>
+    document.body.removeAttribute("data-bracket-prevented")
+  );
+  await composer.press("ControlOrMeta+[");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-bracket-prevented",
+    "true"
+  );
+  await expect(page).toHaveURL(/\/control\?mission=task-two$/);
+  await expect(composer).toHaveValue("Typing ⌘1 here must not switch sessions");
 });

@@ -36,6 +36,12 @@ export type ShortcutDefinition = {
   alt?: boolean;
   /** Fires while focus is in a text field, textarea, or contenteditable. */
   allowInEditable?: boolean;
+  /**
+   * In a text field the action does not run, but the key's browser default is
+   * still blocked. For combos whose default would leave the page (⌘[ / ⌘] are
+   * history Back/Forward) and that editors such as Monaco bind themselves.
+   */
+  blockInEditable?: boolean;
   /** Label for the key range when `keys` holds several alternatives. */
   keyLabel?: string;
 };
@@ -121,6 +127,7 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     scope: "control",
     keys: ["["],
     mod: true,
+    blockInEditable: true,
   },
   {
     id: "control-next-session",
@@ -128,6 +135,7 @@ export const SHORTCUTS: readonly ShortcutDefinition[] = [
     scope: "control",
     keys: ["]"],
     mod: true,
+    blockInEditable: true,
   },
   {
     id: "control-dismiss",
@@ -162,6 +170,8 @@ export type ShortcutMatch = {
   id: ShortcutId;
   /** Position of the matched key in `keys`; the session number minus one for ⌘1–9. */
   index: number;
+  /** Typed in a text field: block the browser default, skip the action. */
+  blocked?: true;
 };
 
 const KEY_CODES: Record<string, string> = {
@@ -246,10 +256,14 @@ export function matchShortcut(
   const editable = isEditableTarget(event.target);
   for (const shortcut of SHORTCUTS) {
     if (scope && shortcut.scope !== scope) continue;
-    if (editable && !shortcut.allowInEditable) continue;
+    const blocked = editable && !shortcut.allowInEditable;
+    if (blocked && !shortcut.blockInEditable) continue;
     if (!modifiersMatch(shortcut, event, platform)) continue;
     const index = keyIndex(shortcut, event);
-    if (index !== -1) return { id: shortcut.id, index };
+    if (index === -1) continue;
+    return blocked
+      ? { id: shortcut.id, index, blocked }
+      : { id: shortcut.id, index };
   }
   return null;
 }

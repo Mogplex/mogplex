@@ -134,6 +134,20 @@ describe("matchShortcut", () => {
     ).toBeNull();
   });
 
+  it("should block ⌘[ / ⌘] in a text field without running them", () => {
+    // Their browser default is history Back/Forward, which would leave the page.
+    expect(
+      matchShortcut(keydown("[", { metaKey: true, target: textarea }), "mac")
+    ).toEqual({ id: "control-previous-session", index: 0, blocked: true });
+    expect(
+      matchShortcut(keydown("]", { ctrlKey: true, target: textarea }), "other")
+    ).toEqual({ id: "control-next-session", index: 0, blocked: true });
+    expect(matchShortcut(keydown("[", { metaKey: true }), "mac")).toEqual({
+      id: "control-previous-session",
+      index: 0,
+    });
+  });
+
   it("should still fire ⌘K and ⌘J while typing in a text field", () => {
     expect(
       matchShortcut(keydown("k", { metaKey: true, target: textarea }), "mac")

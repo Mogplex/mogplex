@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { APP_SIDEBAR_TOGGLE_EVENT } from "@/lib/keyboard/app-sidebar-toggle";
 import {
   detectShortcutPlatform,
@@ -45,7 +50,9 @@ export function useShortcutListener(
   options: { ignoreInOverlays?: boolean } = {}
 ) {
   const handlersRef = useRef(handlers);
-  useEffect(() => {
+  // Layout effect, not a passive one: a key pressed right after a render must
+  // see that render's state (⌘J twice must open, then close).
+  useLayoutEffect(() => {
     handlersRef.current = handlers;
   });
   const ignoreInOverlays = options.ignoreInOverlays ?? false;
@@ -62,6 +69,10 @@ export function useShortcutListener(
       if (ignoreInOverlays && isInsideOverlay(event.target)) return;
       const handler = handlersRef.current[match.id];
       if (!handler) return;
+      if (match.blocked) {
+        event.preventDefault();
+        return;
+      }
       if (handler(match) === false) return;
       event.preventDefault();
     };
@@ -86,7 +97,9 @@ export function useAppShortcuts(handlers: {
 /** Lets the app sidebar react to ⌘B without owning the key binding. */
 export function useAppSidebarToggle(onToggle: () => void) {
   const onToggleRef = useRef(onToggle);
-  useEffect(() => {
+  // Updated during commit so ⌘B pressed twice in quick succession reads the
+  // state the first press produced, not the render before it.
+  useLayoutEffect(() => {
     onToggleRef.current = onToggle;
   });
   useEffect(() => {
