@@ -6,6 +6,8 @@ import { parseUnifiedDiff } from "@/lib/review/hunks";
 import {
   parseViewedMarks,
   reviewViewedStorageKey,
+  serializeViewedMarks,
+  staleViewedKeys,
   toggleViewed,
   type ViewedMarks,
 } from "@/lib/review/viewed";
@@ -20,25 +22,44 @@ function readMarks(sessionId: string): ViewedMarks {
   }
 }
 
+function pruneStaleMarks() {
+  try {
+    const storage = window.localStorage;
+    const entries: Array<[string, string | null]> = [];
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (key) entries.push([key, storage.getItem(key)]);
+    }
+    for (const key of staleViewedKeys(entries, Date.now())) {
+      storage.removeItem(key);
+    }
+  } catch {
+    // Storage can be blocked; pruning is best effort.
+  }
+}
+
 /** Per-session "viewed" marks, kept in this browser's storage. */
 export function useReviewViewed(sessionId: string) {
   const [marks, setMarks] = useState<ViewedMarks>(() => readMarks(sessionId));
-  const toggle = useCallback(
-    (file: SandboxChangedFile) =>
-      setMarks((current) => {
-        const next = toggleViewed(current, file);
-        try {
-          window.localStorage.setItem(
-            reviewViewedStorageKey(sessionId),
-            JSON.stringify(next)
-          );
-        } catch {
-          // Storage can be full or blocked; the mark still holds for this view.
-        }
-        return next;
-      }),
-    [sessionId]
-  );
+  // Only write after the reviewer changes a mark, so opening a session
+  // never creates a storage entry for it.
+  const [edited, setEdited] = useState(false);
+  useEffect(pruneStaleMarks, []);
+  useEffect(() => {
+    if (!edited) return;
+    try {
+      const key = reviewViewedStorageKey(sessionId);
+      const value = serializeViewedMarks(marks, Date.now());
+      if (value === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, value);
+    } catch {
+      // Storage can be full or blocked; the mark still holds for this view.
+    }
+  }, [edited, marks, sessionId]);
+  const toggle = useCallback((file: SandboxChangedFile) => {
+    setEdited(true);
+    setMarks((current) => toggleViewed(current, file));
+  }, []);
   return [marks, toggle] as const;
 }
 

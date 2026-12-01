@@ -89,16 +89,29 @@ test("review walks changed files, marks them viewed, reverts a hunk, and sends l
     fulfillJson(route, { sandboxes: [runningSandbox()] })
   );
 
-  const changes = {
+  const changesWithAppHash = (contentHash: string) => ({
     branch: "mogplex/agent-live",
     baseBranch: "main",
     ahead: 0,
     behind: 0,
     files: [
-      { path: "src/app.ts", status: "modified", additions: 1, deletions: 1 },
-      { path: "docs/new.md", status: "untracked", additions: 2, deletions: 0 },
+      {
+        path: "src/app.ts",
+        status: "modified",
+        additions: 1,
+        deletions: 1,
+        contentHash,
+      },
+      {
+        path: "docs/new.md",
+        status: "untracked",
+        additions: 2,
+        deletions: 0,
+        contentHash: "blob-doc",
+      },
     ],
-  };
+  });
+  let changes = changesWithAppHash("blob-app-1");
   const posts: Array<Record<string, unknown>> = [];
   await page.route(
     /\/api\/sandbox\/rec-live\/changes(?:\?.*)?$/,
@@ -142,7 +155,17 @@ test("review walks changed files, marks them viewed, reverts a hunk, and sends l
   await expect(viewedCount).toHaveText("0 of 2 files viewed");
   await expect(review).toContainText("const fresh = 2;");
 
-  await review.getByRole("checkbox", { name: "Viewed src/app.ts" }).check();
+  const appViewed = review.getByRole("checkbox", { name: "Viewed src/app.ts" });
+  await appViewed.check();
+  await expect(viewedCount).toHaveText("1 of 2 files viewed");
+
+  // The agent edits the file again with the same line counts: the next
+  // working-tree read reports new content, and the viewed mark clears.
+  changes = changesWithAppHash("blob-app-2");
+  await review.getByRole("button", { name: "Refresh changes" }).click();
+  await expect(viewedCount).toHaveText("0 of 2 files viewed");
+  await expect(appViewed).not.toBeChecked();
+  await appViewed.check();
   await expect(viewedCount).toHaveText("1 of 2 files viewed");
 
   // Keyboard: j moves to the next file, v marks it viewed.
