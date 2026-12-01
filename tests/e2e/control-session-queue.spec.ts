@@ -17,9 +17,9 @@ function queue(overrides: Partial<ControlSessionQueue>): ControlSessionQueue {
 
 async function rowIds(sidebar: Locator) {
   return sidebar
-    .locator("[data-session-row]")
+    .locator("[data-control-session-id]")
     .evaluateAll((rows) =>
-      rows.map((row) => row.getAttribute("data-session-row"))
+      rows.map((row) => row.getAttribute("data-control-session-id"))
     );
 }
 
@@ -89,7 +89,9 @@ test("session rows show work state and filter chips narrow the queue", async ({
     sidebar.getByRole("button", { name: /^Fix the login redirect/ })
   ).toBeVisible();
   await expect(
-    sidebar.locator("[data-session-row]").filter({ hasText: "Repository:" })
+    sidebar
+      .locator("[data-control-session-id]")
+      .filter({ hasText: "Repository:" })
   ).toHaveCount(0);
 
   const filters = sidebar.getByRole("group", { name: "Filter sessions" });
@@ -115,7 +117,7 @@ test("session rows show work state and filter chips narrow the queue", async ({
   await expect.poll(() => rowIds(sidebar)).toEqual(["chat-2"]);
   await all.click();
   await expect.poll(async () => (await rowIds(sidebar))[0]).toBe("chat-3");
-  await expect(sidebar.locator("[data-session-row]")).toHaveCount(8);
+  await expect(sidebar.locator("[data-control-session-id]")).toHaveCount(8);
 });
 
 test("a filter with no matching sessions says so", async ({ page }) => {
@@ -127,5 +129,5 @@ test("a filter with no matching sessions says so", async ({ page }) => {
   await expect(
     sidebar.getByText("No sessions match this filter.")
   ).toBeVisible();
-  await expect(sidebar.locator("[data-session-row]")).toHaveCount(0);
+  await expect(sidebar.locator("[data-control-session-id]")).toHaveCount(0);
 });

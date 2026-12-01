@@ -96,7 +96,7 @@ export function SessionRow({
       <button
         type="button"
         aria-current={selected ? "true" : undefined}
-        data-session-row={session.id}
+        data-control-session-id={session.id}
         onClick={() => onSelect(session.id)}
         className={`flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors ${
           selected
