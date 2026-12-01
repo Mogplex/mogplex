@@ -208,7 +208,7 @@ test("the summary counts files, commands, edits, searches, and other tools", () 
   );
 });
 
-test("a single other tool is named by its own label", () => {
+test("the summary counts other tools instead of repeating a member's label", () => {
   const members = [
     member(toolEvent({ toolName: "read_file", details: "a.ts" }), 0),
     {
@@ -227,7 +227,7 @@ test("a single other tool is named by its own label", () => {
 
   assert.equal(
     summarizeActivity(members, () => false).label,
-    "Read 1 file · Sandbox ready"
+    "Read 1 file · 1 other tool"
   );
 });
 

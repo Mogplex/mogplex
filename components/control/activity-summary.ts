@@ -138,8 +138,7 @@ function summaryLabel(members: ActivityMember[]) {
     edits.length > 0 &&
       `Edited ${plural(distinctCount(edits), "file", "files")}`,
     searches.length > 0 && plural(searches.length, "search", "searches"),
-    other.length === 1 && other[0].event.body,
-    other.length > 1 && plural(other.length, "other tool", "other tools"),
+    other.length > 0 && plural(other.length, "other tool", "other tools"),
   ];
   return parts.filter(Boolean).join(" · ");
 }

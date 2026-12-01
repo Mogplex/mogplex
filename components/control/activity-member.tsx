@@ -1,11 +1,11 @@
 "use client"
 
 import { Check, RefreshDouble, WarningTriangle, XmarkCircle } from "iconoir-react"
-import { PatchViewer } from "@/components/diffs/patch-viewer"
 import type { DiffFile } from "@/lib/control/types"
 import type { ActivityMember } from "./activity-summary"
 import { CommandBlock } from "./command-block"
 import { commandOutput } from "./command-evidence"
+import { TimelinePatch } from "./timeline-patch"
 
 function diffTotals(files: DiffFile[]) {
   let add = 0
@@ -25,7 +25,7 @@ function memberStatus(state: ActivityMember["event"]["state"], live: boolean) {
 }
 
 /** One tool call inside an activity group. */
-export function ActivityMemberRow({ member, live, showDiff }: { member: ActivityMember; live: boolean; showDiff: boolean }) {
+export function ActivityMemberRow({ member, live, deferPatch }: { member: ActivityMember; live: boolean; deferPatch: boolean }) {
   const { event, kind, diff } = member
   const status = memberStatus(event.state, live)
   const details = event.kind === "tool" ? event.details : undefined
@@ -46,9 +46,7 @@ export function ActivityMemberRow({ member, live, showDiff }: { member: Activity
           <summary className="cursor-pointer truncate font-mono hover:text-foreground">{details}</summary>
           <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-xs">{details}</pre>
         </details>}
-      {showDiff && diff?.patch && <div className="mt-1.5 max-h-80 overflow-auto overscroll-contain rounded-md">
-        <PatchViewer patch={diff.patch} className="my-0" />
-      </div>}
+      {diff?.patch && <TimelinePatch patch={diff.patch} defer={deferPatch} />}
     </div>
   </div>
 }

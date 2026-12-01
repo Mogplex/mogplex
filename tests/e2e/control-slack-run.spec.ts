@@ -118,10 +118,6 @@ for (const withGuidance of [false, true]) {
     const activity = transcript.getByTestId("tool-activity");
     await expect(activity).toContainText("Reading file");
     await expect(activity).toContainText("Complete");
-    await transcript
-      .getByTestId("activity-group")
-      .getByRole("button", { name: /Read 1 file/ })
-      .click();
     await activity.locator("summary").click();
     await expect(activity.locator("pre")).toHaveText("app/page.tsx");
     const response = transcript.getByText(

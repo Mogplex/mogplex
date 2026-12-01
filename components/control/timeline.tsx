@@ -5,6 +5,7 @@ import type { TimelineEvent, Worktree } from "@/lib/control/types"
 import { setupTimelineAutoFollow } from "@/lib/control/timeline-auto-follow"
 import { timelineSections } from "@/lib/control/timeline-sections"
 import { ActivityGroup } from "./activity-group"
+import { ActivityMemberRow } from "./activity-member"
 import { groupTimelineActivity, type ActivityMember, type TimelineItem } from "./activity-summary"
 import { TimelineCard } from "./timeline-card"
 import type { ToolApprovalResponse } from "./timeline-card"
@@ -39,13 +40,18 @@ export function Timeline({ events, getWorktree, onApprove, onToolApprovalRespons
 
   const isActive = (event: TimelineEvent, idx: number) => pending && (recordedRun || (event.messageId ? event.messageId === activeMessageId : idx >= latestRequest))
   const isLive = (member: ActivityMember) => isActive(member.event, member.index)
-  const renderItem = (item: TimelineItem) => item.type === "activity"
-    ? <ActivityGroup key={item.key} members={item.members} isLive={isLive} />
-    : renderEvent(item.event, item.index)
+  const isDeferred = (idx: number) => recordedRun || requestCount === 0 || idx < latestRequest
+  const isMemberDeferred = (member: ActivityMember) => isDeferred(member.index)
+  // A lone tool call needs no summary line; it would only repeat the row.
+  const renderItem = (item: TimelineItem) => item.type === "event"
+    ? renderEvent(item.event, item.index)
+    : item.members.length === 1
+      ? <ActivityMemberRow key={item.key} member={item.members[0]} live={isLive(item.members[0])} deferPatch={isMemberDeferred(item.members[0])} />
+      : <ActivityGroup key={item.key} members={item.members} isLive={isLive} isDeferred={isMemberDeferred} />
   const renderEvent = (event: TimelineEvent, idx: number) => <TimelineCard
     key={event.id ?? `activity-${idx}`}
     event={event}
-    deferPatch={recordedRun || requestCount === 0 || idx < latestRequest}
+    deferPatch={isDeferred(idx)}
     active={isActive(event, idx)}
     eventIndex={idx}
     getWorktree={getWorktree}

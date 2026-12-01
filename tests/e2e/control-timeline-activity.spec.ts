@@ -110,7 +110,6 @@ test("finished tool work renders as one collapsed activity line that expands int
   await expect(toggle).toContainText("Complete");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(conversation.getByTestId("tool-activity").first()).toBeHidden();
-  await expect(conversation.locator("diffs-container")).toHaveCount(0);
 
   await toggle.focus();
   await page.keyboard.press("Enter");
@@ -129,7 +128,8 @@ test("finished tool work renders as one collapsed activity line that expands int
     .filter({ hasText: "Editing file" });
   await expect(edit).toContainText("app/page.tsx");
   await expect(edit).toContainText("+1 −1");
-  await expect(edit.locator("diffs-container")).toHaveCount(1);
+  // The latest request's patch is open inline once the group is expanded.
+  await expect(edit.locator("diffs-container")).toBeVisible();
 
   await toggle.focus();
   await page.keyboard.press("Space");

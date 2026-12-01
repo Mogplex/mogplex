@@ -71,25 +71,22 @@ test("a saved conversation with 50 patches loads viewers only when expanded", as
   );
   await page.goto(`${scopedPath("control")}?mission=${id}`);
   const conversation = page.getByRole("log", { name: "Conversation" });
-  // Each edit folds into its turn's collapsed activity line with its patch.
-  const groups = conversation.getByTestId("activity-group");
-  await expect(groups).toHaveCount(50);
+  const patches = conversation
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: "View patch" }) });
+  await expect(patches).toHaveCount(50);
   await expect(conversation.locator("diffs-container")).toHaveCount(0);
   await expect(
     conversation.locator("pre").filter({ hasText: "diff --git" })
   ).toHaveCount(0);
-  const selected = groups.last();
-  const toggle = selected.getByRole("button", { name: /Edited 1 file/ });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await toggle.click();
-  await expect(selected).toContainText("file-49.ts");
+  const selected = patches.last();
+  await selected.locator("summary").click();
   await expect(selected).toContainText("updated-49");
   await expect(conversation.locator("diffs-container")).toHaveCount(1);
   const viewer = await selected.locator("diffs-container").elementHandle();
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await selected.locator("summary").click();
   expect(await viewer!.evaluate((node) => node.isConnected)).toBe(true);
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await selected.locator("summary").click();
+  await expect(selected).toHaveAttribute("open", "");
   expect(await viewer!.evaluate((node) => node.isConnected)).toBe(true);
 });

@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { MessageResponse } from "@/components/ai-elements/message"
-import { PatchViewer } from "@/components/diffs/patch-viewer"
 import {
   User,
   Notes,
@@ -24,6 +23,7 @@ import { EnvRequestCard } from "./env-request-card"
 import { RepositoryCheckCard } from "./repository-check-card"
 import { ClampedReport } from "./clamped-report"
 import { CommandBlock } from "./command-block"
+import { TimelinePatch } from "./timeline-patch"
 
 export type ToolApprovalResponse = {
   approvalId: string
@@ -193,18 +193,6 @@ function ToolApprovalCard({
       </div>
     </div>
   )
-}
-
-function TimelinePatch({ patch, defer }: { patch: string; defer: boolean }) {
-  const [open, setOpen] = useState(!defer)
-  const [mounted, setMounted] = useState(!defer)
-  return <details open={open} onToggle={event => {
-    setOpen(event.currentTarget.open)
-    if (event.currentTarget.open) setMounted(true)
-  }} className="text-xs text-muted-foreground">
-    <summary className="cursor-pointer py-1 hover:text-foreground">View patch</summary>
-    {mounted && <PatchViewer patch={patch} />}
-  </details>
 }
 
 export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onToolApprovalResponse, active = false, deferPatch = false }: Props) {
