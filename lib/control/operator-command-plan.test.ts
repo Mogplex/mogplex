@@ -87,32 +87,38 @@ describe("buildOperatorCheckProbeCommand", () => {
     expect(command).toContain("pnpm-lock.yaml");
   });
 
-  it("should tell a missing package.json from a malformed one", () => {
-    const firstCheck = (manifest?: string) => {
-      const dir = mkdtempSync(join(tmpdir(), "operator-probe-"));
-      try {
-        if (manifest !== undefined)
-          writeFileSync(join(dir, "package.json"), manifest);
-        // The probe is a shell command line, as the sandbox runs it.
-        const stdout = execFileSync(
-          "/bin/sh",
-          ["-c", buildOperatorCheckProbeCommand()],
-          { cwd: dir, encoding: "utf8" }
-        );
-        return resolveOperatorChecks({ exitCode: 0, stdout })[0];
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
-    };
-    expect(firstCheck()).toMatchObject({
-      reason: "No package.json in the project directory",
-    });
-    expect(firstCheck("{ not json")).toMatchObject({
-      reason: "Could not read the project's scripts",
-    });
-    expect(firstCheck('{"scripts":{"typecheck":"tsc"}}')).toEqual({
-      kind: "typecheck",
-      command: "CI=1 npm run typecheck",
-    });
-  });
+  // Runs the real probe the way the Linux sandbox does: a POSIX shell command
+  // line that calls `node` from PATH. Windows has neither /bin/sh nor that
+  // quoting, so the test is skipped there.
+  it.skipIf(process.platform === "win32")(
+    "should tell a missing package.json from a malformed one",
+    () => {
+      const firstCheck = (manifest?: string) => {
+        const dir = mkdtempSync(join(tmpdir(), "operator-probe-"));
+        try {
+          if (manifest !== undefined)
+            writeFileSync(join(dir, "package.json"), manifest);
+          const stdout = execFileSync(
+            "/bin/sh",
+            ["-c", buildOperatorCheckProbeCommand()],
+            { cwd: dir, encoding: "utf8" }
+          );
+          return resolveOperatorChecks({ exitCode: 0, stdout })[0];
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      };
+      expect(firstCheck()).toMatchObject({
+        reason: "No package.json in the project directory",
+      });
+      for (const malformed of ["{ not json", "[1, 2]", "null", '"scripts"'])
+        expect(firstCheck(malformed)).toMatchObject({
+          reason: "Could not read the project's scripts",
+        });
+      expect(firstCheck('{"scripts":{"typecheck":"tsc"}}')).toEqual({
+        kind: "typecheck",
+        command: "CI=1 npm run typecheck",
+      });
+    }
+  );
 });

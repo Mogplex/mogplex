@@ -25,15 +25,20 @@ const STORED_STATE = {
   CommandsTabState
 >;
 
-export type CommandsTabEntry = Omit<
-  TerminalActivityEntry,
-  "exitCode" | "state"
-> & {
-  state: CommandsTabState;
-  source: "agent" | "operator";
-  exitCode?: number | null;
-  durationMs?: number | null;
-};
+/**
+ * Agent rows (commands and sandbox events) keep the agent stream's states;
+ * only operator commands can be unconfirmed. Sandbox rows are always agent
+ * rows, so `kind === "sandbox"` narrows to the agent shape.
+ */
+export type CommandsTabEntry =
+  | (TerminalActivityEntry & { source: "agent"; durationMs?: never })
+  | (Omit<TerminalActivityEntry, "kind" | "exitCode" | "state"> & {
+      source: "operator";
+      kind: "command";
+      state: CommandsTabState;
+      exitCode?: number | null;
+      durationMs?: number | null;
+    });
 
 /**
  * State of a command that finished in this browser. A command the server

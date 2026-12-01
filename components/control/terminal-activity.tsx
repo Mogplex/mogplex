@@ -7,6 +7,7 @@ import {
   type CommandsTabEntry,
   type LiveOperatorCommandView,
 } from "@/lib/control/commands-tab";
+import type { TerminalActivityEntry } from "@/lib/control/activity-stream";
 import { formatDuration } from "@/lib/control/operator-commands";
 
 const STATUS: Record<
@@ -35,18 +36,16 @@ const STATUS: Record<
   },
 };
 
-const SANDBOX_TITLE: Record<CommandsTabEntry["state"], string> = {
+const SANDBOX_TITLE: Record<TerminalActivityEntry["state"], string> = {
   running: "Starting sandbox",
   done: "Sandbox ready",
   failed: "Sandbox failed",
-  unconfirmed: "Sandbox state unconfirmed",
 };
 
-const SANDBOX_FALLBACK: Record<CommandsTabEntry["state"], string> = {
+const SANDBOX_FALLBACK: Record<TerminalActivityEntry["state"], string> = {
   running: "Automatic recovery will continue through any active cleanup…",
   done: "Sandbox state updated.",
   failed: "Sandbox failed to start.",
-  unconfirmed: "Sandbox state could not be confirmed.",
 };
 
 const COMMAND_FALLBACK: Record<CommandsTabEntry["state"], string> = {

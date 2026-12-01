@@ -21,7 +21,7 @@ export type OperatorCheck = {
  * reported as unreadable, not missing.
  */
 export function buildOperatorCheckProbeCommand() {
-  const script = `const fs=require("node:fs");let pkg=null;try{pkg=JSON.parse(fs.readFileSync("package.json","utf8"))}catch{}const scripts=pkg&&pkg.scripts&&typeof pkg.scripts==="object"?Object.fromEntries(Object.entries(pkg.scripts).filter(([,v])=>typeof v==="string"&&v.trim()).map(([k])=>[k,"defined"])):{};console.log(JSON.stringify({available:fs.existsSync("package.json"),parsed:Boolean(pkg&&typeof pkg==="object"),packageManager:pkg?pkg.packageManager:undefined,scripts,lockfiles:${JSON.stringify(REPOSITORY_CHECK_LOCKFILES)}.filter(f=>fs.existsSync(f))}))`;
+  const script = `const fs=require("node:fs");let pkg=null;try{pkg=JSON.parse(fs.readFileSync("package.json","utf8"))}catch{}const scripts=pkg&&pkg.scripts&&typeof pkg.scripts==="object"?Object.fromEntries(Object.entries(pkg.scripts).filter(([,v])=>typeof v==="string"&&v.trim()).map(([k])=>[k,"defined"])):{};console.log(JSON.stringify({available:fs.existsSync("package.json"),parsed:pkg!==null&&typeof pkg==="object"&&!Array.isArray(pkg),packageManager:pkg?pkg.packageManager:undefined,scripts,lockfiles:${JSON.stringify(REPOSITORY_CHECK_LOCKFILES)}.filter(f=>fs.existsSync(f))}))`;
   return `node -e '${script.replace(/'/g, String.raw`'\''`)}'`;
 }
 
