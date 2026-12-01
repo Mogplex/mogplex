@@ -1,9 +1,11 @@
 // Sentinel value returned when no specific post-login destination was
 // supplied (or the supplied one was unsafe). The auth callback substitutes
-// the user's scoped workspace via `defaultLoginNext(slug)` once we know
+// the user's scoped Command Center via `defaultLoginNext(slug)` once we know
 // their personal slug. A bare "/" also survives validation in
-// `normalizeAppRedirectPath` and falls through proxy.ts → `/${slug}` if the
-// callback substitution is bypassed for any reason.
+// `normalizeAppRedirectPath` and falls through proxy.ts → `/${slug}`, which
+// redirects to Command Center, if the callback substitution is bypassed.
+// An explicit `next=` (including a legacy `/projects/workspace` link) is kept
+// as given by `resolveLoginNext`.
 export const LOGIN_NEXT_FALLBACK = "/";
 
 const ERROR_CODE = /^[a-z][a-z_]{0,63}$/;
@@ -17,7 +19,7 @@ function hasControlOrBackslash(value: string) {
 }
 
 export function defaultLoginNext(slug: string): string {
-  return `/${slug}/projects/workspace`;
+  return `/${slug}/control`;
 }
 
 export function resolveLoginNext(raw: string | null | undefined): string {

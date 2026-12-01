@@ -81,9 +81,16 @@ test("resolveAuthorizeResumeNext returns null for non-OAuth queries", () => {
   );
 });
 
-test("defaultLoginNext returns the scoped workspace path", () => {
-  assert.equal(defaultLoginNext("alex"), "/alex/projects/workspace");
-  assert.equal(defaultLoginNext("acme-team"), "/acme-team/projects/workspace");
+test("defaultLoginNext returns the scoped Command Center path", () => {
+  assert.equal(defaultLoginNext("alex"), "/alex/control");
+  assert.equal(defaultLoginNext("acme-team"), "/acme-team/control");
+});
+
+test("resolveLoginNext keeps an explicit legacy workspace next", () => {
+  assert.equal(
+    resolveLoginNext("/alex/projects/workspace?repo=repo-1"),
+    "/alex/projects/workspace?repo=repo-1"
+  );
 });
 
 test("resolveLoginError accepts only known route error code shape", () => {
