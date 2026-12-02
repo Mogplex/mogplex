@@ -298,6 +298,9 @@ test.describe("Automation assistant patch", () => {
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("Backspace");
     await expect(canvasNode(page, "agent-1")).toBeVisible();
+    // Nor from the header.
+    await expect(page.getByTestId("flow-layout-menu")).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
     await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
 
     await page.getByTestId("flow-version-restore").click();
