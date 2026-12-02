@@ -103,6 +103,32 @@ test("should fail a running job when its Trigger run crashed", async () => {
   );
 });
 
+test("should fail a running job when its Trigger run was interrupted", async () => {
+  await withPatchedCancellationStore(
+    {
+      jobRuns: [runningTriggerJob("job-interrupted", "run_interrupted")],
+      triggers,
+      cancelImpl: noCancel,
+    },
+    async ({ jobRuns }) => {
+      const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
+
+      const results = await reconcileAutomationJobRuns(10, {
+        retrieveRun: async (id) => automationRun(id, "INTERRUPTED"),
+      });
+
+      assert.deepEqual(results, [
+        {
+          jobRunId: "job-interrupted",
+          outcome: "failed",
+          reason: "RECONCILED_RUNTIME_ENDED",
+        },
+      ]);
+      assert.equal(jobRuns[0]?.status, "failed");
+    }
+  );
+});
+
 test("should cancel a running job when its Trigger run was cancelled", async () => {
   await withPatchedCancellationStore(
     {
