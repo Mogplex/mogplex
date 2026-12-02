@@ -147,15 +147,18 @@ function nextRequestEvent(input: {
   routeType?: string;
   mechanism?: string;
   routerPath?: string;
+  routerKind?: string;
 }): Sentry.Event {
+  const routerPath = input.routerPath ?? "/login/page";
+  const requestPath = routerPath.replace(/\/?page$/, "") || "/";
   return {
     environment: "production",
-    request: { method: input.method, url: "https://mogplex.com/login" },
+    request: { method: input.method, url: `https://mogplex.com${requestPath}` },
     contexts: {
       nextjs: {
-        request_path: "/login?next=%2Findex.php",
-        router_kind: "App Router",
-        router_path: input.routerPath ?? "/login/page",
+        request_path: requestPath,
+        router_kind: input.routerKind ?? "App Router",
+        router_path: routerPath,
         route_type: input.routeType ?? "render",
       },
     },
@@ -227,6 +230,12 @@ describe("isUnroutableNextRequestEvent", () => {
       method: "POST",
       routerPath: "/unsubscribe/page",
     });
+    const pagesRouter = nextRequestEvent({
+      value: BAD_ROUTER_STATE,
+      method: "GET",
+      routerPath: "/page",
+      routerKind: "Pages Router",
+    });
     const reachedActionHandling = nextRequestEvent({
       value: MISSING_NAMED_ACTION,
       method: "POST",
@@ -238,6 +247,7 @@ describe("isUnroutableNextRequestEvent", () => {
       fromRouteHandler,
       appRenderError,
       pageWithActions,
+      pagesRouter,
       reachedActionHandling,
     ]) {
       expect(isUnroutableNextRequestEvent(event)).toBe(false);

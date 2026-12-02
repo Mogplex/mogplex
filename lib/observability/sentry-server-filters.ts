@@ -78,6 +78,14 @@ export function isVercelSuspenseCacheScopeHeaderEvent(
 // five seconds). The filter covers only those public entry pages, which define
 // no Server Action, so a real missing action or skew on a page that does use
 // actions still reaches Sentry.
+//
+// Next's outer page handler reports the page *definition* path as
+// router_path (`/page`, `/login/page`, as captured for MOGPLEX-1C and
+// MOGPLEX-22), not the URL shape `/[scope]` matched above. Keep these as is.
+//
+// Invariant: app/page.tsx and app/login/page.tsx must define no Server
+// Action. Remove a page from this set if it ever gains one; otherwise a real
+// missing-action or skew error there would be dropped silently.
 const UNROUTABLE_NEXT_REQUEST_PAGES = new Set(["/page", "/login/page"]);
 const UNROUTABLE_NEXT_REQUEST_MESSAGES = [
   // Next 16.4 names the action ID: `Failed to find Server Action "abc". This…`
@@ -99,7 +107,8 @@ export function isUnroutableNextRequestEvent(event: Sentry.Event): boolean {
   // that escape action handling arrive there too). Only app-render's inner
   // error contexts report "action"; keep those.
   const nextjs = event.contexts?.nextjs;
-  if (nextjs?.route_type !== "render") return false;
+  if (nextjs?.router_kind !== "App Router") return false;
+  if (nextjs.route_type !== "render") return false;
   if (!UNROUTABLE_NEXT_REQUEST_PAGES.has(String(nextjs.router_path))) {
     return false;
   }
