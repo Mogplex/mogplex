@@ -7,6 +7,7 @@ import {
   approveSessionPlan,
   formatModeChipLabel,
   movePlanStep,
+  parseNewSessionMode,
   parseSessionPlan,
   planProgress,
   removePlanStep,
@@ -246,5 +247,19 @@ describe("formatModeChipLabel", () => {
     expect(formatModeChipLabel("run", null)).toBe("Build");
     expect(formatModeChipLabel("plan", null)).toBe("Plan");
     expect(formatModeChipLabel("run", buildPlan())).toBe("Build · 1/3");
+  });
+});
+
+describe("parseNewSessionMode", () => {
+  it("should accept a known mode or none when a session is created", () => {
+    expect(parseNewSessionMode(undefined)).toEqual({ ok: true, value: null });
+    expect(parseNewSessionMode(null)).toEqual({ ok: true, value: null });
+    expect(parseNewSessionMode("plan")).toEqual({ ok: true, value: "plan" });
+    expect(parseNewSessionMode("run")).toEqual({ ok: true, value: "run" });
+  });
+
+  it("should refuse an unknown mode", () => {
+    expect(parseNewSessionMode("build")).toEqual({ ok: false });
+    expect(parseNewSessionMode(1)).toEqual({ ok: false });
   });
 });

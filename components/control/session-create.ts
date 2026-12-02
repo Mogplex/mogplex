@@ -1,3 +1,4 @@
+import type { ControlSessionMode } from "@/lib/control/session-plan";
 import type { ControlSessionRecord } from "@/lib/control/session-types";
 import { getActiveTeamRequestHeaders } from "@/lib/active-team-request";
 
@@ -9,6 +10,8 @@ type CreateSessionInput = {
   modelId?: string | null;
   /** Links sibling lanes started together from one request. */
   parallelGroupId?: string;
+  /** Plan creates the session in Plan mode; omitted means Build. */
+  mode?: ControlSessionMode;
 };
 
 export type CreateSessionResult =
@@ -44,6 +47,7 @@ export async function createControlSession(
         ...(input.parallelGroupId
           ? { parallel_group_id: input.parallelGroupId }
           : {}),
+        ...(input.mode === "plan" ? { control_mode: "plan" } : {}),
       }),
     });
   } catch {

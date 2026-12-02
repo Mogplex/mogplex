@@ -16,6 +16,7 @@ import {
   type ControlSessionRecord,
 } from "@/lib/control/session-persistence";
 import type { ControlSessionSummary } from "@/lib/control/session-types";
+import type { ControlSessionMode } from "@/lib/control/session-plan";
 import { useRealtimeRouteRefresh } from "@/hooks/use-realtime-route-refresh";
 import { loadControlSessionList } from "./session-list-data";
 import { controlSelectionFailure } from "@/lib/control/session-list-state";
@@ -272,7 +273,8 @@ export function useControlSessions({
       repoId?: string | null,
       request?: string,
       modelId?: string | null,
-      parallelGroupId?: string
+      parallelGroupId?: string,
+      mode?: ControlSessionMode
     ) => {
       const record = await createControlSessionRecord({
         title,
@@ -281,6 +283,7 @@ export function useControlSessions({
         request,
         modelId,
         parallelGroupId,
+        mode,
       });
       if (!record) return null;
       mutationRevisionRef.current += 1;

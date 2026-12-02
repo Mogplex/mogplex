@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import type { UIMessage } from "ai";
 import { mockControlWorkspace } from "./helpers/control-workspace-fixture";
+import { mockRecoveryChrome } from "./helpers/control-recovery-fixtures";
+import { fulfillJson } from "./helpers/automation-control-plane-fixtures";
+import { scopedPath } from "./helpers/auth";
 
 const AGENT_PLAN = {
   title: "Refresh welcome",
@@ -76,6 +79,10 @@ test("operator switches to Plan, edits the plan, and approves it to build", asyn
 
   // Edit inline: change text, reorder from the keyboard, add a step.
   await panel.getByRole("button", { name: "Edit plan" }).click();
+  // While edits are open, the conversation card cannot approve the saved plan.
+  await expect(
+    conversation.getByRole("button", { name: "Approve plan and build" })
+  ).toHaveCount(0);
   await panel
     .getByRole("textbox", { name: "Step 1" })
     .fill("Rewrite the welcome heading");
@@ -85,6 +92,11 @@ test("operator switches to Plan, edits the plan, and approves it to build", asyn
     "Run the page tests"
   );
   await panel.getByRole("button", { name: "Add step" }).click();
+  // A blank step blocks Save instead of being dropped on save.
+  await expect(panel.getByRole("button", { name: "Save plan" })).toBeDisabled();
+  await expect(
+    panel.getByText("Fill in or remove empty steps to save.")
+  ).toBeVisible();
   await panel
     .getByRole("textbox", { name: "Step 3" })
     .fill("Check the mobile layout");
@@ -100,6 +112,9 @@ test("operator switches to Plan, edits the plan, and approves it to build", asyn
     ],
   });
   await expect(modeChip).toHaveText("Plan · 0/3");
+  await expect(
+    conversation.getByRole("button", { name: "Approve plan and build" })
+  ).toBeVisible();
 
   // Approving flips the session to Build and tells the agent to proceed.
   await panel.getByRole("button", { name: "Approve plan and build" }).click();
@@ -148,4 +163,73 @@ test("the mode chip never claims Build before a Plan session's mode loads", asyn
   await expect(
     panel.getByRole("button", { name: "Approve plan and build" })
   ).toBeEnabled();
+});
+
+test("a new Plan session is created in Plan mode before its first turn", async ({
+  page,
+}) => {
+  await mockRecoveryChrome(page);
+  const creates: Array<Record<string, unknown>> = [];
+  const stored = {
+    id: "plan-start",
+    title: "Plan the dark mode work",
+    project: "acme/widgets",
+    repo_id: "repo-1",
+    model_id: null,
+    orchestration_run_id: null,
+    pinned: false,
+    archived: false,
+    messages: [] as unknown[],
+    created_at: "2026-12-01T10:00:00.000Z",
+    updated_at: "2026-12-01T10:00:00.000Z",
+  };
+  await page.route("**/api/control/sessions**", (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      creates.push(request.postDataJSON());
+      return fulfillJson(route, stored);
+    }
+    if (request.method() === "PUT") {
+      stored.messages = request.postDataJSON().messages ?? [];
+      return fulfillJson(route, { session: stored });
+    }
+    const id = new URL(request.url()).searchParams.get("id");
+    return fulfillJson(route, id ? stored : []);
+  });
+  const planWrites: unknown[] = [];
+  await page.route("**/api/control/plan**", (route) => {
+    if (route.request().method() === "PUT")
+      planWrites.push(route.request().postDataJSON());
+    return fulfillJson(route, { mode: "plan", plan: null });
+  });
+  const chatBodies: Array<Record<string, unknown>> = [];
+  await page.route("**/api/control/chat", (route) => {
+    chatBodies.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 200,
+      headers: {
+        "content-type": "text/event-stream",
+        "x-vercel-ai-ui-message-stream": "v1",
+      },
+      body: STREAM,
+    });
+  });
+
+  await page.goto(scopedPath("control"));
+  await page
+    .getByPlaceholder("Ask anything or run a command...")
+    .fill("Plan the dark mode work");
+  const modeChip = page.getByTestId("control-mode-chip");
+  await modeChip.click();
+  await expect(modeChip).toHaveText("Plan");
+  await page
+    .getByRole("button", { name: "Start session", exact: true })
+    .click();
+
+  // The mode is part of the create, so no turn can run before it is saved.
+  await expect.poll(() => chatBodies.length).toBe(1);
+  expect(creates).toEqual([expect.objectContaining({ control_mode: "plan" })]);
+  expect(planWrites).toEqual([]);
+  expect(chatBodies[0]).toMatchObject({ mode: "plan", scope: "PLAN ONLY" });
+  await expect(page.getByTestId("control-mode-chip")).toHaveText("Plan");
 });

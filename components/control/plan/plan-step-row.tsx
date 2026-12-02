@@ -10,6 +10,7 @@ import {
   Trash,
 } from "iconoir-react";
 import {
+  MAX_PLAN_STEP_TEXT_LENGTH,
   PLAN_STEP_STATE_LABELS,
   type PlanStepState,
   type SessionPlanStep,
@@ -107,6 +108,7 @@ export function PlanStepEditor({
       <textarea
         id={`plan-step-${step.id}`}
         value={step.text}
+        maxLength={MAX_PLAN_STEP_TEXT_LENGTH}
         onChange={(event) => onText(event.target.value)}
         rows={1}
         className="min-h-9 min-w-0 flex-1 resize-none rounded-md border border-input bg-secondary px-3 py-2 text-sm outline-none [field-sizing:content] focus-visible:ring-[3px] focus-visible:ring-ring/50"

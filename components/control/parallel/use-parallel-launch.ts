@@ -68,6 +68,7 @@ export function useParallelSessionLaunch({
           text,
           model,
           permissions: options.permissions,
+          mode: options.mode,
           files: options.files,
         });
         if (!result.ok) {

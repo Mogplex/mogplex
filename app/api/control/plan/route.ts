@@ -48,22 +48,32 @@ function badRequest(error: string) {
   return NextResponse.json({ error }, { status: 400 });
 }
 
-function parseSteps(value: unknown): PlanStepInput[] | null {
-  if (!Array.isArray(value)) return null;
+const MALFORMED_STEPS = "Each step needs text and a known state.";
+const LONG_STEP = `Each step can have up to ${MAX_PLAN_STEP_TEXT_LENGTH} characters.`;
+
+type ParsedSteps =
+  | { ok: true; steps: PlanStepInput[] }
+  | { ok: false; error: string };
+
+function parseSteps(value: unknown): ParsedSteps {
+  if (!Array.isArray(value)) return { ok: false, error: MALFORMED_STEPS };
   const steps: PlanStepInput[] = [];
   for (const item of value) {
-    if (!item || typeof item !== "object") return null;
+    if (!item || typeof item !== "object")
+      return { ok: false, error: MALFORMED_STEPS };
     const { id, text, state } = item as Record<string, unknown>;
     if (
       (id !== undefined && typeof id !== "string") ||
       typeof text !== "string" ||
-      text.length > MAX_PLAN_STEP_TEXT_LENGTH ||
       (state !== undefined && !isPlanStepState(state))
     )
-      return null;
+      return { ok: false, error: MALFORMED_STEPS };
+    // Measured as stored: surrounding whitespace is trimmed on save.
+    if (text.trim().length > MAX_PLAN_STEP_TEXT_LENGTH)
+      return { ok: false, error: LONG_STEP };
     steps.push({ id, text, state });
   }
-  return steps;
+  return { ok: true, steps };
 }
 
 type ParsedUpdate =
@@ -81,8 +91,10 @@ function parseUpdate(body: unknown): ParsedUpdate {
     return invalid("Missing session.");
   if (raw.mode !== undefined && !isControlSessionMode(raw.mode))
     return invalid("Mode must be plan or run.");
-  const steps = raw.steps === undefined ? undefined : parseSteps(raw.steps);
-  if (steps === null) return invalid("Each step needs text and a known state.");
+  const parsedSteps =
+    raw.steps === undefined ? undefined : parseSteps(raw.steps);
+  if (parsedSteps && !parsedSteps.ok) return invalid(parsedSteps.error);
+  const steps = parsedSteps?.steps;
   const approve = raw.approve === true;
   if (!raw.mode && !steps && !approve) return invalid("Nothing to update.");
   return {

@@ -74,6 +74,10 @@ describe("isPlanModeReadOnlyCommand", () => {
     "git log --output=log.txt",
     "git diff --ext-diff",
     "git log --pager=sh",
+    // Inherited object keys are not git subcommands.
+    "git constructor",
+    "git toString foo",
+    "git __proto__",
     "tree -o out.txt",
     "tail -f server.log",
     // Shapes the parser does not accept fail closed.

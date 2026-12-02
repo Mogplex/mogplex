@@ -1,5 +1,6 @@
 import { getActiveTeamRequestHeaders } from "@/lib/active-team-request";
 import type { LaneFailure } from "@/lib/control/parallel-runs";
+import type { ControlSessionMode } from "@/lib/control/session-plan";
 import type { MissionPermissions } from "@/lib/control/types";
 import type { ControlComposerFile } from "../control-attachments";
 import { buildControlChatBody } from "../control-chat-request";
@@ -14,6 +15,8 @@ export type SiblingLaneInput = {
   text: string;
   model: string | null;
   permissions: MissionPermissions;
+  /** Lane 1's mode; a Plan lane saves it before its first turn. */
+  mode: ControlSessionMode;
   files: ControlComposerFile[];
 };
 
@@ -53,6 +56,7 @@ export async function launchSiblingLane(
     request: input.text,
     modelId: input.model,
     parallelGroupId: input.groupId,
+    mode: input.mode,
   });
   if (!created.ok)
     return {
@@ -77,10 +81,10 @@ export async function launchSiblingLane(
         messages: [laneMessage(input)],
         ...buildControlChatBody({
           model: input.model,
-          scope: "IMPLEMENT",
+          scope: input.mode === "plan" ? "PLAN ONLY" : "IMPLEMENT",
           target: "mission",
           permissions: input.permissions,
-          mode: "run",
+          mode: input.mode,
           conversationId: record.id,
           missionId: record.id,
           missionTitle: record.title,

@@ -55,14 +55,13 @@ export function TaskPlan({
   );
   const plan = controller ? controller.plan : recordedPlan;
   const mode = controller?.mode ?? null;
-  const editing = usePlanDraft();
+  // A live session keeps its draft beside the controller, so the conversation
+  // card can hold back Approve while edits are open.
+  const localDraft = usePlanDraft();
+  const editing = controller?.draft ?? localDraft;
   const { draft } = editing;
   const canEdit = Boolean(controller?.editable) && !controller?.saving;
-  const awaitingApproval =
-    controller?.status === "ready" &&
-    mode === "plan" &&
-    Boolean(plan?.steps.length) &&
-    !draft;
+  const hasBlankStep = Boolean(draft?.some((step) => !step.text.trim()));
 
   const save = async () => {
     if (!controller || !draft) return;
@@ -120,7 +119,8 @@ export function TaskPlan({
             <Button
               type="button"
               size="sm"
-              disabled={!canEdit}
+              disabled={!canEdit || hasBlankStep}
+              aria-describedby={hasBlankStep ? "plan-blank-step" : undefined}
               onClick={() => void save()}
             >
               {controller?.saving ? "Saving…" : "Save plan"}
@@ -134,6 +134,11 @@ export function TaskPlan({
               Cancel
             </Button>
           </div>
+          {hasBlankStep ? (
+            <p id="plan-blank-step" className="text-xs text-muted-foreground">
+              Fill in or remove empty steps to save.
+            </p>
+          ) : null}
         </div>
       ) : (
         <ol aria-label="Plan steps" className="divide-y divide-border">
@@ -150,7 +155,7 @@ export function TaskPlan({
         </p>
       ) : null}
 
-      {controller && awaitingApproval ? (
+      {controller?.canApprove ? (
         <div className="space-y-2 rounded-md border border-border bg-card p-3">
           <p className="text-muted-foreground">
             The agent will not change files until you approve this plan.

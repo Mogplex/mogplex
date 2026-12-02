@@ -57,6 +57,17 @@ export function isControlSessionMode(
   return value === "plan" || value === "run";
 }
 
+/**
+ * The mode a new session is created in. Absent means the default (Build);
+ * anything else that is not a known mode is refused.
+ */
+export function parseNewSessionMode(
+  value: unknown
+): { ok: true; value: ControlSessionMode | null } | { ok: false } {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  return isControlSessionMode(value) ? { ok: true, value } : { ok: false };
+}
+
 export function isPlanStepState(value: unknown): value is PlanStepState {
   return typeof value === "string" && STEP_STATE_SET.has(value);
 }

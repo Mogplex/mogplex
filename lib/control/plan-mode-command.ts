@@ -218,7 +218,10 @@ function gitOk(args: ShellWord[]) {
   // Global options such as -c, -C, --git-dir, or --exec-path are refused.
   const rest = args[0]?.text === "--no-pager" ? args.slice(1) : args;
   const [subcommand, ...subArgs] = rest;
-  const grammar = subcommand ? GIT_COMMANDS[subcommand.text] : undefined;
+  const grammar =
+    subcommand && Object.hasOwn(GIT_COMMANDS, subcommand.text)
+      ? GIT_COMMANDS[subcommand.text]
+      : undefined;
   return Boolean(grammar && argumentsOk(grammar, subArgs));
 }
 
