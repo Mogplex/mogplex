@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/utils/type-guards";
+import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 import { requireUserId } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -106,6 +108,7 @@ export function createControlWorktreesPostHandler(
       sessionId?: unknown;
       force?: unknown;
     };
+    if (!isRecord(body)) return jsonObjectRequiredResponse();
     if (typeof body.worktreeId !== "string") {
       return NextResponse.json(
         { error: "Missing worktreeId" },

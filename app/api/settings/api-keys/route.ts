@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/utils/type-guards";
+import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 import { requireUserId } from "@/lib/auth";
 import { generateApiToken } from "@/lib/auth/api-key";
@@ -219,6 +221,7 @@ export function createApiKeysPostHandler(overrides: Partial<ApiKeysDeps> = {}) {
     } catch {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
+    if (!isRecord(body)) return jsonObjectRequiredResponse();
 
     const name = typeof body.name === "string" ? body.name.trim() : "";
     if (!name || name.length === 0 || name.length > 100) {

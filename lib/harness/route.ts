@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/utils/type-guards";
+import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 import { SANDBOX_AGENT_EXECUTION_LEASE_MS } from "@/lib/sandbox/activity-lease";
 import { sandboxAccessDeniedResponse } from "@/lib/sandbox/access-denied-response";
@@ -96,6 +98,7 @@ export function createSandboxHarnessPostHandler(
     } catch {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
+    if (!isRecord(body)) return jsonObjectRequiredResponse();
     const { harness, prompt } = body;
     const browserAttachments = readBrowserHarnessAttachments(body.attachments);
     if (!browserAttachments.ok) {

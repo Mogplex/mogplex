@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/utils/type-guards";
+import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireUserId } from "@/lib/auth";
@@ -208,6 +210,7 @@ export async function PUT(req: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
+  if (!isRecord(body)) return jsonObjectRequiredResponse();
 
   const id = typeof body.id === "string" ? body.id.trim() : "";
   const expectedUpdatedAt = body.expected_updated_at;

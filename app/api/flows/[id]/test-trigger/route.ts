@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/utils/type-guards";
+import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireUserId } from "@/lib/auth";
@@ -53,6 +55,7 @@ export function createFlowTestTriggerPostHandler(
     const body = (await request.json().catch(() => ({}))) as {
       payload?: unknown;
     };
+    if (!isRecord(body)) return jsonObjectRequiredResponse();
     const payload =
       body.payload &&
       typeof body.payload === "object" &&

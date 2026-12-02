@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/utils/type-guards";
+import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 import { requireProfileId } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -100,6 +102,7 @@ export function createTransferOwnershipPostHandler(
     } catch {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
+    if (!isRecord(body)) return jsonObjectRequiredResponse();
 
     const nextOwnerUserId =
       typeof body.next_owner_user_id === "string"

@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/utils/type-guards";
 import { resolveApiKey } from "@/lib/auth/api-key";
 import type { resolveMogplexOAuthToken } from "@/lib/auth/mogplex-oauth";
 import { requireMogplexApiIdempotencyKey } from "@/lib/mogplex-api/request";
@@ -94,6 +95,13 @@ export function createMogplexApiRunsPostHandler(
       body = await request.json();
     } catch {
       return mogplexApiError("BAD_REQUEST", "Invalid JSON body", 400);
+    }
+    if (!isRecord(body)) {
+      return mogplexApiError(
+        "BAD_REQUEST",
+        "Request body must be a JSON object.",
+        400
+      );
     }
 
     const repoId = typeof body.repoId === "string" ? body.repoId.trim() : null;

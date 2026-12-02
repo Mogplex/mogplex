@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/utils/type-guards";
+import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 import { requireUserId } from "@/lib/auth";
 import {
@@ -75,6 +77,7 @@ export function createSettingsKeysPutHandler(
     } catch {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
+    if (!isRecord(body)) return jsonObjectRequiredResponse();
     const { provider, key } = body;
 
     if (!provider || !isValidProvider(provider)) {
@@ -115,6 +118,7 @@ export function createSettingsKeysDeleteHandler(
     } catch {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
+    if (!isRecord(body)) return jsonObjectRequiredResponse();
     const { provider } = body;
 
     if (!provider || !isValidProvider(provider)) {
