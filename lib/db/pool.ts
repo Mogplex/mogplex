@@ -77,6 +77,25 @@ function reportConnectionError(error: Error) {
   });
 }
 
+/**
+ * Log background connection errors on a pg pool instead of letting them
+ * crash the process. Every pg Pool in the app must go through this.
+ */
+export function handleConnectionErrors(target: Pool): Pool {
+  // pg already evicts failed idle clients. Handle their background error so
+  // a dropped connection cannot become an uncaught process exception.
+  target.on("error", reportConnectionError);
+  // pg detaches its idle listener during checkout. Operations such as the
+  // reaper hold a client between queries, when disconnects also emit errors.
+  target.on("acquire", (client) => {
+    client.on("error", reportConnectionError);
+  });
+  target.on("release", (_error, client) => {
+    client.off("error", reportConnectionError);
+  });
+  return target;
+}
+
 export function getNeonPool(): Pool {
   if (!pool) {
     pool = new Pool({
@@ -89,17 +108,7 @@ export function getNeonPool(): Pool {
             : (SHIM_TYPE_PARSERS[oid] ?? defaultTextParser(oid)),
       } as never,
     });
-    // pg already evicts failed idle clients. Handle their background error so
-    // a dropped connection cannot become an uncaught process exception.
-    pool.on("error", reportConnectionError);
-    // pg detaches its idle listener during checkout. Operations such as the
-    // reaper hold a client between queries, when disconnects also emit errors.
-    pool.on("acquire", (client) => {
-      client.on("error", reportConnectionError);
-    });
-    pool.on("release", (_error, client) => {
-      client.off("error", reportConnectionError);
-    });
+    handleConnectionErrors(pool);
   }
   return pool;
 }
