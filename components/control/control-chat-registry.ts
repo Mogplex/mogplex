@@ -3,12 +3,16 @@
 import { Chat } from "@ai-sdk/react";
 import { DefaultChatTransport, validateUIMessages, type UIMessage } from "ai";
 import { createControlApprovalSubmission } from "@/lib/control/approval-submission";
-import { CONTROL_TURN_RUNNING_MESSAGE } from "@/lib/control/turn-conflict";
+import {
+  CALL_NO_LONGER_ACTIVE_MESSAGE,
+  CONTROL_TURN_RUNNING_MESSAGE,
+} from "@/lib/control/turn-conflict";
 import { isUuid } from "@/lib/uuid";
 
 /**
- * Ask the server to cancel a durable Control turn. A 409 means the turn
- * already ended, which is also a successful stop.
+ * Ask the server to cancel a durable Control turn. A 409 for a call that
+ * already ended is also a successful stop; the route's other 409 (sandbox
+ * not ready) is not.
  */
 async function cancelRemoteTurn(callId: string): Promise<boolean> {
   try {
@@ -16,7 +20,21 @@ async function cancelRemoteTurn(callId: string): Promise<boolean> {
       `/api/observability/calls/${encodeURIComponent(callId)}/cancel`,
       { method: "POST" }
     );
-    return response.ok || response.status === 409;
+    if (response.ok) return true;
+    const body = (await response.json().catch(() => null)) as {
+      error?: unknown;
+    } | null;
+    if (
+      response.status === 409 &&
+      body?.error === CALL_NO_LONGER_ACTIVE_MESSAGE
+    )
+      return true;
+    console.error("[control] cancel request failed", {
+      callId,
+      status: response.status,
+      error: body?.error,
+    });
+    return false;
   } catch (error) {
     console.error("[control] cancel request failed", { callId, error });
     return false;

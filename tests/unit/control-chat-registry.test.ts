@@ -196,6 +196,8 @@ function stopFixture(
   context: { mock: { method: typeof import("node:test").mock.method } },
   cancel: () => Promise<Response>
 ) {
+  // Failed cancels are logged; keep them out of the test output.
+  const logged = context.mock.method(console, "error", () => {});
   let turn: TurnState = { status: "streaming" };
   const snapshots: Array<{ error: Error | undefined }> = [];
   context.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
@@ -219,6 +221,7 @@ function stopFixture(
   );
   return {
     registry,
+    logged,
     lastError: () => snapshots.at(-1)?.error?.message,
     setTurn: (next: TurnState) => {
       turn = next;
@@ -249,6 +252,52 @@ for (const [failure, cancel] of [
     registry.dispose();
   });
 }
+
+test("should treat a cancel 409 for an ended call as a successful Stop", async (context) => {
+  const { registry, lastError } = stopFixture(context, async () =>
+    Response.json({ error: "Call is no longer active" }, { status: 409 })
+  );
+  const chat = registry.get(STOP_SESSION);
+  await registry.refreshRemote(STOP_SESSION);
+
+  await chat.stop();
+
+  assert.equal(lastError(), undefined);
+  registry.dispose();
+});
+
+test("should show the Stop failure and log the reason when the sandbox is not ready", async (context) => {
+  const { registry, lastError, logged } = stopFixture(context, async () =>
+    Response.json({ error: "Sandbox is not ready" }, { status: 409 })
+  );
+  const chat = registry.get(STOP_SESSION);
+  await registry.refreshRemote(STOP_SESSION);
+
+  await chat.stop();
+
+  assert.equal(lastError(), STOP_FAILED);
+  assert.deepEqual(logged.mock.calls.at(-1)?.arguments, [
+    "[control] cancel request failed",
+    { callId: "call-1", status: 409, error: "Sandbox is not ready" },
+  ]);
+  registry.dispose();
+});
+
+test("should clear the Stop failure when the operator dismisses it", async (context) => {
+  const { registry, lastError } = stopFixture(
+    context,
+    async () => new Response(null, { status: 500 })
+  );
+  const chat = registry.get(STOP_SESSION);
+  await registry.refreshRemote(STOP_SESSION);
+  await chat.stop();
+  assert.equal(lastError(), STOP_FAILED);
+
+  chat.clearError();
+
+  assert.equal(lastError(), undefined);
+  registry.dispose();
+});
 
 test("should keep the Stop failure while the turn runs and clear it when the turn ends", async (context) => {
   const { registry, lastError, setTurn } = stopFixture(
