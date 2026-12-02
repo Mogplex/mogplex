@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
 import { getActiveTeamRequestHeaders, useActiveTeamId } from "@/components/active-scope-provider"
 import { type FlowCanvasEdge, type FlowCanvasNode, type FlowDraftClipboard } from "@/lib/flows/editor"
 import type { Flow, PersonalFlowTemplatePage } from "@/lib/types"
+import type { FlowRunAction } from "@/lib/flows/run-presentation"
 import { FlowRunDetailsDialog } from "./flow-run-details"
 import { FlowAssistantPanel } from "@/components/flows/flow-assistant-panel"
 import { useFlowAssistantPanel } from "@/hooks/use-flow-assistant-panel"
@@ -40,8 +41,12 @@ import { buildAutomationsHref } from "@/lib/automations-route"
 import { FlowInspectorPanel } from "./flows-pane/inspector-panel"
 import { FlowLayoutMenuItems } from "./flows-pane/layout-menu"
 import { FAILURE_HANDLE_ID } from "@/lib/flows/graph"
+import { useRunReplay } from "./flows-pane/use-run-replay"
+import { useReplayCanvas } from "./flows-pane/run-replay-canvas"
+import { ReplayBanner, ReplayDrawer, replayInspectorTabs } from "./flows-pane/run-replay-view"
 
 const NO_FLOWS: Flow[] = []
+const NO_EDGES: FlowCanvasEdge[] = []
 
 const fetcher = async (url: string) => {
   const response = await fetch(url)
@@ -54,9 +59,10 @@ const fetcher = async (url: string) => {
 
 /**
  * The automation editor. On the Automations route it edits the automation in
- * the URL (`flowId`); as a workspace pane it keeps its own selection.
+ * the URL (`flowId`), replaying `runId` when a run link opened it; as a
+ * workspace pane it keeps its own selection.
  */
-export function FlowsPane({ flowId }: { flowId?: string } = {}) {
+export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string } = {}) {
   const { scope } = useParams<{ scope: string }>()
   const { resolvedTheme } = useTheme()
   const canvasColorMode: ColorMode = resolvedTheme === "dark" ? "dark" : "light"
@@ -269,6 +275,12 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
     activeRunActionsRef, setActiveRunActions, reviewFindingIssueActionId, setReviewFindingIssueActionId,
     selectedRunDetail, mutateFlowRuns, mutateFlows, mutateSelectedRunDetail,
   })
+  const replay = useRunReplay({ flowId, routeRunId: runId, scope, selectedFlowId, selectedRunId, setSelectedRunId, setActiveFlowTab, flowRuns,
+    runDetail: selectedRunDetail, runDetailError: selectedRunDetailError, edges: draft?.edges ?? NO_EDGES, selectCanvasNode,
+    fitCanvas: () => { void reactFlowRef.current?.fitView(FLOW_FIT_VIEW_OPTIONS) } })
+  const paletteCollapsed = sidebarCollapsed || replay.paletteCollapsed
+  const replayCanvas = useReplayCanvas(renderedCanvasNodes, renderedEdges, replay)
+  const replayRetry = { activeRunActions, onRunAction: (jobId: string, action: FlowRunAction) => { void runFlowJobAction(jobId, action) } }
   const { runAutomationSandboxTest, generateWebhookSecret, copyWebhookValue, runTriggerTest } = useFlowTestHandlers({
     sandboxTestRepoId, setSandboxTestRunning, setSandboxTestResult, setSandboxTestError,
     webhookSecretGeneratingRef, setWebhookSecretGenerating, setGeneratedWebhookSecretState, setTriggerTestRunning,
@@ -320,7 +332,7 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
     persistFlow, autosaveTimeoutRef, autosaveAttemptSignatureRef, setSaveStatus })
 
   useFlowKeyboardEffects({
-    selectedFlow, selectedRunId, activeFlowTab, contextMenu, closeContextMenu, contextMenuRef, canvasRef,
+    selectedFlow, selectedRunId: replay.detailsOpen ? selectedRunId : null, activeFlowTab, contextMenu, closeContextMenu, contextMenuRef, canvasRef,
     persistFlow, undoDraft, redoDraft, duplicateSelectedCanvasItems, copySelectedCanvasItems, cutSelectedCanvasItems,
     pasteCanvasItems, selectAllCanvasAgents, clearCanvasSelection, deleteSelectedCanvasItems,
     selectedNodeId: draft?.selectedNodeId ?? null, openAppendMenuForSelection, nudgeCanvasSelection,
@@ -341,7 +353,8 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
             switcherActions={{ onConfigureTrigger: configureTrigger, onDuplicate: () => void duplicateSelectedFlow(), onDelete: () => void deleteSelectedFlow(),
               onSaveAsTemplate: () => { setSaveTemplateName(selectedFlow.name); setSaveTemplateScope(activeTeamId && teamTemplatesCanWrite ? "team" : "personal"); setTemplatePickerOpen(false); setSaveTemplateOpen(true) } }}
             saveStatus={saveStatus} dirty={dirty} saving={saving} saveStatusTitle={saveStatusTitle} saveStatusAnnouncement={saveStatusAnnouncement} primaryModifierLabel={primaryModifierLabel}
-            onPersist={() => void persistFlow({ reason: "manual" })} estimate={estimate} problems={problems} activeFlowTab={activeFlowTab} onTabChange={setActiveFlowTab} runsCount={flowRuns.length}
+            onPersist={() => void persistFlow({ reason: "manual" })} estimate={estimate} problems={replayCanvas.problems.length > 0 ? [...problems, ...replayCanvas.problems] : problems}
+            activeFlowTab={replay.active ? "runs" : activeFlowTab} onTabChange={(tab) => { if (replay.active) replay.exitReplay(); setActiveFlowTab(tab) }} runsCount={flowRuns.length}
             canUndo={canUndo} canRedo={canRedo} onUndo={undoDraft} onRedo={redoDraft} layoutMenu={<FlowLayoutMenuItems onLayout={(mode) => { layoutCanvas(mode) }} onStraighten={() => straightenCanvasSelection()} />}
             assistantOpen={assistantPanelOpen} onToggleAssistant={() => toggleAssistantPanel()} onRunTest={configureTrigger} publishing={publishing} shouldPublishLatestDraft={shouldPublishLatestDraft}
             primaryActionLabel={primaryActionLabel} primaryActionClassName={primaryActionClassName} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()} />
@@ -350,14 +363,14 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
       ) : null}
       {inspectorDockCollapsed && <button type="button" onClick={() => setInspectorCollapsed(false)} aria-label="Expand inspector" title="Expand inspector" className="flows-inspector-dock-toggle absolute right-3 top-[60px] z-30 size-8 place-items-center rounded-md border border-border bg-card/95 text-muted-foreground shadow-sm transition-colors hover:border-foreground/25 hover:text-foreground"><SidebarExpand className="size-4 rotate-180" /></button>}
       <div ref={paneGridRef} style={{ "--flows-panel-width": `${panelWidth}px` } as CSSProperties}
-        className={cn("flows-pane-grid grid min-h-0 flex-1", inspectorOpen && "flows-pane-grid-inspector-open", assistantPanelOpen && "flows-pane-grid-assistant-open", sidebarCollapsed && "flows-pane-grid-sidebar-collapsed", inspectorDockCollapsed && "flows-pane-grid-inspector-collapsed")}>
-        <NodeLibrarySidebar sidebarCollapsed={sidebarCollapsed} onCollapse={setSidebarCollapsed} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} />
+        className={cn("flows-pane-grid grid min-h-0 flex-1", inspectorOpen && "flows-pane-grid-inspector-open", assistantPanelOpen && "flows-pane-grid-assistant-open", paletteCollapsed && "flows-pane-grid-sidebar-collapsed", inspectorDockCollapsed && "flows-pane-grid-inspector-collapsed")}>
+        <NodeLibrarySidebar sidebarCollapsed={paletteCollapsed} onCollapse={(collapsed) => { replay.setPaletteCollapsed(collapsed); setSidebarCollapsed(collapsed) }} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} />
         <section ref={editorRef} tabIndex={0} onMouseDownCapture={() => editorRef.current?.focus()} className="flows-editor-column min-w-0 min-h-0 flex flex-col bg-transparent outline-none">
           {!selectedFlow || !draft ? <div data-testid="flow-editor-placeholder" className="flex h-full flex-col items-center justify-center gap-2 font-sans text-sm text-muted-foreground">{routeFlowMissing ? <><span>This automation does not exist or you no longer have access to it.</span><a href={automationsHref} className="text-foreground underline underline-offset-4">Back to Automations</a></> : flowId || isLoading ? "Loading automation…" : "Select or create a flow to begin."}</div> : (
-            <Tabs value={activeFlowTab} onValueChange={setActiveFlowTab} className="relative flex min-h-0 flex-1 flex-col gap-0">
+            <Tabs value={replay.active ? "editor" : activeFlowTab} onValueChange={setActiveFlowTab} className="relative flex min-h-0 flex-1 flex-col gap-0">
               <TabsContent value="editor" forceMount className="flex-1 min-h-0 relative flex flex-col data-[state=inactive]:hidden">
                 <div ref={canvasRef} tabIndex={-1} onMouseDownCapture={() => canvasRef.current?.focus()} className="relative min-h-0 flex-1 outline-none">
-                  <ReactFlow nodes={renderedCanvasNodes} edges={renderedEdges} nodeTypes={NODE_TYPES} edgeTypes={edgeTypes} colorMode={canvasColorMode} panOnDrag={spacePanActive ? [0, 1] : false} selectionOnDrag={!spacePanActive}
+                  <ReactFlow nodes={replayCanvas.nodes} edges={replayCanvas.edges} nodeTypes={NODE_TYPES} edgeTypes={edgeTypes} colorMode={canvasColorMode} panOnDrag={spacePanActive ? [0, 1] : false} selectionOnDrag={!spacePanActive}
                     panActivationKeyCode={null} deleteKeyCode={null} onPaneContextMenu={handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
                     onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onSelectionChange={onSelectionChange} onMoveStart={(e) => { if (e) closeContextMenu() }}
                     onMoveEnd={(_e, v) => updateDraft((c) => ({ ...c, viewport: v }), { recordHistory: false })} defaultViewport={draft.viewport}
@@ -368,24 +381,27 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
                     <div aria-hidden="true" data-testid="flow-canvas-vignette" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: FLOW_CANVAS_VIGNETTE_BACKGROUND }} />
                     <Controls showInteractive={false} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} position="bottom-left" className="flows-zoom-cluster" /><ResponsiveMiniMap />
                   </ReactFlow>
+                  {replay.active ? <ReplayBanner replay={replay} scope={scope} {...replayRetry} /> : null}
                   {contextMenu && contextMenuPosition && <CanvasContextMenu contextMenu={contextMenu} contextMenuRef={contextMenuRef} contextMenuPosition={contextMenuPosition} hasCanvasSelection={hasCanvasSelection} canUndo={canUndo} canRedo={canRedo}
                     saving={saving} dirty={dirty} draftNodes={draft?.nodes ?? []} runContextMenuAction={runContextMenuAction} addNode={addNode} insertNodeOnEdge={insertNodeOnEdge} appendNodeAfter={appendNodeAfter} tidyCanvasLayout={tidyCanvasLayout} straightenCanvasSelection={straightenCanvasSelection}
                     undoDraft={undoDraft} redoDraft={redoDraft} persistFlow={persistFlow} duplicateSelectedCanvasItems={duplicateSelectedCanvasItems} deleteSelectedCanvasItems={deleteSelectedCanvasItems} selectAllCanvasAgents={selectAllCanvasAgents}
                     clearCanvasSelection={clearCanvasSelection} duplicateContextMenuNode={duplicateContextMenuNode} deleteContextMenuNode={deleteContextMenuNode} />}
                 </div>
-                <ExecutionBar flowRuns={flowRuns} latestFlowRun={latestFlowRun} latestFlowRunStatus={latestFlowRunStatus} onViewRuns={() => setActiveFlowTab("runs")} onSelectRun={setSelectedRunId} />
+                {replay.active ? <ReplayDrawer replay={replay} flowRuns={flowRuns} selectedNodeId={selectedNode?.id ?? null} onSelectNode={selectCanvasNode} />
+                  : <ExecutionBar flowRuns={flowRuns} latestFlowRun={latestFlowRun} latestFlowRunStatus={latestFlowRunStatus} onViewRuns={() => setActiveFlowTab("runs")} onSelectRun={replay.enterRun} />}
               </TabsContent>
-              <TabsContent value="runs" className="flex-1 min-h-0 overflow-y-auto"><RunsTabContent flowRuns={flowRuns} selectedRunId={selectedRunId} onSelectRun={setSelectedRunId} activeRunActions={activeRunActions} onRunAction={(j, a) => { void runFlowJobAction(j, a) }} /></TabsContent>
+              <TabsContent value="runs" className="flex-1 min-h-0 overflow-y-auto"><RunsTabContent flowRuns={flowRuns} selectedRunId={selectedRunId} onSelectRun={replay.enterRun} activeRunActions={activeRunActions} onRunAction={(j, a) => { void runFlowJobAction(j, a) }} /></TabsContent>
             </Tabs>
           )}
         </section>
-        <FlowRunDetailsDialog open={Boolean(selectedRunId)} runDetail={selectedRunDetail} runSummary={selectedRunSummary} loading={selectedRunDetailLoading} error={selectedRunDetailError} activeRunActions={activeRunActions} reviewFindingIssueActionId={reviewFindingIssueActionId}
-          onOpenChange={(o) => { if (!o) setSelectedRunId(null) }} onRunAction={(j, a) => { void runFlowJobAction(j, a) }} onCreateReviewFindingIssue={(f) => { void createReviewFindingIssue(f) }} />
+        <FlowRunDetailsDialog open={replay.detailsOpen && Boolean(selectedRunId)} runDetail={selectedRunDetail} runSummary={selectedRunSummary} loading={selectedRunDetailLoading} error={selectedRunDetailError} activeRunActions={activeRunActions} reviewFindingIssueActionId={reviewFindingIssueActionId}
+          onOpenChange={(o) => { if (!o) replay.setDetailsOpen(false) }} onRunAction={(j, a) => { void runFlowJobAction(j, a) }} onCreateReviewFindingIssue={(f) => { void createReviewFindingIssue(f) }} />
         {rightSheetOpen && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { if (assistantPanelOpen) setAssistantPanelOpen(false); else { clearCanvasSelection(); setAutomationSheetOpen(false) } }} />}
         <FlowInspectorPanel panelWidth={panelWidth} onPanelWidthChange={setPanelWidth} gridRef={paneGridRef} open={rightSheetOpen} animateOpen={rightSheetAnimateOpen}
           assistant={assistantPanelOpen && selectedFlow && draftGraph ? <FlowAssistantPanel key={selectedFlow.id} flowId={selectedFlow.id} graph={draftGraph} onApplyGraph={applyAssistantGraph} /> : null}
           selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} latestFlowRun={latestFlowRun} scrollRef={inspectorScrollRef} onCollapse={() => setInspectorCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); setAutomationSheetOpen(true) }}
           onDuplicateNode={duplicateContextMenuNode} onDeleteNode={deleteContextMenuNode} updateDraft={updateDraft} onFlowNameChange={handleFlowNameChange}
+          replayTabs={replayInspectorTabs(replay, { scope, selectedNodeId: selectedNode?.id ?? null, ...replayRetry })}
           triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={() => { if (currentTriggerNode) selectCanvasNode(currentTriggerNode.id) }} onOpenAssistant={() => toggleAssistantPanel()}
           nodeInspector={<>
                     {selectedAgentNode && <AgentInspector node={selectedAgentNode} draft={draft} agents={agents ?? []} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} selectedAgentDefinition={selectedAgentDefinition} availableModelOptions={availableModelOptions} enabledModelIds={enabledModelIds} quickReplaceFlowModelId={quickReplaceFlowModelId} quickReplaceFlowModelName={quickReplaceFlowModelName} canQuickReplaceFlowModel={canQuickReplaceFlowModel} harnessesResponse={harnessesResponse} harnessesLoading={harnessesLoading} harnessesError={harnessesError} apiKeysSettingsHref={apiKeysSettingsHref} sandboxTestRepoId={sandboxTestRepoId} onSandboxTestRepoIdChange={setSandboxTestRepoId} sandboxTestRepos={sandboxTestRepos} sandboxTestResult={sandboxTestResult} sandboxTestError={sandboxTestError} sandboxTestRunning={sandboxTestRunning} onRunSandboxTest={runAutomationSandboxTest} onClearSandboxTest={() => { setSandboxTestResult(null); setSandboxTestError(null) }} selectedStartConfig={selectedStartConfig} errorRouted={selectedAgentErrorRouted} onStopOnError={() => updateDraft((c) => ({ ...c, edges: c.edges.filter((e) => !(e.source === selectedAgentNode.id && e.sourceHandle === FAILURE_HANDLE_ID)) }), { mergeKey: "agent-stop-on-error" })} onAddErrorHandler={(x, y) => openErrorHandlerMenu(selectedAgentNode.id, x, y)} />}

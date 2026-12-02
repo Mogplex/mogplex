@@ -121,6 +121,8 @@ test("workflows builder and portalled surfaces follow the light app theme", asyn
   // light palette via `.flows-theme`.
   await page.getByTestId("flows-runs-tab").click();
   await page.getByTestId("flow-run-card-run-1").click();
+  // Picking a run replays it on the canvas; Details opens the full record.
+  await page.getByTestId("flow-replay-details").click();
   const runDialog = page.locator('[data-slot="dialog-content"]');
   await expect(runDialog).toBeVisible();
   await expect(runDialog.getByText("Overview")).toBeVisible();

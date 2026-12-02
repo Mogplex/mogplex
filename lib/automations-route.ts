@@ -60,6 +60,29 @@ export function buildAutomationEditorHref(
 }
 
 /**
+ * The editor replaying one run, `/[scope]/automations/[flowId]/runs/[runId]`.
+ * A run link lands here and opens the canvas in that run's state.
+ */
+export function buildAutomationRunHref(
+  scope: string,
+  flowId: string,
+  runId: string
+): string {
+  return scopedHref(
+    scope,
+    `/automations/${encodeURIComponent(flowId)}/runs/${encodeURIComponent(runId)}`
+  );
+}
+
+const AUTOMATION_RUN_PATH = /\/automations\/[^/]+\/runs\/([^/?#]+)/;
+
+/** The run a replay URL names, or null outside one. */
+export function readAutomationRunId(pathname: string): string | null {
+  const match = AUTOMATION_RUN_PATH.exec(pathname);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+/**
  * True inside one automation, `/[scope]/automations/[flowId]` and any page
  * nested under it; false on the list.
  */

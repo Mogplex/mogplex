@@ -364,6 +364,8 @@ test("running flow runs expose cancel in the recent runs rail", async ({
   );
 
   await page.getByTestId("flow-run-card-job-running").click();
+  // Picking a run replays it on the canvas; Details opens the full record.
+  await page.getByTestId("flow-replay-details").click();
   const dialog = page.locator("[data-slot='dialog-content']");
   await expect(dialog.getByText("Cancellation", { exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Cancel" })).toHaveCount(0);

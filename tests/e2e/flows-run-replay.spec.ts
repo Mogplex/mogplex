@@ -1,0 +1,233 @@
+import { expect, test, type Page } from "@playwright/test";
+import { stubFlowsPage } from "./helpers/flows-pane-keyboard-fixtures";
+import {
+  buildFailedRunDetail,
+  buildSucceededRunDetail,
+  stubReplayRuns,
+} from "./helpers/flows-run-replay-fixtures";
+
+// start -> Reviewer A -> Reviewer B -> end; the failed run stops in Reviewer B.
+const canvasNode = (page: Page, id: string) =>
+  page.locator(`.react-flow__node[data-id="${id}"] .flows-node-card`);
+const canvasEdge = (page: Page, id: string) =>
+  page.getByTestId(`flow-edge-${id}`);
+
+async function openEditor(page: Page, path = "/alex/automations/flow-1") {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(path);
+  await page.waitForLoadState("networkidle");
+  await expect(canvasNode(page, "agent-a")).toBeVisible();
+}
+
+async function pickRunFromStrip(page: Page, runId: string) {
+  await page.getByRole("button", { name: "Expand runs" }).click();
+  await page.getByTestId(`flow-runs-strip-run-${runId}`).click();
+}
+
+test.describe("Run replay", () => {
+  test.beforeEach(async ({ page }) => {
+    await stubFlowsPage(page);
+    await stubReplayRuns(page, [
+      buildFailedRunDetail(),
+      buildSucceededRunDetail(),
+    ]);
+  });
+
+  test("picking a failed run turns the canvas into that run", async ({
+    page,
+  }) => {
+    await openEditor(page);
+    await pickRunFromStrip(page, "job-failed");
+
+    const banner = page.getByTestId("flow-replay-banner");
+    await expect(banner).toContainText("failed at Reviewer B");
+    await expect(page).toHaveURL(
+      /\/alex\/automations\/flow-1\/runs\/job-failed$/
+    );
+    await expect(page.getByTestId("flows-runs-tab")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+
+    await expect(canvasNode(page, "start")).toHaveAttribute(
+      "data-variant",
+      "done"
+    );
+    await expect(canvasNode(page, "agent-a")).toHaveAttribute(
+      "data-variant",
+      "done"
+    );
+    await expect(canvasNode(page, "agent-b")).toHaveAttribute(
+      "data-variant",
+      "fail"
+    );
+    await expect(canvasNode(page, "end")).toHaveAttribute(
+      "data-variant",
+      "skip"
+    );
+    await expect(canvasNode(page, "agent-b")).toContainText(
+      "exit 1 · harness exited 1"
+    );
+    await expect(canvasEdge(page, "edge-1")).toHaveAttribute(
+      "data-replay",
+      "taken"
+    );
+    await expect(canvasEdge(page, "edge-2")).toHaveAttribute(
+      "data-replay",
+      "taken"
+    );
+    await expect(canvasEdge(page, "edge-3")).toHaveAttribute(
+      "data-replay",
+      "untaken"
+    );
+    await expect(
+      page.getByTestId("flow-replay-missing-handler-agent-b")
+    ).toBeVisible();
+    await expect(page.getByTestId("flow-problems")).toHaveText(/1 problem/);
+
+    // The failing node is selected and the inspector opens on This run.
+    const thisRun = page.getByTestId("flows-inspector-this-run");
+    await expect(page.getByRole("tab", { name: "This run" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await expect(thisRun).toContainText("failed · exit 1");
+    await expect(thisRun).toContainText("46s");
+    await expect(thisRun).toContainText("41.2k in · 6.8k out");
+    await expect(thisRun).toContainText("$0.11");
+    await expect(thisRun).toContainText("automation/preview-7f3a");
+    await expect(
+      thisRun.getByRole("link", { name: /sbx_9k2f/ })
+    ).toHaveAttribute(
+      "href",
+      "/alex/observability?repo_id=repo-1&sandbox_record_id=sbx-rec-1"
+    );
+    await expect(thisRun.getByTestId("flows-inspector-tool-call")).toHaveCount(
+      3
+    );
+
+    // The node's settings stay one tab away.
+    await page.getByRole("tab", { name: "Config" }).click();
+    await expect(
+      page.getByRole("radiogroup", { name: "On error" })
+    ).toBeVisible();
+  });
+
+  test("Retry run requeues the run and Open sandbox links to its sandbox", async ({
+    page,
+  }) => {
+    const requeued: string[] = [];
+    await page.route("**/api/observability/jobs/*/requeue", async (route) => {
+      requeued.push(route.request().url());
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ jobRunId: "job-new" }),
+      });
+    });
+    await openEditor(page, "/alex/automations/flow-1/runs/job-failed");
+
+    const banner = page.getByTestId("flow-replay-banner");
+    await expect(
+      banner.getByRole("link", { name: /Open sandbox/ })
+    ).toHaveAttribute(
+      "href",
+      "/alex/observability?repo_id=repo-1&sandbox_record_id=sbx-rec-1"
+    );
+    await banner.getByRole("button", { name: "Retry run" }).click();
+    await expect
+      .poll(() => requeued)
+      .toEqual([
+        expect.stringContaining("/api/observability/jobs/job-failed/requeue"),
+      ]);
+  });
+
+  test("the scrubber moves the canvas through the run's steps", async ({
+    page,
+  }) => {
+    await openEditor(page, "/alex/automations/flow-1/runs/job-failed");
+
+    const drawer = page.getByTestId("flow-replay-drawer");
+    await drawer.getByRole("tab", { name: "Steps" }).click();
+    const scrubber = drawer.getByRole("slider", { name: "Replay position" });
+    await expect(scrubber).toHaveAttribute("aria-valuetext", /Step 3 of 3/);
+    await expect(drawer.getByTestId("flow-replay-step-agent-b")).toContainText(
+      "harness exited 1"
+    );
+
+    await scrubber.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(scrubber).toHaveAttribute(
+      "aria-valuetext",
+      /Step 2 of 3 · Reviewer A/
+    );
+    await expect(canvasNode(page, "agent-a")).toHaveAttribute(
+      "data-variant",
+      "done"
+    );
+    await expect(canvasNode(page, "agent-b")).toHaveAttribute(
+      "data-variant",
+      "skip"
+    );
+    await expect(canvasEdge(page, "edge-2")).toHaveAttribute(
+      "data-replay",
+      "untaken"
+    );
+
+    await drawer.getByRole("tab", { name: "Logs" }).click();
+    const logs = drawer.getByTestId("flow-replay-logs");
+    await expect(logs).toContainText("Reviewer A finished");
+    await expect(logs).not.toContainText("Command failed with exit code 1.");
+    await scrubber.focus();
+    await page.keyboard.press("End");
+    await expect(logs).toContainText("Command failed with exit code 1.");
+
+    await drawer.getByRole("tab", { name: "Output" }).click();
+    await expect(drawer.getByTestId("flow-replay-output")).toContainText(
+      "harness exited 1"
+    );
+  });
+
+  test("a run link opens straight into replay and Esc returns to the same draft", async ({
+    page,
+  }) => {
+    await openEditor(page);
+    await page.getByTestId("flow-library-add-delay").click();
+    await expect(page.locator(".react-flow__node")).toHaveCount(5);
+
+    await pickRunFromStrip(page, "job-ok");
+    const banner = page.getByTestId("flow-replay-banner");
+    await expect(banner).toContainText("succeeded");
+    await expect(
+      banner.getByRole("button", { name: "Retry run" })
+    ).toBeDisabled();
+    for (const id of ["start", "agent-a", "agent-b", "end"]) {
+      await expect(canvasNode(page, id)).toHaveAttribute(
+        "data-variant",
+        "done"
+      );
+    }
+
+    await page.keyboard.press("Escape");
+    await expect(banner).toHaveCount(0);
+    await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
+    await expect(page.getByRole("tab", { name: "Canvas" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await expect(page.locator(".react-flow__node")).toHaveCount(5);
+    await expect(canvasNode(page, "agent-b")).toHaveAttribute(
+      "data-variant",
+      "default"
+    );
+
+    // The deep link lands in the replay; picking Canvas leaves it.
+    await page.goto("/alex/automations/flow-1/runs/job-failed");
+    await expect(page.getByTestId("flow-replay-banner")).toContainText(
+      "failed at Reviewer B"
+    );
+    await page.getByRole("tab", { name: "Canvas" }).click();
+    await expect(page.getByTestId("flow-replay-banner")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
+  });
+});

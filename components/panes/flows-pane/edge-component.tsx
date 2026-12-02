@@ -59,13 +59,17 @@ export function FlowSemanticEdge({
     targetPosition,
   })
   const showInsert = Boolean(edgeData?.onInsertMenu) && (hovered || selected)
+  const replay = edgeData?.replay
+  const replayStroke =
+    replay === "taken" ? "var(--flows-tone-success)" : replay === "error" ? "var(--flows-tone-danger)" : undefined
 
   return (
     <>
       <g
         data-testid={`flow-edge-${id}`}
         data-hovered={hovered ? "true" : undefined}
-        className={cn(hovered && "flows-edge-hovered")}
+        data-replay={replay}
+        className={cn(hovered && "flows-edge-hovered", replay === "untaken" && "flows-edge-replay-untaken")}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
@@ -77,8 +81,8 @@ export function FlowSemanticEdge({
           className={cn("flows-edge-path-foreground", toneClass)}
           style={{
             // Inline, because React Flow's unlayered stroke rule outranks ours.
-            stroke: hovered ? "var(--primary)" : undefined,
-            strokeWidth: selected || hovered ? 2 : 1.5,
+            stroke: hovered ? "var(--primary)" : replayStroke,
+            strokeWidth: selected || hovered || replayStroke ? 2 : 1.5,
             strokeDasharray: isErrorRoute ? "4 4" : undefined,
           }}
         />

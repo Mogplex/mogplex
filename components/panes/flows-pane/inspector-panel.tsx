@@ -68,6 +68,37 @@ export interface FlowInspectorPanelProps {
   triggerProvider: string
   onConfigureTrigger: () => void
   onOpenAssistant: () => void
+  /** While a run is replayed: its This run tab, one tab away from Config. */
+  replayTabs?: InspectorReplayTabs | null
+}
+
+export type InspectorReplayTabs = {
+  active: "run" | "config"
+  onChange: (tab: "run" | "config") => void
+  content: ReactNode
+}
+
+function InspectorTabs({ tabs }: { tabs: InspectorReplayTabs }) {
+  return (
+    <div role="tablist" aria-label="Inspector view" className="flex shrink-0 gap-0.5 border-b border-border px-3">
+      {(["config", "run"] as const).map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          role="tab"
+          aria-selected={tabs.active === tab}
+          data-testid={`flows-inspector-tab-${tab}`}
+          onClick={() => tabs.onChange(tab)}
+          className={cn(
+            "-mb-px h-9 border-b-2 px-2.5 text-[12.5px] font-medium transition-colors",
+            tabs.active === tab ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {tab === "config" ? "Config" : "This run"}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 /**
@@ -149,8 +180,11 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
               </button>
             )}
           </div>
+          {props.replayTabs ? <InspectorTabs tabs={props.replayTabs} /> : null}
           <div key={selectedFlow.id} ref={scrollRef} data-testid="flows-inspector-scroll" className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-            {selectedNode ? (
+            {props.replayTabs?.active === "run" ? (
+              props.replayTabs.content
+            ) : selectedNode ? (
               <section key={selectedNode.id} data-testid="flows-inspector-node" className="space-y-4">
                 {props.nodeInspector}
               </section>
@@ -166,7 +200,7 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
               />
             )}
           </div>
-          <InspectorRunSummary run={props.latestFlowRun} nodeId={selectedNode?.id ?? null} />
+          {props.replayTabs ? null : <InspectorRunSummary run={props.latestFlowRun} nodeId={selectedNode?.id ?? null} />}
         </div>
       ))}
     </aside>

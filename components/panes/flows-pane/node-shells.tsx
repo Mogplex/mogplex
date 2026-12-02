@@ -62,7 +62,7 @@ function portStyle(index: number, vertical: boolean) {
 function LastRunState({ display }: { display: FlowNodeDisplay }) {
   if (display.variant === "ghost") return <span>new</span>
   const run = display.lastRun
-  if (!run) return <span>not run yet</span>
+  if (!run) return <span>{display.variant === "skip" ? "skipped" : "not run yet"}</span>
   const metrics = formatRunMetrics(run.durationMs, run.costUsd)
   if (run.status === "success") {
     return (
@@ -132,8 +132,11 @@ export function FlowNodeShell({
     updateNodeInternals(nodeId)
   }, [display.direction, ports.length, nodeId, updateNodeInternals])
 
+  // Replaying a run that failed here calls out the missing handler in place.
+  const failedWithoutHandler = display.variant === "fail"
   const showErrorSlot =
-    errorPort && !display.hasErrorHandler && display.onAddErrorHandler && display.variant === "default"
+    errorPort && !display.hasErrorHandler && display.onAddErrorHandler &&
+    (display.variant === "default" || failedWithoutHandler)
 
   return (
     <div
@@ -182,6 +185,11 @@ export function FlowNodeShell({
       ) : (
         <div className="h-3" />
       )}
+      {display.variant === "fail" && display.runNote ? (
+        <div data-testid={`flow-node-run-note-${nodeId}`} className="flows-node-run-note" title={display.runNote}>
+          {display.runNote}
+        </div>
+      ) : null}
       {footer ? (
         <div className="flows-node-footer">
           <LastRunState display={display} />
@@ -200,7 +208,14 @@ export function FlowNodeShell({
         </div>
       ) : null}
       {showErrorSlot ? (
-        <div className={cn("flows-node-error-slot nodrag nopan", vertical && "flows-node-error-slot-vertical")}>
+        <div
+          data-testid={failedWithoutHandler ? `flow-replay-missing-handler-${nodeId}` : undefined}
+          className={cn(
+            "flows-node-error-slot nodrag nopan",
+            vertical && "flows-node-error-slot-vertical",
+            failedWithoutHandler && "flows-node-error-slot-callout",
+          )}
+        >
           <span aria-hidden className="flows-node-error-slot-line" />
           <button
             type="button"
@@ -212,7 +227,7 @@ export function FlowNodeShell({
             className="flows-node-error-slot-button"
           >
             <Plus aria-hidden />
-            Add error handler
+            {failedWithoutHandler ? "No error handler · add one" : "Add error handler"}
           </button>
         </div>
       ) : null}

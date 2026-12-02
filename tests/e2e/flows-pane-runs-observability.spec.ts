@@ -428,8 +428,8 @@ async function checkRunDialog(page: Page, draftTest: boolean) {
   await expect(runCard.getByRole("button", { name: "Repair" })).toHaveCount(0);
   await expect(runCard.getByRole("button", { name: "Cancel" })).toHaveCount(0);
 
-  await runCard.click();
-
+  await runCard.click(); // replays the run; Details opens the full record
+  await page.getByTestId("flow-replay-details").click();
   const dialog = page.locator("[data-slot='dialog-content']");
   await expect(dialog.getByText("Run details", { exact: true })).toBeVisible();
   const dialogBox = await dialog.boundingBox();

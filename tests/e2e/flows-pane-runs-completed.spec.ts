@@ -231,6 +231,8 @@ test("completed runs hide follow-up actions and show the terminal empty state", 
   await page.getByRole("tab", { name: /^Runs/ }).click();
 
   await page.getByTestId("flow-run-card-job-success").click();
+  // Picking a run replays it on the canvas; Details opens the full record.
+  await page.getByTestId("flow-replay-details").click();
 
   const dialog = page.locator("[data-slot='dialog-content']");
   await expect(dialog).toHaveAccessibleName(/^Run details/);

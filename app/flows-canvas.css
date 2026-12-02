@@ -372,4 +372,55 @@
     font-size: 11.5px;
     font-weight: 500;
   }
+  /* Run replay: the run's path is drawn on the canvas. Edges it did not take
+     fade; a failed node prints its exit code, and a missing error handler is
+     called out beside it instead of waiting for hover. */
+  .flows-pane .flows-edge-replay-untaken {
+    opacity: 0.35;
+  }
+
+  .flows-pane .flows-node-card .flows-node-run-note {
+    margin-top: -6px;
+    overflow: hidden;
+    padding: 0 14px 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--flows-tone-danger-text);
+  }
+
+  .flows-pane .flows-node-error-slot.flows-node-error-slot-callout {
+    display: flex;
+  }
+
+  .flows-pane .flows-node-error-slot-callout .flows-node-error-slot-line {
+    border-color: var(--flows-tone-danger);
+  }
+
+  .flows-pane .flows-node-error-slot-callout .flows-node-error-slot-button {
+    border-color: var(--flows-tone-danger);
+    background: color-mix(in srgb, var(--flows-tone-danger) 6%, var(--flows-node-bg));
+    color: var(--flows-tone-danger-text);
+  }
+
+  /* The scrubber: a step bar with a marker at the cursor. Its range input is
+     invisible and only carries keyboard focus, so the ring goes on the bar. */
+  .flows-pane .flows-replay-scrubber-marker {
+    position: absolute;
+    top: 0;
+    width: 4px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--foreground);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .flows-pane .flows-replay-scrubber:has(input:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
 }
