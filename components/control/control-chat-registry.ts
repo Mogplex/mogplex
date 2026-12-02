@@ -3,8 +3,43 @@
 import { Chat } from "@ai-sdk/react";
 import { DefaultChatTransport, validateUIMessages, type UIMessage } from "ai";
 import { createControlApprovalSubmission } from "@/lib/control/approval-submission";
-import { CONTROL_TURN_RUNNING_MESSAGE } from "@/lib/control/turn-conflict";
+import {
+  CALL_NO_LONGER_ACTIVE_MESSAGE,
+  CONTROL_TURN_RUNNING_MESSAGE,
+} from "@/lib/control/turn-conflict";
 import { isUuid } from "@/lib/uuid";
+
+/**
+ * Ask the server to cancel a durable Control turn. A 409 for a call that
+ * already ended is also a successful stop; the route's other 409 (sandbox
+ * not ready) is not.
+ */
+async function cancelRemoteTurn(callId: string): Promise<boolean> {
+  try {
+    const response = await fetch(
+      `/api/observability/calls/${encodeURIComponent(callId)}/cancel`,
+      { method: "POST" }
+    );
+    if (response.ok) return true;
+    const body = (await response.json().catch(() => null)) as {
+      error?: unknown;
+    } | null;
+    if (
+      response.status === 409 &&
+      body?.error === CALL_NO_LONGER_ACTIVE_MESSAGE
+    )
+      return true;
+    console.error("[control] cancel request failed", {
+      callId,
+      status: response.status,
+      error: body?.error,
+    });
+    return false;
+  } catch (error) {
+    console.error("[control] cancel request failed", { callId, error });
+    return false;
+  }
+}
 
 function isRunning(chat: Chat<UIMessage>) {
   return chat.status === "submitted" || chat.status === "streaming";
@@ -19,6 +54,13 @@ export class ControlChatRegistry {
   private readonly chats = new Map<string, Chat<UIMessage>>();
   private readonly remoteTurns = new Map<string, string>();
   private readonly remoteErrors = new Map<string, Error>();
+  // A failed Stop leaves the turn running, so refreshes of that turn must not
+  // clear it. It belongs to one run and ends with that run, a new submission,
+  // or clearError.
+  private readonly stopErrors = new Map<
+    string,
+    { callId: string; error: Error }
+  >();
   private readonly refreshRevisions = new Map<string, number>();
   private readonly hydrated = new Set<string>();
   private readonly persisting = new Set<string>();
@@ -65,7 +107,12 @@ export class ControlChatRegistry {
     this.publishSnapshot(sessionId, {
       messages: chat.messages,
       status: running ? "streaming" : chat.status,
-      error: chat.error ?? this.remoteErrors.get(sessionId),
+      // The Stop failure is newer than any chat or run error: the person must
+      // see that Stop did not take effect even after a dropped connection.
+      error:
+        this.stopErrors.get(sessionId)?.error ??
+        chat.error ??
+        this.remoteErrors.get(sessionId),
     });
   }
 
@@ -92,13 +139,20 @@ export class ControlChatRegistry {
       return;
     const active =
       data.call && ["pending", "streaming"].includes(data.call.status);
-    if (active) this.remoteTurns.set(sessionId, data.call.id);
-    else this.remoteTurns.delete(sessionId);
+    this.trackRemoteTurn(sessionId, active ? data.call.id : undefined);
     if (typeof data.call?.error === "string")
       this.remoteErrors.set(sessionId, new Error(data.call.error));
     else this.remoteErrors.delete(sessionId);
     this.hydrate(sessionId, messages);
     this.onSnapshot(sessionId, chat);
+  }
+
+  /** Record the session's running call; a Stop failure lives only with it. */
+  private trackRemoteTurn(sessionId: string, callId: string | undefined) {
+    if (callId) this.remoteTurns.set(sessionId, callId);
+    else this.remoteTurns.delete(sessionId);
+    if (this.stopErrors.get(sessionId)?.callId !== callId)
+      this.stopErrors.delete(sessionId);
   }
 
   async refreshActive(activeId: string) {
@@ -169,6 +223,7 @@ export class ControlChatRegistry {
         if (data.sessionId !== sessionId || !data.aiCallId) return;
         this.remoteTurns.set(sessionId, data.aiCallId);
         this.remoteErrors.delete(sessionId);
+        this.stopErrors.delete(sessionId);
         this.onSnapshot(sessionId, chat);
         if (stopBeforeAcknowledgement) {
           void chat.stop().catch((error: Error) => {
@@ -203,6 +258,7 @@ export class ControlChatRegistry {
         throw new Error(CONTROL_TURN_RUNNING_MESSAGE);
       stopBeforeAcknowledgement = false;
       this.remoteErrors.delete(sessionId);
+      this.stopErrors.delete(sessionId);
       this.assertNotArchiving(sessionId);
       if (this.chats.get(sessionId) !== chat)
         throw new Error(
@@ -214,6 +270,7 @@ export class ControlChatRegistry {
     const { clearError } = chat;
     chat.clearError = () => {
       this.remoteErrors.delete(sessionId);
+      this.stopErrors.delete(sessionId);
       clearError();
       this.onSnapshot(sessionId, chat);
     };
@@ -226,16 +283,31 @@ export class ControlChatRegistry {
         return;
       }
       stopBeforeAcknowledgement = false;
-      if (callId) {
-        const response = await fetch(
-          `/api/observability/calls/${encodeURIComponent(callId)}/cancel`,
-          { method: "POST" }
-        );
-        if (!response.ok && response.status !== 409)
-          throw new Error("Could not stop the agent. Try again.");
+      if (callId && !(await cancelRemoteTurn(callId))) {
+        // Stop is a fire-and-forget click: report the failure on the session
+        // instead of rejecting a promise nothing awaits. A removed session
+        // has no view left to show it.
+        if (this.chats.get(sessionId) !== chat) return;
+        this.stopErrors.set(sessionId, {
+          callId,
+          error: new Error("Could not stop the agent. Try again."),
+        });
+        this.onSnapshot(sessionId, chat);
+        return;
       }
+      // A retried Stop worked: take the old failure down now, even if the
+      // refresh below fails or is superseded.
+      if (this.stopErrors.delete(sessionId)) this.onSnapshot(sessionId, chat);
       await stop();
-      if (callId) await this.refreshRemote(sessionId);
+      if (!callId) return;
+      // The cancel succeeded; a failed refresh only delays the transcript
+      // until the next realtime update, so it must not reject the click.
+      await this.refreshRemote(sessionId).catch((error) => {
+        console.error("[control] refresh after stop failed", {
+          sessionId,
+          error,
+        });
+      });
     };
     const addApproval = chat.addToolApprovalResponse;
     chat.addToolApprovalResponse = async (response) => {
@@ -243,6 +315,7 @@ export class ControlChatRegistry {
         throw new Error(CONTROL_TURN_RUNNING_MESSAGE);
       stopBeforeAcknowledgement = false;
       this.remoteErrors.delete(sessionId);
+      this.stopErrors.delete(sessionId);
       this.assertNotArchiving(sessionId);
       if (this.chats.get(sessionId) !== chat)
         throw new Error(
@@ -362,6 +435,7 @@ export class ControlChatRegistry {
     this.chats.delete(sessionId);
     this.remoteTurns.delete(sessionId);
     this.remoteErrors.delete(sessionId);
+    this.stopErrors.delete(sessionId);
     this.hydrated.delete(sessionId);
     this.persisting.delete(sessionId);
     this.persistFailed.delete(sessionId);

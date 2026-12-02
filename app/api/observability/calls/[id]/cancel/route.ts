@@ -12,6 +12,7 @@ import {
   buildSandboxRouteErrorResponse,
   loadOwnedSandboxRouteContext,
 } from "@/lib/sandbox/route-context";
+import { CALL_NO_LONGER_ACTIVE_MESSAGE } from "@/lib/control/turn-conflict";
 
 type SandboxCancelRecord = {
   sandbox_id: string;
@@ -68,7 +69,7 @@ export function createObservabilityCallCancelPostHandler(
 
     if (!["pending", "streaming"].includes(aiCall.status)) {
       return NextResponse.json(
-        { error: "Call is no longer active" },
+        { error: CALL_NO_LONGER_ACTIVE_MESSAGE },
         { status: 409 }
       );
     }
@@ -86,7 +87,7 @@ export function createObservabilityCallCancelPostHandler(
 
     if (!currentCall) {
       return NextResponse.json(
-        { error: "Call is no longer active" },
+        { error: CALL_NO_LONGER_ACTIVE_MESSAGE },
         { status: 409 }
       );
     }
