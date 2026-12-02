@@ -61,6 +61,14 @@ function parseNotification(
   return null;
 }
 
+async function endQuietly(client: BillingAccountEventClient) {
+  try {
+    await client.end();
+  } catch {
+    // The connection is already gone.
+  }
+}
+
 /**
  * Share one unpooled LISTEN connection across every billing event stream in a
  * Node runtime. The lifecycle chain serializes acquisition and release without
@@ -78,6 +86,7 @@ export function createBillingAccountEventListenerFactory(
   >();
   let client: BillingAccountEventClient | undefined;
   let clientNotificationHandler: ((message: Notification) => void) | undefined;
+  let clientErrorHandler: ((error: Error) => void) | undefined;
   let referenceCount = 0;
   let lifecycle: Promise<void> = Promise.resolve();
 
@@ -96,6 +105,24 @@ export function createBillingAccountEventListenerFactory(
           if (!payload) return;
           for (const subscriber of subscribers) subscriber(payload);
         };
+        // A dropped connection emits "error"; without a listener it crashes
+        // the process. Forget the dead client so the next stream reconnects.
+        // Open streams replay durable rows when their EventSource reconnects.
+        const errorHandler = (error: Error) => {
+          console.warn("[billing/events] LISTEN connection failed", {
+            name: error.name,
+            message: error.message,
+          });
+          if (client !== candidate) return;
+          client = undefined;
+          clientNotificationHandler = undefined;
+          clientErrorHandler = undefined;
+          referenceCount = 0;
+          candidate.off("notification", notificationHandler);
+          // pg has already closed the socket; end() only settles its state.
+          void endQuietly(candidate);
+        };
+        candidate.on("error", errorHandler);
         try {
           await candidate.connect();
           await candidate.query("LISTEN mogplex_billing_account_events");
@@ -106,10 +133,12 @@ export function createBillingAccountEventListenerFactory(
           } catch {
             // The failed connection is already being discarded.
           }
+          candidate.off("error", errorHandler);
           throw error;
         }
         client = candidate;
         clientNotificationHandler = notificationHandler;
+        clientErrorHandler = errorHandler;
       }
       referenceCount += 1;
       return client;
@@ -122,12 +151,16 @@ export function createBillingAccountEventListenerFactory(
       if (referenceCount > 0) return;
       const endingClient = client;
       const notificationHandler = clientNotificationHandler;
+      const errorHandler = clientErrorHandler;
       client = undefined;
       clientNotificationHandler = undefined;
+      clientErrorHandler = undefined;
       if (notificationHandler) {
         endingClient.off("notification", notificationHandler);
       }
       await endingClient.end();
+      // Keep the error listener until the socket is closed.
+      if (errorHandler) endingClient.off("error", errorHandler);
     });
 
   return async () => {
