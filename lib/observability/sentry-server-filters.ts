@@ -71,12 +71,40 @@ export function isVercelSuspenseCacheScopeHeaderEvent(
   );
 }
 
+// Next.js raises these itself, before any app code runs, when a page request
+// carries a Next-Action ID no deployment defines or an unparseable
+// Next-Router-State-Tree header. Real browsers send neither: deploymentId
+// skew protection keeps old tabs on their own release. In production they
+// came from scanners (MOGPLEX-1C: bursts of POSTs to / and /login, which
+// define no Server Action; MOGPLEX-22: four GETs to / in five seconds).
+const UNROUTABLE_NEXT_REQUEST_PREFIXES = [
+  "Failed to find Server Action.",
+  "The router state header was sent but could not be parsed.",
+] as const;
+
+/**
+ * True for Next.js's own rejection of a forged page request: the framework's
+ * message, reported by its request-error hook for a page render. The same
+ * message from app code, a route handler, or another mechanism is kept.
+ */
+export function isUnroutableNextRequestEvent(event: Sentry.Event): boolean {
+  const mechanism = event.exception?.values?.[0]?.mechanism;
+  if (mechanism?.type !== NEXT_REQUEST_ERROR_MECHANISM) return false;
+  if (event.contexts?.nextjs?.route_type !== "render") return false;
+
+  const value = exceptionValue(event);
+  return UNROUTABLE_NEXT_REQUEST_PREFIXES.some((prefix) =>
+    value.startsWith(prefix)
+  );
+}
+
 export function beforeSendServerEvent<TEvent extends Sentry.Event>(
   event: TEvent
 ): TEvent | null {
   if (
     isDevelopmentHttpAbortEvent(event) ||
-    isVercelSuspenseCacheScopeHeaderEvent(event)
+    isVercelSuspenseCacheScopeHeaderEvent(event) ||
+    isUnroutableNextRequestEvent(event)
   ) {
     return null;
   }

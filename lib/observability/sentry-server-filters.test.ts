@@ -4,6 +4,7 @@ import { SCOPE_LAYOUT_MISSING_HEADERS_ERROR } from "@/lib/scope-errors";
 import {
   beforeSendServerEvent,
   isDevelopmentHttpAbortEvent,
+  isUnroutableNextRequestEvent,
   isVercelSuspenseCacheScopeHeaderEvent,
   SENTRY_SERVER_IGNORE_SPANS,
 } from "./sentry-server-filters";
@@ -132,6 +133,86 @@ describe("beforeSendServerEvent", () => {
       incompleteCacheMarker,
     ]) {
       expect(isVercelSuspenseCacheScopeHeaderEvent(event)).toBe(false);
+      expect(beforeSendServerEvent(event)).toBe(event);
+    }
+  });
+});
+
+// MOGPLEX-1C and MOGPLEX-22: scanners POST a Next-Action header to pages
+// that define no Server Action, or send a malformed router state header.
+// Next.js rejects the request itself and reports it through onRequestError.
+function nextRequestEvent(input: {
+  value: string;
+  method: string;
+  routeType?: string;
+  mechanism?: string;
+}): Sentry.Event {
+  return {
+    environment: "production",
+    request: { method: input.method, url: "https://mogplex.com/login" },
+    contexts: {
+      nextjs: {
+        request_path: "/login?next=%2Findex.php",
+        router_kind: "App Router",
+        router_path: "/login/page",
+        route_type: input.routeType ?? "render",
+      },
+    },
+    exception: {
+      values: [
+        {
+          type: "Error",
+          value: input.value,
+          mechanism: {
+            handled: false,
+            type: input.mechanism ?? "auto.function.nextjs.on_request_error",
+          },
+        },
+      ],
+    },
+  };
+}
+
+const MISSING_ACTION =
+  "Failed to find Server Action. This request might be from an older or newer deployment.\nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action";
+const BAD_ROUTER_STATE =
+  "The router state header was sent but could not be parsed.";
+
+describe("isUnroutableNextRequestEvent", () => {
+  it("should drop Next.js rejections of forged page requests", () => {
+    const missingAction = nextRequestEvent({
+      value: MISSING_ACTION,
+      method: "POST",
+    });
+    const badRouterState = nextRequestEvent({
+      value: BAD_ROUTER_STATE,
+      method: "GET",
+    });
+
+    for (const event of [missingAction, badRouterState]) {
+      expect(isUnroutableNextRequestEvent(event)).toBe(true);
+      expect(beforeSendServerEvent(event)).toBeNull();
+    }
+  });
+
+  it("should keep the same messages when Next.js did not reject a page request", () => {
+    const capturedByApp = nextRequestEvent({
+      value: MISSING_ACTION,
+      method: "POST",
+      mechanism: "generic",
+    });
+    const fromRouteHandler = nextRequestEvent({
+      value: BAD_ROUTER_STATE,
+      method: "GET",
+      routeType: "route",
+    });
+    const appRenderError = nextRequestEvent({
+      value: "Failed to load the workspace",
+      method: "GET",
+    });
+
+    for (const event of [capturedByApp, fromRouteHandler, appRenderError]) {
+      expect(isUnroutableNextRequestEvent(event)).toBe(false);
       expect(beforeSendServerEvent(event)).toBe(event);
     }
   });
