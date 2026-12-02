@@ -37,24 +37,32 @@ export function planTimelineEvent(
 /**
  * Approval is offered once the saved mode is known to be Plan, there is a plan
  * to approve, and the operator has no unsaved edits open: approving then would
- * use the saved steps while the edits still claimed to be the plan.
+ * use the saved steps while the edits still claimed to be the plan. It also
+ * waits for the running turn and any save in flight, so the "Proceed"
+ * instruction is not sent mid-stream and a double click cannot approve twice.
  */
 export function canApprovePlan({
   status,
   mode,
   plan,
   drafting,
+  pending,
+  saving,
 }: {
   status: "loading" | "ready" | "error";
   mode: ControlSessionMode;
   plan: SessionPlan | null;
   drafting: boolean;
+  pending: boolean;
+  saving: boolean;
 }) {
   return (
     status === "ready" &&
     mode === "plan" &&
     Boolean(plan?.steps.length) &&
-    !drafting
+    !drafting &&
+    !pending &&
+    !saving
   );
 }
 
