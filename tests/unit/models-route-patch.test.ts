@@ -71,8 +71,9 @@ test("PATCH /api/models only updates user model preferences", async () => {
   ]);
 });
 
-// MOGPLEX-1P: malformed JSON already returns 400 (#566); valid JSON that is
-// not an object (null, an array, a string) still reached `body.model_id`.
+// MOGPLEX-1P: malformed JSON already returns 400 (#566), but a JSON `null`
+// body still crashed on `body.model_id`. Arrays, strings and numbers already
+// failed validation; they are here to keep every non-object body a 400.
 for (const body of ["null", "[]", '"model"', "7"]) {
   test(`should reject the non-object JSON body ${body} with 400`, async () => {
     const { createModelsPatchHandler } = await loadModelsRoute();
