@@ -140,6 +140,18 @@ export async function checkSchemaCompatibility(
       surfaceDefaultModel(profile.data, "slack"),
       "openai/compatibility-default"
     );
+    // A profile written before "Don't show again" existed keeps seeing the
+    // new-models popup, and its auto-enable choice is unchanged.
+    const announcement = await client
+      .from("profiles")
+      .select("auto_enable_new_models,announce_new_models")
+      .eq("id", BEFORE_USER)
+      .single();
+    assert.equal(announcement.error, null, JSON.stringify(announcement.error));
+    assert.deepEqual(announcement.data, {
+      auto_enable_new_models: true,
+      announce_new_models: true,
+    });
     const savedChain = await client.rpc("save_model_chain", {
       p_user_id: BEFORE_USER,
       p_primary: "openai/compatibility-next",

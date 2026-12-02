@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
 import { ModelChainEditor } from "@/components/library/model-chain-editor";
+import { NewModelsPolicy } from "@/components/models/new-models-policy";
 import { ProviderIcon } from "@/components/provider-icon";
-import { Switch } from "@/components/ui/switch";
 import { useModels } from "@/hooks/use-models";
-import { useNewModels } from "@/hooks/use-new-models";
 import { scopedHref } from "@/lib/scoped-href";
 import { cn } from "@/lib/utils";
 import { useModelChainContext } from "./model-chain-context";
@@ -72,7 +71,6 @@ function RoutingPreview({ steps }: { steps: Step[] }) {
 export function ModelConfiguration() {
   const chain = useModelChainContext();
   const { catalog } = useModels();
-  const { autoEnable, setAutoEnable } = useNewModels();
   const { scope } = useParams<{ scope: string }>();
 
   const steps = useMemo<Step[]>(() => {
@@ -118,18 +116,7 @@ export function ModelConfiguration() {
 
         <section aria-labelledby="catalog-policy-heading" className="rounded-lg border border-border/70 bg-card p-5">
           <h2 id="catalog-policy-heading" className="ui-section-title">Catalog policy</h2>
-          <label htmlFor="models-auto-enable" className="mt-4 flex items-start justify-between gap-4 text-sm text-foreground">
-            <span>
-              <span className="block">Automatically enable new models</span>
-              <span className="ui-section-caption block">Models the gateway adds become available without a manual toggle.</span>
-            </span>
-            <Switch
-              id="models-auto-enable"
-              data-testid="models-auto-enable-toggle"
-              checked={autoEnable}
-              onCheckedChange={(checked) => void setAutoEnable(checked)}
-            />
-          </label>
+          <NewModelsPolicy />
           <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-4 text-xs">
             <span className="text-muted-foreground">
               <span className="font-medium tabular-nums text-foreground">{enabledCount}</span> of {visibleCount} models enabled

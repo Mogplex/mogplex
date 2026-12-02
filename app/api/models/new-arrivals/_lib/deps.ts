@@ -12,6 +12,9 @@ import { listProviderKeys, listTeamProviderKeys } from "@/lib/vault";
 export type ProfileModelSettings = {
   auto_enable_new_models: boolean;
   models_seen_at: string | null;
+  // NOT NULL DEFAULT true in the database. Optional here so a settings object
+  // without it (an older fixture or caller) reads as the column default.
+  announce_new_models?: boolean;
 };
 
 export type CandidateRow = {
@@ -49,6 +52,10 @@ export type NewArrivalsDeps = {
     userId: string,
     value: boolean
   ) => Promise<{ error: { message: string } | null }>;
+  setAnnounceNewModels: (
+    userId: string,
+    value: boolean
+  ) => Promise<{ error: { message: string } | null }>;
   // Assemble the scopes a user could use a model in (their personal scope plus
   // every team they belong to). Used to keep the arrivals popup from surfacing
   // models the user cannot reach or is not allowed to use anywhere.
@@ -81,7 +88,7 @@ export const defaultNewArrivalsDeps: NewArrivalsDeps = {
   async loadProfileModelSettings(userId) {
     const { data, error } = await supabaseAdmin
       .from("profiles")
-      .select("auto_enable_new_models, models_seen_at")
+      .select("auto_enable_new_models, models_seen_at, announce_new_models")
       .eq("id", userId)
       .single();
 
@@ -141,6 +148,13 @@ export const defaultNewArrivalsDeps: NewArrivalsDeps = {
     const { error } = await supabaseAdmin
       .from("profiles")
       .update({ auto_enable_new_models: value })
+      .eq("id", userId);
+    return { error: error ? { message: error.message } : null };
+  },
+  async setAnnounceNewModels(userId, value) {
+    const { error } = await supabaseAdmin
+      .from("profiles")
+      .update({ announce_new_models: value })
       .eq("id", userId);
     return { error: error ? { message: error.message } : null };
   },

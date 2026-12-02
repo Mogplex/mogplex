@@ -134,7 +134,8 @@ export async function loadSettings(
 export async function reconcileFeatureOff(
   deps: NewArrivalsDeps,
   userId: string,
-  arrivals: NewModelArrival[]
+  arrivals: NewModelArrival[],
+  announce: boolean
 ): Promise<NextResponse> {
   if (arrivals.length > 0) {
     const disable = await deps.disableModelsForUser(
@@ -145,7 +146,7 @@ export async function reconcileFeatureOff(
     const failure = await advanceCursor(deps, userId, arrivals);
     if (failure) return failure;
   }
-  return NextResponse.json({ models: [], autoEnable: false });
+  return NextResponse.json({ models: [], autoEnable: false, announce });
 }
 
 // Acknowledge exactly the models we just resolved by moving the cursor to their
@@ -195,4 +196,97 @@ export async function applyDisableAction(
   if (disable.error) return jsonError(disable.error.message);
 
   return null;
+}
+
+// "Don't show again": the user opted out of the popup, not out of auto-enable.
+// New models still arrive enabled; acknowledge them silently so the cursor
+// keeps pace. Without that, switching auto-enable off later would reach back
+// and disable every model that arrived since, including ones in daily use.
+// Not gated on scope like acknowledgeArrivals: that guard protects models the
+// popup failed to display, and with the popup off nothing is ever displayed.
+export async function acknowledgeSilently(
+  deps: NewArrivalsDeps,
+  userId: string,
+  arrivals: NewModelArrival[]
+): Promise<NextResponse> {
+  const failure = await advanceCursor(deps, userId, arrivals);
+  return (
+    failure ??
+    NextResponse.json({ models: [], autoEnable: true, announce: false })
+  );
+}
+
+// Popup "Don't show again": record the opt-out first, then acknowledge what
+// was on screen. Leaves auto_enable_new_models and every model as they were.
+export async function applyHideAction(
+  deps: NewArrivalsDeps,
+  userId: string,
+  newModels: NewModelArrival[]
+): Promise<NextResponse> {
+  const off = await deps.setAnnounceNewModels(userId, false);
+  if (off.error) return jsonError(off.error.message);
+  return (await advanceCursor(deps, userId, newModels)) ?? okResponse();
+}
+
+// dismiss: acknowledge the shown models. disable: also turn auto-enable off and
+// pin them off. hide: "Don't show again", auto-enable untouched.
+export type PopupAction = "dismiss" | "disable" | "hide";
+
+const POPUP_ACTIONS: ReadonlySet<unknown> = new Set<PopupAction>([
+  "dismiss",
+  "disable",
+  "hide",
+]);
+
+export function isPopupAction(value: unknown): value is PopupAction {
+  return POPUP_ACTIONS.has(value);
+}
+
+export async function applyPopupAction(
+  deps: NewArrivalsDeps,
+  userId: string,
+  action: PopupAction,
+  newModels: NewModelArrival[]
+): Promise<NextResponse> {
+  if (action === "hide") return applyHideAction(deps, userId, newModels);
+  if (action === "disable") {
+    const failure = await applyDisableAction(deps, userId, newModels);
+    if (failure) return failure;
+  }
+  return acknowledgeArrivals(deps, userId, newModels);
+}
+
+// Settings → Models writes either preference, or both, through PATCH.
+export type SettingsPatch = { autoEnable?: boolean; announce?: boolean };
+
+export function parseSettingsPatch(
+  body: Record<string, unknown>
+): { patch: SettingsPatch } | { error: NextResponse } {
+  const { autoEnable, announce } = body;
+  if (autoEnable !== undefined && typeof autoEnable !== "boolean") {
+    return { error: jsonError("autoEnable must be a boolean", 400) };
+  }
+  if (announce !== undefined && typeof announce !== "boolean") {
+    return { error: jsonError("announce must be a boolean", 400) };
+  }
+  if (autoEnable === undefined && announce === undefined) {
+    return { error: jsonError("Provide autoEnable or announce", 400) };
+  }
+  return { patch: { autoEnable, announce } };
+}
+
+export async function applySettingsPatch(
+  deps: NewArrivalsDeps,
+  userId: string,
+  { autoEnable, announce }: SettingsPatch
+): Promise<NextResponse> {
+  if (autoEnable !== undefined) {
+    const { error } = await deps.setAutoEnableNewModels(userId, autoEnable);
+    if (error) return jsonError(error.message);
+  }
+  if (announce !== undefined) {
+    const { error } = await deps.setAnnounceNewModels(userId, announce);
+    if (error) return jsonError(error.message);
+  }
+  return okResponse();
 }

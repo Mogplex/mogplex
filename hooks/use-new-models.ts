@@ -13,12 +13,20 @@ export type NewModel = {
 type NewModelsResponse = {
   models: NewModel[];
   autoEnable: boolean;
+  // Absent from older servers; read as on, the column default.
+  announce?: boolean;
 };
+
+type SettingsPatch = { autoEnable?: boolean; announce?: boolean };
 
 const fetcher = (url: string) =>
   fetchJsonObject<NewModelsResponse>(url, "Failed to load new models");
 
-async function acknowledge(action: "dismiss" | "disable") {
+// dismiss: acknowledge the models shown. disable: also turn auto-enable off.
+// hide: "Don't show again", the popup stays off and auto-enable is untouched.
+type NewModelsAction = "dismiss" | "disable" | "hide";
+
+async function acknowledge(action: NewModelsAction) {
   const response = await fetch("/api/models/new-arrivals", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -29,11 +37,11 @@ async function acknowledge(action: "dismiss" | "disable") {
   }
 }
 
-async function patchAutoEnable(value: boolean) {
+async function patchSettings(patch: SettingsPatch) {
   const response = await fetch("/api/models/new-arrivals", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ autoEnable: value }),
+    body: JSON.stringify(patch),
   });
   if (!response.ok) {
     throw new Error(`Failed to update setting (${response.status})`);
@@ -49,9 +57,10 @@ export function useNewModels() {
 
   const newModels = data?.models ?? [];
   const autoEnable = data?.autoEnable ?? true;
+  const announce = data?.announce ?? true;
 
   const resolve = useCallback(
-    async (action: "dismiss" | "disable") => {
+    async (action: NewModelsAction) => {
       // Optimistically clear the popup so it does not flash back on revalidate.
       await mutate(
         (previous) =>
@@ -59,6 +68,7 @@ export function useNewModels() {
             ? {
                 models: [],
                 autoEnable: action === "disable" ? false : previous.autoEnable,
+                announce: action === "hide" ? false : previous.announce,
               }
             : previous,
         false
@@ -82,16 +92,16 @@ export function useNewModels() {
 
   const dismiss = useCallback(() => resolve("dismiss"), [resolve]);
   const disable = useCallback(() => resolve("disable"), [resolve]);
+  const hide = useCallback(() => resolve("hide"), [resolve]);
 
-  const setAutoEnable = useCallback(
-    async (value: boolean) => {
+  const updateSettings = useCallback(
+    async (patch: SettingsPatch) => {
       await mutate(
-        (previous) =>
-          previous ? { ...previous, autoEnable: value } : previous,
+        (previous) => (previous ? { ...previous, ...patch } : previous),
         false
       );
       try {
-        await patchAutoEnable(value);
+        await patchSettings(patch);
       } catch (error) {
         toast({
           title: "Could not save your choice",
@@ -107,5 +117,23 @@ export function useNewModels() {
     [mutate]
   );
 
-  return { newModels, autoEnable, dismiss, disable, setAutoEnable };
+  const setAutoEnable = useCallback(
+    (value: boolean) => updateSettings({ autoEnable: value }),
+    [updateSettings]
+  );
+  const setAnnounce = useCallback(
+    (value: boolean) => updateSettings({ announce: value }),
+    [updateSettings]
+  );
+
+  return {
+    newModels,
+    autoEnable,
+    announce,
+    dismiss,
+    disable,
+    hide,
+    setAutoEnable,
+    setAnnounce,
+  };
 }
