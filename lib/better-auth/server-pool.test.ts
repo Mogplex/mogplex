@@ -18,9 +18,12 @@ it("should survive an idle connection error on the Better Auth pool", () => {
   });
 
   expect(() => pool.emit("error", error)).not.toThrow();
-  expect(warning).toHaveBeenCalledWith("[db/pool] Database connection failed", {
-    name: "Error",
-    message: error.message,
-    code: "ECONNRESET",
-  });
+  expect(warning).toHaveBeenCalledWith(
+    "[auth/pool] Database connection failed",
+    {
+      name: "Error",
+      message: error.message,
+      code: "ECONNRESET",
+    }
+  );
 });

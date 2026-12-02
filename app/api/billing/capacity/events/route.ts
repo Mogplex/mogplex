@@ -235,6 +235,16 @@ export function createBillingAccountEventsGetHandler(
           }
         };
 
+        const closeAfterConnectionDrop = async () => {
+          if (closed) return;
+          await cleanup();
+          try {
+            controller.close();
+          } catch {
+            // The client already closed the stream.
+          }
+        };
+
         const flushDurableEvents = async () => {
           for (;;) {
             if (closed) return;
@@ -299,10 +309,13 @@ export function createBillingAccountEventsGetHandler(
             pending = true;
             void drainNotifications();
           });
-          // A dropped LISTEN connection ends this stream, so the browser
-          // reconnects from its last event id and replays what it missed.
-          listener.onError((error) => {
-            void fail(error);
+          // A dropped LISTEN connection ends this stream. The listener has
+          // already reported the drop once for every stream that shared it,
+          // so close without a second report. The browser opens a new stream
+          // on its next focus, online or visibility event and replays from
+          // its cursor.
+          listener.onError(() => {
+            void closeAfterConnectionDrop();
           });
           controller.enqueue(encoder.encode(": connected\n\n"));
           await flushDurableEvents();

@@ -1,4 +1,5 @@
 import type { Client as PgClient, Notification } from "pg";
+import { reportBillingError } from "@/lib/billing/report-billing-error";
 import { getRuntimeUnpooledDatabaseUrl } from "@/lib/db/connection-urls";
 
 export type BillingAccountEventNotification = {
@@ -24,7 +25,16 @@ type BillingAccountEventListenerFactoryDeps = {
   createClient: () =>
     | BillingAccountEventClient
     | Promise<BillingAccountEventClient>;
+  reportConnectionDrop: (error: Error, openStreams: number) => Promise<void>;
 };
+
+// One report per dropped connection, however many streams shared it.
+function defaultReportConnectionDrop(error: Error, openStreams: number) {
+  return reportBillingError("capacity_events_stream", error, {
+    reason: "listen_connection_dropped",
+    openStreams,
+  });
+}
 
 async function defaultCreateClient(): Promise<BillingAccountEventClient> {
   const { Client } = await import("pg");
@@ -81,6 +91,7 @@ export function createBillingAccountEventListenerFactory(
 ): () => Promise<BillingAccountEventListener> {
   const deps: BillingAccountEventListenerFactoryDeps = {
     createClient: defaultCreateClient,
+    reportConnectionDrop: defaultReportConnectionDrop,
     ...overrides,
   };
   const subscribers = new Set<
@@ -114,8 +125,9 @@ export function createBillingAccountEventListenerFactory(
         };
         // A dropped connection emits "error"; without a listener it crashes
         // the process. Forget the dead client so the next stream reconnects,
-        // and tell the open streams so they close: their EventSource then
-        // reconnects and replays the durable rows it missed.
+        // report the drop once, and tell the open streams so they close. The
+        // browser opens a new stream on its next focus, online or visibility
+        // event and replays the durable rows it missed from its cursor.
         const errorHandler = (error: Error) => {
           console.warn("[billing/events] LISTEN connection failed", {
             name: error.name,
@@ -129,8 +141,11 @@ export function createBillingAccountEventListenerFactory(
           candidate.off("notification", notificationHandler);
           // pg has already closed the socket; end() only settles its state.
           void endQuietly(candidate);
-          for (const [handler, owner] of errorSubscribers) {
-            if (owner !== candidate) continue;
+          const affected = [...errorSubscribers].filter(
+            ([, owner]) => owner === candidate
+          );
+          void deps.reportConnectionDrop(error, affected.length);
+          for (const [handler] of affected) {
             errorSubscribers.delete(handler);
             handler(error);
           }

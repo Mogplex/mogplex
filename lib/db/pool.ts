@@ -2,6 +2,7 @@
 // without DATABASE_URL (CI builds, Supabase-backend deployments) stays
 // side-effect-free — the pool only connects on first query.
 import { Pool, types } from "pg";
+import { handleConnectionErrors } from "@/lib/db/connection-errors";
 import { getRuntimeDatabaseUrl } from "@/lib/db/connection-urls";
 
 const toNumber = Number;
@@ -68,34 +69,6 @@ export const SHIM_TYPE_PARSERS: Record<number, (value: string) => unknown> = {
 
 let pool: Pool | null = null;
 
-function reportConnectionError(error: Error) {
-  // pg attaches the client (including credentials) to idle-connection errors.
-  console.warn("[db/pool] Database connection failed", {
-    name: error.name,
-    message: error.message,
-    code: "code" in error ? error.code : undefined,
-  });
-}
-
-/**
- * Log background connection errors on a pg pool instead of letting them
- * crash the process. Every pg Pool in the app must go through this.
- */
-export function handleConnectionErrors(target: Pool): Pool {
-  // pg already evicts failed idle clients. Handle their background error so
-  // a dropped connection cannot become an uncaught process exception.
-  target.on("error", reportConnectionError);
-  // pg detaches its idle listener during checkout. Operations such as the
-  // reaper hold a client between queries, when disconnects also emit errors.
-  target.on("acquire", (client) => {
-    client.on("error", reportConnectionError);
-  });
-  target.on("release", (_error, client) => {
-    client.off("error", reportConnectionError);
-  });
-  return target;
-}
-
 export function getNeonPool(): Pool {
   if (!pool) {
     pool = new Pool({
@@ -108,7 +81,7 @@ export function getNeonPool(): Pool {
             : (SHIM_TYPE_PARSERS[oid] ?? defaultTextParser(oid)),
       } as never,
     });
-    handleConnectionErrors(pool);
+    handleConnectionErrors(pool, "db/pool");
   }
   return pool;
 }

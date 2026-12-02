@@ -224,10 +224,10 @@ test("billing event stream permits a team viewer but binds the team account", as
 });
 
 // MOGPLEX-1Z follow-up: when the shared LISTEN connection drops, an open
-// stream must close so the browser reconnects and replays from its cursor.
+// stream must close (the listener reports the drop once, not per stream).
 test("billing event stream closes when its LISTEN connection drops", async (context) => {
   const { createBillingAccountEventsGetHandler } = await loadRoute();
-  context.mock.method(console, "error", () => {});
+  const logged = context.mock.method(console, "error", () => {});
   let ended = 0;
   const listener = createMockListener(() => (ended += 1));
   const handler = createBillingAccountEventsGetHandler({
@@ -248,6 +248,7 @@ test("billing event stream closes when its LISTEN connection drops", async (cont
   const closed = await reader.read();
   assert.equal(closed.done, true);
   assert.equal(ended, 1);
+  assert.equal(logged.mock.callCount(), 0);
 });
 
 test("billing event stream fails closed if a durable row crosses scope", async (context) => {
