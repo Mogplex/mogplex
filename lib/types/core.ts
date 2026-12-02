@@ -69,6 +69,15 @@ export type Repo = {
   default_branch?: string;
   is_favorite?: boolean;
   is_hidden?: boolean;
+  /** Palette key or #rrggbb; null keeps the hashed palette dot. */
+  accent_color?: string | null;
+  /**
+   * https icon shown beside the project name. Null shows the colour dot and,
+   * unless icon_cleared, gets the project's favicon resolved and stored once.
+   */
+  icon_url?: string | null;
+  /** The operator removed the icon; it is never auto-resolved again. */
+  icon_cleared?: boolean;
   vercel_team_id?: string | null;
   vercel_project_id?: string | null;
   vercel_link_status?:

@@ -26,6 +26,8 @@ import {
   type SessionStatePresentation,
 } from "@/lib/control/session-presentation";
 import type { ControlSessionSummary } from "@/lib/control/session-types";
+import type { Repo } from "@/lib/types";
+import { RepoProjectMark } from "@/components/project-mark";
 import { usePanelWidth } from "@/hooks/use-panel-width";
 import {
   ProjectRowActions,
@@ -90,6 +92,7 @@ function sortGroups(
 function ProjectGroupSection({
   group,
   colorClass,
+  repo,
   selectedId,
   workingIds,
   stateOf,
@@ -102,6 +105,8 @@ function ProjectGroupSection({
 }: {
   group: SessionGroup<ControlSessionSummary>;
   colorClass: string;
+  /** The project's repo, for its saved colour and icon. */
+  repo?: Repo;
   selectedId: string | null;
   workingIds: ReadonlySet<string>;
   stateOf: StateOf;
@@ -147,10 +152,7 @@ function ProjectGroupSection({
           className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] text-ink-200 transition-colors hover:bg-ink-800"
         >
           <NavArrowRight className={`size-3 shrink-0 text-ink-400 transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
-          <span
-            aria-hidden="true"
-            className={`size-3.5 shrink-0 rounded-full ${colorClass}`}
-          />
+          <RepoProjectMark repo={repo} fallbackClass={colorClass} />
           <span className="min-w-0 truncate font-medium">{group.name}</span>
           <span className="ml-auto shrink-0 text-xs text-ink-400">
             {matching.length}
@@ -200,8 +202,11 @@ export function SessionList({
   loadState,
   presentation = "sidebar",
   onSearch,
+  repos,
 }: {
   sessions: ControlSessionSummary[];
+  /** Connected repos, so project sections show their saved colour and icon. */
+  repos?: Repo[];
   selectedId: string | null;
   /** Sessions streaming a reply in this tab; they show as running. */
   workingIds?: ReadonlySet<string>;
@@ -260,6 +265,7 @@ export function SessionList({
     () => assignProjectColors(groups.map((group) => group.name)),
     [groups]
   );
+  const reposById = useMemo(() => new Map((repos ?? []).map((repo) => [repo.id, repo])), [repos]);
   const workingCount = workingIds.size;
   const sortedSessions = useMemo(() => sortByAttention([...sessions].sort((a, b) =>
     sortMode === "alpha" ? byDisplayTitle(a, b) : Date.parse(b.updated_at) - Date.parse(a.updated_at)
@@ -391,6 +397,7 @@ export function SessionList({
               key={group.project ?? "__general__"}
               group={group}
               colorClass={projectColors.get(group.name) ?? "bg-project-neutral"}
+              repo={reposById.get(group.sessions.find((session) => session.repo_id)?.repo_id ?? "")}
               selectedId={selectedId}
               workingIds={workingIds}
               stateOf={stateOf}

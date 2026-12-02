@@ -7,7 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { RepoSettingsForm } from "@/components/repo-settings-form";
 import { RepoSecretsPanel } from "@/components/repo-secrets-panel";
 import { RepoSnapshotPanel } from "@/components/repo-snapshot-panel";
@@ -17,6 +17,7 @@ import { RepoModelsPanel } from "@/components/repo-models-panel";
 import { useRepos } from "@/hooks/use-repos";
 import { useRepoSettingsActions } from "@/hooks/use-repo-settings-actions";
 import { EnvVarsPanel } from "./env-vars-panel";
+import { SettingsTabStrip } from "./settings-tab-strip";
 
 import type { ProjectSettingsTab } from "@/hooks/use-project-settings-drawer";
 export type { ProjectSettingsTab } from "@/hooks/use-project-settings-drawer";
@@ -71,13 +72,7 @@ export function ProjectSettingsDrawer({
             onValueChange={(value) => onTabChange(value as ProjectSettingsTab)}
             className="min-h-0 flex-1 gap-0"
           >
-            <TabsList className="mx-4 mt-3 h-auto flex-wrap justify-start">
-              {TABS.map((item) => (
-                <TabsTrigger key={item.id} value={item.id}>
-                  {item.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+            <SettingsTabStrip tabs={TABS} value={tab} />
             <div className="min-h-0 flex-1 overflow-y-auto">
               {/* Keyed by repo so each project opens with its own saved draft;
                   force-mounted so unsaved edits survive a tab switch. */}

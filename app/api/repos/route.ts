@@ -5,6 +5,7 @@ import {
   normalizeRepoSettings,
   normalizeRepoSettingsPatch,
 } from "@/lib/repo-settings";
+import { normalizeRepoIdentityPatch } from "@/lib/projects/identity";
 import { requireUserId } from "@/lib/auth";
 import { hasGithubAppConfig } from "@/lib/github-app";
 import { filterVisibleGithubRepos } from "@/lib/github-sync";
@@ -328,7 +329,13 @@ export function createReposPatchHandler(
     if (!body.id)
       return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
-    const updates: Record<string, unknown> = normalizeRepoSettingsPatch(body);
+    const identity = normalizeRepoIdentityPatch(body);
+    if (!identity.ok)
+      return NextResponse.json({ error: identity.error }, { status: 400 });
+    const updates: Record<string, unknown> = {
+      ...normalizeRepoSettingsPatch(body),
+      ...identity.updates,
+    };
     if ("is_favorite" in body) {
       updates.is_favorite = Boolean(body.is_favorite);
     }

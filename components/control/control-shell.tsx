@@ -385,7 +385,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
   const sessionListProps = {
     loadState, sessions: displaySessions, selectedId: sessionId,
     workingIds: runningSessionIds, onSelect: handleSelectSession,
-    onNew: startNewSession, onDelete: deleteChat, archive,
+    onNew: startNewSession, onDelete: deleteChat, archive, repos,
   };
   const renderWorkspace: ExternalRunWorkspaceRenderer = ({ messages: taskMessages, running, children, onFeedback }) => <TaskWorkspace
     sessionId={activeChatId} repo={activeRepo} sandbox={activeSandbox}
@@ -409,7 +409,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
           projectName={
             (activeSession ? (activeSession.repo_id ? activeSession.project : UNLINKED_GROUP_NAME) : null) ??
             (mission ? (getWorkspace(mission.ws)?.name ?? null) : null)
-          }
+          } projectRepo={activeSession?.repo_id ? activeRepo : null}
           sessionTitle={activeSession?.title ?? mission?.title ?? null}
           branch={resolveCommitPushBranch(activeSandbox)}
           hasSession={hasSession}
