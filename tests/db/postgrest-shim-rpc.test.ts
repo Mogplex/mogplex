@@ -10,7 +10,10 @@ import {
   createPostgrestTestDb,
   type TestIds,
   USER_A,
+  USER_B,
 } from "./helpers/postgrest-shim-fixtures";
+
+const UNKNOWN_USER = "00000000-0000-4000-8000-0000000000ff";
 
 let pglite: PGlite;
 let db: PostgrestShim;
@@ -159,6 +162,49 @@ describe("rpc", () => {
     expect(result.error?.message).toContain(
       'ambiguous function "ambiguous_payload"'
     );
+  });
+
+  // MOGPLEX-1Y: `.rpc(...).maybeSingle()` threw "maybeSingle is not a
+  // function" on the Neon backend (team members/add, invite acceptance).
+  it("should return one row when maybeSingle narrows a set-returning rpc", async () => {
+    const one = await db
+      .rpc("repo_summaries", { p_user: USER_B })
+      .maybeSingle();
+    expect(one.error).toBeNull();
+    expect(one.data).toEqual({ name: "gamma", stars: 0 });
+
+    const none = await db
+      .rpc("repo_summaries", { p_user: UNKNOWN_USER })
+      .maybeSingle();
+    expect(none.error).toBeNull();
+    expect(none.data).toBeNull();
+  });
+
+  it("should report PGRST116 when single or maybeSingle gets the wrong row count", async () => {
+    const many = await db
+      .rpc("repo_summaries", { p_user: USER_A })
+      .maybeSingle();
+    expect(many.data).toBeNull();
+    expect(many.error?.code).toBe("PGRST116");
+
+    const missing = await db
+      .rpc("repo_summaries", { p_user: UNKNOWN_USER })
+      .single();
+    expect(missing.data).toBeNull();
+    expect(missing.error?.code).toBe("PGRST116");
+
+    const exact = await db.rpc("repo_summaries", { p_user: USER_B }).single();
+    expect(exact.error).toBeNull();
+    expect(exact.data).toEqual({ name: "gamma", stars: 0 });
+  });
+
+  it("should pass scalar results and rpc errors through single unchanged", async () => {
+    const scalar = await db.rpc("get_answer", { question: "why" }).single();
+    expect(scalar.error).toBeNull();
+    expect(scalar.data).toBe("answer:why");
+
+    const failed = await db.rpc("raise_no_data").maybeSingle();
+    expect(failed.error?.code).toBe("P0002");
   });
 
   it("surfaces raised errcodes on error.code", async () => {

@@ -3,7 +3,7 @@
 import { quoteIdent, SqlBuilder, type Queryable } from "../sql";
 import { serializeVectorValue } from "../vector";
 import type { ShimResult } from "./types";
-import { toShimError } from "./types";
+import { noRowsError, toShimError } from "./types";
 import { DatabaseSchemaError, isSchemaDriftError } from "@/lib/schema-drift";
 
 export type FunctionShape = {
@@ -249,4 +249,45 @@ export async function executeRpc(
       statusText: schemaDrift ? "Service Unavailable" : "Internal Server Error",
     };
   }
+}
+
+/** An rpc result that also accepts PostgREST's single-object modifiers. */
+export type RpcRequest = Promise<ShimResult> & {
+  single: () => Promise<ShimResult>;
+  maybeSingle: () => Promise<ShimResult>;
+};
+
+/**
+ * Narrow a set-returning rpc result to one row, as PostgREST does for
+ * `.single()` (exactly one row) and `.maybeSingle()` (zero or one row).
+ * Scalar results and errors pass through unchanged.
+ */
+export function narrowRpcResult(
+  result: ShimResult,
+  requireRow: boolean
+): ShimResult {
+  if (result.error || !Array.isArray(result.data)) return result;
+  const rows: unknown[] = result.data;
+  if (rows.length > 1 || (requireRow && rows.length === 0)) {
+    return {
+      data: null,
+      error: noRowsError(rows.length),
+      count: result.count,
+      status: 406,
+      statusText: "Not Acceptable",
+    };
+  }
+  return { ...result, data: rows[0] ?? null };
+}
+
+/**
+ * Start an rpc call and expose `.single()` / `.maybeSingle()` on it, so
+ * supabase-js call sites such as `.rpc(name, args).maybeSingle()` work on the
+ * Neon backend. Awaiting the request directly still yields the raw result.
+ */
+export function createRpcRequest(result: Promise<ShimResult>): RpcRequest {
+  return Object.assign(result, {
+    single: () => result.then((value) => narrowRpcResult(value, true)),
+    maybeSingle: () => result.then((value) => narrowRpcResult(value, false)),
+  });
 }
