@@ -225,3 +225,34 @@ test("native tool loops persist every generation for cost reconciliation", async
   ]);
   assert.equal(result.call.gateway_generation_id, "gen_first");
 });
+
+test("native runner keeps billed usage when the run API cancelled the call first", async () => {
+  const result = await exercise("cancelled_by_api");
+  assert.equal(result.caught, undefined);
+  assert.equal(result.call.status, "cancelled");
+  assert.deepEqual(result.call.gateway_generation_ids, ["gen_first"]);
+  assert.equal(result.call.gateway_generation_id, "gen_first");
+  assert.equal(result.call.input_tokens, 12);
+  assert.equal(result.call.output_tokens, 5);
+  // report_progress is a tool only for Slack-controlled runs.
+  assert.equal(result.call.tool_calls_count, 1);
+});
+
+test("native runner keeps billed usage once when the zombie reaper failed the call first", async () => {
+  const result = await exercise("failed_by_reaper");
+  assert.equal(result.caught, undefined);
+  assert.equal(result.call.status, "failed");
+  assert.deepEqual(result.call.gateway_generation_ids, [
+    "gen_first",
+    "gen_last",
+  ]);
+  assert.equal(result.call.input_tokens, 24);
+  assert.equal(result.usageWrites, 1);
+});
+
+test("a failed usage write keeps a cancelled native run cancelled", async () => {
+  const result = await exercise("cancelled_by_api_record_error");
+  assert.equal(result.caught, undefined);
+  assert.equal(result.call.status, "cancelled");
+  assert.equal(result.usageWrites, 1);
+});

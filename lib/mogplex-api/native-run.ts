@@ -11,10 +11,12 @@ import {
   finalizeAiCallIfNotCancelled,
   finalizeAiCallAsCancelledIfActive,
   buildAiCallCompletionUpdate,
+  recordUsageOnFinalizedAiCall,
 } from "@/lib/interactive-runs";
 import {
   captureUsage,
   mergeUsage,
+  hasCapturedUsage,
   EMPTY_CAPTURED_USAGE,
 } from "@/lib/observability/usage";
 import { createSlackRunProgressReporter } from "@/lib/slack/run-progress-notify";
@@ -54,9 +56,46 @@ const defaultDeps = {
   appendEvent: safeAppendAiCallEvent,
   finishCall: finalizeAiCallIfNotCancelled,
   cancelCall: finalizeAiCallAsCancelledIfActive,
+  recordFinalizedUsage: recordUsageOnFinalizedAiCall,
   resolveAgent: resolveAgentRuntimeForUser,
   observeSkills: observeSkillSelection,
 };
+
+/**
+ * Writes the worker's usage onto a call another path already finalized (run
+ * API or cancel route: cancelled; zombie reaper: failed), so the cost
+ * reconciler can price every step that completed. Best effort: a failed write
+ * is logged and cannot turn the run's real outcome into a failure. The step
+ * streaming at the moment of a cancel never reports its generation id, so its
+ * partial spend stays unrecorded.
+ * Returns true when a finalized call took the usage.
+ */
+async function recordUsageAfterSkippedFinalize(
+  record: typeof recordUsageOnFinalizedAiCall,
+  callId: string,
+  update: ReturnType<typeof buildAiCallCompletionUpdate>,
+  toolCount: number
+) {
+  try {
+    const recorded = await record(callId, {
+      input_tokens: update.input_tokens,
+      output_tokens: update.output_tokens,
+      cache_read_input_tokens: update.cache_read_input_tokens,
+      cache_creation_input_tokens: update.cache_creation_input_tokens,
+      reasoning_tokens: update.reasoning_tokens,
+      gateway_generation_id: update.gateway_generation_id,
+      gateway_generation_ids: update.gateway_generation_ids,
+      tool_calls_count: toolCount,
+    });
+    return recorded !== null;
+  } catch (error) {
+    console.error("[native-run] failed to record usage on finalized call", {
+      aiCallId: callId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return false;
+  }
+}
 
 /**
  * The native harness has no checkout-relative skill files to point at, so the
@@ -96,6 +135,7 @@ export async function runNativeMogplexAgent(
   let output = "";
   let pendingText = "";
   let toolCount = 0;
+  let usageOnFinalizedCall = false;
   const event = (
     data: Pick<
       Parameters<typeof safeAppendAiCallEvent>[0],
@@ -159,6 +199,14 @@ export async function runNativeMogplexAgent(
         eventType: status === "success" ? "finished" : status,
         message: error ?? "Mogplex run finished",
       });
+    // Another path may have finalized the call first, without this usage.
+    if (!(updated || usageOnFinalizedCall) && hasCapturedUsage(usage))
+      usageOnFinalizedCall = await recordUsageAfterSkippedFinalize(
+        deps.recordFinalizedUsage,
+        call.id,
+        update,
+        toolCount
+      );
     return updated;
   };
   try {

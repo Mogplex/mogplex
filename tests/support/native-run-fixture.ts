@@ -20,6 +20,9 @@ export async function exercise(
     | "unauthorized"
     | "lease_failure"
     | "tool_progress"
+    | "cancelled_by_api"
+    | "cancelled_by_api_record_error"
+    | "failed_by_reaper"
     | "guidance"
     | "workspace_guidance"
     | "agent",
@@ -52,6 +55,19 @@ export async function exercise(
   const guidanceSteps: number[] = [];
   const guidanceReplies: string[] = [];
   let modelStep = 0;
+  let usageWrites = 0;
+  // Another path finalizes the call between model steps, before the worker
+  // has written any usage: the run API cancels it, or the reaper fails it.
+  const cancelledByApi =
+    mode === "cancelled_by_api" || mode === "cancelled_by_api_record_error";
+  const finalizedElsewhere = cancelledByApi || mode === "failed_by_reaper";
+  const finalizeElsewhereBeforeSecondStep = () => {
+    if (!finalizedElsewhere || modelStep !== 1) return;
+    call = cancelledByApi
+      ? { ...call, status: "cancelled", control_state: "cancelled" }
+      : { ...call, status: "failed" };
+    if (cancelledByApi) controller.abort();
+  };
   const controller = new AbortController();
   const events: string[] = [];
   const finalReports: string[] = [];
@@ -69,13 +85,14 @@ export async function exercise(
     doStream: async () => ({
       stream: new ReadableStream({
         start(sink) {
+          finalizeElsewhereBeforeSecondStep();
           if (mode === "error") {
             sink.enqueue({
               type: "error",
               error: new Error("Provider disconnected"),
             });
           } else if (
-            (mode === "tool_progress" || steered) &&
+            (mode === "tool_progress" || finalizedElsewhere || steered) &&
             modelStep++ === 0
           ) {
             sink.enqueue({
@@ -202,7 +219,9 @@ export async function exercise(
           if (mode === "cancelled") controller.abort();
           return {
             signal: controller.signal,
-            isCancelled: () => mode === "cancelled",
+            isCancelled: () =>
+              mode === "cancelled" ||
+              (cancelledByApi && controller.signal.aborted),
             async close() {
               closed = true;
             },
@@ -316,11 +335,25 @@ export async function exercise(
           call = { ...call, ...update };
           return call;
         },
+        // Mirror the production conditional writes on the call's status.
         finishCall: async (_id, update) => {
+          if (call.status !== "pending" && call.status !== "streaming")
+            return null;
           call = { ...call, ...update };
           return call;
         },
         cancelCall: async (_id, update) => {
+          if (call.status !== "pending" && call.status !== "streaming")
+            return null;
+          call = { ...call, ...update };
+          return call;
+        },
+        recordFinalizedUsage: async (_id, update) => {
+          usageWrites += 1;
+          if (mode === "cancelled_by_api_record_error")
+            throw new Error("database unavailable");
+          if (call.status !== "cancelled" && call.status !== "failed")
+            return null;
           call = { ...call, ...update };
           return call;
         },
@@ -357,5 +390,6 @@ export async function exercise(
     skillChecks,
     skillCheckStartedBeforeStream,
     skillCheckSettled,
+    usageWrites,
   };
 }
