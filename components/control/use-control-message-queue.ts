@@ -51,7 +51,7 @@ export function useControlMessageQueue({
       if (sending.has(waitingSessionId)) continue;
       const sender = senders.current.get(waitingSessionId);
       if (!sender) continue;
-      const { queue: next, message } = takeNextControlMessage(
+      const { message } = takeNextControlMessage(
         queue,
         waitingSessionId,
         runningSessionIds.has(waitingSessionId)
@@ -62,7 +62,9 @@ export function useControlMessageQueue({
       // ending is a change in the chats' running state, not a user event.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- dequeue together with the send it starts
       setSending((current) => new Set(current).add(waitingSessionId));
-      setQueue(next);
+      // Remove only the taken message from the latest queue, so an enqueue or
+      // cancel that landed after this render is kept.
+      setQueue((current) => cancelControlMessage(current, message.id));
       void (async () => {
         let sent = false;
         try {

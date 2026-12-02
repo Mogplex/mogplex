@@ -164,3 +164,63 @@ test("should mark a message failed when the send path throws", async () => {
     await q.dispose();
   }
 });
+
+test("should send a background session's message through that session's send path when its turn ends", async () => {
+  const cleanup = installControlHookDom();
+  const { renderHook, act, waitFor } = await import("@testing-library/react");
+  const sentBy: Record<"a" | "b", string[]> = { a: [], b: [] };
+  const sendFor =
+    (key: "a" | "b") =>
+    async (
+      text: string,
+      _target: string,
+      _scope: string,
+      _options: ComposerSendOptions
+    ) => {
+      sentBy[key].push(text);
+      return true;
+    };
+  const sendA = sendFor("a");
+  const sendB = sendFor("b");
+  type Props = {
+    sessionId: string;
+    running: ReadonlySet<string>;
+    send: typeof sendA;
+  };
+  const initialProps: Props = {
+    sessionId: "session-a",
+    running: new Set(["session-a"]),
+    send: sendA,
+  };
+  const view = renderHook(
+    ({ sessionId, running, send }: Props) =>
+      useControlMessageQueue({ sessionId, runningSessionIds: running, send }),
+    { initialProps }
+  );
+  try {
+    await act(async () =>
+      view.result.current.enqueue("For session A", OPTIONS)
+    );
+    // Switch to session B while A's turn keeps running.
+    await act(async () =>
+      view.rerender({
+        sessionId: "session-b",
+        running: new Set(["session-a"]),
+        send: sendB,
+      })
+    );
+    assert.deepEqual(view.result.current.messages, []);
+    assert.deepEqual(sentBy, { a: [], b: [] });
+
+    await act(async () =>
+      view.rerender({ sessionId: "session-b", running: new Set(), send: sendB })
+    );
+
+    await waitFor(() => assert.deepEqual(sentBy.a, ["For session A"]));
+    assert.deepEqual(sentBy.b, []);
+  } finally {
+    view.unmount();
+    await new Promise((resolve) => setImmediate(resolve));
+    cleanup();
+  }
+});
