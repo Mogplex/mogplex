@@ -12,6 +12,7 @@ import {
   replayFrame,
 } from "@/lib/flows/run-replay";
 import type { FlowRunDetail, FlowRunRecord } from "@/lib/types";
+import type { ReplayViewport } from "./run-replay-canvas";
 
 export type ReplayDrawerTab = "runs" | "steps" | "logs" | "output";
 export type ReplayInspectorTab = "run" | "config";
@@ -31,8 +32,8 @@ type UseRunReplayParams = {
   runDetailError: unknown;
   edges: FlowCanvasEdge[];
   selectCanvasNode: (nodeId: string) => void;
-  /** Fits the graph to the canvas, which resizes as the drawer opens and closes. */
-  fitCanvas: () => void;
+  /** The canvas viewport, kept across a replay (see useReplayViewport). */
+  viewport: ReplayViewport;
 };
 
 function writeLocation(href: string) {
@@ -61,7 +62,7 @@ export function useRunReplay(params: UseRunReplayParams) {
     runDetailError,
     edges,
     selectCanvasNode,
-    fitCanvas,
+    viewport,
   } = params;
   const [cursor, setCursor] = useState<number | null>(null);
   const [drawerTab, setDrawerTab] = useState<ReplayDrawerTab>("runs");
@@ -133,9 +134,12 @@ export function useRunReplay(params: UseRunReplayParams) {
       run ? buildReplaySteps({ ...run, ai_calls: aiCalls ?? undefined }) : [],
     [aiCalls, run]
   );
+  const runFinished = Boolean(
+    run && run.status !== "running" && run.status !== "pending"
+  );
   const frame = useMemo(
-    () => replayFrame(edges, steps, cursor ?? steps.length),
-    [cursor, edges, steps]
+    () => replayFrame(edges, steps, cursor ?? steps.length, runFinished),
+    [cursor, edges, runFinished, steps]
   );
   const logs = useMemo(
     () =>
@@ -145,8 +149,8 @@ export function useRunReplay(params: UseRunReplayParams) {
     [aiCalls, run, steps]
   );
   const endFrame = useMemo(
-    () => replayFrame(edges, steps, steps.length),
-    [edges, steps]
+    () => replayFrame(edges, steps, steps.length, runFinished),
+    [edges, runFinished, steps]
   );
 
   // Opening a failed run selects the node that failed, so the inspector
@@ -178,11 +182,12 @@ export function useRunReplay(params: UseRunReplayParams) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [active, detailsOpen, exitReplay]);
 
-  // Entering or leaving a run, and opening or closing the drawer, resize the
-  // canvas; fit the graph again once the layout has settled.
-  const fitCanvasRef = useRef(fitCanvas);
+  // Entering a run, and opening or closing the drawer, resize the canvas: fit
+  // the graph once the layout has settled. Leaving the run puts back the view
+  // the editor had before it, once the palette and runs strip are back.
+  const viewportRef = useRef(viewport);
   useEffect(() => {
-    fitCanvasRef.current = fitCanvas;
+    viewportRef.current = viewport;
   });
   const lastLayoutRef = useRef<string | null>(null);
   const layoutKey = active ? `replay:${drawerExpanded}` : "editor";
@@ -190,9 +195,11 @@ export function useRunReplay(params: UseRunReplayParams) {
     const previous = lastLayoutRef.current;
     lastLayoutRef.current = layoutKey;
     if (previous === null || previous === layoutKey) return;
+    if (previous === "editor") viewportRef.current.save();
+    const settle = layoutKey === "editor" ? "restore" : "fit";
     let second: number | null = null;
     const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => fitCanvasRef.current());
+      second = requestAnimationFrame(() => viewportRef.current[settle]());
     });
     return () => {
       cancelAnimationFrame(first);

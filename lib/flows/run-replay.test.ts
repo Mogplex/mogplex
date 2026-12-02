@@ -258,6 +258,41 @@ describe("replayFrame", () => {
     expect(frame.nodes.get("notify")?.variant).toBe("done");
   });
 
+  it("should read bypassed nodes as skipped once a finished run is shown to its end", () => {
+    const steps = buildReplaySteps(failedRun());
+    const frame = replayFrame(EDGES, steps, steps.length, true);
+
+    expect(frame.bypassed).toBe(true);
+    expect(frame.nodes.get("end")?.lastRun?.status).toBe("skipped");
+    expect(frame.nodes.get("notify")?.lastRun?.status).toBe("skipped");
+  });
+
+  it("should read nodes after the cursor as not run yet while scrubbing", () => {
+    const steps = buildReplaySteps(failedRun());
+    const frame = replayFrame(EDGES, steps, 1, true);
+
+    expect(frame.bypassed).toBe(false);
+    expect(frame.nodes.get("build")).toEqual({
+      variant: "skip",
+      lastRun: null,
+      note: null,
+    });
+    expect(frame.nodes.get("end")?.lastRun).toBeNull();
+  });
+
+  it("should read nodes after the running one as not run yet in a run still in flight", () => {
+    const run = failedRun();
+    run.status = "running";
+    run.node_runs = run.node_runs.slice(0, 2);
+    run.node_runs[1] = { ...run.node_runs[1], status: "running", error: null };
+    const steps = buildReplaySteps(run);
+    const frame = replayFrame(EDGES, steps, steps.length, false);
+
+    expect(frame.bypassed).toBe(false);
+    expect(frame.nodes.get("end")?.lastRun).toBeNull();
+    expect(frame.nodes.get("notify")?.lastRun).toBeNull();
+  });
+
   it("should clamp a cursor outside the run to its ends", () => {
     const steps = buildReplaySteps(failedRun());
     expect(replayFrame(EDGES, steps, 99).cursor).toBe(2);

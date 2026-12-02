@@ -45,6 +45,8 @@ export type ReplayNodeState = {
 
 export type RunReplayFrame = {
   cursor: number;
+  /** True when unreached nodes were bypassed by a finished run. */
+  bypassed: boolean;
   nodes: Map<string, ReplayNodeState>;
   edges: Map<string, ReplayEdgeState>;
   /** The last step the cursor has reached. */
@@ -169,16 +171,33 @@ function stepEnd(step: RunReplayStep) {
 }
 
 /**
+ * A node the run never reached. Once a finished run is shown to its end, the
+ * run bypassed it: skipped. Before that (scrubbing back, or a run still in
+ * flight) it simply has not run yet. Both are drawn dimmed.
+ */
+export function unreachedNodeState(bypassed: boolean): ReplayNodeState {
+  return {
+    variant: "skip",
+    lastRun: bypassed
+      ? { status: "skipped", durationMs: null, costUsd: null }
+      : null,
+    note: null,
+  };
+}
+
+/**
  * The canvas at one point of the run: the first `cursor` steps have happened.
- * Nodes the run has not reached by then, or never reached, are drawn as
- * skipped; an edge is taken when both of its ends ran.
+ * An edge is taken when both of its ends ran. `runFinished` says whether the
+ * run has ended, which decides how unreached nodes read at the end.
  */
 export function replayFrame(
   edges: ReplayEdge[],
   steps: RunReplayStep[],
-  cursor: number
+  cursor: number,
+  runFinished = true
 ): RunReplayFrame {
   const clamped = Math.min(Math.max(Math.round(cursor), 0), steps.length);
+  const bypassed = runFinished && clamped === steps.length;
   const revealed = steps.slice(0, clamped);
   const nodes = new Map<string, ReplayNodeState>();
   for (const step of revealed) {
@@ -207,14 +226,13 @@ export function replayFrame(
   }
   for (const edge of edges) {
     for (const nodeId of [edge.source, edge.target]) {
-      if (!nodes.has(nodeId)) {
-        nodes.set(nodeId, { variant: "skip", lastRun: null, note: null });
-      }
+      if (!nodes.has(nodeId)) nodes.set(nodeId, unreachedNodeState(bypassed));
     }
   }
   const currentStep = revealed.at(-1) ?? null;
   return {
     cursor: clamped,
+    bypassed,
     nodes,
     edges: edgeStates,
     currentStep,

@@ -42,7 +42,7 @@ import { FlowInspectorPanel } from "./flows-pane/inspector-panel"
 import { FlowLayoutMenuItems } from "./flows-pane/layout-menu"
 import { FAILURE_HANDLE_ID } from "@/lib/flows/graph"
 import { useRunReplay } from "./flows-pane/use-run-replay"
-import { useReplayCanvas } from "./flows-pane/run-replay-canvas"
+import { useReplayCanvas, useReplayViewport } from "./flows-pane/run-replay-canvas"
 import { ReplayBanner, ReplayDrawer, replayInspectorTabs } from "./flows-pane/run-replay-view"
 
 const NO_FLOWS: Flow[] = []
@@ -275,9 +275,10 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     activeRunActionsRef, setActiveRunActions, reviewFindingIssueActionId, setReviewFindingIssueActionId,
     selectedRunDetail, mutateFlowRuns, mutateFlows, mutateSelectedRunDetail,
   })
+  const replayViewport = useReplayViewport(reactFlowRef, canvasRef, FLOW_FIT_VIEW_OPTIONS)
   const replay = useRunReplay({ flowId, routeRunId: runId, scope, selectedFlowId, selectedRunId, setSelectedRunId, setActiveFlowTab, flowRuns,
     runDetail: selectedRunDetail, runDetailError: selectedRunDetailError, edges: draft?.edges ?? NO_EDGES, selectCanvasNode,
-    fitCanvas: () => { void reactFlowRef.current?.fitView(FLOW_FIT_VIEW_OPTIONS) } })
+    viewport: replayViewport })
   const paletteCollapsed = sidebarCollapsed || replay.paletteCollapsed
   const replayCanvas = useReplayCanvas(renderedCanvasNodes, renderedEdges, replay)
   const replayRetry = { activeRunActions, onRunAction: (jobId: string, action: FlowRunAction) => { void runFlowJobAction(jobId, action) } }

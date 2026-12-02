@@ -62,7 +62,7 @@ function portStyle(index: number, vertical: boolean) {
 function LastRunState({ display }: { display: FlowNodeDisplay }) {
   if (display.variant === "ghost") return <span>new</span>
   const run = display.lastRun
-  if (!run) return <span>{display.variant === "skip" ? "skipped" : "not run yet"}</span>
+  if (!run) return <span>not run yet</span>
   const metrics = formatRunMetrics(run.durationMs, run.costUsd)
   if (run.status === "success") {
     return (

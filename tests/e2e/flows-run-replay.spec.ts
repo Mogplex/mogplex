@@ -19,6 +19,28 @@ async function openEditor(page: Page, path = "/alex/automations/flow-1") {
   await expect(canvasNode(page, "agent-a")).toBeVisible();
 }
 
+/** The first and last nodes sit wholly inside the canvas pane. */
+async function expectGraphInsidePane(page: Page) {
+  await expect
+    .poll(async () => {
+      const pane = await page.locator(".react-flow").boundingBox();
+      if (!pane) return [];
+      const outside: string[] = [];
+      for (const id of ["start", "end"]) {
+        const box = await canvasNode(page, id).boundingBox();
+        const inside =
+          box !== null &&
+          box.x >= pane.x &&
+          box.y >= pane.y &&
+          box.x + box.width <= pane.x + pane.width &&
+          box.y + box.height <= pane.y + pane.height;
+        if (!inside) outside.push(id);
+      }
+      return outside;
+    })
+    .toEqual([]);
+}
+
 async function pickRunFromStrip(page: Page, runId: string) {
   await page.getByRole("button", { name: "Expand runs" }).click();
   await page.getByTestId(`flow-runs-strip-run-${runId}`).click();
@@ -169,6 +191,7 @@ test.describe("Run replay", () => {
       "data-variant",
       "skip"
     );
+    await expect(canvasNode(page, "agent-b")).toContainText("not run yet");
     await expect(canvasEdge(page, "edge-2")).toHaveAttribute(
       "data-replay",
       "untaken"
@@ -220,6 +243,7 @@ test.describe("Run replay", () => {
       "data-variant",
       "default"
     );
+    await expectGraphInsidePane(page);
 
     // The deep link lands in the replay; picking Canvas leaves it.
     await page.goto("/alex/automations/flow-1/runs/job-failed");
@@ -229,5 +253,6 @@ test.describe("Run replay", () => {
     await page.getByRole("tab", { name: "Canvas" }).click();
     await expect(page.getByTestId("flow-replay-banner")).toHaveCount(0);
     await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
+    await expectGraphInsidePane(page);
   });
 });
