@@ -201,6 +201,11 @@ test("control chats keep independent streams, status, and cancellation across sw
   await sidebar
     .getByRole("button", { name: /^(?:Working )?Parallel task B/ })
     .click();
+  // A's composer stays usable while A runs (a message typed there queues for
+  // A), so wait for B's view before typing B's request.
+  await expect(
+    page.getByRole("banner").getByText("Parallel task B", { exact: true })
+  ).toBeVisible();
   await composer.fill("Start B");
   await page.keyboard.press("Enter");
   await expect(conversation.getByText("session-b progress")).toBeVisible();
