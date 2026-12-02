@@ -70,3 +70,34 @@ test("PATCH /api/models only updates user model preferences", async () => {
     },
   ]);
 });
+
+// MOGPLEX-1P: malformed JSON already returns 400 (#566), but a JSON `null`
+// body still crashed on `body.model_id`. The other bodies already failed
+// validation; they keep every non-object or fieldless body a 400.
+for (const body of ["null", "[]", '"model"', "7", "true", "{}"]) {
+  test(`should reject the non-object JSON body ${body} with 400`, async () => {
+    const { createModelsPatchHandler } = await loadModelsRoute();
+    let upsertCalls = 0;
+    const handler = createModelsPatchHandler({
+      requireUserId: async () => "user-123",
+      upsertUserModelPreference: async () => {
+        upsertCalls += 1;
+        return { error: null };
+      },
+    });
+
+    const response = await handler(
+      new Request("http://localhost/api/models", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body,
+      })
+    );
+
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), {
+      error: "model_id and is_enabled required",
+    });
+    assert.equal(upsertCalls, 0);
+  });
+}
