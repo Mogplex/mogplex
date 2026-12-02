@@ -46,6 +46,8 @@ export type FlowCanvasHandlersDeps = {
         data: { filter?: FlowStartFilter };
       })
     | null;
+  // While a run is replayed the draft takes only selection and view changes.
+  readOnly?: boolean;
 };
 
 export type FlowCanvasHandlers = {
@@ -82,6 +84,7 @@ export function useFlowCanvasHandlers(
     hydratedFlowIdRef,
     installations,
     selectedStartNode,
+    readOnly = false,
   } = deps;
 
   const updateDraft = useCallback(
@@ -90,6 +93,8 @@ export function useFlowCanvasHandlers(
       options?: { recordHistory?: boolean; mergeKey?: string | null }
     ) => {
       const recordHistory = options?.recordHistory ?? true;
+      // Every edit records history; selection and viewport updates do not.
+      if (readOnly && recordHistory) return;
 
       setHistory((current) => {
         if (!current) return current;
@@ -127,7 +132,7 @@ export function useFlowCanvasHandlers(
         };
       });
     },
-    [historyMergeRef, setHistory]
+    [historyMergeRef, readOnly, setHistory]
   );
 
   const handleFlowNameChange = useCallback(

@@ -24,6 +24,7 @@ import type { FlowTab } from "./types"
 
 const QUIET_TOOL_CLASS =
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+const REPLAY_EDIT_TITLE = "Leave the run replay to edit"
 
 export interface EditorHeaderProps {
   headerRef: RefObject<HTMLDivElement | null>
@@ -56,6 +57,8 @@ export interface EditorHeaderProps {
   onRedo: () => void
   /** Items for the Layout menu. */
   layoutMenu: ReactNode
+  /** A run is replayed: Layout and the assistant, which edit the draft, wait. */
+  editingDisabled?: boolean
   assistantOpen: boolean
   onToggleAssistant: () => void
   onRunTest: () => void
@@ -169,7 +172,7 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
         </button>
         <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-border @2xl/flows:block" />
         <DropdownMenu>
-          <DropdownMenuTrigger data-testid="flow-layout-menu" className={cn(QUIET_TOOL_CLASS, "hidden @4xl/flows:inline-flex")}>
+          <DropdownMenuTrigger data-testid="flow-layout-menu" disabled={props.editingDisabled} title={props.editingDisabled ? REPLAY_EDIT_TITLE : undefined} className={cn(QUIET_TOOL_CLASS, "hidden @4xl/flows:inline-flex")}>
             Layout
             <NavArrowDown aria-hidden="true" className="size-3.5" />
           </DropdownMenuTrigger>
@@ -182,6 +185,8 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
           data-testid="flow-assistant-toggle"
           aria-pressed={props.assistantOpen}
           onClick={props.onToggleAssistant}
+          disabled={props.editingDisabled}
+          title={props.editingDisabled ? REPLAY_EDIT_TITLE : undefined}
           className={cn(QUIET_TOOL_CLASS, props.assistantOpen && "bg-accent text-foreground")}
         >
           <Sparks aria-hidden="true" className="size-4" />

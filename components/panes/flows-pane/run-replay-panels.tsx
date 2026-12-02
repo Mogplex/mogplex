@@ -177,7 +177,10 @@ export function ReplayStepsPanel({
 
 /** The run's log up to the scrubber position. */
 export function ReplayLogsPanel({ logs, frame }: { logs: ReplayLogLine[]; frame: RunReplayFrame }) {
-  const atEnd = frame.cursor >= 0 && frame.elapsedMs >= frame.totalMs
+  // The log follows the clock, not the step list: once the longest step has
+  // been reached the clock reads the run's total, and so does the log, even
+  // if a shorter parallel step is still dimmed in Steps.
+  const atEnd = frame.elapsedMs >= frame.totalMs
   const visible = logs.filter((line) => atEnd || line.atMs === null || line.atMs <= frame.elapsedMs)
   if (visible.length === 0) {
     return <p data-testid="flow-replay-logs" className="py-2 text-xs text-muted-foreground">No log lines up to this point.</p>

@@ -15,11 +15,13 @@ import type { RunReplayState } from "./use-run-replay";
 /**
  * Draw a replay frame onto the canvas: each node's variant and run state come
  * from the run, and every edge says whether the run took it. Proposed nodes
- * (ghost) keep their look. Edges offer no insert button while replaying.
+ * (ghost) keep their look. Edges offer no insert button while replaying, and
+ * adding a missing error handler is an edit, so it leaves the replay first.
  */
 export function decorateReplayNodes(
   nodes: FlowCanvasNode[],
-  frame: RunReplayFrame
+  frame: RunReplayFrame,
+  leaveReplay: () => void = () => {}
 ): FlowCanvasNode[] {
   return nodes.map((node) => {
     const data = node.data as Record<string, unknown>;
@@ -27,6 +29,7 @@ export function decorateReplayNodes(
     if (display.variant === "ghost") return node;
     const state =
       frame.nodes.get(node.id) ?? unreachedNodeState(frame.bypassed);
+    const addErrorHandler = display.onAddErrorHandler;
     return {
       ...node,
       data: {
@@ -36,6 +39,12 @@ export function decorateReplayNodes(
           variant: state.variant,
           lastRun: state.lastRun,
           runNote: state.note,
+          onAddErrorHandler: addErrorHandler
+            ? (nodeId: string, clientX: number, clientY: number) => {
+                leaveReplay();
+                addErrorHandler(nodeId, clientX, clientY);
+              }
+            : addErrorHandler,
         },
       },
     };
@@ -63,9 +72,9 @@ export function decorateReplayEdges(
 export function useReplayCanvas(
   nodes: FlowCanvasNode[],
   edges: FlowCanvasEdge[],
-  replay: Pick<RunReplayState, "active" | "frame" | "endFrame">
+  replay: Pick<RunReplayState, "active" | "frame" | "endFrame" | "exitReplay">
 ) {
-  const { active, frame, endFrame } = replay;
+  const { active, frame, endFrame, exitReplay } = replay;
   return useMemo(() => {
     if (!active) return { nodes, edges, problems: [] as string[] };
     const failedNodeId = endFrame.failedStep?.nodeId;
@@ -80,11 +89,11 @@ export function useReplayCanvas(
           ]
         : [];
     return {
-      nodes: decorateReplayNodes(nodes, frame),
+      nodes: decorateReplayNodes(nodes, frame, exitReplay),
       edges: decorateReplayEdges(edges, frame),
       problems,
     };
-  }, [active, edges, endFrame, frame, nodes]);
+  }, [active, edges, endFrame, exitReplay, frame, nodes]);
 }
 
 /** The canvas's own zoom floor (ReactFlow minZoom in flows-pane.tsx). */

@@ -187,8 +187,10 @@ export function unreachedNodeState(bypassed: boolean): ReplayNodeState {
 
 /**
  * The canvas at one point of the run: the first `cursor` steps have happened.
- * An edge is taken when both of its ends ran. `runFinished` says whether the
- * run has ended, which decides how unreached nodes read at the end.
+ * An edge is taken when both of its ends ran. Node runs do not record which
+ * handle a branching node chose, so when both targets of a condition ran, both
+ * of its edges read as taken. `runFinished` says whether the run has ended,
+ * which decides how unreached nodes read at the end.
  */
 export function replayFrame(
   edges: ReplayEdge[],
@@ -237,7 +239,12 @@ export function replayFrame(
     edges: edgeStates,
     currentStep,
     failedStep: revealed.findLast((step) => step.status === "failed") ?? null,
-    elapsedMs: currentStep ? stepEnd(currentStep) : 0,
+    // The latest end among revealed steps, so a parallel step that finished
+    // before an earlier one never leaves the clock short of the run's total.
+    elapsedMs: revealed.reduce(
+      (latest, step) => Math.max(latest, stepEnd(step)),
+      0
+    ),
     totalMs: steps.reduce((latest, step) => Math.max(latest, stepEnd(step)), 0),
   };
 }

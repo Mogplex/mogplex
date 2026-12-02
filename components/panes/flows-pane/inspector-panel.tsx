@@ -70,6 +70,8 @@ export interface FlowInspectorPanelProps {
   onOpenAssistant: () => void
   /** While a run is replayed: its This run tab, one tab away from Config. */
   replayTabs?: InspectorReplayTabs | null
+  /** A run is replayed: settings are shown, not edited. */
+  readOnly?: boolean
 }
 
 export type InspectorReplayTabs = {
@@ -184,20 +186,29 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
           <div key={selectedFlow.id} ref={scrollRef} data-testid="flows-inspector-scroll" className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
             {props.replayTabs?.active === "run" ? (
               props.replayTabs.content
-            ) : selectedNode ? (
-              <section key={selectedNode.id} data-testid="flows-inspector-node" className="space-y-4">
-                {props.nodeInspector}
-              </section>
             ) : (
-              <FlowAutomationInspector
-                draft={draft}
-                updateDraft={props.updateDraft}
-                onFlowNameChange={props.onFlowNameChange}
-                triggerLabel={props.triggerLabel}
-                triggerProvider={props.triggerProvider}
-                onConfigureTrigger={props.onConfigureTrigger}
-                onOpenAssistant={props.onOpenAssistant}
-              />
+              <fieldset disabled={props.readOnly} className="m-0 min-w-0 border-0 p-0">
+                {props.readOnly ? (
+                  <p data-testid="flows-inspector-read-only" className="mb-3 text-xs text-muted-foreground">
+                    Read-only while a run is replayed.
+                  </p>
+                ) : null}
+                {selectedNode ? (
+                  <section key={selectedNode.id} data-testid="flows-inspector-node" className="space-y-4">
+                    {props.nodeInspector}
+                  </section>
+                ) : (
+                  <FlowAutomationInspector
+                    draft={draft}
+                    updateDraft={props.updateDraft}
+                    onFlowNameChange={props.onFlowNameChange}
+                    triggerLabel={props.triggerLabel}
+                    triggerProvider={props.triggerProvider}
+                    onConfigureTrigger={props.onConfigureTrigger}
+                    onOpenAssistant={props.onOpenAssistant}
+                  />
+                )}
+              </fieldset>
             )}
           </div>
           {props.replayTabs ? null : <InspectorRunSummary run={props.latestFlowRun} nodeId={selectedNode?.id ?? null} />}

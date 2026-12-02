@@ -74,14 +74,6 @@ export function buildAutomationRunHref(
   );
 }
 
-const AUTOMATION_RUN_PATH = /\/automations\/[^/]+\/runs\/([^/?#]+)/;
-
-/** The run a replay URL names, or null outside one. */
-export function readAutomationRunId(pathname: string): string | null {
-  const match = AUTOMATION_RUN_PATH.exec(pathname);
-  return match ? decodeURIComponent(match[1]) : null;
-}
-
 /**
  * True inside one automation, `/[scope]/automations/[flowId]` and any page
  * nested under it; false on the list.
