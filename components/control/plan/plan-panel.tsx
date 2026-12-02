@@ -88,9 +88,12 @@ export function TaskPlan({
       </div>
 
       {controller?.status === "ready" && !controller.editable && !draft ? (
-        <p className="text-xs text-muted-foreground">
-          You can edit the plan when the agent is not working.
-        </p>
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <p>You can edit the plan when the agent is not working.</p>
+          {controller.mode === "plan" && plan?.steps.length ? (
+            <p>You can approve once the agent stops working.</p>
+          ) : null}
+        </div>
       ) : null}
 
       {draft && editing ? (
@@ -158,11 +161,7 @@ export function TaskPlan({
           <p className="text-muted-foreground">
             The agent will not change files until you approve this plan.
           </p>
-          <Button
-            type="button"
-            disabled={!canEdit}
-            onClick={() => void controller.approve()}
-          >
+          <Button type="button" onClick={() => void controller.approve()}>
             Approve plan and build
           </Button>
         </div>

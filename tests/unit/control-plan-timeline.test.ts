@@ -5,8 +5,8 @@ import { buildCombinedTimeline } from "../../components/control/build-combined-t
 import {
   canApprovePlan,
   markApprovablePlan,
+  planUpdateError,
 } from "../../components/control/plan/plan-timeline";
-import { planUpdateError } from "../../components/control/plan/use-control-session-plan";
 import { ClientFetchError } from "../../lib/client-fetch";
 import type { SessionPlan } from "../../lib/control/session-plan";
 import type { PlanEvent } from "../../lib/control/types";

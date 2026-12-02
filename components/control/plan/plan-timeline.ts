@@ -4,6 +4,7 @@ import {
   type ControlSessionMode,
   type SessionPlan,
 } from "@/lib/control/session-plan";
+import { ClientFetchError } from "@/lib/client-fetch";
 import type { PlanEvent, TimelineEvent } from "@/lib/control/types";
 
 /**
@@ -78,4 +79,16 @@ export function markApprovablePlan(
       ? { ...event, approvable: true }
       : event
   );
+}
+
+/**
+ * The route's own reason for a rejected edit (an overlong step, nothing to
+ * approve) tells the operator what to change; anything else keeps the
+ * generic sentence.
+ */
+export function planUpdateError(error: unknown, fallback: string) {
+  if (!(error instanceof ClientFetchError)) return fallback;
+  return error.status === 400 || error.status === 409
+    ? error.message
+    : fallback;
 }

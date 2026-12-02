@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import type { UIMessage } from "ai";
-import { ClientFetchError, mutateJson } from "@/lib/client-fetch";
+import { mutateJson } from "@/lib/client-fetch";
 import {
   isControlSessionMode,
   parseSessionPlan,
@@ -13,7 +13,7 @@ import {
   type ControlSessionPlanState,
   type SessionPlan,
 } from "@/lib/control/session-plan";
-import { canApprovePlan } from "./plan-timeline";
+import { canApprovePlan, planUpdateError } from "./plan-timeline";
 import { usePlanDraft } from "./use-plan-draft";
 
 export const PLAN_APPROVED_INSTRUCTION = "Plan approved. Proceed.";
@@ -35,18 +35,6 @@ async function fetchPlanState(url: string) {
   const response = await fetch(url);
   if (!response.ok) throw new Error("Could not load the session plan.");
   return readState(await response.json());
-}
-
-/**
- * The route's own reason for a rejected edit (an overlong step, nothing to
- * approve) tells the operator what to change; anything else keeps the
- * generic sentence.
- */
-export function planUpdateError(error: unknown, fallback: string) {
-  if (!(error instanceof ClientFetchError)) return fallback;
-  return error.status === 400 || error.status === 409
-    ? error.message
-    : fallback;
 }
 
 async function putPlanState(body: Record<string, unknown>) {
@@ -178,17 +166,26 @@ export function useControlSessionPlan({
     [update]
   );
 
+  // The card and the panel both call approve(); one approval runs at a time,
+  // whatever the render timing, and none starts while a turn is running.
+  const approving = useRef(false);
   const approve = useCallback(async () => {
-    // Approval uses the saved steps; stale edits must not be saved after it.
-    cancelDraft();
-    const approved = await update(
-      { approve: true },
-      data ? { ...data, mode: "run" } : undefined,
-      "Could not approve the plan. Try again."
-    );
-    if (approved) void send(PLAN_APPROVED_INSTRUCTION);
-    return approved;
-  }, [cancelDraft, data, send, update]);
+    if (approving.current || pending) return false;
+    approving.current = true;
+    try {
+      // Approval uses the saved steps; stale edits must not be saved after it.
+      cancelDraft();
+      const approved = await update(
+        { approve: true },
+        data ? { ...data, mode: "run" } : undefined,
+        "Could not approve the plan. Try again."
+      );
+      if (approved) void send(PLAN_APPROVED_INSTRUCTION);
+      return approved;
+    } finally {
+      approving.current = false;
+    }
+  }, [cancelDraft, data, pending, send, update]);
 
   const status: ControlSessionPlanStatus =
     !sessionId || data ? "ready" : loadError ? "error" : "loading";
