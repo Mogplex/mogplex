@@ -9,6 +9,10 @@ import {
   listOwnedFlowsWithSummaries as listOwnedFlowsWithSummariesTest,
 } from "@/lib/flows/test-store";
 import { summarizeEntityJobRuns } from "@/lib/job-runs";
+import {
+  FLOW_RUN_ACTIVITY_DAYS,
+  summarizeFlowRunActivity,
+} from "@/lib/flows/run-activity";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { Flow } from "@/lib/types";
 import { unwrapOrThrow, unwrapRowsOrThrow } from "@/lib/flows/supabase-result";
@@ -75,17 +79,20 @@ export async function listOwnedFlowsWithSummaries(userId: string) {
     .filter(Boolean) as string[];
   const flowIds = effectiveFlows.map((flow) => flow.id);
 
-  // The summaries only need each flow's active runs, its last-24h activity,
+  // The summaries only need each flow's active runs, its last-7-day run
+  // activity (the list's run bars and cost), its last-24h dispatch events,
   // and its single latest run / latest pressure event. Fetch those directly
   // per concern instead of one global newest-first capped query — a shared
   // cap can be filled entirely by one high-volume flow, leaving every other
   // flow with a null latest status and zeroed counts.
   const runSelect =
-    "id, flow_id, status, error, started_at, created_at, last_start_attempt_at";
+    "id, flow_id, status, error, started_at, created_at, last_start_attempt_at, cost_usd, duration_ms";
   const eventSelect =
     "id, job_run_id, trigger_id, flow_id, outcome, reason, created_at";
-  const windowStartIso = new Date(
-    Date.now() - 24 * 60 * 60 * 1000
+  const now = Date.now();
+  const windowStartIso = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+  const activityStartIso = new Date(
+    now - FLOW_RUN_ACTIVITY_DAYS * 24 * 60 * 60 * 1000
   ).toISOString();
 
   const [
@@ -119,10 +126,10 @@ export async function listOwnedFlowsWithSummaries(userId: string) {
           .select(runSelect)
           .in("flow_id", flowIds)
           .or(
-            `created_at.gte.${windowStartIso},started_at.gte.${windowStartIso}`
+            `created_at.gte.${activityStartIso},started_at.gte.${activityStartIso}`
           ),
       "created_at",
-      "recent flow job runs"
+      "last-7-day flow job runs"
     ),
     Promise.all(
       flowIds.map((flowId) =>
@@ -169,6 +176,8 @@ export async function listOwnedFlowsWithSummaries(userId: string) {
     started_at: string | null;
     created_at: string | null;
     last_start_attempt_at: string | null;
+    cost_usd: number | string | null;
+    duration_ms: number | null;
   };
   const jobRunById = new Map<string, FlowJobRunRow>();
   for (const row of [
@@ -227,8 +236,9 @@ export async function listOwnedFlowsWithSummaries(userId: string) {
               ? (versionsById.get(flow.published_version_id) ?? null)
               : null
           )),
-      ...summarizeEntityJobRuns(runs),
-      ...summarizeEntityDispatchEvents(events),
+      ...summarizeEntityJobRuns(runs, now),
+      ...summarizeEntityDispatchEvents(events, now),
+      ...summarizeFlowRunActivity(runs, now),
     };
   });
 }

@@ -1,0 +1,187 @@
+import { expect, test } from "@playwright/test";
+import { automationsListFixture } from "./helpers/automations-list-fixtures";
+import {
+  flowPayload,
+  fulfillJson,
+  setupWorkflowsPage,
+} from "./helpers/flows-pane-theme-fixtures";
+
+test.describe("Automation editor header", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test("should carry the editor's state and actions in one 48px row", async ({
+    page,
+  }) => {
+    await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
+    await page.goto("/alex/automations/flow-1");
+
+    const header = page.getByTestId("flow-editor-header");
+    await expect(header).toBeVisible();
+    expect((await header.boundingBox())?.height).toBe(48);
+    await expect(page.getByTestId("flow-version-menu")).toHaveText("v1 · Live");
+    await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
+    await expect(page.getByTestId("flow-run-estimate")).toHaveText(
+      "~$0.02 / run · ~50s"
+    );
+    await expect(page.getByTestId("flow-problems")).toHaveText("0 problems");
+    await expect(page.getByTestId("flows-runs-tab")).toHaveText("Runs1");
+    await expect(page.getByRole("tab", { name: "Canvas" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await expect(page.getByTestId("flow-run-test-button")).toBeVisible();
+    await expect(page.getByTestId("flow-publish-button")).toBeVisible();
+    // Everything lives in the header: no floating canvas toolbar, no second row.
+    await expect(page.getByTestId("flow-insert-toolbar")).toHaveCount(0);
+    await expect(page.getByTestId("flow-browser-filters")).toHaveCount(0);
+
+    await page.getByTestId("flow-layout-menu").click();
+    await expect(
+      page.getByRole("menuitem", { name: "Tidy graph" })
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.getByTestId("flow-assistant-toggle").click();
+    await expect(page.getByTestId("flow-assistant-toggle")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
+  });
+
+  test("should list the draft's validation problems from the amber chip", async ({
+    page,
+  }) => {
+    const brokenDraft = {
+      ...flowPayload.draft_graph,
+      nodes: [
+        ...flowPayload.draft_graph.nodes,
+        {
+          id: "agent-2",
+          type: "agent",
+          position: { x: 380, y: 360 },
+          data: { label: "Stray agent", agentId: "agent-1" },
+        },
+      ],
+    };
+    await setupWorkflowsPage(page, "light");
+    await page.route("**/api/flows/flow-1", (route) =>
+      fulfillJson(route, { ...flowPayload, draft_graph: brokenDraft })
+    );
+    await page.goto("/alex/automations/flow-1");
+
+    const chip = page.getByTestId("flow-problems");
+    await expect(chip).toContainText(/\d+ problems?/);
+    await chip.click();
+    await expect(page.getByTestId("flow-problems-list")).toContainText(
+      'Node "Stray agent" is disconnected from the start node.'
+    );
+  });
+
+  test("should switch to another automation from the breadcrumb switcher", async ({
+    page,
+  }) => {
+    const flows = automationsListFixture();
+    await setupWorkflowsPage(page, "dark", { flows });
+    await page.route("**/api/flows/flow-paused", (route) =>
+      fulfillJson(route, { ...flows[2], id: "flow-paused" })
+    );
+    await page.route(/\/api\/flows\/flow-paused\/runs\?/, (route) =>
+      fulfillJson(route, { runs: [] })
+    );
+    await page.goto("/alex/automations/flow-1");
+
+    await page.getByTestId("flow-switcher").click();
+    await page.getByRole("menuitem", { name: "Weekly repo health" }).click();
+
+    await expect(page).toHaveURL(/\/alex\/automations\/flow-paused$/);
+    await expect(page.getByTestId("flow-name-input")).toHaveValue(
+      "Weekly repo health"
+    );
+    await expect(page.getByTestId("flow-version-menu")).toHaveText(
+      "v1 · Paused"
+    );
+  });
+
+  test("should collapse the node palette to an icon strip that still adds nodes", async ({
+    page,
+  }) => {
+    await setupWorkflowsPage(page, "dark");
+    await page.goto("/alex/automations/flow-1");
+    await expect(page.getByPlaceholder("Search nodes…")).toBeVisible();
+    // The palette holds nodes only: no workflow picker, templates, or filters.
+    await expect(page.getByTestId("flow-node-library")).not.toContainText(
+      "Workflow"
+    );
+    await expect(page.locator(".react-flow__node").first()).toBeVisible();
+    const initialNodes = await page.locator(".react-flow__node").count();
+
+    await page.getByRole("button", { name: "Collapse node palette" }).click();
+    const palette = page.getByTestId("flow-node-library");
+    await expect(palette).toHaveAttribute("data-collapsed", "true");
+    expect((await palette.boundingBox())?.width).toBe(44);
+
+    await palette.getByRole("button", { name: "Add Wait" }).click();
+    await expect(page.locator(".react-flow__node")).toHaveCount(
+      initialNodes + 1
+    );
+  });
+
+  test("should keep every header control clear of its neighbours at common widths", async ({
+    page,
+  }) => {
+    await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
+    await page.goto("/alex/automations/flow-1");
+    await expect(page.getByTestId("flow-editor-header")).toBeVisible();
+
+    for (const width of [900, 1024, 1180, 1280, 1366, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      // Each visible control and status must be hit at its own centre, not
+      // covered by a neighbour or clipped away: a shrinking breadcrumb used to
+      // spill under the save state at 1280px.
+      const blocked = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll<HTMLElement>(
+            '[data-testid="flow-editor-header"] :is(a, button:enabled, input, [data-testid="flow-problems"], [data-testid="flow-save-status"])'
+          ),
+        ]
+          .filter((element) => element.getClientRects().length > 0)
+          .filter((element) => {
+            const box = element.getBoundingClientRect();
+            if (box.width === 0 || box.height === 0) return false;
+            const hit = document.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2
+            );
+            return !hit || !element.contains(hit);
+          })
+          .map(
+            (element) =>
+              element.getAttribute("data-testid") ??
+              element.getAttribute("aria-label") ??
+              element.textContent
+          )
+      );
+      expect(blocked, `blocked header controls at ${width}px`).toEqual([]);
+
+      // "NEXTJS-REVIEWER · PR opened": the part after the dot gives way first,
+      // so the name itself is only cut once the suffix is gone entirely.
+      const name = await page
+        .getByTestId("flow-editor-header")
+        .getByText("NEXTJS-REVIEWER", { exact: true })
+        .evaluate((element) => ({
+          cut: element.scrollWidth > element.clientWidth,
+          suffixWidth:
+            element.nextElementSibling?.getBoundingClientRect().width ?? 0,
+        }));
+      if (name.cut) {
+        expect(name.suffixWidth, `suffix kept at ${width}px`).toBe(0);
+      }
+      if (width >= 1180) {
+        expect(name.cut, `name truncated at ${width}px`).toBe(false);
+      }
+    }
+  });
+});

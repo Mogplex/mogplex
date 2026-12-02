@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
     }
     await fulfillJson(route, currentFlow);
   });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.getByTestId("rf__node-agent-1").click();
   await expect(page.getByLabel("Model", { exact: true })).toBeVisible();
 });

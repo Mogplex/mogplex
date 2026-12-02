@@ -13,7 +13,7 @@ test("keyboard shortcuts save from text fields without hijacking text input sele
 }) => {
   const { getFlow } = await stubFlowsPage(page);
 
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   await page
@@ -42,7 +42,7 @@ test("draft edits autosave and surface save status without a manual save click",
     flowUpdateDelayMs: 1200,
   });
 
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   await page
@@ -56,7 +56,7 @@ test("draft edits autosave and surface save status without a manual save click",
 
   const liveStatus = page.getByTestId("flow-save-status-live");
   await expect(page.getByTestId("flow-save-status")).toContainText(
-    /Autosave queued|Autosaving/
+    /Unsaved|Saving…/
   );
   await expect(liveStatus).toBeEmpty();
   await expect.poll(() => getFlow().notes).toBe("Autosaved flow notes");
@@ -68,7 +68,7 @@ test("draft edits autosave and surface save status without a manual save click",
 test("clean saved status stays visually quiet", async ({ page }) => {
   await stubFlowsPage(page);
 
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   const status = page.getByTestId("flow-save-status");
@@ -100,7 +100,7 @@ test("canvas viewport changes do not autosave without graph edits", async ({
   });
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".react-flow__node")).toHaveCount(4);
 
@@ -130,7 +130,7 @@ test("autosave does not replay an older server snapshot over newer local edits",
     },
   });
 
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   await page
@@ -146,7 +146,7 @@ test("autosave does not replay an older server snapshot over newer local edits",
 
   await notes.fill("Second local edit should win");
   await expect(page.getByTestId("flow-save-status")).toContainText(
-    /Autosaving|Autosave queued/
+    /Saving…|Unsaved/
   );
 
   await expect
@@ -171,7 +171,7 @@ test("adding a condition node does not let the first autosave overwrite follow-u
     },
   });
 
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   await page.getByRole("button", { name: /If branch/ }).click();

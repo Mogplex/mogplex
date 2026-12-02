@@ -1081,8 +1081,9 @@
     grid-template-columns: clamp(168px, 22cqw, 220px) minmax(0, 1fr);
   }
 
+  /* A collapsed palette keeps a 44px icon strip rather than vanishing. */
   .flows-pane-grid-sidebar-collapsed {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr);
   }
 
   /* The toolbar lives in the middle column, so its breakpoints have to measure
@@ -1176,15 +1177,15 @@
        single-column collapsed rule. Keep this rule until .flows-pane-grid
        is rewritten with compound-selector specificity. */
     .flows-pane-grid-sidebar-collapsed {
-      grid-template-columns: minmax(0, 1fr) var(--flows-panel-width);
+      grid-template-columns: 44px minmax(0, 1fr) var(--flows-panel-width);
     }
 
     .flows-pane-grid-sidebar-collapsed.flows-pane-grid-inspector-open {
-      grid-template-columns: minmax(0, 1fr) var(--flows-panel-width);
+      grid-template-columns: 44px minmax(0, 1fr) var(--flows-panel-width);
     }
 
     .flows-pane-grid-sidebar-collapsed.flows-pane-grid-assistant-open {
-      grid-template-columns: minmax(0, 1fr) var(--flows-panel-width);
+      grid-template-columns: 44px minmax(0, 1fr) var(--flows-panel-width);
     }
 
     .flows-inspector-resizer {
@@ -1229,7 +1230,7 @@
     }
 
     .flows-pane-grid-sidebar-collapsed.flows-pane-grid-inspector-collapsed {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: 44px minmax(0, 1fr);
     }
 
     .flows-pane-grid-inspector-collapsed .flows-inspector {

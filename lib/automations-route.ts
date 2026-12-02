@@ -46,3 +46,25 @@ export function buildAutomationsHref(
   const href = scopedHref(scope, "/automations");
   return serialized ? `${href}?${serialized}` : href;
 }
+
+/**
+ * The editor URL for one automation. `?tab=runs` opens it on its runs view.
+ */
+export function buildAutomationEditorHref(
+  scope: string,
+  flowId: string,
+  options: { tab?: "runs" } = {}
+): string {
+  const href = scopedHref(scope, `/automations/${encodeURIComponent(flowId)}`);
+  return options.tab === "runs" ? `${href}?tab=runs` : href;
+}
+
+/**
+ * True inside one automation, `/[scope]/automations/[flowId]` and any page
+ * nested under it; false on the list.
+ */
+export function isAutomationEditorPath(pathname: string, scope: string) {
+  if (!scope) return false;
+  const prefix = `${scopedHref(scope, "/automations")}/`;
+  return pathname.startsWith(prefix) && pathname.length > prefix.length;
+}

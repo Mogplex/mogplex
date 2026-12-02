@@ -53,7 +53,7 @@ function buildFlow(input: {
   };
 }
 
-test("deleting the selected workflow selects another workflow even when the list revalidation returns stale data", async ({
+test("deleting the open automation returns to the list and does not reopen it when the list revalidation returns stale data", async ({
   page,
 }) => {
   await enableScopedE2EAuth(page);
@@ -113,16 +113,14 @@ test("deleting the selected workflow selects another workflow even when the list
   );
 
   await page.setViewportSize({ width: 1680, height: 900 });
-  await page.goto(scopedPath("automations"));
+  await page.goto(scopedPath("automations/flow-1"));
   await page.waitForLoadState("networkidle");
 
-  await expect(page.getByLabel("Select workflow")).toHaveAttribute(
-    "data-value",
-    "flow-1"
-  );
+  await expect(page.getByTestId("flow-name-input")).toHaveValue("Live Review");
 
   page.on("dialog", (dialog) => void dialog.accept());
-  await page.getByRole("button", { name: "Delete flow" }).click();
+  await page.getByTestId("flow-switcher").click();
+  await page.getByRole("menuitem", { name: "Delete automation" }).click();
 
   await expect(
     page
@@ -130,13 +128,13 @@ test("deleting the selected workflow selects another workflow even when the list
       .filter({ hasText: "Workflow deleted" })
   ).toBeVisible();
 
-  await expect(page.getByLabel("Select workflow")).toHaveAttribute(
-    "data-value",
-    "flow-2"
-  );
+  // The stale list read still names flow-1; the editor must not reopen it.
+  await expect(page).toHaveURL(/\/alex\/automations$/);
+  await expect(page.getByTestId("automations-table")).toBeVisible();
+  await expect(page.getByTestId("flow-editor-header")).toHaveCount(0);
 });
 
-test("deleting the selected workflow selects another workflow", async ({
+test("deleting the open automation returns to the list without it", async ({
   page,
 }) => {
   await enableScopedE2EAuth(page);
@@ -186,17 +184,14 @@ test("deleting the selected workflow selects another workflow", async ({
   );
 
   await page.setViewportSize({ width: 1680, height: 900 });
-  await page.goto(scopedPath("automations"));
+  await page.goto(scopedPath("automations/flow-1"));
   await page.waitForLoadState("networkidle");
 
-  // flow-1 is selected by default (first visible flow)
-  await expect(page.getByLabel("Select workflow")).toHaveAttribute(
-    "data-value",
-    "flow-1"
-  );
+  await expect(page.getByTestId("flow-name-input")).toHaveValue("Live Review");
 
   page.on("dialog", (dialog) => void dialog.accept());
-  await page.getByRole("button", { name: "Delete flow" }).click();
+  await page.getByTestId("flow-switcher").click();
+  await page.getByRole("menuitem", { name: "Delete automation" }).click();
 
   await expect(
     page
@@ -204,10 +199,8 @@ test("deleting the selected workflow selects another workflow", async ({
       .filter({ hasText: "Workflow deleted" })
   ).toBeVisible();
 
-  // After deletion, the selection should switch to the remaining flow (or be
-  // cleared) rather than still pointing at the deleted flow.
-  await expect(page.getByLabel("Select workflow")).not.toHaveAttribute(
-    "data-value",
-    "flow-1"
-  );
+  // After deletion the editor closes and the list no longer shows it.
+  await expect(page).toHaveURL(/\/alex\/automations$/);
+  await expect(page.getByTestId("automation-row-flow-2")).toBeVisible();
+  await expect(page.getByTestId("automation-row-flow-1")).toHaveCount(0);
 });

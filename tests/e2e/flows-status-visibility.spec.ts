@@ -53,7 +53,7 @@ function buildFlow(input: {
   };
 }
 
-test("workflow picker surfaces active/inactive status and deletion shows an informational toast", async ({
+test("the list and switcher surface each automation's state and deletion shows an informational toast", async ({
   page,
 }) => {
   await enableScopedE2EAuth(page);
@@ -105,31 +105,37 @@ test("workflow picker surfaces active/inactive status and deletion shows an info
     fulfillJson(route, { runs: [] })
   );
 
-  // At 1280px the centered flow-name pill overlaps the header action buttons
-  // (it is hidden below xl); widen past the collision so Delete is clickable.
   await page.setViewportSize({ width: 1680, height: 900 });
   await page.goto(scopedPath("automations"));
   await page.waitForLoadState("networkidle");
 
-  // The label row summarizes how many workflows are live without opening
-  // the picker.
-  await expect(page.getByTestId("flow-active-count")).toHaveText("1/2 active");
-
-  // The open picker doubles as the status overview: every workflow is listed
-  // with its active/inactive state exposed to accessibility queries.
-  await page.getByLabel("Select workflow").click();
+  // The list header summarizes how many automations are live without
+  // opening anything, and every row names its state.
+  await expect(page.getByTestId("automations-summary")).toContainText(
+    "1 live · 1 draft"
+  );
   await expect(
-    page.getByRole("option", { name: "Live Review (active)" })
+    page.getByTestId("automation-row-flow-1").getByTestId("automation-status")
+  ).toHaveText("Live");
+  await expect(
+    page.getByTestId("automation-row-flow-2").getByTestId("automation-status")
+  ).toHaveText("Draft");
+
+  // Inside the editor the switcher doubles as the status overview, with each
+  // automation's state exposed to accessibility queries.
+  await page.goto(scopedPath("automations/flow-1"));
+  await page.getByTestId("flow-switcher").click();
+  await expect(
+    page.getByRole("menuitem", { name: /^Live Review\s*, live$/ })
   ).toBeVisible();
   await expect(
-    page.getByRole("option", { name: "Paused Merger (inactive)" })
+    page.getByRole("menuitem", { name: /^Paused Merger\s*, draft$/ })
   ).toBeVisible();
-  await page.keyboard.press("Escape");
 
-  // Deleting the selected workflow confirms with a red (destructive) toast
-  // that names the deleted workflow.
+  // Deleting the open automation confirms with an informational toast that
+  // names it.
   page.on("dialog", (dialog) => void dialog.accept());
-  await page.getByRole("button", { name: "Delete flow" }).click();
+  await page.getByRole("menuitem", { name: "Delete automation" }).click();
 
   await expect.poll(() => deleteCalls).toBe(1);
   const toast = page

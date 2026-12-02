@@ -370,7 +370,22 @@ export type Flow = {
   trigger_once_run_id?: string | null;
   webhook_configured?: boolean;
   published_version?: FlowVersion | null;
-} & Partial<JobRunSummary>;
+} & Partial<JobRunSummary> &
+  Partial<FlowRunActivity>;
+
+export type FlowRunActivityDay = { total: number; failed: number };
+
+/** Seven-day run activity for one automation, as the list page shows it. */
+export type FlowRunActivity = {
+  /** One bucket per 24h, oldest first; the last bucket ends now. */
+  runs_7d: FlowRunActivityDay[];
+  /** Spend of the runs in the window, in USD. */
+  cost_7d_usd: number;
+  /** Mean cost of the finished runs in the window that recorded a cost. */
+  avg_cost_per_run_usd: number | null;
+  /** Mean duration of the finished runs in the window that recorded one. */
+  avg_duration_ms: number | null;
+};
 
 export type PersonalFlowTemplateReconnect = "agent" | "slack" | "webhook";
 

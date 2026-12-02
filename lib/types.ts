@@ -88,6 +88,8 @@ export type {
   FlowGraph,
   FlowVersion,
   Flow,
+  FlowRunActivity,
+  FlowRunActivityDay,
   PersonalFlowTemplateReconnect,
   PersonalFlowTemplate,
   PersonalFlowTemplatePage,

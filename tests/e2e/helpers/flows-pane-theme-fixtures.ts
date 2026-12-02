@@ -162,7 +162,9 @@ export const flowRunDetail = {
 export async function setupWorkflowsPage(
   page: Page,
   theme: "light" | "dark",
-  { flows = [flowPayload] }: { flows?: Array<typeof flowPayload> } = {}
+  // List entries may carry list-only fields (run activity) or a null
+  // published version, so the list accepts any serialized flow shape.
+  { flows = [flowPayload] }: { flows?: ReadonlyArray<object> } = {}
 ) {
   await page.context().setExtraHTTPHeaders({
     ...buildE2EAuthHeaders(connectedUser.id),

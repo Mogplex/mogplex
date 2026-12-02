@@ -1,72 +1,20 @@
 "use client"
 
-import { useMemo } from "react"
-import {
-  Github,
-  Plus,
-  Search,
-  Settings,
-  SidebarCollapse,
-} from "iconoir-react"
-import type { FlowStarterTemplateId } from "@/lib/flows/templates"
-import type { FlowActionOperation, FlowNodeType, PersonalFlowTemplate } from "@/lib/types"
-import {
-  FLOW_NODE_LIBRARY_GROUPS,
-  TRIGGER_PRESETS,
-} from "./constants"
-import type { Installation } from "./types"
-import { WorkflowSelect } from "./inspector-shared"
-import { FlowLibraryNodeButton } from "./node-shells"
-import {
-  FlowTemplatePicker,
-} from "./template-picker-popover"
+import { useMemo, useState, type ComponentType } from "react"
+import { Search, SidebarCollapse, SidebarExpand } from "iconoir-react"
+import { cn } from "@/lib/utils"
+import type { FlowActionOperation, FlowNodeType } from "@/lib/types"
+import { FLOW_NODE_LIBRARY_GROUPS, TRIGGER_PRESETS } from "./constants"
+import type { FlowNodeLibraryItem } from "./types"
+
+type TriggerPreset = (typeof TRIGGER_PRESETS)[number]
 
 export interface NodeLibrarySidebarProps {
   sidebarCollapsed: boolean
   onCollapse: (collapsed: boolean) => void
-  flowSearch: string
-  onSearchChange: (value: string) => void
-  draft: { nodes: unknown[]; edges: unknown[] } | null
-  visibleFlows: Array<{ id: string; name: string; status: string }>
-  selectedFlowId: string | null
-  onSelectFlow: (flowId: string | null) => void
-  isLoading: boolean
-  templatePickerOpen: boolean
-  onTemplatePickerOpenChange: (open: boolean) => void
-  isCreating: boolean
-  installations: Installation[]
-  createInstallationId: string
-  onCreateInstallationChange: (value: string) => void
-  createRepository: string
-  onCreateRepositoryChange: (value: string) => void
-  createRepositoryOptions: Array<{ full_name: string }>
-  personalTemplates: PersonalFlowTemplate[]
-  personalTemplatesHaveMore: boolean
-  personalTemplatesLoadingMore: boolean
-  personalTemplatePageCount: number
-  onLoadMorePersonalTemplates: () => void
-  teamTemplates: PersonalFlowTemplate[]
-  teamTemplatesHaveMore: boolean
-  teamTemplatesLoadingMore: boolean
-  teamTemplatePageCount: number
-  onLoadMoreTeamTemplates: () => void
-  teamTemplatesCanWrite: boolean
-  savingTemplate: boolean
-  selectedFlow: { id: string; name: string } | null
-  activeTeamId: string | null
-  browseInstallationId: string
-  currentTriggerNode: { id: string } | null
-  currentTriggerLabel: string
-  currentTriggerProvider: string
-  onCreateFlow: (
-    templateId: FlowStarterTemplateId | null,
-    savedTemplate?: PersonalFlowTemplate,
-    savedTemplateScope?: "personal" | "team",
-  ) => void
-  onDeleteTemplate: (template: PersonalFlowTemplate, scope: "personal" | "team") => void
-  onSaveAsTemplate: () => void
-  onSelectCanvasNode: (nodeId: string) => void
-  onApplyTriggerPreset: (preset: (typeof TRIGGER_PRESETS)[number]) => void
+  /** Presets rewrite the existing trigger; without one they are disabled. */
+  hasTrigger: boolean
+  onApplyTriggerPreset: (preset: TriggerPreset) => void
   onAddNode: (
     type: Exclude<FlowNodeType, "start" | "end">,
     position?: { x: number; y: number },
@@ -74,280 +22,197 @@ export interface NodeLibrarySidebarProps {
   ) => void
 }
 
+const PALETTE_ICON_CLASS =
+  "grid size-7 shrink-0 place-items-center rounded-md border border-border bg-secondary text-muted-foreground"
+
+function iconToneClass(item: { type?: string }) {
+  return item.type === "agent" ? "text-primary" : undefined
+}
+
+function matches(query: string, ...parts: string[]) {
+  return !query || parts.join(" ").toLowerCase().includes(query)
+}
+
+function PaletteRow({
+  icon: Icon,
+  label,
+  description,
+  testId,
+  disabled,
+  iconClassName,
+  onClick,
+}: {
+  icon: ComponentType<{ className?: string }>
+  label: string
+  description: string
+  testId: string
+  disabled?: boolean
+  iconClassName?: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      title={description}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-10 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] text-foreground transition-colors hover:bg-accent focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40"
+    >
+      <span aria-hidden="true" className={cn(PALETTE_ICON_CLASS, iconClassName)}>
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+    </button>
+  )
+}
+
+function SectionLabel({ children }: { children: string }) {
+  return <div className="ui-kicker px-2 pt-3 pb-1">{children}</div>
+}
+
+/**
+ * The editor's node palette: search plus the node types grouped as
+ * Triggers, Agents, Flow control, Data, and Actions. Collapses to a 44px strip.
+ */
 export function NodeLibrarySidebar({
   sidebarCollapsed,
   onCollapse,
-  flowSearch,
-  onSearchChange,
-  draft,
-  visibleFlows,
-  selectedFlowId,
-  onSelectFlow,
-  isLoading,
-  templatePickerOpen,
-  onTemplatePickerOpenChange,
-  isCreating,
-  installations,
-  createInstallationId,
-  onCreateInstallationChange,
-  createRepository,
-  onCreateRepositoryChange,
-  createRepositoryOptions,
-  personalTemplates,
-  personalTemplatesHaveMore,
-  personalTemplatesLoadingMore,
-  onLoadMorePersonalTemplates,
-  teamTemplates,
-  teamTemplatesHaveMore,
-  teamTemplatesLoadingMore,
-  onLoadMoreTeamTemplates,
-  teamTemplatesCanWrite,
-  savingTemplate,
-  selectedFlow,
-  activeTeamId,
-  currentTriggerNode,
-  currentTriggerLabel,
-  currentTriggerProvider,
-  onCreateFlow,
-  onDeleteTemplate,
-  onSaveAsTemplate,
-  onSelectCanvasNode,
+  hasTrigger,
   onApplyTriggerPreset,
   onAddNode,
 }: NodeLibrarySidebarProps) {
-  const filteredNodeLibraryGroups = useMemo(() => {
-    const query = flowSearch.trim().toLowerCase()
-    if (!query) return FLOW_NODE_LIBRARY_GROUPS
+  const [search, setSearch] = useState("")
+  const query = search.trim().toLowerCase()
 
-    return FLOW_NODE_LIBRARY_GROUPS.map((group) => ({
-      ...group,
-      items: group.items.filter((item) => {
-        const searchable = `${item.label} ${item.description} ${group.label}`.toLowerCase()
-        return searchable.includes(query)
-      }),
-    })).filter((group) => group.items.length > 0)
-  }, [flowSearch])
+  const triggerPresets = useMemo(
+    () => TRIGGER_PRESETS.filter((preset) => matches(query, preset.label, preset.description, "trigger")),
+    [query],
+  )
+  const nodeGroups = useMemo(
+    () =>
+      FLOW_NODE_LIBRARY_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => matches(query, item.label, item.description, group.label)),
+      })).filter((group) => group.items.length > 0),
+    [query],
+  )
 
-  const filteredTriggerPresets = useMemo(() => {
-    const query = flowSearch.trim().toLowerCase()
-    if (!query) return TRIGGER_PRESETS
-    return TRIGGER_PRESETS.filter((preset) =>
-      `${preset.label} ${preset.description} trigger`
-        .toLowerCase()
-        .includes(query),
+  if (sidebarCollapsed) {
+    const stripItems: FlowNodeLibraryItem[] = FLOW_NODE_LIBRARY_GROUPS.slice(0, 2).flatMap((group) => group.items)
+    return (
+      <aside
+        aria-label="Nodes"
+        data-testid="flow-node-library"
+        data-collapsed="true"
+        className="flex min-h-0 flex-col items-center gap-1.5 overflow-hidden border-r border-border bg-sidebar py-2.5 font-sans"
+      >
+        <button
+          type="button"
+          onClick={() => onCollapse(false)}
+          aria-label="Expand node palette"
+          title="Expand node palette"
+          className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <SidebarExpand className="size-4" />
+        </button>
+        <span aria-hidden="true" className="my-1 h-px w-5 bg-border" />
+        {stripItems.map((item) => {
+          const Icon = item.icon
+          return (
+            <button
+              key={item.testId}
+              type="button"
+              aria-label={`Add ${item.label}`}
+              title={`Add ${item.label}`}
+              onClick={() => onAddNode(item.type, undefined, item.operation)}
+              className={cn(PALETTE_ICON_CLASS, "transition-colors hover:border-foreground/25 hover:text-foreground", iconToneClass(item))}
+            >
+              <Icon className="size-4" />
+            </button>
+          )
+        })}
+      </aside>
     )
-  }, [flowSearch])
-
-  if (sidebarCollapsed) return null
+  }
 
   return (
     <aside
+      aria-label="Nodes"
       data-testid="flow-node-library"
-      className="flex min-h-0 flex-col overflow-hidden border-r border-border bg-sidebar"
+      className="flex min-h-0 flex-col overflow-hidden border-r border-border bg-sidebar font-sans"
     >
-      <div className="border-b border-border px-3 pt-4 pb-3">
-        <div className="flex items-center justify-between gap-3">
-          <span className="rounded border border-border px-2 py-0.5 text-[10px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+      <div className="flex flex-col gap-1.5 px-2 pt-2.5 pb-1">
+        <div className="flex items-center justify-between pl-0.5">
+          <label htmlFor="flow-node-search" className="ui-kicker">
             Nodes
-          </span>
+          </label>
           <button
             type="button"
             onClick={() => onCollapse(true)}
-            aria-label="Collapse sidebar"
-            title="Collapse sidebar"
-            className="grid size-7 place-items-center rounded-md border border-border text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+            aria-label="Collapse node palette"
+            title="Collapse node palette"
+            className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <SidebarCollapse className="size-3.5" />
           </button>
         </div>
-
-        <div className="mt-4">
-          <div className="mb-1.5 flex items-baseline justify-between gap-2">
-            <label
-              htmlFor="flow-library-workflow"
-              className="block text-[9px] font-semibold tracking-[0.18em] text-muted-foreground uppercase"
-            >
-              Workflow
-            </label>
-            {visibleFlows.length > 0 ? (
-              <span
-                data-testid="flow-active-count"
-                className="text-[9px] text-muted-foreground"
-              >
-                {visibleFlows.filter((flow) => flow.status === "active").length}
-                /{visibleFlows.length} active
-              </span>
-            ) : null}
-          </div>
-          <div className="flex gap-1.5">
-            <WorkflowSelect
-              id="flow-library-workflow"
-              ariaLabel="Select workflow"
-              value={selectedFlowId ?? ""}
-              onValueChange={(value) => onSelectFlow(value || null)}
-              disabled={isLoading || visibleFlows.length === 0}
-              className="min-w-0 flex-1 rounded-md border border-border bg-input px-2.5 py-2 text-xs font-medium text-foreground"
-              options={
-                visibleFlows.length === 0
-                  ? [{
-                      value: "",
-                      label: isLoading
-                        ? "Loading workflows..."
-                        : "No matching workflows",
-                    }]
-                  : visibleFlows.map((flow) => ({
-                      value: flow.id,
-                      label: flow.name,
-                      active: flow.status === "active",
-                    }))
-              }
-            />
-            <FlowTemplatePicker
-              open={templatePickerOpen}
-              onOpenChange={onTemplatePickerOpenChange}
-              isCreating={isCreating}
-              installations={installations}
-              createInstallationId={createInstallationId}
-              onCreateInstallationChange={onCreateInstallationChange}
-              createRepository={createRepository}
-              onCreateRepositoryChange={onCreateRepositoryChange}
-              createRepositoryOptions={createRepositoryOptions}
-              personalTemplates={personalTemplates}
-              personalTemplatesHaveMore={personalTemplatesHaveMore}
-              personalTemplatesLoadingMore={personalTemplatesLoadingMore}
-              onLoadMorePersonalTemplates={onLoadMorePersonalTemplates}
-              teamTemplates={teamTemplates}
-              teamTemplatesHaveMore={teamTemplatesHaveMore}
-              teamTemplatesLoadingMore={teamTemplatesLoadingMore}
-              onLoadMoreTeamTemplates={onLoadMoreTeamTemplates}
-              teamTemplatesCanWrite={teamTemplatesCanWrite}
-              savingTemplate={savingTemplate}
-              selectedFlow={selectedFlow}
-              activeTeamId={activeTeamId}
-              onCreateFlow={onCreateFlow}
-              onDeleteTemplate={onDeleteTemplate}
-              onSaveAsTemplate={onSaveAsTemplate}
-              trigger={(
-                <button
-                  type="button"
-                  disabled={!createInstallationId || isCreating}
-                  className="grid size-8 shrink-0 place-items-center rounded-md border border-border bg-input text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground disabled:opacity-40"
-                  aria-label={isCreating ? "Creating workflow" : "New workflow"}
-                  title={isCreating ? "Creating..." : "New workflow"}
-                >
-                  <Plus className="size-3.5" />
-                </button>
-              )}
-            />
-          </div>
-        </div>
-
-        <label className="mt-3 flex items-center gap-2 rounded-md border border-border bg-input px-2.5 py-2 text-muted-foreground focus-within:border-ring focus-within:text-foreground">
-          <Search className="size-3.5 shrink-0" />
+        <div className="flex h-8 items-center gap-2 rounded-md border border-border bg-secondary px-2.5 text-muted-foreground focus-within:border-ring focus-within:text-foreground">
+          <Search aria-hidden="true" className="size-3.5 shrink-0" />
           <input
-            value={flowSearch}
-            onChange={(event) => onSearchChange(event.target.value)}
+            id="flow-node-search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
             placeholder="Search nodes…"
-            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-xs text-foreground shadow-none outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-foreground shadow-none outline-none placeholder:text-muted-foreground"
           />
-        </label>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pb-3">
-        {!flowSearch.trim() ||
-        `trigger github schedule webhook slack dependabot ${currentTriggerLabel}`
-          .toLowerCase()
-          .includes(flowSearch.trim().toLowerCase()) ||
-        filteredTriggerPresets.length > 0 ? (
-          <div className="border-b border-border pb-2">
-            <div className="flows-library-group-label">Trigger</div>
-            <button
-              type="button"
-              data-testid="flow-library-current-trigger"
-              onClick={() => {
-                if (currentTriggerNode) onSelectCanvasNode(currentTriggerNode.id)
-              }}
-              disabled={!currentTriggerNode}
-              className="flows-library-item group"
-            >
-              <span className="flows-library-icon flows-library-tone-trigger" aria-hidden>
-                <Github className="size-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-xs font-medium text-foreground">
-                  {currentTriggerLabel}
-                </span>
-                <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
-                  {currentTriggerProvider} trigger · configured
-                </span>
-              </span>
-              <Settings className="ml-auto size-3.5 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-foreground" />
-            </button>
-            {filteredTriggerPresets.length > 0 ? (
-              <>
-                <div className="mx-3 my-1.5 border-t border-border" />
-                {filteredTriggerPresets.map((preset) => {
-                  const Icon = preset.icon
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      data-testid={`flow-trigger-preset-${preset.id}`}
-                      onClick={() => onApplyTriggerPreset(preset)}
-                      disabled={!currentTriggerNode}
-                      className="flows-library-item group"
-                    >
-                      <span className="flows-library-icon flows-library-tone-trigger" aria-hidden>
-                        <Icon className="size-4" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-xs font-medium text-foreground">
-                          {preset.label}
-                        </span>
-                        <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
-                          {preset.description}
-                        </span>
-                      </span>
-                      <Plus className="ml-auto size-3.5 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-foreground" />
-                    </button>
-                  )
-                })}
-              </>
-            ) : null}
-          </div>
-        ) : null}
-
-        {filteredNodeLibraryGroups.map((group) => (
-          <div
-            key={group.label}
-            className="border-b border-border pb-2 last:border-b-0"
-          >
-            <div className="flows-library-group-label">{group.label}</div>
-            {group.items.map((item) => (
-              <FlowLibraryNodeButton
-                key={item.testId}
-                item={item}
-                onAdd={onAddNode}
+      <div className="flex-1 overflow-y-auto px-2 pb-3">
+        {triggerPresets.length > 0 ? (
+          <section aria-label="Triggers">
+            <SectionLabel>Triggers</SectionLabel>
+            {triggerPresets.map((preset) => (
+              <PaletteRow
+                key={preset.id}
+                icon={preset.icon}
+                label={preset.label}
+                description={`${preset.description}. Replaces the current trigger.`}
+                testId={`flow-trigger-preset-${preset.id}`}
+                disabled={!hasTrigger}
+                onClick={() => onApplyTriggerPreset(preset)}
               />
             ))}
-          </div>
+          </section>
+        ) : null}
+
+        {nodeGroups.map((group) => (
+          <section key={group.label} aria-label={group.label}>
+            <SectionLabel>{group.label}</SectionLabel>
+            {group.items.map((item) => (
+              <PaletteRow
+                key={item.testId}
+                icon={item.icon}
+                label={item.label}
+                description={item.description}
+                testId={`flow-library-add-${item.testId}`}
+                iconClassName={iconToneClass(item)}
+                onClick={() => onAddNode(item.type, undefined, item.operation)}
+              />
+            ))}
+          </section>
         ))}
 
-        {filteredNodeLibraryGroups.length === 0 && (
-          <div className="mx-3 mt-3 rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
-            No nodes match "{flowSearch.trim()}".
+        {nodeGroups.length === 0 && triggerPresets.length === 0 ? (
+          <div className="mx-1 mt-3 rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
+            No nodes match &ldquo;{search.trim()}&rdquo;.
           </div>
-        )}
+        ) : null}
       </div>
 
-      <div className="border-t border-border px-3 py-2.5 text-[10px] text-muted-foreground">
-        <div className="flex items-center justify-between gap-3">
-          <span>{draft?.nodes.length ?? 0} nodes</span>
-          <span>{draft?.edges.length ?? 0} connections</span>
-        </div>
-        <div className="mt-1.5 truncate text-muted-foreground">
-          Click to add · right-click canvas for more
-        </div>
+      <div className="border-t border-border px-3 py-2 text-[11.5px] text-muted-foreground">
+        Click to add, or right-click an edge.
       </div>
     </aside>
   )

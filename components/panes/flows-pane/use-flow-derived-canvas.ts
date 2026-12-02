@@ -7,7 +7,6 @@ import {
 } from "@/lib/flows/editor";
 import {
   CONDITION_HANDLE_IDS,
-  eventLabel,
   FAILURE_HANDLE_ID,
   getStartConfig,
 } from "@/lib/flows/graph";
@@ -68,8 +67,6 @@ export interface FlowDerivedCanvasParams {
 export interface FlowDerivedCanvasResult {
   renderedCanvasNodes: FlowCanvasNode[];
   currentTriggerNode: FlowCanvasNode | null;
-  currentTriggerLabel: string;
-  currentTriggerProvider: string;
   sandboxTestRepos: Repo[];
   hasCanvasSelection: boolean;
   contextMenuPosition: { left: number; top: number } | null;
@@ -111,27 +108,6 @@ export function useFlowDerivedCanvas(
       null,
     [draft]
   );
-
-  const currentTriggerLabel = useMemo(
-    () =>
-      selectedStartConfig ? eventLabel(selectedStartConfig.event) : "Trigger",
-    [selectedStartConfig]
-  );
-
-  const currentTriggerProvider = useMemo(() => {
-    switch (selectedStartConfig?.event) {
-      case "schedule":
-        return selectedStartConfig.scheduleRunAt ? "One-time" : "Cron";
-      case "webhook":
-        return "Signed webhook";
-      case "slack_mention":
-        return "Slack";
-      case "api":
-        return "API";
-      default:
-        return "GitHub";
-    }
-  }, [selectedStartConfig?.event, selectedStartConfig?.scheduleRunAt]);
 
   const sandboxTestRepos = useMemo<Repo[]>(() => {
     const scopedRepoNames = new Set(
@@ -219,8 +195,6 @@ export function useFlowDerivedCanvas(
   return {
     renderedCanvasNodes,
     currentTriggerNode,
-    currentTriggerLabel,
-    currentTriggerProvider,
     sandboxTestRepos,
     hasCanvasSelection,
     contextMenuPosition,

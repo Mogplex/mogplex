@@ -2,7 +2,7 @@
 import { useOptimistic, useTransition } from "react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { AssignmentsPane } from "@/components/panes/assignments-pane"
-import { FlowsPane } from "@/components/panes/flows-pane"
+import { AutomationsList } from "@/components/panes/flows-pane/automations-list"
 import { TriggersPane } from "@/components/panes/triggers-pane"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
@@ -30,7 +30,7 @@ export function AutomationsViews() {
   const [shownView, setShownView] = useOptimistic(view)
   const [, startTransition] = useTransition()
 
-  // Keep the rest of the query (`?flow=`, `?installation=`) across sections.
+  // Keep the rest of the query (`?installation=`) across sections.
   const changeView = (value: string) => {
     const next = parseAutomationsView(value)
     startTransition(() => {
@@ -52,8 +52,8 @@ export function AutomationsViews() {
       onValueChange={changeView}
       className="h-full min-h-0 gap-0"
     >
-      {/* Flows carries the visible "Automations" header card; the other
-          sections keep one page heading without repeating the tab label. */}
+      {/* Flows carries the visible "Automations" title; the other sections
+          keep one page heading without repeating the tab label. */}
       {shownView === "flows" ? null : (
         <h1 className="sr-only">Automations</h1>
       )}
@@ -67,7 +67,7 @@ export function AutomationsViews() {
         </TabsList>
       </div>
       <TabsContent value="flows" className="min-h-0">
-        <FlowsPane surface="automations" />
+        <AutomationsList />
       </TabsContent>
       <TabsContent value="triggers" className="flex min-h-0 flex-col">
         <TriggersPane />

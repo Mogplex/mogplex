@@ -5,7 +5,7 @@ import {
   fulfillJson,
 } from "./helpers/flows-pane-keyboard-fixtures";
 
-test("new workflow picker creates a selected starter template", async ({
+test("new automation picker creates a selected starter template", async ({
   page,
 }) => {
   const createPayloads: Record<string, unknown>[] = [];
@@ -18,7 +18,7 @@ test("new workflow picker creates a selected starter template", async ({
   await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
-  await page.getByRole("button", { name: "New workflow" }).click();
+  await page.getByTestId("automations-new").click();
   const picker = page.getByTestId("flow-template-picker");
   await expect(picker).toBeVisible();
   await expect(picker).toContainText("Nothing runs until you publish it.");
@@ -36,7 +36,7 @@ test("new workflow picker creates a selected starter template", async ({
   ).toBeVisible();
 });
 
-test("personal workflow templates bind a target repository and can be saved from the picker", async ({
+test("personal templates bind a target repository and can be saved from the editor", async ({
   page,
 }) => {
   const flowCreatePayloads: Record<string, unknown>[] = [];
@@ -71,7 +71,7 @@ test("personal workflow templates bind a target repository and can be saved from
   await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
-  await page.getByRole("button", { name: "New workflow" }).click();
+  await page.getByTestId("automations-new").click();
   const personalTemplate = page.getByTestId(
     "flow-personal-template-template-strict-review"
   );
@@ -90,8 +90,9 @@ test("personal workflow templates bind a target repository and can be saved from
     .toBe("template-strict-review");
   expect(flowCreatePayloads[0]?.repo_full_name).toBe("webrenew/blackbox");
 
-  await page.getByRole("button", { name: "New workflow" }).click();
-  await page.getByTestId("flow-save-personal-template").click();
+  await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
+  await page.getByTestId("flow-switcher").click();
+  await page.getByRole("menuitem", { name: "Save as template" }).click();
   const dialog = page.getByTestId("flow-save-template-dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Template name").fill("Critical repo review");
@@ -102,6 +103,8 @@ test("personal workflow templates bind a target repository and can be saved from
     .toBe("Critical repo review");
   expect(templateCreatePayloads[0]?.flow_id).toBe("flow-1");
 
+  await page.getByTestId("flow-editor-back").click();
+  await page.getByTestId("automations-new").click();
   await page
     .getByRole("button", { name: "Delete Critical repo review template" })
     .click();
@@ -182,7 +185,7 @@ test("team workflow templates are separated, reused, and saved in active team sc
   await page.goto("/acme/automations");
   await page.waitForLoadState("networkidle");
 
-  await page.getByRole("button", { name: "New workflow" }).click();
+  await page.getByTestId("automations-new").click();
   const picker = page.getByTestId("flow-template-picker");
   await expect(picker).toContainText("Team templates");
   await expect(picker).toContainText("Your templates");
@@ -195,8 +198,10 @@ test("team workflow templates are separated, reused, and saved in active team sc
     .toBe("template-team");
   expect(flowCreateRequests.at(-1)?.teamId).toBe(teamId);
 
-  await page.getByRole("button", { name: "New workflow" }).click();
-  await page.getByTestId("flow-save-personal-template").click();
+  await page.goto("/acme/automations/flow-1");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("flow-switcher").click();
+  await page.getByRole("menuitem", { name: "Save as template" }).click();
   const dialog = page.getByTestId("flow-save-template-dialog");
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId("flow-template-scope-team")).toBeChecked();

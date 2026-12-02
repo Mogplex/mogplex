@@ -1,5 +1,6 @@
 import { summarizeEntityDispatchEvents } from "@/lib/automation-dispatch";
 import { getStartConfig } from "@/lib/flows/graph";
+import { summarizeFlowRunActivity } from "@/lib/flows/run-activity";
 import {
   getJobRunSourceKind,
   isCancelableJobRun,
@@ -39,6 +40,7 @@ export async function listOwnedFlowsWithSummaries(userId: string) {
       ...serializeFlow(consistentFlow),
       ...summarizeEntityJobRuns(runs),
       ...summarizeEntityDispatchEvents(events),
+      ...summarizeFlowRunActivity(runs),
     };
   });
 }

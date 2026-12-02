@@ -20,13 +20,16 @@ test("select all and escape only affect agent-node selection and preserve struct
   await page.setViewportSize({ width: 1600, height: 900 });
   await stubFlowsPage(page);
 
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   const selectedNodes = page.locator(".react-flow__node.selected");
   const initialNodeCount = await page.locator(".react-flow__node").count();
 
-  await page.locator(".flows-pane-grid > section").click();
+  // An empty corner of the canvas, clear of the edge insert buttons.
+  await page
+    .locator(".flows-pane-grid > section")
+    .click({ position: { x: 40, y: 40 } });
   await page.keyboard.press(`${primaryModifier}+A`);
   await expect(
     page.locator(".react-flow__node.selected").filter({ hasText: "Reviewer A" })
@@ -65,7 +68,7 @@ test("agent node overrides persist to the flow graph without mutating the base a
 }) => {
   const { getFlow, getAgentRequestMethods } = await stubFlowsPage(page);
 
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   await page
@@ -122,7 +125,7 @@ test("agent nodes persist an available CLI harness and disable missing-key harne
   await page.setViewportSize({ width: 1600, height: 900 });
   const { getFlow } = await stubFlowsPage(page);
 
-  await page.goto("/alex/automations?tab=editor");
+  await page.goto("/alex/automations/flow-1?tab=editor");
   await page.waitForLoadState("networkidle");
 
   const agentNode = page

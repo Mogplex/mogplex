@@ -94,15 +94,15 @@ test("should keep the rest of the query when switching sections", async ({
   );
 });
 
-test("should save a pending flow edit when switching sections before autosave fires", async ({
+test("should save a pending flow edit when leaving the editor before autosave fires", async ({
   page,
 }) => {
-  // Dock mode: at narrower widths the inspector is a sheet over the tabs.
+  // Dock mode: at narrower widths the inspector is a sheet over the header.
   await page.setViewportSize({ width: 1600, height: 900 });
   const { getFlow } = await stubFlowsPage(page);
   await mockTriggersAndAssignments(page);
 
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
   await page
     .locator(".react-flow__node")
@@ -113,10 +113,11 @@ test("should save a pending flow edit when switching sections before autosave fi
   );
   await notes.click();
   await page.keyboard.press(`${primaryModifier}+A`);
-  await page.keyboard.type("Saved on tab switch");
+  await page.keyboard.type("Saved on leaving");
   // Well inside the 900 ms autosave debounce.
-  await sectionTab(page, "Triggers").click();
-  await expect(page.getByTestId("triggers-empty-state")).toBeVisible();
+  await page.getByTestId("flow-editor-back").click();
+  await expect(page).toHaveURL(/\/alex\/automations$/);
+  await expect(page.getByTestId("automations-table")).toBeVisible();
 
-  await expect.poll(() => getFlow().notes).toBe("Saved on tab switch");
+  await expect.poll(() => getFlow().notes).toBe("Saved on leaving");
 });

@@ -148,34 +148,32 @@ const initialFlows = () => [
   buildFlow({ id: "flow-2", name: "Paused Merger", status: "inactive" }),
 ];
 
-test("duplicating the selected workflow selects the copy even when the list revalidation returns stale data", async ({
+test("duplicating the open automation opens the copy even when the list revalidation returns stale data", async ({
   page,
 }) => {
   await enableScopedE2EAuth(page);
   await stubFlowsSurface(page, initialFlows());
 
   await page.setViewportSize({ width: 1680, height: 900 });
-  await page.goto(scopedPath("automations"));
+  await page.goto(scopedPath("automations/flow-1"));
   await page.waitForLoadState("networkidle");
 
-  await expect(page.getByLabel("Select workflow")).toHaveAttribute(
-    "data-value",
-    "flow-1"
-  );
+  await expect(page.getByTestId("flow-name-input")).toHaveValue("Live Review");
 
-  await page.getByRole("button", { name: "Duplicate flow" }).click();
+  await page.getByTestId("flow-switcher").click();
+  await page.getByRole("menuitem", { name: "Duplicate automation" }).click();
 
   await expect(
     page.locator("li").filter({ hasText: "Flow duplicated" })
   ).toBeVisible();
 
-  await expect(page.getByLabel("Select workflow")).toHaveAttribute(
-    "data-value",
-    "flow-3"
+  await expect(page).toHaveURL(/\/automations\/flow-3$/);
+  await expect(page.getByTestId("flow-name-input")).toHaveValue(
+    "Live Review Copy"
   );
 });
 
-test("creating a workflow selects it even when the list revalidation returns stale data", async ({
+test("creating an automation opens it even when the list revalidation returns stale data", async ({
   page,
 }) => {
   await enableScopedE2EAuth(page);
@@ -185,12 +183,9 @@ test("creating a workflow selects it even when the list revalidation returns sta
   await page.goto(scopedPath("automations"));
   await page.waitForLoadState("networkidle");
 
-  await expect(page.getByLabel("Select workflow")).toHaveAttribute(
-    "data-value",
-    "flow-1"
-  );
+  await expect(page.getByTestId("automation-row-flow-1")).toBeVisible();
 
-  await page.getByRole("button", { name: "New automation" }).click();
+  await page.getByTestId("automations-new").click();
   await page
     .getByTestId("flow-template-picker")
     .getByRole("button", { name: "Blank workflow" })
@@ -200,8 +195,8 @@ test("creating a workflow selects it even when the list revalidation returns sta
     page.locator("li").filter({ hasText: "Workflow created" })
   ).toBeVisible();
 
-  await expect(page.getByLabel("Select workflow")).toHaveAttribute(
-    "data-value",
-    "flow-3"
+  await expect(page).toHaveURL(/\/automations\/flow-3$/);
+  await expect(page.getByTestId("flow-name-input")).toHaveValue(
+    "Blank workflow"
   );
 });

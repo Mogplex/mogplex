@@ -39,6 +39,7 @@ import { SettingsNavigation } from "@/components/settings/settings-navigation";
 import { useSettingsNavigation } from "@/hooks/use-settings-navigation";
 import { useSelfHostedMode } from "@/components/self-hosted-provider";
 import { useAppSidebarToggle } from "@/hooks/use-app-shortcuts";
+import { isAutomationEditorPath } from "@/lib/automations-route";
 
 const SIDEBAR_WIDTH_KEY = "mogplex.appSidebar.width";
 const SIDEBAR_COLLAPSED_KEY = "mogplex.appSidebar.collapsed";
@@ -162,11 +163,15 @@ export function AppSidebar() {
   const billingPending = membershipsLoading || billingLoading;
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [controlExpanded, setControlExpanded] = useState(false);
-  const inControl = pathname === scopedHref(scope, "/control");
+  // Command Center and an automation's editor open on the icon rail; the
+  // expand control (or the sidebar shortcut) widens it.
+  const railRoute =
+    pathname === scopedHref(scope, "/control") ||
+    isAutomationEditorPath(pathname, scope);
   const { showSettings, backToMain, openSettings, settingsLinkRef } = useSettingsNavigation(scope, pathname);
   const [resizing, setResizing] = useState(false);
   const activePointerId = useRef<number | null>(null);
-  const effectiveWidth = inControl && !controlExpanded && !showSettings ? MIN_WIDTH : width;
+  const effectiveWidth = railRoute && !controlExpanded && !showSettings ? MIN_WIDTH : width;
   const compact = !showSettings && effectiveWidth <= COMPACT_THRESHOLD;
 
   useEffect(() => {
@@ -218,9 +223,9 @@ export function AppSidebar() {
       const stored = Number(window.localStorage.getItem(SIDEBAR_WIDTH_KEY));
       setControlExpanded(true);
       if (width <= COMPACT_THRESHOLD) setWidth(stored > COMPACT_THRESHOLD ? clampWidth(stored) : DEFAULT_WIDTH);
-    } else if (inControl) setControlExpanded(false);
+    } else if (railRoute) setControlExpanded(false);
     else setWidth(MIN_WIDTH);
-    if (!inControl) window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(!compact));
+    if (!railRoute) window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(!compact));
   });
 
   function resizeFromKeyboard(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -244,7 +249,7 @@ export function AppSidebar() {
       data-testid="app-sidebar"
       style={{ width: showSettings ? Math.max(width, SETTINGS_MIN_WIDTH) : effectiveWidth }}
     >
-      {inControl && !showSettings ? <div className="flex h-12 shrink-0 items-center justify-end px-3">
+      {railRoute && !showSettings ? <div className="flex h-12 shrink-0 items-center justify-end px-3">
         <button type="button" aria-label={compact ? "Expand navigation" : "Collapse navigation"} onClick={() => { setControlExpanded(compact); if (compact && width <= COMPACT_THRESHOLD) setWidth(DEFAULT_WIDTH); }} className="rounded p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
           {compact ? <SidebarExpand className="size-4" /> : <SidebarCollapse className="size-4" />}
         </button>
