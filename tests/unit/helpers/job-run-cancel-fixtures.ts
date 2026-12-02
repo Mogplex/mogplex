@@ -53,6 +53,10 @@ export type FlowWaitRow = {
   resume_payload: Record<string, unknown> | null;
 };
 
+function copyRows<TRow extends object>(rows: TRow[] = []) {
+  return rows.map((row) => ({ ...row }));
+}
+
 export async function loadJobRunCancelModule() {
   process.env.NEXT_PUBLIC_SUPABASE_URL ||= "https://example.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||= "test-anon-key";
@@ -68,11 +72,13 @@ export async function withPatchedCancellationStore<T>(
     triggers?: TriggerRow[];
     flows?: FlowRow[];
     flowWaits?: FlowWaitRow[];
+    flowNodeRuns?: Array<Record<string, unknown>>;
     cancelImpl: (runId: string) => Promise<void>;
   },
   callback: (state: {
     jobRuns: JobRunRow[];
     flowWaits: FlowWaitRow[];
+    flowNodeRuns: Array<Record<string, unknown>>;
     dispatchEvents: Array<Record<string, unknown>>;
   }) => Promise<T>
 ) {
@@ -104,7 +110,7 @@ export async function withPatchedCancellationStore<T>(
     triggers: (input.triggers || []).map((row) => ({ ...row })),
     flows: (input.flows || []).map((row) => ({ ...row })),
     aiCalls: [] as Array<Record<string, unknown>>,
-    flowNodeRuns: [] as Array<Record<string, unknown>>,
+    flowNodeRuns: copyRows(input.flowNodeRuns),
     flowWaits: (input.flowWaits || []).map((row) => ({ ...row })),
     dispatchEvents: [] as Array<Record<string, unknown>>,
   };
@@ -182,6 +188,10 @@ export async function withPatchedCancellationStore<T>(
       },
       neq(column: string, value: unknown) {
         filters.push((row) => row[column] !== value);
+        return api;
+      },
+      is(column: string, value: unknown) {
+        filters.push((row) => row[column] === value);
         return api;
       },
       in(column: string, values: unknown[]) {
@@ -343,6 +353,7 @@ export async function withPatchedCancellationStore<T>(
     return await callback({
       jobRuns: state.jobRuns,
       flowWaits: state.flowWaits,
+      flowNodeRuns: state.flowNodeRuns,
       dispatchEvents: state.dispatchEvents,
     });
   } finally {

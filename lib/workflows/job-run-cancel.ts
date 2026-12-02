@@ -10,7 +10,6 @@ import type {
   JobRunControlRow,
   ReconcileJobRunResult,
 } from "./job-run-cancel-types";
-import { JOB_RUN_CONTROL_SELECT } from "./job-run-cancel-types";
 import { canFinalizeCancelledStatus } from "./job-run-cancel-helpers";
 import {
   loadJobRunControlRow,
@@ -28,6 +27,13 @@ import {
   cancelPendingFlowWaits,
   releaseQueuedJobsAfterTerminalRun,
 } from "./job-run-cancel-child-ops";
+import {
+  defaultRuntimeReconcileDeps,
+  loadJobRunReconcileCandidates,
+  lookUpCandidateRuntimes,
+  reconcileEndedTriggerJobRun,
+  type RuntimeReconcileDeps,
+} from "./job-run-runtime-reconcile";
 
 // Re-export public types
 export type { CancelAutomationJobRunResult } from "./job-run-cancel-types";
@@ -231,26 +237,24 @@ export async function cancelAutomationJobRun(
   };
 }
 
-export async function reconcileAutomationJobRuns(limit = 100) {
-  const { data, error } = await supabaseAdmin
-    .from("job_runs")
-    .select(JOB_RUN_CONTROL_SELECT)
-    .or(
-      "and(cancel_requested_at.not.is.null,cancelled_at.is.null),and(status.eq.running,runtime_provider.eq.trigger,runtime_run_id.is.null,workflow_run_id.is.null)"
-    )
-    .order("cancel_requested_at", { ascending: true, nullsFirst: false })
-    .limit(limit);
-
-  if (error) {
-    throw new Error(
-      `Failed to load reconciliation candidates: ${error.message}`
-    );
-  }
-
-  const candidates = (data || []) as unknown as JobRunControlRow[];
+export async function reconcileAutomationJobRuns(
+  limit = 100,
+  runtimeDeps: RuntimeReconcileDeps = defaultRuntimeReconcileDeps
+) {
+  const candidates = await loadJobRunReconcileCandidates(limit);
   const results: ReconcileJobRunResult[] = [];
 
+  const runtimeLookups = await lookUpCandidateRuntimes(candidates, runtimeDeps);
+
   for (const candidate of candidates) {
+    const runtimeLookup = runtimeLookups.get(candidate.id);
+    if (runtimeLookup) {
+      results.push(
+        ...(await reconcileEndedTriggerJobRun(candidate, runtimeLookup))
+      );
+      continue;
+    }
+
     if (candidate.cancel_requested_at && !candidate.cancelled_at) {
       const result = await cancelAutomationJobRun(
         candidate.id,
