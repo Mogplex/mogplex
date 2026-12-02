@@ -12,6 +12,7 @@ import {
 } from "./automation-list";
 
 const PR_OPENED = { event: "pr_opened" };
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function graph(
   data: Record<string, unknown> = PR_OPENED,
@@ -68,6 +69,7 @@ const failing = flow({
   status: "active",
   published_version_id: "v1",
   last_run_status: "failed",
+  last_run_started_at: new Date().toISOString(),
 });
 
 describe("automationLifecycle", () => {
@@ -91,6 +93,19 @@ describe("automationNeedsAttention", () => {
     expect(
       automationNeedsAttention({ ...live, last_run_repairable: true })
     ).toBe(true);
+  });
+
+  it("should stop flagging a failed latest run once it is older than a week", () => {
+    const now = Date.parse("2026-12-01T12:00:00.000Z");
+    const failedDaysAgo = (days: number) => ({
+      ...failing,
+      last_run_started_at: new Date(now - days * DAY_MS).toISOString(),
+    });
+    expect(automationNeedsAttention(failedDaysAgo(6), now)).toBe(true);
+    expect(automationNeedsAttention(failedDaysAgo(8), now)).toBe(false);
+    expect(
+      automationNeedsAttention({ ...failing, last_run_started_at: null }, now)
+    ).toBe(false);
   });
 
   it("should not flag healthy automations or drafts with failed test runs", () => {

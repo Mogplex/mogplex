@@ -1,4 +1,5 @@
 import { getStartConfig } from "@/lib/flows/graph";
+import { FLOW_RUN_ACTIVITY_DAYS } from "@/lib/flows/run-activity";
 import { eventLabel } from "@/lib/flows/graph-helpers";
 import {
   resolveTriggerInstallationIds,
@@ -6,6 +7,8 @@ import {
   triggerCoversInstallation,
 } from "@/lib/flows/trigger-accounts";
 import type { Flow, FlowGraph } from "@/lib/types";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Where an automation is in its publish lifecycle. */
 export type AutomationLifecycle = "live" | "paused" | "draft";
@@ -41,6 +44,7 @@ type ListFlow = Pick<
       | "installation_id"
       | "published_version"
       | "last_run_status"
+      | "last_run_started_at"
       | "failed_24h"
       | "start_failed_24h"
       | "last_run_repairable"
@@ -54,18 +58,34 @@ export function automationLifecycle(flow: ListFlow): AutomationLifecycle {
 }
 
 /**
- * A published automation needs attention when its latest run failed, a run
+ * A published automation needs attention when its latest run failed in the
+ * last seven days, a run
  * failed or could not start in the last 24 hours, or its latest run is stuck
  * and repairable. Drafts never run on their own, so they never qualify.
  */
-export function automationNeedsAttention(flow: ListFlow): boolean {
+export function automationNeedsAttention(
+  flow: ListFlow,
+  now = Date.now()
+): boolean {
   if (automationLifecycle(flow) === "draft") return false;
   return (
-    flow.last_run_status === "failed" ||
+    failedWithinActivityWindow(flow, now) ||
     (flow.failed_24h ?? 0) > 0 ||
     (flow.start_failed_24h ?? 0) > 0 ||
     flow.last_run_repairable === true
   );
+}
+
+/**
+ * A failed latest run counts while it is inside the list's seven-day window;
+ * an automation left failing for longer than that is history, not trouble.
+ */
+function failedWithinActivityWindow(flow: ListFlow, now: number) {
+  if (flow.last_run_status !== "failed" || !flow.last_run_started_at) {
+    return false;
+  }
+  const startedAt = Date.parse(flow.last_run_started_at);
+  return now - startedAt <= FLOW_RUN_ACTIVITY_DAYS * DAY_MS;
 }
 
 function matchesFilter(flow: ListFlow, filter: AutomationListFilter) {

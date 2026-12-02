@@ -219,14 +219,17 @@ export async function listOwnedFlowsWithSummaries(userId: string) {
     allEvents.set(event.id, event);
   }
 
+  // Group once so each flow's summary reads its own rows instead of scanning
+  // every run and event in the window per flow.
+  const runsByFlow = groupBy(jobRuns, (run) => [run.flow_id]);
+  const eventsByFlow = groupBy(Array.from(allEvents.values()), (event) => [
+    event.flow_id,
+    event.job_run_id ? jobRunById.get(event.job_run_id)?.flow_id : null,
+  ]);
+
   return effectiveFlows.map((flow) => {
-    const runs = jobRuns.filter((run) => run.flow_id === flow.id);
-    const runIds = new Set(runs.map((run) => run.id));
-    const events = Array.from(allEvents.values()).filter(
-      (event) =>
-        event.flow_id === flow.id ||
-        (event.job_run_id ? runIds.has(event.job_run_id) : false)
-    );
+    const runs = runsByFlow.get(flow.id) ?? [];
+    const events = eventsByFlow.get(flow.id) ?? [];
     return {
       ...("published_version" in flow
         ? flow
@@ -241,4 +244,21 @@ export async function listOwnedFlowsWithSummaries(userId: string) {
       ...summarizeFlowRunActivity(runs, now),
     };
   });
+}
+
+/** Buckets rows under each distinct non-empty key, keeping row order. */
+function groupBy<T>(
+  rows: readonly T[],
+  keysOf: (row: T) => ReadonlyArray<string | null | undefined>
+): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    for (const key of new Set(keysOf(row))) {
+      if (!key) continue;
+      const group = groups.get(key);
+      if (group) group.push(row);
+      else groups.set(key, [row]);
+    }
+  }
+  return groups;
 }

@@ -78,15 +78,16 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
     props.publishing || props.saving || (selectedFlow.status === "active" && !props.shouldPublishLatestDraft)
 
   // One row at every width. As the pane narrows, items give way in a fixed
-  // order so nothing overlaps: the run estimate and ⌘I hint first, then the
-  // save-state word, then the breadcrumb and button labels, then the version
-  // pill and Layout menu. Breakpoints are measured against the row's content
-  // and checked by flows-editor-header.spec.ts.
+  // order so nothing overlaps: the ⌘I hint first (it reads the wider Ctrl+I
+  // off macOS), then the run estimate, then the save-state word, then the
+  // breadcrumb and button labels, then the version pill and Layout menu.
+  // Breakpoints are measured against the row's content and checked by
+  // flows-editor-header.spec.ts.
   return (
     <div
       ref={headerRef}
       data-testid="flow-editor-header"
-      className="relative z-20 flex h-12 min-w-[560px] shrink-0 items-center gap-3 border-b border-border bg-card px-3 font-sans"
+      className="relative z-20 flex h-12 min-w-[560px] shrink-0 items-center gap-2 border-b border-border bg-card px-3 font-sans"
     >
       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
         <EditorBreadcrumbSwitcher
@@ -185,7 +186,7 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
         >
           <Sparks aria-hidden="true" className="size-4" />
           <span className="sr-only @6xl/flows:not-sr-only">Assistant</span>
-          <Kbd className="hidden font-mono text-[10.5px] @min-[85rem]/flows:inline-flex">{primaryModifierLabel}I</Kbd>
+          <Kbd className="hidden font-mono text-[10.5px] @min-[90rem]/flows:inline-flex">{primaryModifierLabel}I</Kbd>
         </button>
         <Button
           type="button"

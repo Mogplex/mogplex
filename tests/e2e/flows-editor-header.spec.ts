@@ -105,6 +105,35 @@ test.describe("Automation editor header", () => {
     );
   });
 
+  test("should stay on the Runs tab when switching automations from it", async ({
+    page,
+  }) => {
+    const flows = automationsListFixture();
+    await setupWorkflowsPage(page, "dark", { flows });
+    await page.route("**/api/flows/flow-paused", (route) =>
+      fulfillJson(route, { ...flows[2], id: "flow-paused" })
+    );
+    await page.route(/\/api\/flows\/flow-paused\/runs\?/, (route) =>
+      fulfillJson(route, { runs: [] })
+    );
+    await page.goto("/alex/automations/flow-1?tab=runs");
+    await expect(page.getByTestId("flows-runs-tab")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+
+    await page.getByTestId("flow-switcher").click();
+    await page.getByRole("menuitem", { name: "Weekly repo health" }).click();
+
+    // The URL keeps the tab, so a reload lands where the user is looking.
+    await expect(page).toHaveURL(/\/alex\/automations\/flow-paused\?tab=runs$/);
+    await page.reload();
+    await expect(page.getByTestId("flows-runs-tab")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+  });
+
   test("should collapse the node palette to an icon strip that still adds nodes", async ({
     page,
   }) => {

@@ -75,23 +75,23 @@ export function EditorBreadcrumbSwitcher({
           className={cn("mr-2 size-[7px] shrink-0 rounded-full", LIFECYCLE_DOT[lifecycle])}
         />
         {/*
-          The input sizes the switcher to the name and, having a percentage
-          width, no minimum, so the row never spills over its neighbours. At
-          rest the overlay shows the name split at " · " so the suffix
-          truncates first and the name stays whole; focus shows the input.
+          The overlay sizes the switcher to the name's real width, and the
+          minmax(0, max-content) track gives it no minimum, so the row never
+          spills over its neighbours. At rest it shows the name split at " · "
+          so the suffix truncates first and the name stays whole; focus shows
+          the input, which sits on top of it.
         */}
-        <span className="relative flex h-full min-w-0 max-w-[280px] shrink items-center">
+        <span className="relative grid h-full min-w-0 max-w-[280px] shrink grid-cols-[minmax(0,max-content)] items-center">
           <input
             aria-label="Automation name"
             data-testid="flow-name-input"
             value={name}
             onChange={(event) => onNameChange(event.target.value)}
-            size={Math.max(8, Math.min(name.length + 1, 32))}
-            className="peer h-full w-full min-w-0 border-0 bg-transparent p-0 text-[13px] font-semibold text-foreground opacity-0 shadow-none outline-none focus:opacity-100"
+            className="peer absolute inset-0 h-full w-full min-w-0 border-0 bg-transparent p-0 text-[13px] font-semibold text-foreground opacity-0 shadow-none outline-none focus:opacity-100"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex min-w-0 items-center text-[13px] font-semibold text-foreground peer-focus:invisible"
+            className="pointer-events-none flex min-w-0 whitespace-nowrap text-[13px] font-semibold text-foreground peer-focus:invisible"
           >
             <span className="min-w-0 truncate">{base}</span>
             {suffix ? (

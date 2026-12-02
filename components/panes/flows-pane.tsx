@@ -134,7 +134,7 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
     selectedRunDetailResponse, selectedRunDetailError, selectedRunDetailLoading,
     mutateSelectedRunDetail, activeFlowTab, setActiveFlowTab,
   } = useFlowSelectionState()
-  useAutomationEditorRoute({ flowId, scope, selectedFlowId, setSelectedFlowId })
+  useAutomationEditorRoute({ flowId, scope, selectedFlowId, setSelectedFlowId, activeTab: activeFlowTab })
   const { createInstallationId, createRepository, setIsCreating } = useFlowCreateBrowseState({ installations })
   const visibleFlows = flows ?? NO_FLOWS
   const {

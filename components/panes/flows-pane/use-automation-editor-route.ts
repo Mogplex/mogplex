@@ -18,19 +18,21 @@ import type { FlowGraph, FlowRunRecord } from "@/lib/types";
  * Keeps the editor's selection and its URL (`/[scope]/automations/[flowId]`)
  * in step. The URL wins when it changes (switcher, back/forward); when the
  * editor moves the selection itself (duplicate, delete) the URL follows, and
- * clearing it returns to the list. Without `flowId` (the workspace pane) the
- * selection stays local.
+ * clearing it returns to the list, keeping the open tab. Without `flowId`
+ * (the workspace pane) the selection stays local.
  */
 export function useAutomationEditorRoute({
   flowId,
   scope,
   selectedFlowId,
   setSelectedFlowId,
+  activeTab,
 }: {
   flowId: string | undefined;
   scope: string | undefined;
   selectedFlowId: string | null;
   setSelectedFlowId: Dispatch<SetStateAction<string | null>>;
+  activeTab: "editor" | "runs";
 }) {
   const router = useRouter();
   const lastSelectionRef = useRef(selectedFlowId);
@@ -45,10 +47,12 @@ export function useAutomationEditorRoute({
     if (!flowId || !scope || selectedFlowId === flowId) return;
     router.push(
       selectedFlowId
-        ? buildAutomationEditorHref(scope, selectedFlowId)
+        ? buildAutomationEditorHref(scope, selectedFlowId, {
+            tab: activeTab === "runs" ? "runs" : undefined,
+          })
         : buildAutomationsHref(scope)
     );
-  }, [flowId, router, scope, selectedFlowId]);
+  }, [activeTab, flowId, router, scope, selectedFlowId]);
 }
 
 /**
