@@ -30,8 +30,8 @@ export function ResponsiveMiniMap() {
     <MiniMap
       pannable
       zoomable
-      position="bottom-right"
-      className="hidden xl:block"
+      position="bottom-left"
+      className="flows-minimap hidden xl:block"
       style={size}
     />
   )

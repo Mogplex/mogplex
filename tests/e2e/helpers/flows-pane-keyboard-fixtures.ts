@@ -217,19 +217,19 @@ export async function stubFlowsPage(
         {
           id: "agent-a",
           type: "agent",
-          position: { x: 380, y: 160 },
+          position: { x: 448, y: 160 },
           data: { label: "Reviewer A", agentId: "agent-a" },
         },
         {
           id: "agent-b",
           type: "agent",
-          position: { x: 640, y: 160 },
+          position: { x: 776, y: 160 },
           data: { label: "Reviewer B", agentId: "agent-b" },
         },
         {
           id: "end",
           type: "end",
-          position: { x: 900, y: 160 },
+          position: { x: 1104, y: 160 },
           data: { label: "Done" },
         },
       ],

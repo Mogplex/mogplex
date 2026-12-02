@@ -20,17 +20,26 @@ test("keyboard shortcuts save from text fields without hijacking text input sele
     .locator(".react-flow__node")
     .filter({ hasText: "Reviewer A" })
     .click();
-  const notes = page.getByPlaceholder(
-    "Capture intent, guardrails, and context for this flow."
-  );
-  await notes.click();
+  const name = page
+    .getByTestId("flows-right-sheet")
+    .getByLabel("Name", { exact: true });
+  await name.click();
   await page.keyboard.press(`${primaryModifier}+A`);
-  await page.keyboard.type("Updated flow notes");
+  await page.keyboard.type("Reviewer Prime");
   await page.keyboard.press(`${primaryModifier}+S`);
 
-  await expect.poll(() => getFlow().notes).toBe("Updated flow notes");
+  await expect
+    .poll(
+      () =>
+        getFlow().draft_graph.nodes.find((node) => node.id === "agent-a")?.data
+          .label
+    )
+    .toBe("Reviewer Prime");
+  await expect(page.locator(".react-flow__node.selected")).toHaveCount(1);
   await expect(
-    page.locator(".react-flow__node.selected").filter({ hasText: "Reviewer A" })
+    page
+      .locator(".react-flow__node.selected")
+      .filter({ hasText: "Reviewer Prime" })
   ).toHaveCount(1);
 });
 
@@ -45,10 +54,13 @@ test("draft edits autosave and surface save status without a manual save click",
   await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
+  // Narrow panes open the inspector over the canvas: select a node, then
+  // step back to the automation's own settings.
   await page
     .locator(".react-flow__node")
     .filter({ hasText: "Reviewer A" })
     .click();
+  await page.getByTestId("flows-inspector-close").click();
   const notes = page.getByPlaceholder(
     "Capture intent, guardrails, and context for this flow."
   );
@@ -133,10 +145,13 @@ test("autosave does not replay an older server snapshot over newer local edits",
   await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
+  // Narrow panes open the inspector over the canvas: select a node, then
+  // step back to the automation's own settings.
   await page
     .locator(".react-flow__node")
     .filter({ hasText: "Reviewer A" })
     .click();
+  await page.getByTestId("flows-inspector-close").click();
   const notes = page.getByPlaceholder(
     "Capture intent, guardrails, and context for this flow."
   );

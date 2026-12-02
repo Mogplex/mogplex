@@ -10,9 +10,9 @@
  */
 
 /** Never smaller than this, or the node dots stop being legible. */
-const MIN_WIDTH = 120;
-/** React Flow's own default, which looks oversized past ~1800px canvases. */
-const MAX_WIDTH = 220;
+const MIN_WIDTH = 112;
+/** Small enough to sit in the corner beside the zoom cluster without covering nodes. */
+const MAX_WIDTH = 148;
 /** Matches the 200x150 default, so the mask keeps its familiar proportions. */
 const ASPECT_RATIO = 4 / 3;
 /** Share of the canvas the minimap may claim on each axis. */

@@ -166,11 +166,7 @@ export {
   getRoleTheme,
   FlowHarnessIcon,
   FlowNodeShell,
-  FlowNodeDetail,
-  FlowNodeChip,
   FlowLibraryNodeButton,
-  ConditionNodeHandles,
-  ConditionNodeShell,
 } from "./node-shells";
 
 // Node card components

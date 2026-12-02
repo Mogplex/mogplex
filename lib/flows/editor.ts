@@ -29,10 +29,7 @@ export {
 } from "./editor-clipboard";
 
 // Re-export layout operations from the layout module.
-export {
-  straightenSelectedFlowDraftNodes,
-  tidyFlowDraftLayout,
-} from "./editor-layout";
+export { straightenSelectedFlowDraftNodes } from "./editor-layout";
 
 export type FlowCanvasNode = Node<Record<string, unknown>, string>;
 export type FlowCanvasEdge = Edge;

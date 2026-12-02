@@ -37,7 +37,7 @@ test("the editor's automation menu opens the trigger setup controls", async ({
   await page.getByTestId("flow-trigger-setup-button").click();
 
   await expect(page.getByTestId("flows-inspector-header")).toContainText(
-    "Entry point"
+    "Trigger · GitHub"
   );
   await expect(page.getByTestId("flow-trigger-event")).toBeVisible();
 });

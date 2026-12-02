@@ -142,7 +142,7 @@ test("scheduled Task instructions and role survive save and reload", async ({
     await fulfillJson(route, payload());
   });
   await openAgentInspector(page);
-  await page.getByRole("combobox", { name: "Agent task" }).click();
+  await page.getByRole("combobox", { name: "Role" }).click();
   await page.getByRole("option", { name: "Task", exact: true }).click();
   await expect(
     page.getByRole("checkbox", { name: /^Auto-fix issues/ })
@@ -154,7 +154,7 @@ test("scheduled Task instructions and role survive save and reload", async ({
   await approval.check();
   const instructions =
     "Check open PRs, run repository checks, and open a PR only for missing changes.";
-  await page.getByLabel("System prompt override").fill(instructions);
+  await page.getByLabel("Task prompt").fill(instructions);
   const saved = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/flows/flow-1") &&
@@ -176,16 +176,12 @@ test("scheduled Task instructions and role survive save and reload", async ({
   );
   await page.reload();
   await page.locator('.react-flow__node[data-id="agent-1"]').click();
-  await expect(page.getByRole("combobox", { name: "Agent task" })).toHaveText(
-    "Task"
-  );
-  await expect(page.getByLabel("System prompt override")).toHaveValue(
-    instructions
-  );
+  await expect(page.getByRole("combobox", { name: "Role" })).toHaveText("Task");
+  await expect(page.getByLabel("Task prompt")).toHaveValue(instructions);
   await expect(
     page.getByRole("checkbox", { name: /^Require approval for tool calls/ })
   ).toBeChecked();
-  await page.getByLabel("System prompt override").scrollIntoViewIfNeeded();
+  await page.getByLabel("Task prompt").scrollIntoViewIfNeeded();
   await page.screenshot({
     path: testInfo.outputPath("scheduled-task.png"),
     fullPage: true,

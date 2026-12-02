@@ -1,0 +1,375 @@
+/* Automations canvas: node anatomy, edge insert affordance, zoom cluster,
+   minimap and runs strip. Imported by dashboard.css ahead of its own rules,
+   so selectors here carry the `.flows-pane` prefix to outrank the older,
+   unprefixed node rules there. Colours come from the flows palette tokens
+   defined in dashboard.css, which follow the light and dark themes. */
+@layer utilities {
+  .flows-pane .flows-node-card {
+    position: relative;
+    width: 232px;
+    border: 1px solid var(--flows-node-border);
+    border-radius: var(--radius-lg);
+    background: var(--flows-node-bg);
+    box-shadow: var(--flows-node-shadow);
+    font-family: var(--font-sans);
+    transition:
+      border-color 120ms ease,
+      box-shadow 120ms ease,
+      opacity 120ms ease;
+  }
+
+  .flows-pane .flows-node-card.flows-node-compact {
+    width: 200px;
+  }
+
+  .flows-pane .flows-node-card .flows-node-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 12px 14px 0;
+  }
+
+  .flows-pane .flows-node-card.flows-node-compact .flows-node-head {
+    padding-bottom: 0;
+  }
+
+  .flows-pane .flows-node-card .flows-node-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--flows-node-border);
+    border-radius: var(--radius-lg);
+    background: var(--flows-node-bg-raised);
+    color: var(--flows-node-title);
+  }
+
+  .flows-pane .flows-node-card .flows-node-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .flows-pane .flows-node-card .flows-node-icon-accent {
+    color: var(--primary);
+  }
+
+  .flows-pane .flows-node-card .flows-node-kicker {
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--muted-foreground);
+  }
+
+  .flows-pane .flows-node-card .flows-node-title {
+    margin-top: 4px;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--flows-node-title);
+  }
+
+  .flows-pane .flows-node-card .flows-node-contract {
+    padding: 10px 14px 12px;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted-foreground);
+  }
+
+  .flows-pane .flows-node-card .flows-node-contract.font-mono {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .flows-pane .flows-node-contract-parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .flows-pane .flows-node-contract-parts b {
+    font-weight: 500;
+    color: var(--foreground);
+  }
+
+  /* Run state and port labels each stay on one line; when both do not fit
+     (a failed run with its cost), the ports wrap to a second row. */
+  .flows-pane .flows-node-card .flows-node-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+    white-space: nowrap;
+    border-top: 1px solid var(--flows-node-border);
+    padding: 8px 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--muted-foreground);
+  }
+
+  .flows-pane .flows-node-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .flows-pane .flows-node-run svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .flows-pane .flows-node-run-ok {
+    color: var(--flows-tone-success-text);
+  }
+
+  .flows-pane .flows-node-run-error,
+  .flows-pane .flows-node-port-error {
+    color: var(--flows-tone-danger-text);
+  }
+
+  .flows-pane .flows-node-ports {
+    display: inline-flex;
+    margin-left: auto;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+
+  /* Ports: a small socket on the node edge. The error port is the same size,
+     only its ring and label say it is the failure route. */
+  .flows-pane .flows-node-card .flows-node-handle {
+    width: 8px !important;
+    height: 8px !important;
+    min-width: 0;
+    min-height: 0;
+    border: 2px solid var(--flows-handle-border) !important;
+    background: var(--background) !important;
+  }
+
+  .flows-pane .flows-node-card .flows-node-handle-error {
+    border-color: var(--flows-tone-danger) !important;
+  }
+
+  /* Variants. Selection and run outcome both colour the frame; text and icons
+     in the footer carry the same state for readers who cannot see colour. */
+  .flows-pane .react-flow__node.selected > .flows-node-card,
+  .flows-pane .flows-node-card[data-selected="true"] {
+    border-color: var(--flows-canvas-edge-stroke-selected);
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent),
+      var(--flows-node-shadow);
+  }
+
+  .flows-pane .flows-node-card.flows-node-variant-fail {
+    border-color: var(--flows-tone-danger);
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--flows-tone-danger) 30%, transparent),
+      var(--flows-node-shadow);
+  }
+
+  .flows-pane .flows-node-card.flows-node-variant-done {
+    border-color: color-mix(in srgb, var(--flows-tone-success) 55%, var(--flows-node-border));
+  }
+
+  .flows-pane .flows-node-card.flows-node-variant-skip {
+    opacity: 0.45;
+  }
+
+  .flows-pane .flows-node-card.flows-node-variant-ghost {
+    border: 1px dashed var(--primary);
+    background: color-mix(in srgb, var(--primary) 5%, var(--flows-node-bg));
+    box-shadow: none;
+  }
+
+  .flows-pane .flows-node-variant-ghost .flows-node-kicker {
+    color: var(--primary);
+  }
+
+  .flows-pane .flows-node-variant-ghost .flows-node-icon {
+    background: transparent;
+  }
+
+  /* Add error handler: a dashed slot off the error port, shown while the
+     agent is selected or hovered. It drops below the card, clear of the next
+     node in the row; in a vertical graph it runs out to the side instead. */
+  .flows-pane .flows-node-error-slot {
+    position: absolute;
+    top: calc(100% - 6px);
+    left: calc(100% - 1px);
+    display: none;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .flows-pane .react-flow__node.selected .flows-node-error-slot,
+  .flows-pane .react-flow__node:hover .flows-node-error-slot,
+  .flows-pane .flows-node-card[data-selected="true"] .flows-node-error-slot {
+    display: flex;
+  }
+
+  .flows-pane .flows-node-error-slot-line {
+    width: 0;
+    height: 40px;
+    border-left: 1.5px dashed var(--flows-canvas-edge-stroke);
+  }
+
+  .flows-pane .flows-node-error-slot-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 200px;
+    height: 52px;
+    border: 1px dashed var(--flows-canvas-edge-stroke);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--flows-node-bg) 70%, transparent);
+    font-size: 12px;
+    color: var(--muted-foreground);
+    transition:
+      border-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .flows-pane .flows-node-error-slot-button svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .flows-pane .flows-node-error-slot-button:hover,
+  .flows-pane .flows-node-error-slot-button:focus-visible {
+    border-color: var(--primary);
+    color: var(--foreground);
+  }
+
+  .flows-pane .flows-node-error-slot-vertical {
+    top: calc(100% - 26px);
+    left: calc(100% - 25px);
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .flows-pane .flows-node-error-slot-vertical .flows-node-error-slot-line {
+    width: 64px;
+    height: 0;
+    border-left: 0;
+    border-top: 1.5px dashed var(--flows-canvas-edge-stroke);
+  }
+
+  /* Edge labels (the insert button and its hint) paint above resting nodes,
+     so the hint is not hidden under the card it points at. */
+  .flows-pane .react-flow__edgelabel-renderer {
+    z-index: 1;
+  }
+
+  /* Edges: hover lights the path in the accent (set inline on the path) and
+     shows the insert button. */
+  .flows-pane .flows-edge-insert {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: var(--app-shadow-md);
+  }
+
+  .flows-pane .flows-edge-insert svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.2;
+  }
+
+  .flows-pane .flows-edge-insert:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .flows-pane .flows-edge-hint {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--popover);
+    padding: 5px 8px;
+    font-size: 11.5px;
+    white-space: nowrap;
+    color: var(--popover-foreground);
+  }
+
+  /* Zoom cluster and minimap share the canvas's bottom-left corner. React
+     Flow's stylesheet is unlayered, so the properties it sets need
+     !important to be overridden from this layer. */
+  .flows-pane .react-flow__controls.flows-zoom-cluster {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    padding: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .flows-pane .flows-zoom-cluster .react-flow__controls-button {
+    width: 32px !important;
+    height: 32px !important;
+    border: 0 !important;
+    border-radius: 0;
+    background: var(--card) !important;
+    color: var(--muted-foreground) !important;
+  }
+
+  .flows-pane .flows-zoom-cluster .react-flow__controls-button:hover {
+    background: var(--accent) !important;
+    color: var(--foreground) !important;
+  }
+
+  .flows-pane .flows-zoom-cluster .react-flow__controls-button svg {
+    fill: currentColor !important;
+  }
+
+  .flows-pane .react-flow__minimap.flows-minimap {
+    margin-left: 60px !important;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--card) 90%, transparent);
+    padding: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  /* Runs strip under the canvas. */
+  .flows-pane .flows-runs-strip {
+    flex: none;
+    border-top: 1px solid var(--border);
+    background: var(--card);
+  }
+
+  .flows-pane .flows-runs-strip-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0 8px;
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+}

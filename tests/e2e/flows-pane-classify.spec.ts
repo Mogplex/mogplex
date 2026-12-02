@@ -23,7 +23,9 @@ test("a Classify node exposes one branch per answer and can test its question", 
   await page.getByTestId("flow-library-add-classify").click();
 
   const inspector = page.locator(".flows-inspector");
-  await expect(inspector).toContainText("Classify operator");
+  await expect(page.getByTestId("flows-inspector-header")).toContainText(
+    "Classify"
+  );
   const node = page.locator(".react-flow__node-classify");
   await expect(node).toContainText("True");
   await expect(node).toContainText("False");

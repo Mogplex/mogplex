@@ -8,29 +8,30 @@ import {
   parseCssAlpha,
 } from "./helpers/flows-inspector-layout-fixtures";
 
-test("inspector leads with the model selector", async ({ page }) => {
+test("agent inspector follows the authoring order: name, role and harness, model, task prompt", async ({
+  page,
+}) => {
   await setupWorkflowsPage(page);
   await page.setViewportSize({ width: 2048, height: 1152 });
   await openAgentInspector(page);
 
-  const modelBox = await page
-    .getByLabel("Model", { exact: true })
-    .boundingBox();
-  const harnessBox = await page
-    .getByRole("radiogroup", { name: "Harness" })
-    .boundingBox();
-  const taskBox = await page.getByLabel("Agent task").boundingBox();
-  const promptBox = await page
-    .getByLabel("System prompt override")
-    .boundingBox();
+  const sheet = page.getByTestId("flows-right-sheet");
+  const top = async (locator: ReturnType<typeof sheet.getByLabel>) =>
+    (await locator.boundingBox())!.y;
+  const name = await top(sheet.getByLabel("Name", { exact: true }));
+  const role = await top(sheet.getByRole("combobox", { name: "Role" }));
+  const harness = await top(sheet.getByRole("combobox", { name: "Harness" }));
+  const model = await top(sheet.getByLabel("Model", { exact: true }));
+  const prompt = await top(sheet.getByLabel("Task prompt"));
+  const onError = await top(
+    sheet.getByRole("radiogroup", { name: "On error" })
+  );
 
-  expect(modelBox).not.toBeNull();
-  expect(harnessBox).not.toBeNull();
-  expect(taskBox).not.toBeNull();
-  expect(promptBox).not.toBeNull();
-  expect(modelBox!.y).toBeLessThan(harnessBox!.y);
-  expect(modelBox!.y).toBeLessThan(taskBox!.y);
-  expect(modelBox!.y).toBeLessThan(promptBox!.y);
+  expect(name).toBeLessThan(role);
+  expect(Math.abs(role - harness)).toBeLessThanOrEqual(1);
+  expect(role).toBeLessThan(model);
+  expect(model).toBeLessThan(prompt);
+  expect(prompt).toBeLessThan(onError);
 });
 
 test("inspector grids never overlap their own cells", async ({ page }) => {
@@ -97,7 +98,7 @@ test("inspector header stays put while the body scrolls under it", async ({
   await page.setViewportSize({ width: 2048, height: 1152 });
   await openAgentInspector(page);
 
-  const close = page.getByTestId("flows-inspector-close");
+  const close = page.getByTestId("flows-inspector-header");
   const scroller = page.getByTestId("flows-inspector-scroll");
   const headerBefore = await close.boundingBox();
 
@@ -138,7 +139,7 @@ test("inspector header stays put while the body scrolls under it", async ({
   expect(parseCssAlpha(chrome!.headerBackground)).toBe(1);
 });
 
-test("inspector empty state stays reachable on a short viewport", async ({
+test("automation settings stay reachable in the inspector on a short viewport", async ({
   page,
 }) => {
   await setupWorkflowsPage(page);
@@ -152,14 +153,12 @@ test("inspector empty state stays reachable on a short viewport", async ({
   await page.waitForLoadState("networkidle");
 
   const inspector = page.locator(".flows-inspector");
-  await expect(inspector).toContainText("Select a node");
+  await expect(inspector).toContainText("Automation");
 
   const reach = await inspector.evaluate((root) => {
-    const card = root.querySelector<HTMLElement>(
-      '[data-testid="flows-inspector-empty"]'
-    );
+    const card = root.querySelector<HTMLElement>(".flows-panel-shell");
     const body = root.querySelector<HTMLElement>(
-      '[data-testid="flows-inspector-empty-body"]'
+      '[data-testid="flows-inspector-scroll"]'
     );
     if (!body || !card) return null;
     body.scrollTop = 0;
@@ -183,7 +182,9 @@ test("inspector empty state stays reachable on a short viewport", async ({
   expect(reach!.firstChildTop).toBeGreaterThanOrEqual(reach!.bodyTop - 1);
 });
 
-test("inspector empty panel minimizes and restores", async ({ page }) => {
+test("inspector minimizes and restores while nothing is selected", async ({
+  page,
+}) => {
   await setupWorkflowsPage(page);
   // Width must be >= 1520 so the flows container (minus ~240px sidebar) exceeds
   // the 1280px dock-mode threshold where minimize/expand controls appear.
@@ -192,13 +193,13 @@ test("inspector empty panel minimizes and restores", async ({ page }) => {
   await page.waitForLoadState("networkidle");
 
   const inspector = page.locator(".flows-inspector");
-  await expect(inspector).toContainText("Workflow configuration");
+  await expect(inspector).toContainText("Automation");
 
   await page.getByRole("button", { name: "Minimize inspector" }).click();
   await expect(inspector).toBeHidden();
 
   await page.getByRole("button", { name: "Expand inspector" }).click();
-  await expect(inspector).toContainText("Workflow configuration");
+  await expect(inspector).toContainText("Automation");
 
   // Selecting a node still opens the full inspector while minimized.
   await page.getByRole("button", { name: "Minimize inspector" }).click();

@@ -104,10 +104,7 @@ test("should save a pending flow edit when leaving the editor before autosave fi
 
   await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
-  await page
-    .locator(".react-flow__node")
-    .filter({ hasText: "Reviewer A" })
-    .click();
+  // Docked, the inspector shows the automation's notes while nothing is selected.
   const notes = page.getByPlaceholder(
     "Capture intent, guardrails, and context for this flow."
   );

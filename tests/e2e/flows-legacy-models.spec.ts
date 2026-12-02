@@ -278,9 +278,9 @@ test("flows inspector highlights legacy hidden model overrides and supports quic
   // The backdrop is overlay-only -- docked it is `display: none` -- so close
   // through the header control, which works in both modes.
   await page.getByTestId("flows-inspector-close").click();
-  // Docked, the aside stays mounted and falls back to its empty state rather
+  // Docked, the aside stays mounted and falls back to the automation rather
   // than unmounting, so assert on that instead of on the aside disappearing.
-  await expect(page.getByTestId("flows-inspector-empty")).toBeVisible();
+  await expect(page.getByTestId("flows-inspector-automation")).toBeVisible();
   await page.getByRole("button", { name: "Save" }).click();
   await expect
     .poll(() => {

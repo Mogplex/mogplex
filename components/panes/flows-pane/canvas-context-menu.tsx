@@ -3,8 +3,10 @@
 import { createPortal } from "react-dom"
 import type { FlowActionOperation } from "@/lib/types"
 import type { FlowCanvasNode } from "@/lib/flows/editor"
+import type { FlowAppendPort, FlowInsertableNodeType } from "@/lib/flows/editor-append"
 import type { FlowContextMenuState } from "./types"
-import { FLOW_NODE_INSERTION_OPTIONS, FLOW_EDGE_INSERTION_OPTIONS } from "./constants"
+import { FLOW_NODE_INSERTION_OPTIONS } from "./constants"
+import { NodePickerList } from "./node-picker-list"
 
 export interface CanvasContextMenuProps {
   contextMenu: FlowContextMenuState
@@ -24,8 +26,13 @@ export interface CanvasContextMenuProps {
   ) => void
   insertNodeOnEdge: (
     edgeId: string,
-    type: "agent" | "action" | "delay" | "await_event" | "set_variable" | "transform",
-    position?: { x: number; y: number },
+    type: FlowInsertableNodeType,
+    operation?: FlowActionOperation,
+  ) => boolean
+  appendNodeAfter: (
+    nodeId: string,
+    type: FlowInsertableNodeType,
+    port: FlowAppendPort,
     operation?: FlowActionOperation,
   ) => boolean
   tidyCanvasLayout: () => boolean
@@ -54,6 +61,7 @@ export function CanvasContextMenu({
   runContextMenuAction,
   addNode,
   insertNodeOnEdge,
+  appendNodeAfter,
   tidyCanvasLayout,
   straightenCanvasSelection,
   undoDraft,
@@ -76,7 +84,8 @@ export function CanvasContextMenu({
       className="flows-theme fixed z-50 min-w-[240px] rounded-lg border border-border/80 bg-popover/96 p-1.5 shadow-2xl backdrop-blur-xl"
       style={{
         position: "fixed",
-        maxHeight: "calc(100vh - 24px)",
+        // Long pickers (Tab, edge insert) scroll inside the viewport.
+        maxHeight: `calc(100vh - ${contextMenuPosition.top + 12}px)`,
         overflowY: "auto",
         ...contextMenuPosition,
       }}
@@ -192,28 +201,27 @@ export function CanvasContextMenu({
             Clear selection
           </button>
         </div>
+      ) : contextMenu.kind === "append" ? (
+        <NodePickerList
+          testIdPrefix="flow-context-append-add"
+          heading={contextMenu.appendPort === "error" ? "Add error handler" : "Insert after"}
+          autoFocus={contextMenu.fromKeyboard === true}
+          onPick={(type, operation) => runContextMenuAction(() => {
+            if (contextMenu.nodeId) {
+              appendNodeAfter(contextMenu.nodeId, type, contextMenu.appendPort ?? "primary", operation)
+            }
+          })}
+        />
       ) : contextMenu.kind === "edge" ? (
         <div className="space-y-1">
-          {FLOW_EDGE_INSERTION_OPTIONS.map((option) => (
-            <button
-              key={`${option.type}-${option.operation ?? "default"}`}
-              data-testid={`flow-context-edge-add-${option.type}${option.operation ? `-${option.operation}` : ""}`}
-              type="button"
-              onClick={() => runContextMenuAction(() => {
-                if (contextMenu.edgeId) {
-                  insertNodeOnEdge(
-                    contextMenu.edgeId,
-                    option.type,
-                    contextMenu.flowPosition ?? undefined,
-                    option.operation,
-                  )
-                }
-              })}
-              className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-            >
-              {option.label}
-            </button>
-          ))}
+          <NodePickerList
+            testIdPrefix="flow-context-edge-add"
+            onPick={(type, operation) => runContextMenuAction(() => {
+              if (contextMenu.edgeId) {
+                insertNodeOnEdge(contextMenu.edgeId, type, operation)
+              }
+            })}
+          />
           <div className="my-1 h-px bg-border" />
           <button
             data-testid="flow-context-edge-clear-selection"

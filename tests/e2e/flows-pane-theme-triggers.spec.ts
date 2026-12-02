@@ -84,9 +84,7 @@ test("trigger presets configure GitHub, schedules, signed webhooks, and Dependab
   );
   await page.locator(".react-flow__node-agent").first().click();
   await expect(page.getByTestId("flow-agent-instructions")).toBeVisible();
-  await expect(page.locator(".flows-inspector")).toContainText(
-    "Instructions / prompt"
-  );
+  await expect(page.locator(".flows-inspector")).toContainText("Task prompt");
 
   await page.locator(".react-flow__node-start").click();
   await page.getByTestId("flow-trigger-preset-dependabot").click();

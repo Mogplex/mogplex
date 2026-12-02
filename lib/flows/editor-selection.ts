@@ -1,5 +1,6 @@
 import type { FlowCanvasNode, FlowDraftSnapshot } from "./editor";
 import type { FlowNodeType } from "@/lib/types";
+import { healEdgesAcrossDeletedNodes } from "./editor-heal";
 
 const STRUCTURAL_NODE_TYPES = new Set<FlowNodeType>(["start", "end"]);
 
@@ -102,14 +103,21 @@ export function deleteSelectedFlowDraftItems(snapshot: FlowDraftSnapshot) {
       nodes: snapshot.nodes
         .filter((node) => !selectedNodeIds.has(node.id))
         .map((node) => ({ ...node, selected: false })),
-      edges: snapshot.edges
-        .filter((edge) => !selectedEdgeIds.has(edge.id))
-        .filter(
-          (edge) =>
-            !selectedNodeIds.has(edge.source) &&
-            !selectedNodeIds.has(edge.target)
-        )
-        .map((edge) => ({ ...edge, selected: false })),
+      edges: [
+        ...snapshot.edges
+          .filter((edge) => !selectedEdgeIds.has(edge.id))
+          .filter(
+            (edge) =>
+              !selectedNodeIds.has(edge.source) &&
+              !selectedNodeIds.has(edge.target)
+          )
+          .map((edge) => ({ ...edge, selected: false })),
+        // Deleting a step in the middle of a path reconnects its neighbours.
+        ...healEdgesAcrossDeletedNodes(
+          snapshot.edges.filter((edge) => !selectedEdgeIds.has(edge.id)),
+          selectedNodeIds
+        ),
+      ],
       selectedNodeId: selectedNodeIds.has(snapshot.selectedNodeId ?? "")
         ? null
         : snapshot.selectedNodeId,

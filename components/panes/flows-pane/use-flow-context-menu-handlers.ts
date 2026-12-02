@@ -10,6 +10,7 @@ import {
   type FlowCanvasNode,
   type FlowDraftSnapshot,
 } from "@/lib/flows/editor";
+import type { FlowAppendPort } from "@/lib/flows/editor-append";
 import type { FlowContextMenuState } from "./types";
 
 export type FlowContextMenuHandlersDeps = {
@@ -42,6 +43,15 @@ export type FlowContextMenuHandlers = {
     clientX: number,
     clientY: number
   ) => void;
+  /** Node picker for a node's main or error port, at the pointer. */
+  openAppendMenu: (
+    nodeId: string,
+    port: FlowAppendPort,
+    clientX: number,
+    clientY: number
+  ) => void;
+  /** Node picker after the selected node, beside it; used by Tab. */
+  openAppendMenuForSelection: (selectedNodeId: string | null) => boolean;
   handlePaneContextMenu: (event: MouseEvent | ReactMouseEvent) => void;
   runContextMenuAction: (action: () => void | Promise<unknown>) => void;
 };
@@ -132,6 +142,54 @@ export function useFlowContextMenuHandlers(
     [reactFlowRef, resolveContextMenuPoint, setContextMenu, updateDraft]
   );
 
+  const openAppendMenu = useCallback(
+    (
+      nodeId: string,
+      port: FlowAppendPort,
+      clientX: number,
+      clientY: number
+    ) => {
+      const point = resolveContextMenuPoint(clientX, clientY);
+      setContextMenu({
+        kind: "append",
+        x: point.x,
+        y: point.y,
+        flowPosition: null,
+        nodeId,
+        nodeType: null,
+        edgeId: null,
+        appendPort: port,
+      });
+    },
+    [resolveContextMenuPoint, setContextMenu]
+  );
+
+  const openAppendMenuForSelection = useCallback(
+    (selectedNodeId: string | null) => {
+      const instance = reactFlowRef.current;
+      if (!selectedNodeId || !instance) return false;
+      const node = instance.getInternalNode(selectedNodeId);
+      if (!node || node.type === "end") return false;
+      const anchor = instance.flowToScreenPosition({
+        x: node.internals.positionAbsolute.x + (node.measured.width ?? 0),
+        y: node.internals.positionAbsolute.y,
+      });
+      setContextMenu({
+        kind: "append",
+        x: anchor.x + 12,
+        y: anchor.y,
+        flowPosition: null,
+        nodeId: selectedNodeId,
+        nodeType: node.type ?? null,
+        edgeId: null,
+        appendPort: "primary",
+        fromKeyboard: true,
+      });
+      return true;
+    },
+    [reactFlowRef, setContextMenu]
+  );
+
   const handlePaneContextMenu = useCallback(
     (event: MouseEvent | ReactMouseEvent) => {
       const target = event.target instanceof Element ? event.target : null;
@@ -164,6 +222,8 @@ export function useFlowContextMenuHandlers(
     openCanvasContextMenu,
     openNodeContextMenu,
     openEdgeContextMenu,
+    openAppendMenu,
+    openAppendMenuForSelection,
     handlePaneContextMenu,
     runContextMenuAction,
   };

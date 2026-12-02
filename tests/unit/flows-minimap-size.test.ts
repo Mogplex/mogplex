@@ -27,17 +27,17 @@ test("getMinimapSize keeps the 4:3 ratio React Flow's default assumes", () => {
 
 test("getMinimapSize clamps to a legible minimum on tiny canvases", () => {
   const size = getMinimapSize(300, 120);
-  assert.equal(size.width, 120);
-  assert.equal(size.height, 90);
+  assert.equal(size.width, 112);
+  assert.equal(size.height, 84);
 });
 
 test("getMinimapSize caps growth so huge canvases do not get a huge minimap", () => {
   const size = getMinimapSize(6000, 4000);
-  assert.equal(size.width, 220);
+  assert.equal(size.width, 148);
 });
 
 test("getMinimapSize falls back to the minimum before the canvas is measured", () => {
-  assert.deepEqual(getMinimapSize(0, 0), { width: 120, height: 90 });
+  assert.deepEqual(getMinimapSize(0, 0), { width: 112, height: 84 });
 });
 
 test("getMinimapSize returns whole pixels so the svg box does not straddle a subpixel", () => {

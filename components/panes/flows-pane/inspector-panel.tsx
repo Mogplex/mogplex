@@ -1,0 +1,174 @@
+"use client"
+
+import type { ReactNode, RefObject } from "react"
+import { MoreHoriz, SidebarCollapse, Xmark } from "iconoir-react"
+import { cn } from "@/lib/utils"
+import type { FlowCanvasNode, FlowDraftSnapshot } from "@/lib/flows/editor"
+import { flowAgentRoleLabel } from "@/lib/flows/graph"
+import type { Flow, FlowAgentNodeRole, FlowRunRecord } from "@/lib/types"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { FlowAutomationInspector } from "./inspector-automation"
+import { InspectorRunSummary } from "./inspector-run-summary"
+import { FlowPanelResizer } from "./panel-resizer"
+
+const NODE_KICKERS: Record<string, string> = {
+  start: "Trigger",
+  agent: "Agent",
+  action: "Action",
+  condition: "If",
+  classify: "Classify",
+  parallel: "Parallel",
+  join: "Join",
+  delay: "Wait",
+  await_event: "Await event",
+  set_variable: "Set variable",
+  transform: "Transform",
+  end: "End",
+}
+
+function nodeKicker(node: FlowCanvasNode, triggerProvider: string) {
+  const base = NODE_KICKERS[node.type ?? ""] ?? "Node"
+  if (node.type === "start") return `${base} · ${triggerProvider}`
+  if (node.type !== "agent") return base
+  const role = (node.data.role as FlowAgentNodeRole | undefined) ?? "review"
+  return `${base} · ${flowAgentRoleLabel(role)}`
+}
+
+export interface FlowInspectorPanelProps {
+  panelWidth: number
+  onPanelWidthChange: (width: number) => void
+  gridRef: RefObject<HTMLDivElement | null>
+  open: boolean
+  animateOpen: boolean
+  /** Rendered instead of the inspector while the assistant is open. */
+  assistant: ReactNode | null
+  selectedFlow: Flow | undefined
+  draft: FlowDraftSnapshot | null
+  selectedNode: FlowCanvasNode | null
+  /** The type-specific editor for the selected node. */
+  nodeInspector: ReactNode
+  latestFlowRun: FlowRunRecord | null
+  scrollRef: RefObject<HTMLDivElement | null>
+  onCollapse: () => void
+  /** Clears the canvas selection, returning the panel to the automation. */
+  onClearSelection: () => void
+  onDuplicateNode: (nodeId: string) => void
+  onDeleteNode: (nodeId: string) => void
+  updateDraft: (
+    updater: (current: FlowDraftSnapshot) => FlowDraftSnapshot,
+    options?: { recordHistory?: boolean; mergeKey?: string | null }
+  ) => void
+  onFlowNameChange: (name: string) => void
+  triggerLabel: string
+  triggerProvider: string
+  onConfigureTrigger: () => void
+  onOpenAssistant: () => void
+}
+
+/**
+ * The docked right panel. It always shows something: the selected node, or
+ * the automation itself when nothing is selected. The latest run's outcome,
+ * cost and output stay pinned to its foot.
+ */
+export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspectorPanelProps) {
+  const { selectedFlow, draft, selectedNode } = props
+  const editable = selectedNode && selectedNode.type !== "start" && selectedNode.type !== "end"
+
+  return (
+    <aside
+      data-testid="flows-right-sheet"
+      data-state={props.animateOpen ? "open" : "closed"}
+      aria-label="Inspector"
+      className={cn("flows-inspector min-h-0 flex-col overflow-hidden border-l border-border bg-card", props.open && "flows-inspector-open")}
+    >
+      <FlowPanelResizer width={props.panelWidth} onWidthChange={props.onPanelWidthChange} gridRef={gridRef} />
+      {props.assistant ?? (!selectedFlow || !draft ? (
+        <div data-testid="flows-inspector-empty" className="flows-panel-shell">
+          <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
+            Select or create an automation to see its settings.
+          </div>
+        </div>
+      ) : (
+        <div className="flows-panel-shell">
+          <div data-testid="flows-inspector-header" className="flows-panel-header justify-between gap-3">
+            <div className="min-w-0">
+              <div className="font-mono text-[10.5px] leading-none font-medium tracking-[0.12em] text-muted-foreground uppercase">
+                {selectedNode ? nodeKicker(selectedNode, props.triggerProvider) : "Automation"}
+              </div>
+              <div className="mt-1 truncate text-sm leading-5 font-semibold text-foreground">
+                {selectedNode ? String(selectedNode.data.label || NODE_KICKERS[selectedNode.type ?? ""] || "Node") : draft.name || selectedFlow.name}
+              </div>
+            </div>
+            {selectedNode ? (
+              <div className="flex shrink-0 items-center gap-1">
+              {editable ? (
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      data-testid="flows-inspector-node-actions"
+                      aria-label="Node actions"
+                      className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    >
+                      <MoreHoriz className="size-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="flows-theme">
+                    <DropdownMenuItem onSelect={() => props.onDuplicateNode(selectedNode.id)}>Duplicate</DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" onSelect={() => props.onDeleteNode(selectedNode.id)}>
+                      Delete node
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
+                <button
+                  type="button"
+                  data-testid="flows-inspector-close"
+                  onClick={props.onClearSelection}
+                  aria-label="Back to automation"
+                  title="Back to automation"
+                  className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  <Xmark className="size-4" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={props.onCollapse}
+                aria-label="Minimize inspector"
+                title="Minimize inspector"
+                className="flows-inspector-dock-toggle size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <SidebarCollapse className="size-3.5 rotate-180" />
+              </button>
+            )}
+          </div>
+          <div key={selectedFlow.id} ref={scrollRef} data-testid="flows-inspector-scroll" className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+            {selectedNode ? (
+              <section key={selectedNode.id} data-testid="flows-inspector-node" className="space-y-4">
+                {props.nodeInspector}
+              </section>
+            ) : (
+              <FlowAutomationInspector
+                draft={draft}
+                updateDraft={props.updateDraft}
+                onFlowNameChange={props.onFlowNameChange}
+                triggerLabel={props.triggerLabel}
+                triggerProvider={props.triggerProvider}
+                onConfigureTrigger={props.onConfigureTrigger}
+                onOpenAssistant={props.onOpenAssistant}
+              />
+            )}
+          </div>
+          <InspectorRunSummary run={props.latestFlowRun} nodeId={selectedNode?.id ?? null} />
+        </div>
+      ))}
+    </aside>
+  )
+}

@@ -1,6 +1,5 @@
 "use client"
 
-import { cn } from "@/lib/utils"
 import { LightBulb, WarningTriangle } from "iconoir-react"
 import { flowAgentHarnessLabel } from "@/lib/flows/graph"
 import { buildAgentModelOptions } from "@/lib/agents/model-options"
@@ -16,8 +15,8 @@ import {
   InspectorField,
   InspectorCallout,
   InspectorSummaryItem,
+  WorkflowSelect,
 } from "./inspector-shared"
-import { FlowHarnessIcon } from "./node-shells"
 import { WorkflowModelSelect } from "./workflow-model-select"
 
 type AgentNodeData = Extract<FlowNode, { type: "agent" }>["data"]
@@ -39,6 +38,7 @@ export interface MogplexModelSectionProps {
   canQuickReplaceFlowModel: boolean
 }
 
+/** The Model field for a Mogplex agent, with the unavailable-model repair. */
 export function MogplexModelSection({
   node,
   updateNodeData,
@@ -49,11 +49,6 @@ export function MogplexModelSection({
   quickReplaceFlowModelName,
   canQuickReplaceFlowModel,
 }: MogplexModelSectionProps) {
-  const fallbackModelOptions = [
-    ...buildAgentModelOptions([], node.data.fallbackModelOverride)
-      .filter((option) => !availableModelOptions.some((model) => model.id === option.id)),
-    ...availableModelOptions,
-  ]
   return (
     <>
       {selectedAgentOverrideUsesUnavailableModel && (
@@ -106,6 +101,29 @@ export function MogplexModelSection({
           ]}
         />
       </InspectorField>
+    </>
+  )
+}
+
+export interface MogplexFallbackSectionProps {
+  node: FlowCanvasNode & { data: AgentNodeData }
+  updateNodeData: UpdateNodeData
+  availableModelOptions: Array<{ id: string; label: string }>
+}
+
+/** Fallback model for a Mogplex agent, with what the per-step model means. */
+export function MogplexFallbackSection({
+  node,
+  updateNodeData,
+  availableModelOptions,
+}: MogplexFallbackSectionProps) {
+  const fallbackModelOptions = [
+    ...buildAgentModelOptions([], node.data.fallbackModelOverride)
+      .filter((option) => !availableModelOptions.some((model) => model.id === option.id)),
+    ...availableModelOptions,
+  ]
+  return (
+    <>
       <InspectorField label="Fallback model">
         <WorkflowModelSelect
           ariaLabel="Fallback model"
@@ -140,6 +158,10 @@ export interface HarnessSectionProps {
   harnessesResponse: AutomationHarnessesResponse | undefined
 }
 
+/**
+ * Harness picker. Harnesses that need a provider key the account lacks are
+ * listed but disabled.
+ */
 export function HarnessSection({
   node,
   updateNodeData,
@@ -147,78 +169,32 @@ export function HarnessSection({
   harnessesResponse,
 }: HarnessSectionProps) {
   return (
-    <InspectorField label="Harness">
-      <div
-        role="radiogroup"
-        aria-label="Harness"
-        className="flex flex-col gap-2"
-      >
-        {FLOW_AGENT_HARNESS_OPTIONS.map((option) => {
-          const availability = harnessesResponse?.harnesses[option.value]
-          const isSelected = selectedAgentHarness === option.value
-          const isAvailable = option.value === "mogplex" || availability?.available === true
-
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              aria-label={option.label}
-              disabled={!isAvailable}
-              onClick={() => updateNodeData(node.id, (data) => ({
-                ...data,
-                harness: option.value,
-                ...(option.value === "mogplex"
-                  ? {}
-                  : {
-                      agentId: null,
-                      autofix: false,
-                      autofixSandbox: false,
-                      autoRevert: false,
-                      requireApproval: false,
-                    }),
-              }), { mergeKey: `agent-harness-${node.id}` })}
-              className={cn(
-                "group relative flex min-w-0 items-center rounded-lg border px-3 py-3 text-left transition-colors",
-                isSelected
-                  ? "border-orange-400/60 bg-orange-400/[0.10] text-foreground"
-                  : "border-border/70 bg-card/50 text-muted-foreground hover:border-border hover:bg-card/80",
-                !isAvailable && "cursor-not-allowed opacity-45",
-              )}
-            >
-              <span className="flex min-w-0 flex-1 items-center gap-3">
-                <span className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-md border [&_svg]:size-4",
-                  isSelected
-                    ? "border-orange-400/30 bg-orange-400/[0.12] text-orange-700 dark:text-orange-300"
-                    : "border-border/70 bg-background/70 text-muted-foreground",
-                )}>
-                  <FlowHarnessIcon
-                    harness={option.value}
-                    className="size-4"
-                    data-testid={`flow-harness-icon-${option.value}`}
-                  />
-                </span>
-                <span className="min-w-0 max-w-full">
-                  <span
-                    data-testid={`flow-harness-label-${option.value}`}
-                    className="block text-xs font-semibold leading-4 text-current"
-                  >
-                    {option.label}
-                  </span>
-                  <span
-                    data-testid={`flow-harness-description-${option.value}`}
-                    className="mt-0.5 block text-[10px] leading-4 text-muted-foreground"
-                  >
-                    {option.description}
-                  </span>
-                </span>
-              </span>
-            </button>
-          )
-        })}
-      </div>
+    <InspectorField label="Harness" className="min-w-0 flex-1">
+      <WorkflowSelect
+        ariaLabel="Harness"
+        value={selectedAgentHarness}
+        onValueChange={(value) => {
+          const harness = (value || "mogplex") as FlowAgentHarness
+          updateNodeData(node.id, (data) => ({
+            ...data,
+            harness,
+            ...(harness === "mogplex"
+              ? {}
+              : {
+                  agentId: null,
+                  autofix: false,
+                  autofixSandbox: false,
+                  autoRevert: false,
+                  requireApproval: false,
+                }),
+          }), { mergeKey: `agent-harness-${node.id}` })
+        }}
+        options={FLOW_AGENT_HARNESS_OPTIONS.map((option) => ({
+          value: option.value,
+          label: option.label,
+          disabled: option.value !== "mogplex" && harnessesResponse?.harnesses[option.value]?.available !== true,
+        }))}
+      />
     </InspectorField>
   )
 }

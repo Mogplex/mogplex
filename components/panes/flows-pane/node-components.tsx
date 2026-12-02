@@ -4,16 +4,18 @@ import {
   Bell,
   CheckCircle,
   Clock,
+  Code,
   CodeBrackets,
   GitBranch,
   GitFork,
   GitMerge,
   Github,
+  Link,
   Shuffle,
 } from "iconoir-react"
 import {
   conditionOperatorLabel,
-  flowAgentHarnessLabel,
+  eventLabel,
   flowAgentRoleLabel,
   VALUE_LESS_CONDITION_OPERATORS,
 } from "@/lib/flows/graph"
@@ -25,183 +27,173 @@ import type {
   FlowConditionOperator,
   FlowConditionRule,
   FlowConditionRuleMode,
-  FlowStartFilter,
   FlowTransformOperation,
+  TriggerEvent,
 } from "@/lib/types"
 import { CONDITION_OPERATOR_OPTIONS, FLOW_ACTION_OPTIONS } from "./constants"
 import { ClassifyNodeCard } from "./node-classify"
-import {
-  getRoleTheme,
-  FlowHarnessIcon,
-  FlowNodeShell,
-  FlowNodeDetail,
-  FlowNodeChip,
-  ConditionNodeShell,
-} from "./node-shells"
+import { readNodeDisplay } from "./node-display"
+import { awaitEventDetail, actionDetail } from "./node-details"
+import { FlowHarnessIcon, FlowNodeShell } from "./node-shells"
 
 // Re-export from node-shells for backward compatibility
 export {
   getRoleTheme,
   FlowHarnessIcon,
   FlowNodeShell,
-  FlowNodeDetail,
-  FlowNodeChip,
   FlowLibraryNodeButton,
-  ConditionNodeHandles,
-  ConditionNodeShell,
 } from "./node-shells"
 
+type CardProps<T> = { id: string; data: T; selected?: boolean }
+
+const NEXT_PORT = [{ id: null, label: "next" }]
+
+function triggerSource(event: TriggerEvent | undefined) {
+  switch (event) {
+    case "schedule":
+      return { label: "Schedule", icon: <Clock /> }
+    case "webhook":
+      return { label: "Webhook", icon: <Link /> }
+    case "slack_mention":
+      return { label: "Slack", icon: <Bell /> }
+    case "api":
+      return { label: "API", icon: <Code /> }
+    default:
+      return { label: "GitHub", icon: <Github /> }
+  }
+}
+
 export function StartNodeCard({
+  id,
   data,
-}: {
-  data: {
-    label?: string
-    event?: string
-    filter?: FlowStartFilter
-    accountLabel?: string
-  }
-}) {
-  const isMention = data.event === "mention"
-  const repos = data.filter?.repos ?? []
-  const repositoryScope = repos.length === 0
-    ? "All repositories"
-    : repos.length === 1
-      ? repos[0]
-      : `${repos[0]} +${repos.length - 1}`
-
+  selected = false,
+}: CardProps<{
+  label?: string
+  event?: TriggerEvent
+  scheduleCron?: string
+  scheduleRunAt?: string
+  slackChannelName?: string
+}>) {
+  const display = readNodeDisplay(data)
+  const source = triggerSource(data.event)
+  const contract = data.event === "schedule"
+    ? data.scheduleRunAt ? `once · ${data.scheduleRunAt}` : data.scheduleCron || "no schedule set"
+    : data.event === "slack_mention"
+      ? data.slackChannelName ? `#${data.slackChannelName}` : "any channel"
+      : data.event === "webhook"
+        ? "signed POST"
+        : display.scopeLabel ?? "All repositories"
   return (
     <FlowNodeShell
-      tone="flows-node-type-trigger"
-      title="Start"
-      subtitle={isMention ? "@mogplex" : data.label || "GitHub event"}
-      icon={<Github />}
-      source
-    >
-      <FlowNodeDetail className="mt-1">
-        {isMention ? "GitHub mention" : data.event || "event"}
-      </FlowNodeDetail>
-      <FlowNodeDetail className="mt-1 max-w-[190px] truncate">
-        {data.accountLabel
-          ? `${data.accountLabel} · ${repositoryScope}`
-          : repositoryScope}
-      </FlowNodeDetail>
-    </FlowNodeShell>
+      nodeId={id}
+      selected={selected}
+      display={display}
+      kicker={`Trigger · ${source.label}`}
+      title={data.label || (data.event ? eventLabel(data.event) : "Trigger")}
+      icon={source.icon}
+      contract={contract}
+      contractMono
+      target={false}
+      outputs={NEXT_PORT}
+    />
   )
 }
 
-export function AgentNodeCard(props: {
-  data: {
-    label?: string
-    agentId?: string | null
-    harness?: FlowAgentHarness
-    role?: FlowAgentNodeRole
-    modelOverride?: string | null
-    timeoutMsOverride?: number | null
-  }
-}) {
-  const role = props.data.role || "review"
-  const harness = props.data.harness ?? "mogplex"
-  const theme = getRoleTheme(role)
-
+export function AgentNodeCard({
+  id,
+  data,
+  selected = false,
+}: CardProps<{
+  label?: string
+  harness?: FlowAgentHarness
+  role?: FlowAgentNodeRole
+}>) {
+  const display = readNodeDisplay(data)
+  const harness = data.harness ?? "mogplex"
+  const contract = display.agentContract
   return (
     <FlowNodeShell
-      tone={theme.shell}
-      title="Agent"
-      subtitle={props.data.label || "Agent node"}
-      icon={(
-        <FlowHarnessIcon
-          harness={harness}
-          data-testid={`flow-canvas-harness-icon-${harness}`}
-        />
-      )}
-      target
-      source
-      errorSource
-    >
-      <FlowNodeDetail className="mt-1">
-        {flowAgentHarnessLabel(harness)}
-      </FlowNodeDetail>
-      <div className="mt-3 flex flex-wrap gap-1">
-        <span className={theme.badge}>
-          {flowAgentRoleLabel(role)}
+      nodeId={id}
+      selected={selected}
+      display={display}
+      kicker={`Agent · ${flowAgentRoleLabel(data.role || "review")}`}
+      title={data.label || "Agent node"}
+      accentIcon
+      icon={<FlowHarnessIcon harness={harness} data-testid={`flow-canvas-harness-icon-${harness}`} />}
+      contract={contract ? (
+        <span className="flows-node-contract-parts" data-testid={`flow-node-contract-${id}`}>
+          <span>
+            {contract.runtime}
+            {contract.model ? <> · <b className="font-mono">{contract.model}</b></> : null}
+          </span>
+          {contract.skills !== null ? <span><b>{contract.skills}</b> skill{contract.skills === 1 ? "" : "s"}</span> : null}
+          <span>{contract.writes.verb} → <b className="font-mono">{contract.writes.target}</b></span>
         </span>
-        {props.data.modelOverride && (
-          <FlowNodeChip>model</FlowNodeChip>
-        )}
-        {typeof props.data.timeoutMsOverride === "number" && (
-          <FlowNodeChip>{Math.round(props.data.timeoutMsOverride / 1000)}s timeout</FlowNodeChip>
-        )}
-      </div>
-    </FlowNodeShell>
+      ) : null}
+      outputs={[{ id: null, label: "done" }]}
+      errorPort
+    />
   )
 }
 
-export function ConditionNodeCard(props: {
-  data: {
-    label?: string
-    mode?: FlowConditionRuleMode
-    rules?: FlowConditionRule[]
-  }
-}) {
-  const rules = Array.isArray(props.data.rules) ? props.data.rules : []
-  const mode: FlowConditionRuleMode = props.data.mode === "any" ? "any" : "all"
+export function ConditionNodeCard({
+  id,
+  data,
+  selected = false,
+}: CardProps<{
+  label?: string
+  mode?: FlowConditionRuleMode
+  rules?: FlowConditionRule[]
+}>) {
+  const rules = Array.isArray(data.rules) ? data.rules : []
+  const mode: FlowConditionRuleMode = data.mode === "any" ? "any" : "all"
   const firstRule = rules[0]
-  const extraRuleCount = Math.max(rules.length - 1, 0)
-  const summaryOperator: FlowConditionOperator = firstRule
-    ? (CONDITION_OPERATOR_OPTIONS.includes(firstRule.operator) ? firstRule.operator : "equals")
+  const operator: FlowConditionOperator = firstRule && CONDITION_OPERATOR_OPTIONS.includes(firstRule.operator)
+    ? firstRule.operator
     : "equals"
-  return (
-    <ConditionNodeShell>
-      <div className="flows-node-head">
-        <span className="flows-node-icon" aria-hidden>
-          <GitFork />
-        </span>
-        <div className="min-w-0">
-          <div className="flows-node-kicker">If</div>
-          <div className="flows-node-title">{props.data.label || "Branch"}</div>
-        </div>
-      </div>
-      {firstRule ? (
-        <>
-          <FlowNodeDetail className="mt-2">{firstRule.field || "metadata.source_type"}</FlowNodeDetail>
-          <FlowNodeDetail className="mt-1">
-            {conditionOperatorLabel(summaryOperator)}
-            {!VALUE_LESS_CONDITION_OPERATORS.has(summaryOperator) && firstRule.value ? ` · ${firstRule.value}` : ""}
-          </FlowNodeDetail>
-          {extraRuleCount > 0 ? (
-            <div className="flows-node-meta mt-1 text-[10px] uppercase tracking-[0.16em]">
-              {mode === "any" ? "or " : "and "}
-              {extraRuleCount} more
-            </div>
-          ) : null}
-        </>
-      ) : (
-        <FlowNodeDetail className="mt-2">No rules configured</FlowNodeDetail>
-      )}
-      <div className="flows-node-meta mt-3 flex items-center justify-between text-[9px] font-medium uppercase tracking-[0.16em]">
-        <span>Then</span>
-        <span>Else</span>
-      </div>
-    </ConditionNodeShell>
-  )
-}
-
-export function ParallelNodeCard({ data }: { data: { label?: string } }) {
+  const summary = firstRule
+    ? [
+        firstRule.field || "metadata.source_type",
+        conditionOperatorLabel(operator),
+        !VALUE_LESS_CONDITION_OPERATORS.has(operator) && firstRule.value ? firstRule.value : null,
+      ].filter(Boolean).join(" ")
+      + (rules.length > 1 ? ` ${mode === "any" ? "or" : "and"} ${rules.length - 1} more` : "")
+    : "No rules configured"
   return (
     <FlowNodeShell
-      tone="flows-node-type-violet"
-      title="Parallel"
-      subtitle={data.label || "Split work"}
-      icon={<GitBranch />}
-      target
-      source
-    >
-      <FlowNodeDetail className="mt-2">Fan out into explicit branches, then merge later.</FlowNodeDetail>
-    </FlowNodeShell>
+      nodeId={id}
+      selected={selected}
+      display={readNodeDisplay(data)}
+      kicker="If"
+      title={data.label || "Branch"}
+      icon={<GitFork />}
+      contract={summary}
+      contractMono
+      outputs={[{ id: "true", label: "then" }, { id: "false", label: "else" }]}
+    />
   )
 }
 
-export function JoinNodeCard({ data }: { data: { label?: string; policy?: string; quorum?: number | null } }) {
+export function ParallelNodeCard({ id, data, selected = false }: CardProps<{ label?: string }>) {
+  return (
+    <FlowNodeShell
+      nodeId={id}
+      selected={selected}
+      display={readNodeDisplay(data)}
+      kicker="Parallel"
+      title={data.label || "Split work"}
+      icon={<GitBranch />}
+      contract="Runs every branch at once"
+      outputs={[{ id: null, label: "branches" }]}
+    />
+  )
+}
+
+export function JoinNodeCard({
+  id,
+  data,
+  selected = false,
+}: CardProps<{ label?: string; policy?: string; quorum?: number | null }>) {
   const policyLabel = data.policy === "wait_for_any"
     ? "Wait for any branch"
     : data.policy === "quorum"
@@ -209,246 +201,144 @@ export function JoinNodeCard({ data }: { data: { label?: string; policy?: string
       : "Wait for all branches"
   return (
     <FlowNodeShell
-      tone="flows-node-type-cyan"
-      title="Join"
-      subtitle={data.label || "Merge"}
+      nodeId={id}
+      selected={selected}
+      display={readNodeDisplay(data)}
+      kicker="Join"
+      title={data.label || "Merge"}
       icon={<GitMerge />}
-      target
-      source
-    >
-      <FlowNodeDetail className="mt-2">{policyLabel}</FlowNodeDetail>
-    </FlowNodeShell>
+      contract={policyLabel}
+      outputs={NEXT_PORT}
+    />
   )
 }
 
-export function DelayNodeCard({ data }: { data: { label?: string; duration?: number; unit?: string } }) {
+export function DelayNodeCard({
+  id,
+  data,
+  selected = false,
+}: CardProps<{ label?: string; duration?: number; unit?: string }>) {
   return (
     <FlowNodeShell
-      tone="flows-node-type-cyan"
-      title="Wait"
-      subtitle={data.label || "Wait"}
+      nodeId={id}
+      selected={selected}
+      display={readNodeDisplay(data)}
+      kicker="Wait"
+      title={data.label || "Wait"}
       icon={<Clock />}
-      target
-      source
-      errorSource
-    >
-      <FlowNodeDetail className="mt-2">
-        {data.duration ?? 1} {data.unit || "seconds"}
-      </FlowNodeDetail>
-    </FlowNodeShell>
+      contract={`${data.duration ?? 1} ${data.unit || "seconds"}`}
+      outputs={NEXT_PORT}
+      errorPort
+    />
   )
 }
 
 export function AwaitEventNodeCard({
+  id,
   data,
-}: {
-  data: {
-    label?: string
-    config?: FlowAwaitEventConfig
-    timeout?: { value?: number; unit?: string } | null
-  }
-}) {
-  const kind = data.config?.kind ?? "github_label_added"
-  const subtitle = data.label || "Await"
-  let detail: string
-  switch (kind) {
-    case "github_comment_added": {
-      const config = data.config as Extract<
-        FlowAwaitEventConfig,
-        { kind: "github_comment_added" }
-      >
-      const filters = [
-        config.authorLogin ? `@${config.authorLogin}` : null,
-        config.bodyContains ? `contains "${config.bodyContains}"` : null,
-      ].filter(Boolean)
-      detail = `GitHub comment${filters.length > 0 ? ` · ${filters.join(" · ")}` : ""}`
-      break
-    }
-    case "ci_workflow_completed": {
-      const config = data.config as Extract<
-        FlowAwaitEventConfig,
-        { kind: "ci_workflow_completed" }
-      >
-      detail = `${config.workflowName || "(workflow unset)"} · ${config.conclusion}`
-      break
-    }
-    case "vercel_preview_ready": {
-      const config = data.config as Extract<
-        FlowAwaitEventConfig,
-        { kind: "vercel_preview_ready" }
-      >
-      detail = `Vercel · ${config.environment || "Preview"}`
-      break
-    }
-    case "manual_approval": {
-      const config = data.config as Extract<
-        FlowAwaitEventConfig,
-        { kind: "manual_approval" }
-      >
-      detail = config.prompt || "Approval request unset"
-      break
-    }
-    case "github_label_added":
-    default: {
-      const config = data.config as
-        | Extract<FlowAwaitEventConfig, { kind: "github_label_added" }>
-        | undefined
-      detail = `Label "${config?.labelName || "(unset)"}"${config?.prOnly ? " · PR only" : ""}`
-      break
-    }
-  }
+  selected = false,
+}: CardProps<{
+  label?: string
+  config?: FlowAwaitEventConfig
+  timeout?: { value?: number; unit?: string } | null
+}>) {
+  const timeout = data.timeout?.value ? ` · times out after ${data.timeout.value} ${data.timeout.unit ?? "hours"}` : ""
   return (
     <FlowNodeShell
-      tone="flows-node-type-fuchsia"
-      title="Await event"
-      subtitle={subtitle}
+      nodeId={id}
+      selected={selected}
+      display={readNodeDisplay(data)}
+      kicker="Await event"
+      title={data.label || "Await"}
       icon={<Bell />}
-      target
-      source
-      errorSource
-    >
-      <FlowNodeDetail className="mt-2">{detail}</FlowNodeDetail>
-      {data.timeout && data.timeout.value ? (
-        <div className="flows-node-meta mt-1 text-[10px] uppercase tracking-[0.18em]">
-          Timeout {data.timeout.value} {data.timeout.unit ?? "hours"}
-        </div>
-      ) : null}
-    </FlowNodeShell>
+      contract={`${awaitEventDetail(data.config)}${timeout}`}
+      outputs={NEXT_PORT}
+      errorPort
+    />
   )
 }
 
-export function SetVariableNodeCard({
-  data,
-}: {
-  data: {
-    label?: string
-    assignments?: Array<{ key?: string; template?: string }>
-  }
-}) {
-  const assignments = data.assignments ?? []
-  const keys = assignments
-    .map((a) => a.key)
+function assignmentKeys(assignments: Array<{ key?: string }> | undefined, empty: string) {
+  const keys = (assignments ?? [])
+    .map((assignment) => assignment.key)
     .filter((key): key is string => typeof key === "string" && key.length > 0)
-  const detail =
-    keys.length === 0 ? "No assignments" : keys.slice(0, 3).join(", ") + (keys.length > 3 ? ` +${keys.length - 3}` : "")
+  if (keys.length === 0) return empty
+  return keys.slice(0, 3).join(", ") + (keys.length > 3 ? ` +${keys.length - 3}` : "")
+}
+
+export function SetVariableNodeCard({
+  id,
+  data,
+  selected = false,
+}: CardProps<{ label?: string; assignments?: Array<{ key?: string; template?: string }> }>) {
   return (
     <FlowNodeShell
-      tone="flows-node-type-edit"
-      title="Set variable"
-      subtitle={data.label || "Set variable"}
+      nodeId={id}
+      selected={selected}
+      display={readNodeDisplay(data)}
+      kicker="Set variable"
+      title={data.label || "Set variable"}
       icon={<CodeBrackets />}
-      target
-      source
-      errorSource
-    >
-      <FlowNodeDetail className="mt-2">{detail}</FlowNodeDetail>
-    </FlowNodeShell>
+      contract={assignmentKeys(data.assignments, "No assignments")}
+      contractMono
+      outputs={NEXT_PORT}
+      errorPort
+    />
   )
 }
 
 export function TransformNodeCard({
+  id,
   data,
-}: {
-  data: {
-    label?: string
-    assignments?: Array<{
-      key?: string
-      operation?: FlowTransformOperation
-    }>
-  }
-}) {
-  const assignments = data.assignments ?? []
-  const keys = assignments
-    .map((assignment) => assignment.key)
-    .filter((key): key is string => Boolean(key))
-  const detail =
-    keys.length === 0
-      ? "No transformations"
-      : keys.slice(0, 3).join(", ") +
-        (keys.length > 3 ? ` +${keys.length - 3}` : "")
+  selected = false,
+}: CardProps<{ label?: string; assignments?: Array<{ key?: string; operation?: FlowTransformOperation }> }>) {
   return (
     <FlowNodeShell
-      tone="flows-node-type-cyan"
-      title="Transform"
-      subtitle={data.label || "Transform"}
+      nodeId={id}
+      selected={selected}
+      display={readNodeDisplay(data)}
+      kicker="Transform"
+      title={data.label || "Transform"}
       icon={<Shuffle />}
-      target
-      source
-      errorSource
-    >
-      <FlowNodeDetail className="mt-2">{detail}</FlowNodeDetail>
-    </FlowNodeShell>
+      contract={assignmentKeys(data.assignments, "No transformations")}
+      contractMono
+      outputs={NEXT_PORT}
+      errorPort
+    />
   )
 }
 
-export function ActionNodeCard({ data }: { data: FlowActionNodeData }) {
+export function ActionNodeCard({ id, data, selected = false }: CardProps<FlowActionNodeData>) {
   const presentation =
     FLOW_ACTION_OPTIONS.find((option) => option.value === data.operation) ??
     FLOW_ACTION_OPTIONS[0]
   const Icon = presentation.icon
-  let detail: string
-  switch (data.operation) {
-    case "slack.send_message":
-      detail =
-        data.destination === "trigger_thread"
-          ? "Trigger thread"
-          : data.channelName
-            ? `#${data.channelName}`
-            : data.channelId || "Choose a channel"
-      break
-    case "github.post_comment":
-      detail = data.targetNumber || "Trigger issue or PR"
-      break
-    case "github.create_issue":
-      detail = data.title || "Add an issue title"
-      break
-    case "github.update_labels":
-      detail =
-        [...data.addLabels, ...data.removeLabels].join(", ") || "Choose labels"
-      break
-    case "github.set_status":
-      detail = `${data.state} · ${data.context}`
-      break
-    case "github.submit_review":
-      detail = data.event.replace("_", " ").toLowerCase()
-      break
-    case "github.merge_pull_request":
-      detail = data.pullRequestNumber
-        ? `Pull request #${data.pullRequestNumber}`
-        : "Trigger pull request"
-      break
-    default:
-      detail = data.command || "Add a command"
-  }
   return (
     <FlowNodeShell
-      tone={
-        presentation.provider === "Slack"
-          ? "flows-node-type-violet"
-          : presentation.provider === "GitHub"
-            ? "flows-node-type-indigo"
-            : "flows-node-type-cyan"
-      }
-      title={presentation.provider}
-      subtitle={data.label}
+      nodeId={id}
+      selected={selected}
+      display={readNodeDisplay(data)}
+      kicker={`${presentation.provider} · ${presentation.label}`}
+      title={data.label}
       icon={<Icon />}
-      target
-      source
-      errorSource
-    >
-      <FlowNodeDetail className="mt-2">{detail}</FlowNodeDetail>
-    </FlowNodeShell>
+      contract={actionDetail(data)}
+      outputs={NEXT_PORT}
+      errorPort
+    />
   )
 }
 
-export function EndNodeCard({ data }: { data: { label?: string } }) {
+export function EndNodeCard({ id, data, selected = false }: CardProps<{ label?: string }>) {
   return (
     <FlowNodeShell
-      tone="flows-node-type-muted"
-      title="End"
-      subtitle={data.label || "Done"}
+      nodeId={id}
+      selected={selected}
+      display={readNodeDisplay(data)}
+      kicker="End"
+      title={data.label || "Done"}
       icon={<CheckCircle />}
-      target
+      compact
+      footer={false}
     />
   )
 }

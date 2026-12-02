@@ -4,7 +4,6 @@ import {
   selectFlowDraftEdge,
   selectFlowDraftNode,
   straightenSelectedFlowDraftNodes,
-  tidyFlowDraftLayout,
 } from "../../lib/flows/editor";
 import { makeDraft } from "./helpers/flows-editor-fixtures";
 
@@ -32,27 +31,6 @@ test("straightenSelectedFlowDraftNodes aligns selected editable nodes on one hor
   assert.equal(
     result.snapshot.nodes.find((node) => node.id === "agent-b")?.position.y,
     130
-  );
-});
-
-test("tidyFlowDraftLayout spaces nodes by graph depth", () => {
-  const result = tidyFlowDraftLayout(makeDraft());
-  assert.equal(result.changed, true);
-  assert.equal(
-    result.snapshot.nodes.find((node) => node.id === "start")?.position.x,
-    180
-  );
-  assert.equal(
-    result.snapshot.nodes.find((node) => node.id === "agent-a")?.position.x,
-    460
-  );
-  assert.equal(
-    result.snapshot.nodes.find((node) => node.id === "agent-b")?.position.x,
-    740
-  );
-  assert.equal(
-    result.snapshot.nodes.find((node) => node.id === "end")?.position.x,
-    1020
   );
 });
 

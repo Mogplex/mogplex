@@ -162,19 +162,19 @@ async function stubFlowsPage(page: Page) {
         {
           id: "agent-a",
           type: "agent",
-          position: { x: 380, y: 160 },
+          position: { x: 448, y: 160 },
           data: { label: "Reviewer A", agentId: "agent-a" },
         },
         {
           id: "agent-b",
           type: "agent",
-          position: { x: 640, y: 160 },
+          position: { x: 776, y: 160 },
           data: { label: "Reviewer B", agentId: "agent-b" },
         },
         {
           id: "end",
           type: "end",
-          position: { x: 900, y: 160 },
+          position: { x: 1104, y: 160 },
           data: { label: "Done" },
         },
       ],
@@ -256,9 +256,9 @@ test("canvas context menu adds and configures workflow nodes, then closes on esc
   await expect(menu).toBeVisible();
   await page.getByTestId("flow-context-add-transform").click();
   await expect(page.locator(".react-flow__node")).toHaveCount(7);
-  await expect(
-    page.getByText("Transform operator", { exact: true })
-  ).toBeVisible();
+  await expect(page.getByTestId("flows-inspector-header")).toContainText(
+    "Transform"
+  );
   await page.getByTestId("flow-transform-key-0").fill("tests_changed");
   await selectAppOption(
     page.getByTestId("flow-transform-operation-0"),
@@ -336,6 +336,10 @@ test("edge insertion menu can insert an agent into an existing path", async ({
   await page.goto(scopedPath("automations/flow-1"));
   await page.waitForLoadState("networkidle");
 
+  await page
+    .getByTestId("flow-edge-edge-2")
+    .locator(".react-flow__edge-interaction")
+    .hover();
   const insertButton = page.getByTestId("flow-edge-insert-edge-2");
   await expect(insertButton).toBeVisible();
   await insertButton.click();

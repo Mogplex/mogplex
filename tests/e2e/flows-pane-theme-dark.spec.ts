@@ -27,7 +27,7 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   await expect(page.getByTestId("flow-library-icon-mogplex")).toBeVisible();
   await expect(page.getByTestId("flow-execution-log")).toBeVisible();
   await expect(page.locator(".flows-inspector")).toBeVisible();
-  await expect(page.locator(".flows-inspector")).toContainText("Select a node");
+  await expect(page.locator(".flows-inspector")).toContainText("Automation");
   await page.locator(".react-flow__viewport").waitFor({ state: "attached" });
   await expect.poll(() => getCanvasScale(page)).toBeLessThanOrEqual(1);
   const canvasBox = await page.locator(".react-flow").boundingBox();
@@ -104,7 +104,7 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
       nodes.map(
         (node) =>
           Array.from(node.classList).find((className) =>
-            className.startsWith("flows-node-type-")
+            className.startsWith("flows-node-variant-")
           ) ?? ""
       )
     );
@@ -147,10 +147,9 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
       (background) => background === expectedDarkCard
     )
   ).toBe(true);
-  expect(nodeTypeClasses.every(Boolean)).toBe(true);
   expect(
     nodeTypeClasses.every(
-      (className) => !/(success|warn|danger|error)/.test(className)
+      (className) => className === "flows-node-variant-default"
     )
   ).toBe(true);
 
@@ -261,6 +260,8 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
     .click();
   await expect(page.locator(".flows-inspector")).toBeVisible();
   await expect(page.getByText("Effective config")).toBeVisible();
+  // Flow notes live on the automation view, shown with nothing selected.
+  await page.keyboard.press("Escape");
   const notesBg = await page
     .getByPlaceholder("Capture intent, guardrails, and context for this flow.")
     .evaluate((node) => getComputedStyle(node).backgroundColor);
@@ -270,7 +271,7 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   // focuses on dark-mode node/canvas chrome which is already covered above.
 });
 
-test("persisted workflow nodes stay visible when the assistant sheet opens", async ({
+test("persisted workflow nodes are brought into view when the assistant sheet opens", async ({
   page,
 }) => {
   await setupWorkflowsPage(page, "dark");
@@ -341,15 +342,20 @@ test("persisted workflow nodes stay visible when the assistant sheet opens", asy
         const nodeRects = Array.from(
           canvas.querySelectorAll(".react-flow__node")
         ).map((node) => node.getBoundingClientRect());
+        if (nodeRects.length !== 4) return false;
+        // Fit-to-view keeps text readable (zoom >= 0.75), so a graph wider
+        // than the canvas overflows; the saved off-screen viewport must not
+        // survive, so the graph is centred in the canvas instead.
+        const left = Math.min(...nodeRects.map((node) => node.left));
+        const right = Math.max(...nodeRects.map((node) => node.right));
+        const top = Math.min(...nodeRects.map((node) => node.top));
+        const bottom = Math.max(...nodeRects.map((node) => node.bottom));
+        const centreX = (left + right) / 2;
+        const centreY = (top + bottom) / 2;
+        const canvasX = canvasRect.left + canvasRect.width / 2;
+        const canvasY = canvasRect.top + canvasRect.height / 2;
         return (
-          nodeRects.length === 4 &&
-          nodeRects.every(
-            (node) =>
-              node.left >= canvasRect.left &&
-              node.top >= canvasRect.top &&
-              node.right <= canvasRect.right &&
-              node.bottom <= canvasRect.bottom
-          )
+          Math.abs(centreX - canvasX) <= 2 && Math.abs(centreY - canvasY) <= 2
         );
       })
     )
@@ -397,7 +403,7 @@ test("workflow assistant opens in the right sheet without covering the canvas", 
   ).toBeLessThanOrEqual(1);
 });
 
-test("agent harness choices stack vertically with visible labels and the Mogplex mark", async ({
+test("agent harness sits beside role and lists every harness by name", async ({
   page,
 }) => {
   await setupWorkflowsPage(page, "dark");
@@ -410,57 +416,23 @@ test("agent harness choices stack vertically with visible labels and the Mogplex
     .filter({ hasText: "NEXTJS-REVIEWER" })
     .click();
 
-  const harnessGroup = page.getByRole("radiogroup", { name: "Harness" });
-  const mogplexHarness = harnessGroup.getByRole("radio", { name: "Mogplex" });
+  const role = page.getByRole("combobox", { name: "Role" });
+  const harness = page.getByRole("combobox", { name: "Harness" });
+  await expect(harness).toHaveText("Mogplex");
+  const roleBox = await role.boundingBox();
+  const harnessBox = await harness.boundingBox();
+  expect(roleBox).not.toBeNull();
+  expect(harnessBox).not.toBeNull();
+  // One row: the mock pairs Role and Harness above the model.
+  expect(Math.abs(roleBox!.y - harnessBox!.y)).toBeLessThanOrEqual(1);
+  expect(harnessBox!.x).toBeGreaterThanOrEqual(roleBox!.x + roleBox!.width);
 
-  await expect(harnessGroup).toBeVisible();
-  await expect(
-    mogplexHarness.getByTestId("flow-harness-icon-mogplex")
-  ).toBeVisible();
-
-  const harnesses = [
-    { slug: "mogplex", name: "Mogplex" },
-    { slug: "claude-code", name: "Claude Code" },
-    { slug: "codex", name: "Codex" },
-  ] as const;
-
-  for (const harness of harnesses) {
-    const label = page.getByTestId(`flow-harness-label-${harness.slug}`);
-    const description = page.getByTestId(
-      `flow-harness-description-${harness.slug}`
-    );
-
-    await expect(label).toBeVisible();
-    await expect(description).toBeVisible();
+  await harness.click();
+  for (const name of ["Mogplex", "Claude Code", "Codex"]) {
+    const option = page.getByRole("option", { name, exact: true });
+    await expect(option).toBeVisible();
     expect(
-      await label.evaluate((node) => node.scrollWidth <= node.clientWidth)
-    ).toBe(true);
-    expect(
-      await description.evaluate((node) => node.scrollWidth <= node.clientWidth)
+      await option.evaluate((node) => node.scrollWidth <= node.clientWidth)
     ).toBe(true);
   }
-
-  const harnessBoxes = await Promise.all(
-    harnesses.map(async (harness) => {
-      const cardBox = await harnessGroup
-        .getByRole("radio", { name: harness.name })
-        .boundingBox();
-      expect(cardBox).not.toBeNull();
-      return cardBox!;
-    })
-  );
-
-  expect(harnessBoxes[1].y).toBeGreaterThanOrEqual(
-    harnessBoxes[0].y + harnessBoxes[0].height
-  );
-  expect(harnessBoxes[2].y).toBeGreaterThanOrEqual(
-    harnessBoxes[1].y + harnessBoxes[1].height
-  );
-  expect(
-    harnessBoxes.every(
-      (box) =>
-        Math.abs(box.x - harnessBoxes[0].x) <= 1 &&
-        Math.abs(box.width - harnessBoxes[0].width) <= 1
-    )
-  ).toBe(true);
 });

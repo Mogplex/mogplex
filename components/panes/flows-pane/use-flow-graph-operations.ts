@@ -1,11 +1,19 @@
-import { useCallback } from "react";
+import { useCallback, type RefObject } from "react";
+import type { ReactFlowInstance } from "@xyflow/react";
 import {
   graphToCanvas,
-  insertFlowDraftNodeOnEdge,
   straightenSelectedFlowDraftNodes,
-  tidyFlowDraftLayout,
+  type FlowCanvasNode,
   type FlowDraftSnapshot,
 } from "@/lib/flows/editor";
+import { layoutFlowDraft, type FlowLayoutMode } from "@/lib/flows/auto-layout";
+import {
+  appendFlowDraftNode,
+  nudgeSelectedFlowDraftNodes,
+  spliceFlowDraftNodeOnEdge,
+  type FlowAppendPort,
+  type FlowInsertableNodeType,
+} from "@/lib/flows/editor-append";
 import { getDefaultFlowAgentRole } from "@/lib/flows/graph";
 import type {
   Agent,
@@ -13,6 +21,7 @@ import type {
   FlowGraph,
   TriggerEvent,
 } from "@/lib/types";
+import { FLOW_FIT_VIEW_OPTIONS } from "./constants";
 
 export type FlowGraphOperationsDeps = {
   // Draft state and updater
@@ -24,80 +33,108 @@ export type FlowGraphOperationsDeps = {
   // External data
   agents: Agent[] | undefined;
   selectedStartConfigEvent: TriggerEvent | undefined;
+  /** Refits the canvas after an automatic layout moves the graph. */
+  reactFlowRef?: RefObject<ReactFlowInstance<FlowCanvasNode> | null>;
 };
 
 export type FlowGraphOperations = {
   insertNodeOnEdge: (
     edgeId: string,
-    type:
-      | "agent"
-      | "action"
-      | "delay"
-      | "await_event"
-      | "set_variable"
-      | "transform",
-    position?: { x: number; y: number },
+    type: FlowInsertableNodeType,
     operation?: FlowActionOperation
   ) => boolean;
+  appendNodeAfter: (
+    nodeId: string,
+    type: FlowInsertableNodeType,
+    port: FlowAppendPort,
+    operation?: FlowActionOperation
+  ) => boolean;
+  layoutCanvas: (mode: FlowLayoutMode) => boolean;
   tidyCanvasLayout: () => boolean;
   straightenCanvasSelection: () => boolean;
+  nudgeCanvasSelection: (delta: { x: number; y: number }) => boolean;
   applyAssistantGraph: (graph: FlowGraph) => void;
 };
 
 /**
- * Graph-level operations: insert on edge, tidy layout, straighten, apply assistant graph.
+ * Graph-level operations: insert on an edge or after a node, automatic
+ * layout, straighten, nudge, and apply an assistant graph.
  */
 export function useFlowGraphOperations(
   deps: FlowGraphOperationsDeps
 ): FlowGraphOperations {
-  const { draft, updateDraft, agents, selectedStartConfigEvent } = deps;
+  const { draft, updateDraft, agents, selectedStartConfigEvent, reactFlowRef } =
+    deps;
+
+  const agentDefaults = useCallback(() => {
+    const fallbackAgent = agents?.[0] || null;
+    return {
+      label: fallbackAgent?.name || null,
+      agentId: fallbackAgent?.id ?? null,
+      role: getDefaultFlowAgentRole(selectedStartConfigEvent),
+    };
+  }, [agents, selectedStartConfigEvent]);
 
   const insertNodeOnEdge = useCallback(
     (
       edgeId: string,
-      type:
-        | "agent"
-        | "action"
-        | "delay"
-        | "await_event"
-        | "set_variable"
-        | "transform",
-      position?: { x: number; y: number },
+      type: FlowInsertableNodeType,
       operation?: FlowActionOperation
     ) => {
       if (!draft) return false;
-      const fallbackAgent = agents?.[0] || null;
-      const defaultAgentRole = getDefaultFlowAgentRole(
-        selectedStartConfigEvent
-      );
-      const result = insertFlowDraftNodeOnEdge(
+      const result = spliceFlowDraftNodeOnEdge(
         draft,
         edgeId,
         type,
-        type === "agent"
-          ? {
-              position,
-              label: fallbackAgent?.name || null,
-              agentId: fallbackAgent?.id ?? null,
-              role: defaultAgentRole,
-            }
-          : { position, operation }
+        type === "agent" ? agentDefaults() : { operation }
       );
 
       if (!result.changed) return false;
       updateDraft(() => result.snapshot, { mergeKey: "edge-insert-node" });
       return true;
     },
-    [agents, draft, selectedStartConfigEvent, updateDraft]
+    [agentDefaults, draft, updateDraft]
   );
 
-  const tidyCanvasLayout = useCallback(() => {
-    if (!draft) return false;
-    const result = tidyFlowDraftLayout(draft);
-    if (!result.changed) return false;
-    updateDraft(() => result.snapshot, { mergeKey: "graph-tidy" });
-    return true;
-  }, [draft, updateDraft]);
+  const appendNodeAfter = useCallback(
+    (
+      nodeId: string,
+      type: FlowInsertableNodeType,
+      port: FlowAppendPort,
+      operation?: FlowActionOperation
+    ) => {
+      if (!draft) return false;
+      const result = appendFlowDraftNode(draft, nodeId, type, {
+        port,
+        operation,
+        ...(type === "agent" ? agentDefaults() : {}),
+      });
+      if (!result.changed) return false;
+      updateDraft(() => result.snapshot, { mergeKey: "node-append" });
+      return true;
+    },
+    [agentDefaults, draft, updateDraft]
+  );
+
+  const layoutCanvas = useCallback(
+    (mode: FlowLayoutMode) => {
+      if (!draft) return false;
+      const result = layoutFlowDraft(draft, mode);
+      if (!result.changed) return false;
+      updateDraft(() => result.snapshot, { mergeKey: `graph-layout-${mode}` });
+      // Wait for React Flow to take the new positions before framing them.
+      requestAnimationFrame(() => {
+        void reactFlowRef?.current?.fitView(FLOW_FIT_VIEW_OPTIONS);
+      });
+      return true;
+    },
+    [draft, reactFlowRef, updateDraft]
+  );
+
+  const tidyCanvasLayout = useCallback(
+    () => layoutCanvas("tidy"),
+    [layoutCanvas]
+  );
 
   const straightenCanvasSelection = useCallback(() => {
     if (!draft) return false;
@@ -106,6 +143,17 @@ export function useFlowGraphOperations(
     updateDraft(() => result.snapshot, { mergeKey: "graph-straighten" });
     return true;
   }, [draft, updateDraft]);
+
+  const nudgeCanvasSelection = useCallback(
+    (delta: { x: number; y: number }) => {
+      if (!draft) return false;
+      const result = nudgeSelectedFlowDraftNodes(draft, delta);
+      if (!result.changed) return false;
+      updateDraft(() => result.snapshot, { mergeKey: "node-nudge" });
+      return true;
+    },
+    [draft, updateDraft]
+  );
 
   const applyAssistantGraph = useCallback(
     (graph: FlowGraph) => {
@@ -123,8 +171,11 @@ export function useFlowGraphOperations(
 
   return {
     insertNodeOnEdge,
+    appendNodeAfter,
+    layoutCanvas,
     tidyCanvasLayout,
     straightenCanvasSelection,
+    nudgeCanvasSelection,
     applyAssistantGraph,
   };
 }

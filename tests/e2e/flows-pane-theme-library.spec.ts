@@ -24,8 +24,8 @@ test("node library filters and inserts real workflow nodes", async ({
   await expect(page.locator(".react-flow__node")).toHaveCount(
     initialNodeCount + 1
   );
-  await expect(page.locator(".flows-inspector")).toContainText(
-    "Await event operator"
+  await expect(page.getByTestId("flows-inspector-header")).toContainText(
+    "Await event"
   );
   const waitKind = page.getByLabel("Wait kind");
   await waitKind.click();
