@@ -8,7 +8,8 @@ export type FlowKeyboardEffectsDeps = {
   // Flow state
   selectedFlow: Flow | undefined;
   selectedRunId: string | null;
-  // A replayed run leaves only Save on the keyboard; the draft is read-only.
+  // A replayed run's draft is read-only: Save is the one shortcut left (none
+  // at all while the run details dialog is open, see selectedRunId).
   readOnly?: boolean;
   activeFlowTab: FlowTab;
   // Context menu state

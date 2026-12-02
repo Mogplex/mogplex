@@ -290,7 +290,10 @@ test.describe("Run replay", () => {
     );
     expect(await canvasNode(page, "agent-b").boundingBox()).toEqual(before);
     await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await expect(page.getByTestId("flow-layout-menu")).toBeDisabled();
+    await expect(page.getByTestId("flow-assistant-toggle")).toBeDisabled();
     await page.getByRole("tab", { name: "Config" }).click();
+    await expect(page.getByTestId("flows-inspector-read-only")).toBeVisible();
     const onError = page.getByRole("radiogroup", { name: "On error" });
     await expect(onError.getByRole("radio").first()).toBeDisabled();
 
@@ -301,6 +304,19 @@ test.describe("Run replay", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator(".react-flow__node")).toHaveCount(4);
     await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
+
+  test("an open assistant waits for the replay to end", async ({ page }) => {
+    await openEditor(page);
+    await page.getByTestId("flow-assistant-toggle").click();
+    await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
+
+    await pickRunFromStrip(page, "job-failed");
+    await expect(page.getByTestId("flow-replay-banner")).toBeVisible();
+    await expect(page.getByTestId("flow-assistant-panel")).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
   });
 
   test("picking runs and leaving the replay add no history entries", async ({

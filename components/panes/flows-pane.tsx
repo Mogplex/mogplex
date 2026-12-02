@@ -160,7 +160,10 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     autosaveTimeoutRef, publishStateTimeoutRef, autosaveAttemptSignatureRef, hydratedFlowIdRef, draftSignatureRef,
   } = useFlowSavePublishState({ selectedFlow, setContextMenu })
   const { activeRunActionsRef, activeRunActions, setActiveRunActions, reviewFindingIssueActionId, setReviewFindingIssueActionId } = useFlowRunActionsState()
-  const assistantPanelOpen = useFlowAssistantPanel((s) => s.open)
+  // A replayed run is read-only: selection and the view still move, edits do not.
+  // The assistant edits the draft, so it waits for the replay to end.
+  const draftReadOnly = Boolean(selectedRunId)
+  const assistantPanelOpen = useFlowAssistantPanel((s) => s.open) && !draftReadOnly
   const toggleAssistantPanel = useFlowAssistantPanel((s) => s.toggleOpen)
   const setAssistantPanelOpen = useFlowAssistantPanel((s) => s.setOpen)
   const {
@@ -252,8 +255,6 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const contextMenuRef = useRef<HTMLDivElement | null>(null)
   const canvasClipboardRef = useRef<FlowDraftClipboard | null>(null)
   const canvasPasteCountRef = useRef(0)
-  // A replayed run is read-only: selection and the view still move, edits do not.
-  const draftReadOnly = Boolean(selectedRunId)
   const { updateDraft, handleFlowNameChange, onNodesChange, onEdgesChange, onConnect, onSelectionChange,
     updateNodeData, updateTriggerInstallations } = useFlowCanvasHandlers({
     setHistory, historyMergeRef, selectedFlow, reactFlowRef, fittedFlowIdRef, hydratedFlowIdRef,
@@ -358,7 +359,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
             saveStatus={saveStatus} dirty={dirty} saving={saving} saveStatusTitle={saveStatusTitle} saveStatusAnnouncement={saveStatusAnnouncement} primaryModifierLabel={primaryModifierLabel}
             onPersist={() => void persistFlow({ reason: "manual" })} estimate={estimate} problems={replayCanvas.problems.length > 0 ? [...problems, ...replayCanvas.problems] : problems}
             activeFlowTab={replay.active ? "runs" : activeFlowTab} onTabChange={(tab) => { if (replay.active) replay.exitReplay(); setActiveFlowTab(tab) }} runsCount={flowRuns.length}
-            canUndo={canUndo && !draftReadOnly} canRedo={canRedo && !draftReadOnly} onUndo={undoDraft} onRedo={redoDraft} layoutMenu={<FlowLayoutMenuItems onLayout={(mode) => { layoutCanvas(mode) }} onStraighten={() => straightenCanvasSelection()} />}
+            canUndo={canUndo && !draftReadOnly} canRedo={canRedo && !draftReadOnly} editingDisabled={draftReadOnly} onUndo={undoDraft} onRedo={redoDraft} layoutMenu={<FlowLayoutMenuItems onLayout={(mode) => { layoutCanvas(mode) }} onStraighten={() => straightenCanvasSelection()} />}
             assistantOpen={assistantPanelOpen} onToggleAssistant={() => toggleAssistantPanel()} onRunTest={configureTrigger} publishing={publishing} shouldPublishLatestDraft={shouldPublishLatestDraft}
             primaryActionLabel={primaryActionLabel} primaryActionClassName={primaryActionClassName} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()} />
           <EditorToolbarLegacyBanner effectiveLegacyAgentNodes={effectiveLegacyAgentNodes} />
@@ -404,7 +405,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
           assistant={assistantPanelOpen && selectedFlow && draftGraph ? <FlowAssistantPanel key={selectedFlow.id} flowId={selectedFlow.id} graph={draftGraph} onApplyGraph={applyAssistantGraph} /> : null}
           selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} latestFlowRun={latestFlowRun} scrollRef={inspectorScrollRef} onCollapse={() => setInspectorCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); setAutomationSheetOpen(true) }}
           onDuplicateNode={duplicateContextMenuNode} onDeleteNode={deleteContextMenuNode} updateDraft={updateDraft} onFlowNameChange={handleFlowNameChange}
-          replayTabs={replayInspectorTabs(replay, { scope, selectedNodeId: selectedNode?.id ?? null, ...replayRetry })}
+          readOnly={draftReadOnly} replayTabs={replayInspectorTabs(replay, { scope, selectedNodeId: selectedNode?.id ?? null, ...replayRetry })}
           triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={() => { if (currentTriggerNode) selectCanvasNode(currentTriggerNode.id) }} onOpenAssistant={() => toggleAssistantPanel()}
           nodeInspector={<>
                     {selectedAgentNode && <AgentInspector node={selectedAgentNode} draft={draft} agents={agents ?? []} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} selectedAgentDefinition={selectedAgentDefinition} availableModelOptions={availableModelOptions} enabledModelIds={enabledModelIds} quickReplaceFlowModelId={quickReplaceFlowModelId} quickReplaceFlowModelName={quickReplaceFlowModelName} canQuickReplaceFlowModel={canQuickReplaceFlowModel} harnessesResponse={harnessesResponse} harnessesLoading={harnessesLoading} harnessesError={harnessesError} apiKeysSettingsHref={apiKeysSettingsHref} sandboxTestRepoId={sandboxTestRepoId} onSandboxTestRepoIdChange={setSandboxTestRepoId} sandboxTestRepos={sandboxTestRepos} sandboxTestResult={sandboxTestResult} sandboxTestError={sandboxTestError} sandboxTestRunning={sandboxTestRunning} onRunSandboxTest={runAutomationSandboxTest} onClearSandboxTest={() => { setSandboxTestResult(null); setSandboxTestError(null) }} selectedStartConfig={selectedStartConfig} errorRouted={selectedAgentErrorRouted} onStopOnError={() => updateDraft((c) => ({ ...c, edges: c.edges.filter((e) => !(e.source === selectedAgentNode.id && e.sourceHandle === FAILURE_HANDLE_ID)) }), { mergeKey: "agent-stop-on-error" })} onAddErrorHandler={(x, y) => openErrorHandlerMenu(selectedAgentNode.id, x, y)} />}
