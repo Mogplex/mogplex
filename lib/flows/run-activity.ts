@@ -55,6 +55,11 @@ export function averageFinishedRun(runs: readonly ActivityRun[]) {
 /**
  * Buckets runs into seven rolling 24h windows ending at `now` and totals
  * their spend. Runs outside the window are ignored.
+ *
+ * The automations list computes the same values in SQL with the
+ * `flow_list_activity` function
+ * (neon/migrations/20261202090000_flow_list_activity.sql). Change both
+ * together; tests/db/flow-list-activity-rpc.test.ts checks they agree.
  */
 export function summarizeFlowRunActivity(
   runs: readonly ActivityRun[],

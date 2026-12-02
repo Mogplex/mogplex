@@ -220,6 +220,7 @@ export async function listOwnedFlowsWithSummaries(userId: string) {
     const runs = runsByFlow.get(flow.id) ?? [];
     const events = eventsByFlow.get(flow.id) ?? [];
     const activity = activityByFlow.get(flow.id);
+    const runSummary = summarizeEntityJobRuns(runs, now);
     return {
       ...("published_version" in flow
         ? flow
@@ -229,9 +230,13 @@ export async function listOwnedFlowsWithSummaries(userId: string) {
               ? (versionsById.get(flow.published_version_id) ?? null)
               : null
           )),
-      ...summarizeEntityJobRuns(runs, now),
-      // Failures in the last 24h span runs the list no longer reads.
-      failed_24h: Number(activity?.failed_24h ?? 0),
+      ...runSummary,
+      // Failures in the last 24h span runs the list no longer reads. The
+      // function returns a row for every id it is given, so the fallback to
+      // the rows read here only applies if that contract breaks.
+      failed_24h: activity
+        ? Number(activity.failed_24h ?? 0)
+        : runSummary.failed_24h,
       ...summarizeEntityDispatchEvents(events, now),
       ...parseFlowRunActivityRow(activity),
     };

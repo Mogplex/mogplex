@@ -223,6 +223,22 @@ describe("flow_list_activity", () => {
       );
       expect(Number(row?.failed_24h)).toBe(expected.failed_24h);
     }
+    // An automation without runs still gets a full row: an empty week, no
+    // spend, and no latest run or pressure event.
+    expect(rows.find((row) => row.flow_id === idle)).toEqual({
+      flow_id: idle,
+      runs_7d: Array.from({ length: 7 }, () => ({ total: 0, failed: 0 })),
+      cost_7d_usd: expect.anything(),
+      avg_cost_per_run_usd: null,
+      avg_duration_ms: null,
+      failed_24h: 0,
+      latest_run_id: null,
+      latest_window_run_id: null,
+      latest_reason_event_id: null,
+    });
+    expect(Number(rows.find((row) => row.flow_id === idle)?.cost_7d_usd)).toBe(
+      0
+    );
 
     const listed = await listOwnedFlowsWithSummaries("owner");
     for (const flowId of flowIds) {
