@@ -104,6 +104,8 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
           onSelectFlow={props.onSelectFlow}
           newAutomationHref={props.newAutomationHref}
           actions={props.switcherActions}
+          nameLocked={props.editingDisabled}
+          nameLockedTitle={props.editingDisabledTitle ?? REPLAY_EDIT_TITLE}
         />
         <EditorVersionMenu
           versionNumber={selectedFlow.published_version?.version_number ?? null}

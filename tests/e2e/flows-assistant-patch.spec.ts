@@ -301,6 +301,16 @@ test.describe("Automation assistant patch", () => {
     // Nor from the header.
     await expect(page.getByTestId("flow-layout-menu")).toBeDisabled();
     await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await page.keyboard.press("ControlOrMeta+i");
+    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
+    await page.getByTestId("flow-run-test-button").click();
+    await expect(page.getByTestId("flows-inspector-node")).toHaveCount(0);
+    await expect(page.getByTestId("flow-patch-review")).toBeVisible();
+    const nameInput = page.getByTestId("flow-name-input");
+    const savedName = await nameInput.inputValue();
+    await nameInput.focus();
+    await page.keyboard.type(" renamed");
+    await expect(nameInput).toHaveValue(savedName);
     await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
 
     await page.getByTestId("flow-version-restore").click();

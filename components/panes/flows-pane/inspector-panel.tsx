@@ -74,8 +74,9 @@ export interface FlowInspectorPanelProps {
   onOpenAssistant: () => void
   /** While a run is replayed: its This run tab, one tab away from Config. */
   replayTabs?: InspectorReplayTabs | null
-  /** A run is replayed: settings are shown, not edited. */
+  /** A run is replayed or a version is compared: settings are shown, not edited. */
   readOnly?: boolean
+  readOnlyNote?: string
 }
 
 export type InspectorReplayTabs = {
@@ -204,7 +205,7 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
               <fieldset disabled={props.readOnly} className="m-0 min-w-0 border-0 p-0">
                 {props.readOnly ? (
                   <p data-testid="flows-inspector-read-only" className="mb-3 text-xs text-muted-foreground">
-                    Read-only while a run is replayed.
+                    {props.readOnlyNote ?? "Read-only while a run is replayed."}
                   </p>
                 ) : null}
                 {selectedNode ? (
