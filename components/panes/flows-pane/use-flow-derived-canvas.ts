@@ -6,52 +6,42 @@ import {
   type FlowDraftSnapshot,
 } from "@/lib/flows/editor";
 import {
-  CONDITION_HANDLE_IDS,
+  eventLabel,
   FAILURE_HANDLE_ID,
   getStartConfig,
 } from "@/lib/flows/graph";
-import { classifyBranchRows } from "@/lib/flows/classify-branches";
-import type { FlowClassifyNodeData, FlowGraph, Repo } from "@/lib/types";
+import { detectFlowLayoutDirection } from "@/lib/flows/auto-layout";
+import { nodeHasErrorPort } from "@/lib/flows/editor-append";
+import {
+  agentNodeContract,
+  nodeLastRun,
+  repositoryScopeLabel,
+} from "@/lib/flows/node-presentation";
+import type {
+  Agent,
+  FlowAgentHarness,
+  FlowAgentNodeRole,
+  FlowGraph,
+  FlowRunRecord,
+  Repo,
+} from "@/lib/types";
 import type { FlowContextMenuState, FlowRenderableEdgeData } from "./types";
 import { FlowSemanticEdge } from "./edge-component";
+import type { FlowNodeDisplay } from "./node-display";
 
 type EdgeDecoration = {
   label: string | null;
   tone: FlowRenderableEdgeData["tone"];
 };
 
-/** The label and tone an edge is drawn with, from the branch it leaves by. */
-function describeEdge(
-  edge: FlowCanvasEdge,
-  sourceNode: FlowCanvasNode | undefined,
-  targetNode: FlowCanvasNode | undefined
-): EdgeDecoration {
+/**
+ * Edges carry no labels: each node labels its own ports in its footer. Error
+ * routes are drawn dashed.
+ */
+function describeEdge(edge: FlowCanvasEdge): EdgeDecoration {
   if (edge.sourceHandle === FAILURE_HANDLE_ID) {
-    return { label: "Error", tone: "danger" };
+    return { label: null, tone: "danger" };
   }
-  if (sourceNode?.type === "condition") {
-    if (edge.sourceHandle === CONDITION_HANDLE_IDS.true) {
-      return { label: "Then", tone: "condition" };
-    }
-    if (edge.sourceHandle === CONDITION_HANDLE_IDS.false) {
-      return { label: "Else", tone: "alternate" };
-    }
-    return { label: null, tone: "default" };
-  }
-  if (sourceNode?.type === "classify") {
-    const branch = classifyBranchRows(
-      sourceNode.data as FlowClassifyNodeData
-    ).find((row) => row.handleId === (edge.sourceHandle ?? null));
-    return {
-      label: branch?.label ?? null,
-      tone: branch?.tone === "uncertain" ? "alternate" : "condition",
-    };
-  }
-  if (sourceNode?.type === "parallel") {
-    return { label: "Branch", tone: "parallel" };
-  }
-  if (targetNode?.type === "join") return { label: "Merge", tone: "join" };
-  if (sourceNode?.type === "delay") return { label: "Resume", tone: "default" };
   return { label: null, tone: "default" };
 }
 
@@ -62,11 +52,18 @@ export interface FlowDerivedCanvasParams {
   repos: Repo[];
   contextMenu: FlowContextMenuState | null;
   openEdgeContextMenu: (edgeId: string, x: number, y: number) => void;
+  /** Opens the node picker for a node's error port. */
+  openErrorHandlerMenu: (nodeId: string, x: number, y: number) => void;
+  agents: Agent[] | undefined;
+  latestFlowRun: FlowRunRecord | null;
 }
 
 export interface FlowDerivedCanvasResult {
   renderedCanvasNodes: FlowCanvasNode[];
   currentTriggerNode: FlowCanvasNode | null;
+  /** The trigger summary the automation inspector shows. */
+  currentTriggerLabel: string;
+  currentTriggerProvider: string;
   sandboxTestRepos: Repo[];
   hasCanvasSelection: boolean;
   contextMenuPosition: { left: number; top: number } | null;
@@ -85,22 +82,81 @@ export function useFlowDerivedCanvas(
     repos,
     contextMenu,
     openEdgeContextMenu,
+    openErrorHandlerMenu,
+    agents,
+    latestFlowRun,
   } = params;
 
+  const triggerRepos = selectedStartConfig?.filter?.repos;
   const renderedCanvasNodes = useMemo(() => {
     if (!draft) return [];
-    return draft.nodes.map((node: FlowCanvasNode) =>
-      node.type === "start"
-        ? {
-            ...node,
-            data: {
-              ...node.data,
-              accountLabel: triggerAccountLabel,
-            },
-          }
-        : node
+    const direction = detectFlowLayoutDirection(draft.nodes, draft.edges);
+    const agentsById = new Map(
+      (agents ?? []).map((agent) => [agent.id, agent])
     );
-  }, [draft, triggerAccountLabel]);
+    const errorRouted = new Set(
+      draft.edges
+        .filter((edge) => edge.sourceHandle === FAILURE_HANDLE_ID)
+        .map((edge) => edge.source)
+    );
+    const scopeLabel = [
+      triggerAccountLabel,
+      triggerRepos?.length
+        ? repositoryScopeLabel(triggerRepos)
+        : "All repositories",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return draft.nodes.map((node: FlowCanvasNode) => {
+      const data = node.data as Record<string, unknown>;
+      const agent =
+        node.type === "agent" && typeof data.agentId === "string"
+          ? agentsById.get(data.agentId)
+          : undefined;
+      const lastRun = nodeLastRun(latestFlowRun, node.id);
+      const derived: Partial<FlowNodeDisplay> = {
+        ...(lastRun ? { lastRun } : {}),
+        direction,
+        hasErrorHandler: !nodeHasErrorPort(node) || errorRouted.has(node.id),
+        onAddErrorHandler: node.type === "agent" ? openErrorHandlerMenu : null,
+        agentContract:
+          node.type === "agent"
+            ? agentNodeContract({
+                harness:
+                  (data.harness as FlowAgentHarness | undefined) ?? "mogplex",
+                role: (data.role as FlowAgentNodeRole | undefined) ?? "review",
+                modelOverride: data.modelOverride as string | null | undefined,
+                agentModel: agent?.model,
+                skillCount: agent ? (agent.skill_ids?.length ?? 0) : null,
+                repos: triggerRepos,
+              })
+            : null,
+        scopeLabel: node.type === "start" ? scopeLabel : null,
+      };
+      // Facts a caller already attached (a run replay or a proposed patch)
+      // keep their variant and run state; the rest is recomputed here.
+      const existing =
+        data.display && typeof data.display === "object" ? data.display : {};
+      const replayedRun =
+        "lastRun" in existing && existing.lastRun
+          ? { lastRun: existing.lastRun }
+          : {};
+      return {
+        ...node,
+        data: {
+          ...data,
+          display: { ...existing, ...derived, ...replayedRun },
+        },
+      };
+    });
+  }, [
+    agents,
+    draft,
+    latestFlowRun,
+    openErrorHandlerMenu,
+    triggerAccountLabel,
+    triggerRepos,
+  ]);
 
   const currentTriggerNode = useMemo(
     () =>
@@ -108,6 +164,27 @@ export function useFlowDerivedCanvas(
       null,
     [draft]
   );
+
+  const currentTriggerLabel = useMemo(
+    () =>
+      selectedStartConfig ? eventLabel(selectedStartConfig.event) : "Trigger",
+    [selectedStartConfig]
+  );
+
+  const currentTriggerProvider = useMemo(() => {
+    switch (selectedStartConfig?.event) {
+      case "schedule":
+        return selectedStartConfig.scheduleRunAt ? "One-time" : "Cron";
+      case "webhook":
+        return "Signed webhook";
+      case "slack_mention":
+        return "Slack";
+      case "api":
+        return "API";
+      default:
+        return "GitHub";
+    }
+  }, [selectedStartConfig?.event, selectedStartConfig?.scheduleRunAt]);
 
   const sandboxTestRepos = useMemo<Repo[]>(() => {
     const scopedRepoNames = new Set(
@@ -165,14 +242,7 @@ export function useFlowDerivedCanvas(
     if (!draft) return [];
 
     return draft.edges.map((edge: FlowCanvasEdge) => {
-      const sourceNode = draft.nodes.find(
-        (node: FlowCanvasNode) => node.id === edge.source
-      );
-      const targetNode = draft.nodes.find(
-        (node: FlowCanvasNode) => node.id === edge.target
-      );
-
-      const { label, tone } = describeEdge(edge, sourceNode, targetNode);
+      const { label, tone } = describeEdge(edge);
 
       return {
         ...edge,
@@ -195,6 +265,8 @@ export function useFlowDerivedCanvas(
   return {
     renderedCanvasNodes,
     currentTriggerNode,
+    currentTriggerLabel,
+    currentTriggerProvider,
     sandboxTestRepos,
     hasCanvasSelection,
     contextMenuPosition,

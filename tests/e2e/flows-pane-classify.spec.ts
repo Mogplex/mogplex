@@ -23,7 +23,9 @@ test("a Classify node exposes one branch per answer and can test its question", 
   await page.getByTestId("flow-library-add-classify").click();
 
   const inspector = page.locator(".flows-inspector");
-  await expect(inspector).toContainText("Classify operator");
+  await expect(page.getByTestId("flows-inspector-header")).toContainText(
+    "Classify"
+  );
   const node = page.locator(".react-flow__node-classify");
   await expect(node).toContainText("True");
   await expect(node).toContainText("False");
@@ -98,4 +100,27 @@ test("a Classify node exposes one branch per answer and can test its question", 
   await selectAppOption(inspector.getByLabel("Answer type"), "scale");
   await expect(node).toContainText("Scale 1 to 3");
   await expect(sourceHandle(page, "option:option_1")).toHaveCount(0);
+});
+
+test("a Classify node's ports follow a vertical layout", async ({ page }) => {
+  await setupWorkflowsPage(page, "dark");
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/alex/automations/flow-1");
+  await page.waitForLoadState("networkidle");
+
+  await page.getByPlaceholder("Search nodes…").fill("classify");
+  await page.getByTestId("flow-library-add-classify").click();
+  await page.getByTestId("flow-layout-menu").click();
+  await page.getByTestId("flow-layout-vertical").click();
+
+  const node = page.locator(".react-flow__node-classify");
+  await expect(node.locator(".react-flow__handle.target")).toHaveClass(
+    /react-flow__handle-top/
+  );
+  await expect(sourceHandle(page, "true")).toHaveClass(
+    /react-flow__handle-bottom/
+  );
+  await expect(sourceHandle(page, "false")).toHaveClass(
+    /react-flow__handle-bottom/
+  );
 });

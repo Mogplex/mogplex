@@ -89,13 +89,17 @@ export type FlowNodeLibraryItem = {
 };
 
 export type FlowContextMenuState = {
-  kind: "canvas" | "node" | "edge";
+  /** append: the node picker for adding a node after `nodeId` on `appendPort`. */
+  kind: "canvas" | "node" | "edge" | "append";
   x: number;
   y: number;
   flowPosition: { x: number; y: number } | null;
   nodeId: string | null;
   nodeType: string | null;
   edgeId: string | null;
+  appendPort?: import("@/lib/flows/editor-append").FlowAppendPort;
+  /** Opened from the keyboard: focus moves into the menu. */
+  fromKeyboard?: boolean;
 };
 
 export type WorkflowSelectOption = {

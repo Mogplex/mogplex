@@ -4,7 +4,6 @@ import {
   selectFlowDraftEdge,
   selectFlowDraftNode,
   straightenSelectedFlowDraftNodes,
-  tidyFlowDraftLayout,
 } from "../../lib/flows/editor";
 import { makeDraft } from "./helpers/flows-editor-fixtures";
 
@@ -35,25 +34,29 @@ test("straightenSelectedFlowDraftNodes aligns selected editable nodes on one hor
   );
 });
 
-test("tidyFlowDraftLayout spaces nodes by graph depth", () => {
-  const result = tidyFlowDraftLayout(makeDraft());
+test("straightenSelectedFlowDraftNodes lines a vertical graph up on one column", () => {
+  const column: Record<string, { x: number; y: number }> = {
+    start: { x: 0, y: 0 },
+    "agent-a": { x: 40, y: 220 },
+    "agent-b": { x: -20, y: 440 },
+    end: { x: 0, y: 660 },
+  };
+  const draft = {
+    ...makeDraft(),
+    nodes: makeDraft().nodes.map((node) => ({
+      ...node,
+      selected: node.id === "agent-a" || node.id === "agent-b",
+      position: column[node.id] ?? node.position,
+    })),
+  };
+
+  const result = straightenSelectedFlowDraftNodes(draft);
+  const position = (id: string) =>
+    result.snapshot.nodes.find((node) => node.id === id)?.position;
   assert.equal(result.changed, true);
-  assert.equal(
-    result.snapshot.nodes.find((node) => node.id === "start")?.position.x,
-    180
-  );
-  assert.equal(
-    result.snapshot.nodes.find((node) => node.id === "agent-a")?.position.x,
-    460
-  );
-  assert.equal(
-    result.snapshot.nodes.find((node) => node.id === "agent-b")?.position.x,
-    740
-  );
-  assert.equal(
-    result.snapshot.nodes.find((node) => node.id === "end")?.position.x,
-    1020
-  );
+  // The spine runs down the column, so straightening aligns x and keeps y.
+  assert.deepEqual(position("agent-a"), { x: 10, y: 220 });
+  assert.deepEqual(position("agent-b"), { x: 10, y: 440 });
 });
 
 test("selectFlowDraftNode selects only the target node and clears edge selection", () => {

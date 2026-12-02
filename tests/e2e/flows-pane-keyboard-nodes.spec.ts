@@ -41,7 +41,7 @@ test("select all and escape only affect agent-node selection and preserve struct
     page.locator(".react-flow__node.selected").filter({ hasText: "PR opened" })
   ).toHaveCount(0);
   await expect(
-    page.locator(".react-flow__node.selected").filter({ hasText: "Done" })
+    page.locator('.react-flow__node.selected[data-id="end"]')
   ).toHaveCount(0);
 
   await page
@@ -55,9 +55,7 @@ test("select all and escape only affect agent-node selection and preserve struct
   await expect(
     page.locator(".react-flow__node").filter({ hasText: "PR opened" })
   ).toHaveCount(1);
-  await expect(
-    page.locator(".react-flow__node").filter({ hasText: "Done" })
-  ).toHaveCount(1);
+  await expect(page.locator('.react-flow__node[data-id="end"]')).toHaveCount(1);
 
   await page.keyboard.press("Escape");
   await expect(selectedNodes).toHaveCount(0);
@@ -75,7 +73,7 @@ test("agent node overrides persist to the flow graph without mutating the base a
     .locator(".react-flow__node")
     .filter({ hasText: "Reviewer A" })
     .click();
-  await selectAppOption(page.getByLabel("Agent task"), "edit");
+  await selectAppOption(page.getByLabel("Role", { exact: true }), "edit");
   await selectAppOption(
     page.getByLabel("Model", { exact: true }),
     "minimax/minimax-m2.5"
@@ -91,7 +89,7 @@ test("agent node overrides persist to the flow graph without mutating the base a
   );
   await timeoutOverride.fill("18");
   await page
-    .getByLabel("System prompt override")
+    .getByLabel("Task prompt")
     .fill("Focus on correctness regressions before style issues.");
   await page.keyboard.press(`${primaryModifier}+S`);
 
@@ -138,15 +136,14 @@ test("agent nodes persist an available CLI harness and disable missing-key harne
   await expect(agentNode).not.toContainText("agent-a");
   await agentNode.click();
 
-  const harnessGroup = page.getByRole("radiogroup", { name: "Harness" });
+  const harness = page.getByRole("combobox", { name: "Harness" });
+  await expect(harness).toHaveText("Mogplex");
+  await harness.click();
   await expect(
-    harnessGroup.getByRole("radio", { name: "Mogplex" })
-  ).toHaveAttribute("aria-checked", "true");
-  await expect(
-    harnessGroup.getByRole("radio", { name: "Codex" })
-  ).toBeDisabled();
+    page.getByRole("option", { name: "Codex", exact: true })
+  ).toHaveAttribute("aria-disabled", "true");
 
-  await harnessGroup.getByRole("radio", { name: "Claude Code" }).click();
+  await page.getByRole("option", { name: "Claude Code", exact: true }).click();
   await expect(
     agentNode.getByTestId("flow-canvas-harness-icon-claude-code")
   ).toBeVisible();

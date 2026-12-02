@@ -48,26 +48,21 @@ test("agent model settings lead the sidebar and return to the top on selection",
   page,
 }, testInfo) => {
   const model = page.getByLabel("Model", { exact: true });
-  const description = page.getByPlaceholder(
-    "Describe what this flow should accomplish."
-  );
   await page.screenshot({
     path: testInfo.outputPath("inspector.png"),
     animations: "disabled",
   });
   const modelBox = (await model.boundingBox())!;
-  const descriptionBox = (await description.boundingBox())!;
   const scrollBox = (await page
     .getByTestId("flows-inspector-scroll")
     .boundingBox())!;
-  expect(modelBox.y).toBeLessThan(descriptionBox.y);
-  expect(modelBox.y - scrollBox.y).toBeLessThan(120);
+  // Name, then Role and Harness on one row, then Model.
+  expect(modelBox.y - scrollBox.y).toBeLessThan(240);
   await expect(model).toBeInViewport();
-  await expect(
-    page.getByLabel("Fallback model", { exact: true })
-  ).toBeInViewport();
 
-  await description.scrollIntoViewIfNeeded();
+  await page
+    .getByLabel("Fallback model", { exact: true })
+    .scrollIntoViewIfNeeded();
   await page.getByTestId("rf__node-start").click();
   await page.getByTestId("rf__node-agent-1").click();
   await expect(model).toBeInViewport();
@@ -166,27 +161,23 @@ test("model search fits a narrow inspector and keeps long names readable", async
   });
 });
 
-test("changing nodes preserves the flow description and notes elements", async ({
+test("the flow description and notes survive moving between nodes", async ({
   page,
 }) => {
+  // Description and notes belong to the automation, shown with nothing selected.
+  await page.keyboard.press("Escape");
   const description = page.getByLabel("Description", { exact: true });
   const notes = page.getByPlaceholder(
     "Capture intent, guardrails, and context for this flow."
   );
   await description.fill("Review changes carefully");
   await notes.fill("Keep the draft notes");
-  const descriptionElement = await description.elementHandle();
-  const notesElement = await notes.elementHandle();
   await page.getByTestId("rf__node-start").click();
-  // Keeping these DOM elements preserves their browser-owned editing state.
-  expect(await descriptionElement!.evaluate((el) => el.isConnected)).toBe(true);
-  expect(await notesElement!.evaluate((el) => el.isConnected)).toBe(true);
+  await page.getByTestId("rf__node-agent-1").click();
+  await expect(page.getByLabel("Model", { exact: true })).toBeInViewport();
+  await page.keyboard.press("Escape");
   await expect(description).toHaveValue("Review changes carefully");
   await expect(notes).toHaveValue("Keep the draft notes");
-  await page.getByTestId("rf__node-agent-1").click();
-  expect(await descriptionElement!.evaluate((el) => el.isConnected)).toBe(true);
-  expect(await notesElement!.evaluate((el) => el.isConnected)).toBe(true);
-  await expect(page.getByLabel("Model", { exact: true })).toBeInViewport();
 });
 
 test("retired fallback is labeled, searchable and removed after replacement", async ({

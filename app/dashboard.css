@@ -1,6 +1,7 @@
 @import "./tailwind-theme.css";
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "./control-project-colors.css";
+@import "./flows-canvas.css";
 
 /* App-only utilities and chrome never block the public marketing page. */
 @source "./(dashboard)";
@@ -1427,28 +1428,6 @@
     );
   }
 
-  .flows-execution-log {
-    display: none;
-  }
-
-  @container (min-width: 1024px) {
-    .flows-execution-log {
-      position: absolute;
-      bottom: 12px;
-      left: 50%;
-      z-index: 8;
-      display: block;
-      width: min(660px, calc(100% - 440px));
-      overflow: hidden;
-      transform: translateX(-50%);
-      border: 1px solid var(--flows-node-border);
-      border-radius: 9px;
-      background: color-mix(in srgb, var(--card) 94%, transparent);
-      box-shadow: var(--flows-node-shadow);
-      backdrop-filter: blur(16px);
-    }
-  }
-
   .flows-pane .react-flow__edge-path,
   .flows-pane .react-flow__connection-path {
     /* FlowSemanticEdge also sets this inline; the CSS path keeps connection previews rounded. */
@@ -1728,13 +1707,6 @@
     border-color: color-mix(in srgb, var(--flows-tone-indigo) 40%, transparent);
   }
 
-  .flows-node-inner {
-    position: relative;
-    overflow: hidden;
-    border-radius: 9px;
-    padding: 11px 12px;
-  }
-
   .flows-node-head {
     display: flex;
     align-items: center;
@@ -1780,13 +1752,6 @@
     color: var(--flows-node-title);
   }
 
-  .flows-node-meta {
-    color: var(--flows-node-muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 17px;
-  }
-
   .flows-node-chip {
     display: inline-flex;
     align-items: center;
@@ -1806,15 +1771,6 @@
     color: var(--flows-node-accent-text);
   }
 
-  .flows-node-error-label {
-    color: var(--accent-red);
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    line-height: 1;
-    text-transform: uppercase;
-  }
-
   /* Ports read like sockets: dark fill with a zinc ring, matching the edge
      stroke. Semantic handles keep a colored ring for affordance. */
   .flows-node-handle {
@@ -1830,22 +1786,6 @@
     content: "";
     position: absolute;
     inset: -8px;
-  }
-
-  .flows-node-handle-branch-primary {
-    border-color: var(--flows-node-accent) !important;
-  }
-
-  .flows-node-handle-branch-secondary {
-    border-color: var(--flows-node-accent-text) !important;
-  }
-
-  .flows-node-handle-danger {
-    border-color: var(--accent-red) !important;
-  }
-
-  .flows-node-handle-success {
-    border-color: var(--accent-green) !important;
   }
 
   .flows-pane

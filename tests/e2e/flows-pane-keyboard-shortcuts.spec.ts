@@ -45,7 +45,7 @@ test("open workflow selectors own shortcuts without disabling them after close",
   await expect(canvasNodes).toHaveCount(4);
 
   await canvasNodes.filter({ hasText: "Reviewer B" }).click();
-  const taskSelect = page.getByLabel("Agent task");
+  const taskSelect = page.getByLabel("Role", { exact: true });
   await taskSelect.click();
   await expect(taskSelect).toHaveAttribute("aria-expanded", "true");
 

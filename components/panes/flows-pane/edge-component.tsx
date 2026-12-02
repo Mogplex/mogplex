@@ -1,6 +1,8 @@
 "use client"
 
+import { useState } from "react"
 import { BaseEdge, EdgeLabelRenderer, type EdgeProps } from "@xyflow/react"
+import { Plus } from "iconoir-react"
 import { cn } from "@/lib/utils"
 import { isRecord } from "@/lib/flows/run-presentation"
 import { getOrganicEdgePath } from "@/lib/flows/organic-edge-path"
@@ -26,6 +28,12 @@ export function edgeToneClass(tone: FlowRenderableEdgeData["tone"]) {
   }
 }
 
+/**
+ * A graph edge. Hovering it lights the path in the accent and offers a "+"
+ * that opens the node picker and splices the chosen node into this edge.
+ * Error routes are dashed and keep the neutral stroke; the node's labelled
+ * error port says what they are.
+ */
 export function FlowSemanticEdge({
   id,
   sourceX,
@@ -38,8 +46,10 @@ export function FlowSemanticEdge({
   markerEnd,
   data,
 }: EdgeProps) {
+  const [hovered, setHovered] = useState(false)
   const edgeData = isRecord(data) ? data as FlowRenderableEdgeData : undefined
-  const toneClass = edgeToneClass(edgeData?.tone)
+  const isErrorRoute = edgeData?.tone === "danger"
+  const toneClass = isErrorRoute ? "flows-edge-tone-default" : edgeToneClass(edgeData?.tone)
   const [edgePath, labelX, labelY] = getOrganicEdgePath({
     sourceX,
     sourceY,
@@ -48,28 +58,31 @@ export function FlowSemanticEdge({
     targetY,
     targetPosition,
   })
+  const showInsert = Boolean(edgeData?.onInsertMenu) && (hovered || selected)
 
   return (
     <>
-      <BaseEdge
-        id={`${id}-underlay`}
-        path={edgePath}
-        className="flows-edge-path-underlay"
-        style={{
-          strokeWidth: selected ? 8 : 6,
-          opacity: selected ? 0.16 : 0.08,
-        }}
-      />
-      <BaseEdge
-        id={`${id}-foreground`}
-        path={edgePath}
-        markerEnd={markerEnd}
-        className={cn("flows-edge-path-foreground", toneClass)}
-        style={{
-          strokeWidth: selected ? 2.8 : 1.9,
-          opacity: selected ? 1 : 0.84,
-        }}
-      />
+      <g
+        data-testid={`flow-edge-${id}`}
+        data-hovered={hovered ? "true" : undefined}
+        className={cn(hovered && "flows-edge-hovered")}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+      >
+        <BaseEdge
+          id={`${id}-foreground`}
+          path={edgePath}
+          markerEnd={markerEnd}
+          interactionWidth={24}
+          className={cn("flows-edge-path-foreground", toneClass)}
+          style={{
+            // Inline, because React Flow's unlayered stroke rule outranks ours.
+            stroke: hovered ? "var(--primary)" : undefined,
+            strokeWidth: selected || hovered ? 2 : 1.5,
+            strokeDasharray: isErrorRoute ? "4 4" : undefined,
+          }}
+        />
+      </g>
       <EdgeLabelRenderer>
         <div
           className="nodrag nopan pointer-events-none absolute"
@@ -77,27 +90,37 @@ export function FlowSemanticEdge({
             transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
           }}
         >
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div
+            className="pointer-events-auto relative flex items-center gap-2"
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+          >
             {edgeData?.label ? (
               <span className={`flows-edge-label ${toneClass}`}>
                 {edgeData.label}
               </span>
             ) : null}
-            {edgeData?.onInsertMenu ? (
-              <button
-                type="button"
-                data-testid={`flow-edge-insert-${id}`}
-                onClick={(event) => {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  edgeData.onInsertMenu?.(edgeData.edgeId, event.clientX, event.clientY)
-                }}
-                className="rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium text-foreground shadow-lg transition-colors hover:border-accent-blue hover:bg-secondary hover:text-accent-blue"
-                aria-label="Insert node on edge"
-                title="Insert node on edge"
-              >
-                +
-              </button>
+            {showInsert ? (
+              <>
+                <button
+                  type="button"
+                  data-testid={`flow-edge-insert-${id}`}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    edgeData?.onInsertMenu?.(edgeData.edgeId, event.clientX, event.clientY)
+                  }}
+                  className="flows-edge-insert"
+                  aria-label="Insert node on edge"
+                >
+                  <Plus aria-hidden />
+                </button>
+                {hovered ? (
+                  <span role="tooltip" className="flows-edge-hint">
+                    Insert node · <span className="font-mono text-muted-foreground">Tab</span>
+                  </span>
+                ) : null}
+              </>
             ) : null}
           </div>
         </div>

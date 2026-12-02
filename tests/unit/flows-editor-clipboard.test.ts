@@ -10,7 +10,7 @@ import {
 } from "../../lib/flows/editor";
 import { makeDraft } from "./helpers/flows-editor-fixtures";
 
-test("deleteSelectedFlowDraftItems removes selected agent nodes and incident edges", () => {
+test("deleteSelectedFlowDraftItems removes selected agent nodes and reconnects the path around them", () => {
   const draft = {
     ...makeDraft(),
     selectedNodeId: "agent-a",
@@ -27,8 +27,8 @@ test("deleteSelectedFlowDraftItems removes selected agent nodes and incident edg
     ["start", "agent-b", "end"]
   );
   assert.deepEqual(
-    result.snapshot.edges.map((edge) => edge.id),
-    ["edge-b-end"]
+    result.snapshot.edges.map((edge) => `${edge.source}>${edge.target}`),
+    ["agent-b>end", "start>agent-b"]
   );
   assert.equal(result.snapshot.selectedNodeId, null);
 });

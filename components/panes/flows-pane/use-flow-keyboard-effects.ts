@@ -27,13 +27,32 @@ export type FlowKeyboardEffectsDeps = {
   selectAllCanvasAgents: () => boolean;
   clearCanvasSelection: () => boolean;
   deleteSelectedCanvasItems: () => boolean;
+  // Graph editing from the keyboard
+  selectedNodeId?: string | null;
+  openAppendMenuForSelection?: (selectedNodeId: string | null) => boolean;
+  nudgeCanvasSelection?: (delta: { x: number; y: number }) => boolean;
+};
+
+/** Arrow-key nudge distances, in canvas pixels; Shift moves further. */
+const NUDGE_STEP = 10;
+const NUDGE_STEP_LARGE = 50;
+const ARROW_DELTAS: Record<string, { x: number; y: number }> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
 };
 
 /**
  * Keyboard shortcut and context menu dismiss effects for the flow canvas.
+ * Tab opens the node picker after the selected node, arrows nudge the
+ * selection, Delete removes it and reconnects the path around it.
  */
 export function useFlowKeyboardEffects(deps: FlowKeyboardEffectsDeps): void {
   const {
+    selectedNodeId = null,
+    openAppendMenuForSelection,
+    nudgeCanvasSelection,
     selectedFlow,
     selectedRunId,
     activeFlowTab,
@@ -164,6 +183,32 @@ export function useFlowKeyboardEffects(deps: FlowKeyboardEffectsDeps): void {
       if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
         deleteSelectedCanvasItems();
+        return;
+      }
+
+      // Tab and arrows only belong to the canvas while it has focus; anywhere
+      // else they keep moving focus and scrolling.
+      if (!canvasOwnsFocus || hasPrimaryModifier || event.altKey) return;
+
+      if (event.key === "Tab" && !event.shiftKey) {
+        if (openAppendMenuForSelection?.(selectedNodeId)) {
+          event.preventDefault();
+        }
+        return;
+      }
+
+      const direction = ARROW_DELTAS[event.key];
+      // React Flow nudges a focused node itself and marks the event handled.
+      if (direction && !event.defaultPrevented) {
+        const step = event.shiftKey ? NUDGE_STEP_LARGE : NUDGE_STEP;
+        if (
+          nudgeCanvasSelection?.({
+            x: direction.x * step,
+            y: direction.y * step,
+          })
+        ) {
+          event.preventDefault();
+        }
       }
     };
 
@@ -186,6 +231,9 @@ export function useFlowKeyboardEffects(deps: FlowKeyboardEffectsDeps): void {
     selectedRunId,
     undoDraft,
     canvasRef,
+    selectedNodeId,
+    openAppendMenuForSelection,
+    nudgeCanvasSelection,
   ]);
 
   // Context menu dismiss on outside interaction

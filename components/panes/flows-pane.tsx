@@ -1,6 +1,6 @@
 "use client"
 import "@xyflow/react/dist/style.css"
-import { useEffect, useRef, type CSSProperties } from "react"
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
 import { useParams } from "next/navigation"
 import { useTheme } from "next-themes"
 import useSWR from "swr"
@@ -11,25 +11,22 @@ import { useModels } from "@/hooks/use-models"
 import { useRepos } from "@/hooks/use-repos"
 import { cn } from "@/lib/utils"
 import { getActiveTeamRequestHeaders, useActiveTeamId } from "@/components/active-scope-provider"
-import { flowAgentRoleLabel } from "@/lib/flows/graph"
 import { type FlowCanvasEdge, type FlowCanvasNode, type FlowDraftClipboard } from "@/lib/flows/editor"
 import type { Flow, PersonalFlowTemplatePage } from "@/lib/types"
 import { FlowRunDetailsDialog } from "./flow-run-details"
 import { FlowAssistantPanel } from "@/components/flows/flow-assistant-panel"
 import { useFlowAssistantPanel } from "@/hooks/use-flow-assistant-panel"
-import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
-import { Textarea } from "@/components/ui/textarea"
-import { CursorPointer, Settings, SidebarCollapse, SidebarExpand, Xmark } from "iconoir-react"
+import { SidebarExpand } from "iconoir-react"
 import {
   type AutomationHarnessesResponse,
-  FLOW_FIT_VIEW_OPTIONS, FLOW_CANVAS_BACKGROUND, FLOW_CANVAS_VIGNETTE_BACKGROUND, FLOW_ACTION_OPTIONS, AUTOSAVE_DELAY_MS, PUBLISH_SUCCESS_STATE_MS,
+  FLOW_FIT_VIEW_OPTIONS, FLOW_CANVAS_BACKGROUND, FLOW_CANVAS_VIGNETTE_BACKGROUND, AUTOSAVE_DELAY_MS, PUBLISH_SUCCESS_STATE_MS,
   ResponsiveMiniMap, NODE_TYPES,
   CanvasContextMenu, SaveTemplateDialog, DeleteTemplateDialog, RunsTabContent, ExecutionBar,
   ConditionInspector, ClassifyInspector, ParallelInspector, JoinInspector, DelayInspector, EndInspector,
   EditorHeader, EditorToolbarLegacyBanner,
   SetVariableInspector, TransformInspector, AwaitEventInspector, ActionInspector, NodeLibrarySidebar, AgentInspector, StartInspector,
-  FlowPanelResizer, useFlowToolbarHeight,
+  useFlowToolbarHeight,
   useFlowSelectionState, useFlowCreateBrowseState, useFlowTemplateState, useFlowChromeState, useFlowSavePublishState, useFlowSandboxTestState, useFlowRunActionsState,
   useFlowSavePublishHandlers, useFlowCrudHandlers, useFlowTemplateHandlers, useFlowCanvasHandlers, useFlowDraftMutations, useFlowContextMenuHandlers, useFlowGraphOperations, useFlowRunHandlers, useFlowTestHandlers, useFlowKeyboardEffects,
   useFlowDerivedSelection, useFlowSlackChannels, useFlowDerivedStatus,
@@ -38,9 +35,11 @@ import {
   useFlowDerivedCanvas,
 } from "./flows-pane/index"
 import { useFlowAutosave } from "./flows-pane/use-flow-autosave"
-import { EditorLayoutMenuItems } from "./flows-pane/editor-layout-menu"
 import { useAutomationEditorRoute, useEditorHeaderModel } from "./flows-pane/use-automation-editor-route"
 import { buildAutomationsHref } from "@/lib/automations-route"
+import { FlowInspectorPanel } from "./flows-pane/inspector-panel"
+import { FlowLayoutMenuItems } from "./flows-pane/layout-menu"
+import { FAILURE_HANDLE_ID } from "@/lib/flows/graph"
 
 const NO_FLOWS: Flow[] = []
 
@@ -185,10 +184,18 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
     selectedAgentModelOverride: derivedSelection.selectedAgentNode?.data.modelOverride,
   })
   const derivedRuns = useFlowDerivedRuns({ flowRunsResponse, selectedRunId })
+  // Stable, so the derived canvas memoises nodes and edges across renders.
+  const openErrorHandlerMenu = useCallback((nodeId: string, x: number, y: number) => setContextMenu({
+    kind: "append", x, y, flowPosition: null, nodeId, nodeType: null, edgeId: null, appendPort: "error",
+  }), [setContextMenu])
+  const openEdgeInsertMenu = useCallback((edgeId: string, x: number, y: number) => setContextMenu({
+    kind: "edge", x, y, flowPosition: null, nodeId: null, nodeType: null, edgeId,
+  }), [setContextMenu])
   const derivedCanvas = useFlowDerivedCanvas({
     draft, triggerAccountLabel: derivedSelection.triggerAccountLabel,
     selectedStartConfig: derivedSelection.selectedStartConfig, repos, contextMenu,
-    openEdgeContextMenu: (edgeId, x, y) => setContextMenu({ kind: "edge", x, y, flowPosition: null, nodeId: null, nodeType: null, edgeId }),
+    openEdgeContextMenu: openEdgeInsertMenu,
+    openErrorHandlerMenu, agents, latestFlowRun: derivedRuns.latestFlowRun,
   })
 
   const { selectedNode, selectedStartConfig, selectedAgentNode, selectedStartNode, selectedActionNode,
@@ -201,10 +208,14 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
   const { availableModelOptions, enabledModelIds, quickReplaceFlowModelId, quickReplaceFlowModelName,
     canQuickReplaceFlowModel, effectiveLegacyAgentNodes } = derivedOptions
   const { flowRuns, latestFlowRun, latestFlowRunStatus, selectedRunSummary } = derivedRuns
-  const { renderedCanvasNodes, currentTriggerNode,
+  const { renderedCanvasNodes, currentTriggerNode, currentTriggerLabel, currentTriggerProvider,
     sandboxTestRepos, hasCanvasSelection, contextMenuPosition, edgeTypes, renderedEdges, draftGraph } = derivedCanvas
 
-  const inspectorOpen = Boolean(selectedFlow && selectedNode)
+  // Narrow panes show the inspector as an overlay that opens on selection;
+  // "Back to automation" keeps it open on the automation's own settings.
+  const [automationSheetOpen, setAutomationSheetOpen] = useState(false)
+  if (selectedNode && automationSheetOpen) setAutomationSheetOpen(false)
+  const inspectorOpen = Boolean(selectedFlow && (selectedNode || automationSheetOpen))
   const rightSheetOpen = assistantPanelOpen || inspectorOpen
   const inspectorDockCollapsed = inspectorCollapsed && !rightSheetOpen
   const selectedRunDetail = selectedRunDetailResponse?.run ?? null
@@ -247,11 +258,12 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
     currentTriggerNode, selectedNode, reactFlowRef, canvasClipboardRef, canvasPasteCountRef,
   })
   const { closeContextMenu, resolveContextMenuPoint, openCanvasContextMenu, openNodeContextMenu,
-    openEdgeContextMenu, handlePaneContextMenu, runContextMenuAction } = useFlowContextMenuHandlers({
+    openEdgeContextMenu, openAppendMenuForSelection, handlePaneContextMenu, runContextMenuAction } = useFlowContextMenuHandlers({
     setContextMenu, updateDraft, editorRef, canvasRef, reactFlowRef,
   })
-  const { insertNodeOnEdge, tidyCanvasLayout, straightenCanvasSelection, applyAssistantGraph } = useFlowGraphOperations({
-    draft, updateDraft, agents, selectedStartConfigEvent: selectedStartConfig?.event,
+  const { insertNodeOnEdge, appendNodeAfter, layoutCanvas, tidyCanvasLayout, straightenCanvasSelection, nudgeCanvasSelection,
+    applyAssistantGraph } = useFlowGraphOperations({
+    draft, updateDraft, agents, selectedStartConfigEvent: selectedStartConfig?.event, reactFlowRef,
   })
   const { runFlowJobAction, createReviewFindingIssue } = useFlowRunHandlers({
     activeRunActionsRef, setActiveRunActions, reviewFindingIssueActionId, setReviewFindingIssueActionId,
@@ -279,8 +291,9 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
     return () => cancelAnimationFrame(raf)
   }, [rightSheetOpen, setRightSheetAnimateOpen])
 
+  // Refit when the assistant panel opens; selecting a node never moves the view.
   useEffect(() => {
-    if (!rightSheetAnimateOpen || !selectedFlowId) return
+    if (!rightSheetAnimateOpen || !assistantPanelOpen || !selectedFlowId) return
     const flowId = selectedFlowId
     let fitRaf: number | null = null
     const layoutRaf = requestAnimationFrame(() => {
@@ -289,7 +302,7 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
       })
     })
     return () => { cancelAnimationFrame(layoutRaf); if (fitRaf !== null) cancelAnimationFrame(fitRaf) }
-  }, [rightSheetAnimateOpen, selectedFlowId])
+  }, [assistantPanelOpen, rightSheetAnimateOpen, selectedFlowId])
 
   useEffect(() => {
     if (!selectedAgentNode || selectedAgentNode.data.autofixSandbox !== true) {
@@ -310,7 +323,9 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
     selectedFlow, selectedRunId, activeFlowTab, contextMenu, closeContextMenu, contextMenuRef, canvasRef,
     persistFlow, undoDraft, redoDraft, duplicateSelectedCanvasItems, copySelectedCanvasItems, cutSelectedCanvasItems,
     pasteCanvasItems, selectAllCanvasAgents, clearCanvasSelection, deleteSelectedCanvasItems,
+    selectedNodeId: draft?.selectedNodeId ?? null, openAppendMenuForSelection, nudgeCanvasSelection,
   })
+  const selectedAgentErrorRouted = Boolean(selectedAgentNode && draft?.edges.some((edge) => edge.source === selectedAgentNode.id && edge.sourceHandle === FAILURE_HANDLE_ID))
 
   const { problems, estimate } = useEditorHeaderModel({ draftGraph, flowRuns })
   const automationsHref = scope ? buildAutomationsHref(scope) : "/"
@@ -327,7 +342,7 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
               onSaveAsTemplate: () => { setSaveTemplateName(selectedFlow.name); setSaveTemplateScope(activeTeamId && teamTemplatesCanWrite ? "team" : "personal"); setTemplatePickerOpen(false); setSaveTemplateOpen(true) } }}
             saveStatus={saveStatus} dirty={dirty} saving={saving} saveStatusTitle={saveStatusTitle} saveStatusAnnouncement={saveStatusAnnouncement} primaryModifierLabel={primaryModifierLabel}
             onPersist={() => void persistFlow({ reason: "manual" })} estimate={estimate} problems={problems} activeFlowTab={activeFlowTab} onTabChange={setActiveFlowTab} runsCount={flowRuns.length}
-            canUndo={canUndo} canRedo={canRedo} onUndo={undoDraft} onRedo={redoDraft} layoutMenu={<EditorLayoutMenuItems onTidy={() => tidyCanvasLayout()} onStraighten={() => straightenCanvasSelection()} />}
+            canUndo={canUndo} canRedo={canRedo} onUndo={undoDraft} onRedo={redoDraft} layoutMenu={<FlowLayoutMenuItems onLayout={(mode) => { layoutCanvas(mode) }} onStraighten={() => straightenCanvasSelection()} />}
             assistantOpen={assistantPanelOpen} onToggleAssistant={() => toggleAssistantPanel()} onRunTest={configureTrigger} publishing={publishing} shouldPublishLatestDraft={shouldPublishLatestDraft}
             primaryActionLabel={primaryActionLabel} primaryActionClassName={primaryActionClassName} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()} />
           <EditorToolbarLegacyBanner effectiveLegacyAgentNodes={effectiveLegacyAgentNodes} />
@@ -340,8 +355,8 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
         <section ref={editorRef} tabIndex={0} onMouseDownCapture={() => editorRef.current?.focus()} className="flows-editor-column min-w-0 min-h-0 flex flex-col bg-transparent outline-none">
           {!selectedFlow || !draft ? <div data-testid="flow-editor-placeholder" className="flex h-full flex-col items-center justify-center gap-2 font-sans text-sm text-muted-foreground">{routeFlowMissing ? <><span>This automation does not exist or you no longer have access to it.</span><a href={automationsHref} className="text-foreground underline underline-offset-4">Back to Automations</a></> : flowId || isLoading ? "Loading automation…" : "Select or create a flow to begin."}</div> : (
             <Tabs value={activeFlowTab} onValueChange={setActiveFlowTab} className="relative flex min-h-0 flex-1 flex-col gap-0">
-              <TabsContent value="editor" forceMount className="flex-1 min-h-0 relative data-[state=inactive]:hidden">
-                <div ref={canvasRef} tabIndex={-1} onMouseDownCapture={() => canvasRef.current?.focus()} className="relative h-full outline-none">
+              <TabsContent value="editor" forceMount className="flex-1 min-h-0 relative flex flex-col data-[state=inactive]:hidden">
+                <div ref={canvasRef} tabIndex={-1} onMouseDownCapture={() => canvasRef.current?.focus()} className="relative min-h-0 flex-1 outline-none">
                   <ReactFlow nodes={renderedCanvasNodes} edges={renderedEdges} nodeTypes={NODE_TYPES} edgeTypes={edgeTypes} colorMode={canvasColorMode} panOnDrag={spacePanActive ? [0, 1] : false} selectionOnDrag={!spacePanActive}
                     panActivationKeyCode={null} deleteKeyCode={null} onPaneContextMenu={handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
                     onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onSelectionChange={onSelectionChange} onMoveStart={(e) => { if (e) closeContextMenu() }}
@@ -351,14 +366,14 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
                     minZoom={0.1} fitView fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
                     <Background variant={BackgroundVariant.Dots} gap={FLOW_CANVAS_BACKGROUND.gap} size={FLOW_CANVAS_BACKGROUND.dotSize} color={FLOW_CANVAS_BACKGROUND.dotColor} bgColor={FLOW_CANVAS_BACKGROUND.baseColor} />
                     <div aria-hidden="true" data-testid="flow-canvas-vignette" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: FLOW_CANVAS_VIGNETTE_BACKGROUND }} />
-                    <ResponsiveMiniMap /><Controls />
+                    <Controls showInteractive={false} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} position="bottom-left" className="flows-zoom-cluster" /><ResponsiveMiniMap />
                   </ReactFlow>
-                  <ExecutionBar latestFlowRun={latestFlowRun} latestFlowRunStatus={latestFlowRunStatus} onViewRuns={() => setActiveFlowTab("runs")} />
                   {contextMenu && contextMenuPosition && <CanvasContextMenu contextMenu={contextMenu} contextMenuRef={contextMenuRef} contextMenuPosition={contextMenuPosition} hasCanvasSelection={hasCanvasSelection} canUndo={canUndo} canRedo={canRedo}
-                    saving={saving} dirty={dirty} draftNodes={draft?.nodes ?? []} runContextMenuAction={runContextMenuAction} addNode={addNode} insertNodeOnEdge={insertNodeOnEdge} tidyCanvasLayout={tidyCanvasLayout} straightenCanvasSelection={straightenCanvasSelection}
+                    saving={saving} dirty={dirty} draftNodes={draft?.nodes ?? []} runContextMenuAction={runContextMenuAction} addNode={addNode} insertNodeOnEdge={insertNodeOnEdge} appendNodeAfter={appendNodeAfter} tidyCanvasLayout={tidyCanvasLayout} straightenCanvasSelection={straightenCanvasSelection}
                     undoDraft={undoDraft} redoDraft={redoDraft} persistFlow={persistFlow} duplicateSelectedCanvasItems={duplicateSelectedCanvasItems} deleteSelectedCanvasItems={deleteSelectedCanvasItems} selectAllCanvasAgents={selectAllCanvasAgents}
                     clearCanvasSelection={clearCanvasSelection} duplicateContextMenuNode={duplicateContextMenuNode} deleteContextMenuNode={deleteContextMenuNode} />}
                 </div>
+                <ExecutionBar flowRuns={flowRuns} latestFlowRun={latestFlowRun} latestFlowRunStatus={latestFlowRunStatus} onViewRuns={() => setActiveFlowTab("runs")} onSelectRun={setSelectedRunId} />
               </TabsContent>
               <TabsContent value="runs" className="flex-1 min-h-0 overflow-y-auto"><RunsTabContent flowRuns={flowRuns} selectedRunId={selectedRunId} onSelectRun={setSelectedRunId} activeRunActions={activeRunActions} onRunAction={(j, a) => { void runFlowJobAction(j, a) }} /></TabsContent>
             </Tabs>
@@ -366,29 +381,14 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
         </section>
         <FlowRunDetailsDialog open={Boolean(selectedRunId)} runDetail={selectedRunDetail} runSummary={selectedRunSummary} loading={selectedRunDetailLoading} error={selectedRunDetailError} activeRunActions={activeRunActions} reviewFindingIssueActionId={reviewFindingIssueActionId}
           onOpenChange={(o) => { if (!o) setSelectedRunId(null) }} onRunAction={(j, a) => { void runFlowJobAction(j, a) }} onCreateReviewFindingIssue={(f) => { void createReviewFindingIssue(f) }} />
-        {rightSheetOpen && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { if (assistantPanelOpen) setAssistantPanelOpen(false); else clearCanvasSelection() }} />}
-        <aside data-testid="flows-right-sheet" data-state={rightSheetAnimateOpen ? "open" : "closed"} className={cn("flows-inspector min-h-0 flex-col overflow-hidden border-l border-border bg-card", rightSheetOpen && "flows-inspector-open")}>
-          <FlowPanelResizer width={panelWidth} onWidthChange={setPanelWidth} gridRef={paneGridRef} />
-          {assistantPanelOpen && selectedFlow && draftGraph ? <FlowAssistantPanel key={selectedFlow.id} flowId={selectedFlow.id} graph={draftGraph} onApplyGraph={applyAssistantGraph} /> : !selectedFlow || !selectedNode ? (
-            <div data-testid="flows-inspector-empty" className="flows-panel-shell">
-              <div className="flows-panel-header"><span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-input text-muted-foreground"><Settings className="size-4" /></span><div className="min-w-0"><div className="text-[11px] font-semibold tracking-[0.16em] text-foreground uppercase">Inspector</div><div className="mt-0.5 truncate text-[10px] text-muted-foreground">Workflow configuration</div></div><button type="button" onClick={() => setInspectorCollapsed(true)} aria-label="Minimize inspector" title="Minimize inspector" className="flows-inspector-dock-toggle ml-auto size-7 shrink-0 place-items-center rounded-md border border-border text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"><SidebarCollapse className="size-3.5 rotate-180" /></button></div>
-              <div data-testid="flows-inspector-empty-body" className="flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto px-6 py-10 text-center">
-                <div className="grid size-12 place-items-center rounded-full border border-dashed border-border bg-muted text-muted-foreground"><CursorPointer className="size-5" /></div><div className="mt-4 text-sm font-medium text-foreground">Select a node</div>
-                <p className="mt-1.5 max-w-[220px] text-[11px] leading-5 text-muted-foreground">Choose a canvas node or its library trigger to edit configuration, inputs, and runtime behavior.</p>
-                {selectedFlow && draft ? <div className="mt-6 grid w-full grid-cols-2 gap-2"><div className="rounded-lg border border-border bg-muted px-3 py-2.5 text-left"><div className="text-[9px] tracking-[0.16em] text-muted-foreground uppercase">Nodes</div><div className="mt-1 text-sm font-semibold text-foreground">{draft.nodes.length}</div></div><div className="rounded-lg border border-border bg-muted px-3 py-2.5 text-left"><div className="text-[9px] tracking-[0.16em] text-muted-foreground uppercase">Connections</div><div className="mt-1 text-sm font-semibold text-foreground">{draft.edges.length}</div></div></div> : null}
-              </div>
-            </div>
-          ) : (
-            <div className="flows-panel-shell">
-              <div data-testid="flows-inspector-header" className="flows-panel-header justify-between">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-accent-violet/20 bg-accent-violet/[0.08] text-accent-violet"><Settings className="size-4" /></span>
-                <div className="min-w-0 flex-1"><div className="truncate text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">{selectedNode.type} · {selectedNode.id}</div><div className="mt-0.5 truncate text-xs font-semibold text-foreground">{selectedNode.type === "agent" ? flowAgentRoleLabel(selectedAgentNode?.data.role || "review") : selectedNode.type === "action" ? FLOW_ACTION_OPTIONS.find((o) => o.value === selectedActionNode?.data.operation)?.label ?? "Action" : selectedNode.type === "condition" ? "If branch" : selectedNode.type === "classify" ? "Classify operator" : selectedNode.type === "parallel" ? "Parallel operator" : selectedNode.type === "join" ? "Merge operator" : selectedNode.type === "delay" ? "Wait operator" : selectedNode.type === "await_event" ? "Await event operator" : selectedNode.type === "set_variable" ? "Set variable operator" : selectedNode.type === "transform" ? "Transform operator" : selectedNode.type === "start" ? "Entry point" : "Exit point"}</div></div>
-                <button type="button" data-testid="flows-inspector-close" onClick={() => clearCanvasSelection()} className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground" aria-label="Close node sheet" title="Close"><Xmark className="size-4" /></button>
-              </div>
-              <div key={selectedFlow.id} ref={inspectorScrollRef} data-testid="flows-inspector-scroll" className="@container min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5">
-                <section key={selectedNode.id} className="space-y-3">
-                  {selectedNode ? <div className="space-y-4 rounded-lg border border-border/80 bg-background/60 p-4 shadow-sm">
-                    {selectedAgentNode && <AgentInspector node={selectedAgentNode} draft={draft} agents={agents ?? []} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} selectedAgentDefinition={selectedAgentDefinition} availableModelOptions={availableModelOptions} enabledModelIds={enabledModelIds} quickReplaceFlowModelId={quickReplaceFlowModelId} quickReplaceFlowModelName={quickReplaceFlowModelName} canQuickReplaceFlowModel={canQuickReplaceFlowModel} harnessesResponse={harnessesResponse} harnessesLoading={harnessesLoading} harnessesError={harnessesError} apiKeysSettingsHref={apiKeysSettingsHref} sandboxTestRepoId={sandboxTestRepoId} onSandboxTestRepoIdChange={setSandboxTestRepoId} sandboxTestRepos={sandboxTestRepos} sandboxTestResult={sandboxTestResult} sandboxTestError={sandboxTestError} sandboxTestRunning={sandboxTestRunning} onRunSandboxTest={runAutomationSandboxTest} onClearSandboxTest={() => { setSandboxTestResult(null); setSandboxTestError(null) }} selectedStartConfig={selectedStartConfig} />}
+        {rightSheetOpen && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { if (assistantPanelOpen) setAssistantPanelOpen(false); else { clearCanvasSelection(); setAutomationSheetOpen(false) } }} />}
+        <FlowInspectorPanel panelWidth={panelWidth} onPanelWidthChange={setPanelWidth} gridRef={paneGridRef} open={rightSheetOpen} animateOpen={rightSheetAnimateOpen}
+          assistant={assistantPanelOpen && selectedFlow && draftGraph ? <FlowAssistantPanel key={selectedFlow.id} flowId={selectedFlow.id} graph={draftGraph} onApplyGraph={applyAssistantGraph} /> : null}
+          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} latestFlowRun={latestFlowRun} scrollRef={inspectorScrollRef} onCollapse={() => setInspectorCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); setAutomationSheetOpen(true) }}
+          onDuplicateNode={duplicateContextMenuNode} onDeleteNode={deleteContextMenuNode} updateDraft={updateDraft} onFlowNameChange={handleFlowNameChange}
+          triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={() => { if (currentTriggerNode) selectCanvasNode(currentTriggerNode.id) }} onOpenAssistant={() => toggleAssistantPanel()}
+          nodeInspector={<>
+                    {selectedAgentNode && <AgentInspector node={selectedAgentNode} draft={draft} agents={agents ?? []} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} selectedAgentDefinition={selectedAgentDefinition} availableModelOptions={availableModelOptions} enabledModelIds={enabledModelIds} quickReplaceFlowModelId={quickReplaceFlowModelId} quickReplaceFlowModelName={quickReplaceFlowModelName} canQuickReplaceFlowModel={canQuickReplaceFlowModel} harnessesResponse={harnessesResponse} harnessesLoading={harnessesLoading} harnessesError={harnessesError} apiKeysSettingsHref={apiKeysSettingsHref} sandboxTestRepoId={sandboxTestRepoId} onSandboxTestRepoIdChange={setSandboxTestRepoId} sandboxTestRepos={sandboxTestRepos} sandboxTestResult={sandboxTestResult} sandboxTestError={sandboxTestError} sandboxTestRunning={sandboxTestRunning} onRunSandboxTest={runAutomationSandboxTest} onClearSandboxTest={() => { setSandboxTestResult(null); setSandboxTestError(null) }} selectedStartConfig={selectedStartConfig} errorRouted={selectedAgentErrorRouted} onStopOnError={() => updateDraft((c) => ({ ...c, edges: c.edges.filter((e) => !(e.source === selectedAgentNode.id && e.sourceHandle === FAILURE_HANDLE_ID)) }), { mergeKey: "agent-stop-on-error" })} onAddErrorHandler={(x, y) => openErrorHandlerMenu(selectedAgentNode.id, x, y)} />}
                     {selectedStartNode && selectedFlow && <StartInspector node={selectedStartNode} selectedFlow={selectedFlow} updateNodeData={updateNodeData} installations={installations || []} triggerInstallationIds={triggerInstallationIds} updateTriggerInstallations={updateTriggerInstallations} slackInstallations={slackInstallations} slackChannels={slackChannels} slackChannelsLoading={slackChannelsLoading} slackChannelsLoadingMore={slackChannelsLoadingMore} slackChannelsHaveMore={slackChannelsHaveMore} slackChannelPageCount={slackChannelPageCount} setSlackChannelPageCount={setSlackChannelPageCount} slackConnectionsHref={slackConnectionsHref} selectedSlackTeamId={selectedSlackTeamId} generatedWebhookSecret={generatedWebhookSecret} webhookSecretGenerating={webhookSecretGenerating} generateWebhookSecret={generateWebhookSecret} copyWebhookValue={copyWebhookValue} dirty={dirty} triggerTestRunning={triggerTestRunning} runTriggerTest={runTriggerTest} />}
                     {selectedActionNode && <ActionInspector node={selectedActionNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} slackInstallations={slackInstallations} slackChannels={slackChannels} slackChannelsLoading={slackChannelsLoading} slackChannelsLoadingMore={slackChannelsLoadingMore} slackChannelsHaveMore={slackChannelsHaveMore} onLoadMoreSlackChannels={() => void setSlackChannelPageCount(slackChannelPageCount + 1)} slackConnectionsHref={slackConnectionsHref} selectedSlackTeamId={selectedSlackTeamId} />}
                     {selectedConditionNode && <ConditionInspector node={selectedConditionNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}{selectedClassifyNode && <ClassifyInspector node={selectedClassifyNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}
@@ -399,13 +399,7 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
                     {selectedSetVariableNode && <SetVariableInspector node={selectedSetVariableNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}
                     {selectedTransformNode && <TransformInspector node={selectedTransformNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}
                     {selectedEndNode && <EndInspector node={selectedEndNode} updateNodeData={updateNodeData} />}
-                  </div> : <div className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">Select a node to edit its properties. Agent overrides only change this flow node, never the master agent.</div>}
-                </section>
-                <div className="space-y-5 border-t border-border pt-5"><div className="ui-kicker">Flow</div><section className="space-y-2"><label htmlFor="flow-description" className="ui-section-title">Description</label><Textarea id="flow-description" value={draft?.description ?? ""} onChange={(e) => updateDraft((c) => ({ ...c, description: e.target.value }), { mergeKey: "flow-description" })} rows={3} placeholder="Describe what this flow should accomplish." className="bg-input/40" /></section><section className="space-y-2"><div className="ui-section-title">Notes</div><Textarea value={draft?.notes ?? ""} onChange={(e) => updateDraft((c) => ({ ...c, notes: e.target.value }), { mergeKey: "flow-notes" })} rows={8} placeholder="Capture intent, guardrails, and context for this flow." /></section><section><Button type="button" variant="outline" size="sm" onClick={() => toggleAssistantPanel()} className="w-full">Open assistant</Button></section></div>
-              </div>
-            </div>
-          )}
-        </aside>
+          </>} />
       </div>
       <SaveTemplateDialog open={saveTemplateOpen} onOpenChange={setSaveTemplateOpen} saveTemplateName={saveTemplateName} onNameChange={setSaveTemplateName} saveTemplateScope={saveTemplateScope} onScopeChange={setSaveTemplateScope} savingTemplate={savingTemplate} onSave={() => void saveSelectedFlowAsTemplate()} activeTeamId={activeTeamId} teamTemplatesCanWrite={teamTemplatesCanWrite} />
       <DeleteTemplateDialog templateDeleteTarget={templateDeleteTarget} onOpenChange={setTemplateDeleteTarget} deletingTemplate={deletingTemplate} onDelete={() => void deleteSavedTemplate()} />
