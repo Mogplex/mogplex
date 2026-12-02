@@ -165,7 +165,11 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAcce
                 event.preventDefault()
                 submit()
               }
-              if (event.key === "Escape") onClose()
+              if (event.key !== "Escape") return
+              // Escape clears a half-typed request first; on an empty field it
+              // closes the composer (discarding a pending patch, as × does).
+              if (input) setInput("")
+              else onClose()
             }}
             placeholder={pending ? "Refine: “only on build errors, not timeouts”…" : "Describe a change: “post to #ops when the review fails”…"}
             className="h-8 min-w-0 flex-1 rounded-[4px] border border-border bg-background px-2.5 text-[12.5px] text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-ring disabled:opacity-60"
@@ -202,11 +206,19 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAcce
 }
 
 /** ⌘I / Ctrl+I toggles the assistant from anywhere in the editor. */
+/** ⌘I belongs to a field being typed in, unless it is the composer's own. */
+function typingOutsideComposer(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  const editable = target.isContentEditable || target.closest("input, textarea, select") !== null
+  return editable && target.closest(`.${ASSISTANT_COMPOSER_CLASS}`) === null
+}
+
 export function useAssistantShortcut(toggle: () => void, enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "i" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return
+      if (event.repeat || typingOutsideComposer(event.target)) return
       event.preventDefault()
       toggle()
     }

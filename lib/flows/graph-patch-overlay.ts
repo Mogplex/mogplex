@@ -116,6 +116,11 @@ export function overlayFlowGraphPatch<
     patch.changed.map(({ after }) => [after.id, after])
   );
   const presentIds = new Set(nodes.map((node) => node.id));
+  // A read-only diff locks every draft node, so it cannot be moved, wired or
+  // selected (and so edited) while the diff is on screen.
+  const lock = selectable
+    ? {}
+    : { selectable: false, draggable: false, connectable: false };
   const overlaidNodes: Array<N | OverlayNode> = nodes.map((node) => {
     const after = changedById.get(node.id);
     if (after) {
@@ -126,17 +131,17 @@ export function overlayFlowGraphPatch<
           { ...after.data, display: node.data.display },
           "changed"
         ),
-        ...(selectable ? {} : { selectable: false }),
+        ...lock,
       };
     }
     if (removedIds.has(node.id)) {
       return {
         ...node,
         data: withVariant(node.data, "removed"),
-        ...(selectable ? {} : { selectable: false }),
+        ...lock,
       };
     }
-    return node;
+    return selectable ? node : { ...node, ...lock };
   });
   const occupied = nodes.map(nodeBox);
   for (const node of patch.added) {

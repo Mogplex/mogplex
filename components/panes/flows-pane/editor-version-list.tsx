@@ -3,12 +3,27 @@
 import useSWR from "swr"
 import { Check } from "iconoir-react"
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
-import type { FlowVersionSummary, FlowVersionsResponse } from "@/lib/flows/version-summary"
+import { toast } from "@/hooks/use-toast"
+import type { FlowVersionDetail, FlowVersionResponse, FlowVersionsResponse } from "@/lib/flows/version-summary"
 
 async function fetchVersions(url: string): Promise<FlowVersionsResponse> {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`Could not load versions (${response.status})`)
   return response.json()
+}
+
+/** One version's graph, fetched only when it is picked. */
+async function fetchVersion(flowId: string, versionId: string): Promise<FlowVersionDetail | null> {
+  try {
+    const response = await fetch(`/api/flows/${flowId}/versions/${versionId}`)
+    if (!response.ok) throw new Error(`Could not load the version (${response.status})`)
+    const body = (await response.json()) as FlowVersionResponse
+    return body.version
+  } catch (error) {
+    console.error("[flow-versions]", error)
+    toast({ title: "Could not load that version", description: "Try again in a moment.", variant: "destructive" })
+    return null
+  }
 }
 
 function shortDate(iso: string) {
@@ -37,7 +52,7 @@ export function EditorVersionList({
   /** Set while something else (a pending patch) owns the canvas. */
   blockedReason: string | null
   activeVersionId: string | null
-  onSelectVersion: (version: FlowVersionSummary) => void
+  onSelectVersion: (version: FlowVersionDetail) => void
 }) {
   const { data, error, isLoading } = useSWR<FlowVersionsResponse>(`/api/flows/${flowId}/versions`, fetchVersions)
   const versions = data?.versions ?? []
@@ -57,7 +72,11 @@ export function EditorVersionList({
           key={version.id}
           data-testid={`flow-version-${version.version_number}`}
           disabled={Boolean(blockedReason)}
-          onSelect={() => onSelectVersion(version)}
+          onSelect={() => {
+            void fetchVersion(flowId, version.id).then((detail) => {
+              if (detail) onSelectVersion(detail)
+            })
+          }}
           className="text-xs"
         >
           <span className="font-mono">v{version.version_number}</span>

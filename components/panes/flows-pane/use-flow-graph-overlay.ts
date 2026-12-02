@@ -18,7 +18,7 @@ import {
   overlayFlowGraphPatch,
   type GhostNodeFlags,
 } from "@/lib/flows/graph-patch-overlay";
-import type { FlowVersionSummary } from "@/lib/flows/version-summary";
+import type { FlowVersionDetail } from "@/lib/flows/version-summary";
 import type { FlowGraph } from "@/lib/types";
 
 /** What the assistant handed back for one request or refinement. */
@@ -37,7 +37,7 @@ export type FlowPatchProposal = {
  */
 export type FlowGraphOverlay =
   | ({ kind: "patch"; base: FlowGraph; revision: number } & FlowPatchProposal)
-  | { kind: "version"; version: FlowVersionSummary };
+  | { kind: "version"; version: FlowVersionDetail };
 
 export type GhostSizes = Record<string, GhostNodeFlags["measured"]>;
 

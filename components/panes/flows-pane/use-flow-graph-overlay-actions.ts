@@ -14,7 +14,7 @@ import {
   isPatchEdgeId,
   PATCH_EDGE_REMOVED_CLASS,
 } from "@/lib/flows/graph-patch-overlay";
-import type { FlowVersionSummary } from "@/lib/flows/version-summary";
+import type { FlowVersionDetail } from "@/lib/flows/version-summary";
 import type { FlowGraph, FlowNode } from "@/lib/types";
 import { FLOW_FIT_VIEW_OPTIONS } from "./constants";
 import type {
@@ -70,6 +70,24 @@ function selectOnly(
       edge.selected ? { ...edge, selected: false } : edge
     ),
     selectedNodeId: nodeId,
+  };
+}
+
+function selectNone(current: FlowDraftSnapshot): FlowDraftSnapshot {
+  const anySelected =
+    current.selectedNodeId !== null ||
+    current.nodes.some((node) => node.selected) ||
+    current.edges.some((edge) => edge.selected);
+  if (!anySelected) return current;
+  return {
+    ...current,
+    nodes: current.nodes.map((node) =>
+      node.selected ? { ...node, selected: false } : node
+    ),
+    edges: current.edges.map((edge) =>
+      edge.selected ? { ...edge, selected: false } : edge
+    ),
+    selectedNodeId: null,
   };
 }
 
@@ -177,6 +195,7 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
    * Proposed edges draw dashed and dropped ones dotted; neither takes an
    * inserted node, which is for real edges.
    */
+  const readOnly = overlay?.kind === "version";
   const canvasEdges = useMemo(
     () =>
       renderedEdges.map((edge) => {
@@ -185,13 +204,22 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
           : edge.className === PATCH_EDGE_REMOVED_CLASS
             ? "removed"
             : null;
-        if (!patchKind) return edge;
-        return {
-          ...edge,
-          data: { ...edge.data, onInsertMenu: undefined, patch: patchKind },
-        };
+        if (patchKind) {
+          return {
+            ...edge,
+            data: { ...edge.data, onInsertMenu: undefined, patch: patchKind },
+          };
+        }
+        // A version diff is read-only: no inserting nodes into its edges.
+        return readOnly
+          ? {
+              ...edge,
+              selectable: false,
+              data: { ...edge.data, onInsertMenu: undefined },
+            }
+          : edge;
       }),
-    [renderedEdges]
+    [readOnly, renderedEdges]
   );
 
   const selectChange = useCallback(
@@ -301,8 +329,12 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
   }, [applyGraphPatch, close, model.layout, overlay, patch]);
 
   const showVersion = useCallback(
-    (version: FlowVersionSummary) => open({ kind: "version", version }),
-    [open]
+    (version: FlowVersionDetail) => {
+      // Nothing stays selected (and editable) under a read-only diff.
+      updateDraft(selectNone, { recordHistory: false });
+      open({ kind: "version", version });
+    },
+    [open, updateDraft]
   );
 
   const restoreVersion = useCallback(() => {

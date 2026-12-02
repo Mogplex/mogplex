@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { NextResponse } from "next/server";
-import { createDefaultFlowGraph } from "../../lib/flows/graph";
 import { FlowServiceError } from "../../lib/flows/errors";
 import type { FlowVersionSummary } from "../../lib/flows/version-summary";
 
@@ -14,17 +13,11 @@ async function loadFlowVersionsRoute() {
 
 const request = new Request("http://localhost/api/flows/flow-1/versions");
 const params = Promise.resolve({ id: "flow-1" });
-const graph = createDefaultFlowGraph({
-  agentId: "agent-1",
-  agentName: "Agent",
-});
-
 function version(versionNumber: number): FlowVersionSummary {
   return {
     id: `version-${versionNumber}`,
     flow_id: "flow-1",
     version_number: versionNumber,
-    graph,
     created_at: `2026-12-0${versionNumber}T10:00:00.000Z`,
   };
 }
@@ -53,7 +46,8 @@ test("GET /api/flows/[id]/versions should list the owned flow's published versio
     [2, 1]
   );
   assert.equal(body.published_version_id, "version-2");
-  assert.deepEqual(body.versions[0].graph.nodes, graph.nodes);
+  // The menu needs no graph; one version's graph comes from its own route.
+  assert.equal("graph" in body.versions[0], false);
   assert.deepEqual(listedFor, ["flow-1"]);
 });
 

@@ -1,6 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 import type { FlowGraph, FlowNode } from "../../../lib/types";
-import type { FlowVersionSummary } from "../../../lib/flows/version-summary";
+import type { FlowVersionDetail } from "../../../lib/flows/version-summary";
 import {
   flowPayload,
   fulfillJson,
@@ -144,7 +144,7 @@ export const versionOneGraph: FlowGraph = {
   viewport: { x: 0, y: 0, zoom: 1 },
 };
 
-export const flowVersions: FlowVersionSummary[] = [
+export const flowVersions: FlowVersionDetail[] = [
   {
     id: "version-2",
     flow_id: "flow-1",
@@ -276,10 +276,18 @@ export async function setupPatchEditor(page: Page, theme: "light" | "dark") {
   );
   await page.route("**/api/flows/flow-1/versions", (route) =>
     fulfillJson(route, {
-      versions: flowVersions,
+      versions: flowVersions.map(({ graph: _graph, ...summary }) => summary),
       published_version_id: "version-2",
     })
   );
+  // The list carries no graphs; picking a version fetches its own.
+  await page.route("**/api/flows/flow-1/versions/*", (route) => {
+    const versionId = new URL(route.request().url()).pathname.split("/").pop();
+    const version = flowVersions.find((entry) => entry.id === versionId);
+    return version
+      ? fulfillJson(route, { version })
+      : fulfillJson(route, { error: "Version not found" }, 404);
+  });
   return { getFlow: () => currentFlow };
 }
 

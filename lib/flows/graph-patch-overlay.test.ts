@@ -108,9 +108,13 @@ describe("overlayFlowGraphPatch", () => {
       selected: false,
       selectable: false,
     });
-    expect(readOnly.nodes[1]).toMatchObject({ selectable: false });
-    expect(readOnly.nodes[2]).toMatchObject({ selectable: false });
-    expect(readOnly.nodes[0]).not.toHaveProperty("selectable");
+    // Every draft node is locked, unchanged ones too, so reading a diff
+    // cannot move or select (and so edit) the draft underneath it.
+    const locked = { selectable: false, draggable: false, connectable: false };
+    expect(readOnly.nodes[0]).toMatchObject(locked);
+    expect(readOnly.nodes[1]).toMatchObject(locked);
+    expect(readOnly.nodes[2]).toMatchObject(locked);
+    expect(editable.nodes[0]).not.toHaveProperty("selectable");
   });
 
   it("should fade dropped edges and add proposed ones under their own ids", () => {

@@ -159,6 +159,9 @@ test.describe("Automation assistant patch", () => {
       { summary: "Notify #ops on failure.", graph: notifyPatchGraph },
     ]);
     await page.goto("/alex/automations/flow-1");
+    // ⌘I typed into another field stays with that field.
+    await page.locator("#flow-inspector-name").press("ControlOrMeta+i");
+    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
     await askAssistant(page, "Post to #ops when the review fails.");
 
     await page.getByTestId("flow-patch-change-notify-ops").click();
@@ -211,6 +214,14 @@ test.describe("Automation assistant patch", () => {
     await input.fill("Post to #ops when the review fails.");
     await input.press("Enter");
     const refine = page.getByTestId("flow-assistant-refine");
+    // Escape clears a half-typed refinement without losing the patch.
+    await refine.fill("only on build errors");
+    await refine.press("Escape");
+    await expect(refine).toHaveValue("");
+    await expect(page.getByTestId("flow-assistant-composer")).toHaveAttribute(
+      "data-state",
+      "pending"
+    );
     await refine.fill("Summarize the failure before posting.");
     await refine.press("Enter");
 
@@ -270,6 +281,11 @@ test.describe("Automation assistant patch", () => {
     await expect(page.getByTestId("flow-patch-change-label-pr")).toContainText(
       "Drops Label reviewed PRs"
     );
+    // The diff is read-only: unchanged draft nodes can't be selected (and so
+    // edited) or dragged while it is on screen.
+    const startNode = page.locator('.react-flow__node[data-id="start"]');
+    await expect(startNode).not.toHaveClass(/\bselectable\b/);
+    await expect(startNode).not.toHaveClass(/\bdraggable\b/);
     await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
 
     await page.getByTestId("flow-version-restore").click();

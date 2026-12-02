@@ -14,7 +14,7 @@ test.afterEach(async ({ request }) => {
   await resetState(request);
 });
 
-test("GET /api/flows/:id/versions should list published versions newest first, owner only", async ({
+test("GET /api/flows/:id/versions should list published versions newest first and serve each graph on its own, owner only", async ({
   request,
 }) => {
   await seedState(request, {
@@ -49,12 +49,29 @@ test("GET /api/flows/:id/versions should list published versions newest first, o
       (version: { version_number: number }) => version.version_number
     )
   ).toEqual([2, 1]);
-  expect(
-    body.versions[1].graph.nodes.map((node: { id: string }) => node.id)
-  ).toContain("post-summary");
+  // The menu needs no graph; each version's graph has its own route.
+  expect(body.versions[1]).not.toHaveProperty("graph");
 
-  const stranger = await request.get("/api/flows/flow-1/versions", {
-    headers: user2Headers,
+  const one = await request.get("/api/flows/flow-1/versions/version-1", {
+    headers: user1Headers,
   });
-  expect(stranger.status()).toBe(404);
+  expect(one.ok()).toBeTruthy();
+  const { version } = await one.json();
+  expect(version.version_number).toBe(1);
+  expect(version.graph.nodes.map((node: { id: string }) => node.id)).toContain(
+    "post-summary"
+  );
+
+  const missing = await request.get("/api/flows/flow-1/versions/version-9", {
+    headers: user1Headers,
+  });
+  expect(missing.status()).toBe(404);
+
+  for (const path of [
+    "/api/flows/flow-1/versions",
+    "/api/flows/flow-1/versions/version-1",
+  ]) {
+    const stranger = await request.get(path, { headers: user2Headers });
+    expect(stranger.status()).toBe(404);
+  }
 });
