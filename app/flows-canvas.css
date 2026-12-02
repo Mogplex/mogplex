@@ -204,6 +204,39 @@
     background: transparent;
   }
 
+  /* A patch or version diff outlines what it touches the way it draws what it
+     adds: changed nodes dashed in the accent, removed ones dashed and faded
+     with their title struck through. */
+  .flows-pane .flows-node-card.flows-node-variant-changed,
+  .flows-pane .flows-node-card.flows-node-variant-removed {
+    border: 1px dashed var(--primary);
+    box-shadow: none;
+  }
+
+  .flows-pane .flows-node-variant-changed .flows-node-kicker {
+    color: var(--primary);
+  }
+
+  .flows-pane .flows-node-card.flows-node-variant-removed {
+    border-color: color-mix(in srgb, var(--flows-tone-danger) 70%, transparent);
+    opacity: 0.6;
+  }
+
+  .flows-pane .flows-node-variant-removed .flows-node-kicker {
+    color: var(--flows-tone-danger);
+  }
+
+  .flows-pane .flows-node-variant-removed .flows-node-title {
+    text-decoration: line-through;
+  }
+
+  .flows-pane .react-flow__node.selected > .flows-node-card.flows-node-variant-ghost,
+  .flows-pane .flows-node-card.flows-node-variant-ghost[data-selected="true"],
+  .flows-pane .react-flow__node.selected > .flows-node-card.flows-node-variant-changed {
+    border-style: dashed;
+    border-color: var(--primary);
+  }
+
   /* Add error handler: a dashed slot off the error port, shown while the
      agent is selected or hovered. It drops below the card, clear of the next
      node in the row; in a vertical graph it runs out to the side instead. */

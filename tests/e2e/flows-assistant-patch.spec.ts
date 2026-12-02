@@ -1,0 +1,291 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  notifyPatchGraph,
+  refinedPatchGraph,
+  savedNodeIds,
+  savedXs,
+  setupPatchEditor,
+  strictlyIncreasing,
+  stubAssistantTurns,
+} from "./helpers/flows-assistant-patch-fixtures";
+
+const canvasNode = (page: Page, id: string) =>
+  page.locator(`.react-flow__node[data-id="${id}"] .flows-node-card`);
+
+/** The composer's left edge, less the minimap's right edge plus the 16px gutter. */
+async function minimapClearance(page: Page) {
+  const composer = await page
+    .getByTestId("flow-assistant-composer")
+    .boundingBox();
+  const minimap = await page.locator(".react-flow__minimap").boundingBox();
+  if (!composer || !minimap) throw new Error("composer or minimap not drawn");
+  return composer.x - (minimap.x + minimap.width + 16);
+}
+
+async function askAssistant(page: Page, request: string) {
+  await page.getByTestId("flow-assistant-toggle").click();
+  const input = page.getByTestId("flow-assistant-input");
+  await input.fill(request);
+  await input.press("Enter");
+  await expect(page.getByTestId("flow-assistant-composer")).toHaveAttribute(
+    "data-state",
+    "pending"
+  );
+}
+
+test.describe("Automation assistant patch", () => {
+  test("should draw the patch as ghosts with its cost and connections, and accept it as one undoable step", async ({
+    page,
+  }) => {
+    const { getFlow } = await setupPatchEditor(page, "dark");
+    const requests = await stubAssistantTurns(page, [
+      {
+        summary: "On a failed review, post to #ops and flag the PR.",
+        graph: notifyPatchGraph,
+      },
+    ]);
+    await page.goto("/alex/automations/flow-1");
+    await expect(canvasNode(page, "agent-1")).toBeVisible();
+
+    await askAssistant(page, "Post to #ops when the review fails.");
+
+    // The patch is on the real canvas, not in a side chat.
+    await expect(canvasNode(page, "notify-ops")).toHaveAttribute(
+      "data-variant",
+      "ghost"
+    );
+    await expect(canvasNode(page, "notify-ops")).toContainText(
+      "+ Slack · Send Slack message"
+    );
+    await expect(canvasNode(page, "label-attention")).toHaveAttribute(
+      "data-variant",
+      "ghost"
+    );
+    await expect(canvasNode(page, "agent-1")).toHaveAttribute(
+      "data-variant",
+      "default"
+    );
+    await expect(
+      page.locator(".react-flow__edge.flows-edge-patch-added")
+    ).toHaveCount(3);
+
+    const composer = page.getByTestId("flow-assistant-composer");
+    await expect(composer).toContainText("Post to #ops when the review fails.");
+    await expect(page.getByTestId("flow-assistant-patch-chips")).toContainText(
+      "+2 nodes"
+    );
+    await expect(page.getByTestId("flow-assistant-patch-chips")).toContainText(
+      "+3 edges"
+    );
+    await expect(
+      page.getByTestId("flow-assistant-connection-slack")
+    ).toHaveAttribute("data-ok", "true");
+    await expect(
+      page.getByTestId("flow-assistant-connection-github")
+    ).toHaveAttribute("data-ok", "true");
+    await expect(page.getByTestId("flow-assistant-cost-delta")).toHaveText(
+      "no cost change"
+    );
+
+    // The inspector lists the changes, and the palette folds to its strip.
+    await expect(page.getByTestId("flow-patch-review")).toContainText(
+      "Patch · 2 changes"
+    );
+    await expect(
+      page.getByTestId("flow-patch-change-notify-ops")
+    ).toContainText("Add Notify #ops on error of NEXTJS-REVIEWER");
+    await expect(page.locator(".flows-pane-grid")).toHaveClass(
+      /flows-pane-grid-sidebar-collapsed/
+    );
+
+    // The composer sent the conversation, never a request the draft already holds.
+    expect(requests).toHaveLength(1);
+
+    await page.getByTestId("flow-assistant-accept").click();
+    await expect(canvasNode(page, "notify-ops")).toHaveAttribute(
+      "data-variant",
+      "default"
+    );
+    await expect(
+      page.locator(".react-flow__edge.flows-edge-patch-added")
+    ).toHaveCount(0);
+    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
+    await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
+    await expect(page.locator(".flows-pane-grid")).not.toHaveClass(
+      /flows-pane-grid-sidebar-collapsed/
+    );
+    await expect(page.getByTestId("flow-problems")).toHaveText("0 problems");
+    await expect
+      .poll(() => savedNodeIds(getFlow().draft_graph))
+      .toEqual([
+        "agent-1",
+        "end",
+        "label-attention",
+        "label-pr",
+        "notify-ops",
+        "start",
+      ]);
+    // The patch was laid out as it was drawn: the error path runs left to right.
+    expect(
+      strictlyIncreasing(
+        savedXs(getFlow().draft_graph, [
+          "agent-1",
+          "notify-ops",
+          "label-attention",
+          "end",
+        ])
+      )
+    ).toBe(true);
+
+    // Accept is one step: a single undo takes the whole patch back out.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(
+      page.locator('.react-flow__node[data-id="notify-ops"]')
+    ).toHaveCount(0);
+    await expect(
+      page.locator('.react-flow__node[data-id="label-attention"]')
+    ).toHaveCount(0);
+    await expect
+      .poll(() => savedNodeIds(getFlow().draft_graph))
+      .toEqual(["agent-1", "end", "label-pr", "start"]);
+    await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
+  });
+
+  test("should tune a proposed node in its inspector before accepting", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "light");
+    await stubAssistantTurns(page, [
+      { summary: "Notify #ops on failure.", graph: notifyPatchGraph },
+    ]);
+    await page.goto("/alex/automations/flow-1");
+    await askAssistant(page, "Post to #ops when the review fails.");
+
+    await page.getByTestId("flow-patch-change-notify-ops").click();
+    await expect(page.getByTestId("flows-inspector-header")).toContainText(
+      "Proposed · Action"
+    );
+    const message = page.getByTestId("flow-action-slack-message");
+    await message.fill("Review failed on {{trigger.pr_url}}");
+    // Tuning edits the proposal: the draft does not change until Accept.
+    await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
+
+    await page.getByTestId("flow-assistant-accept").click();
+    await canvasNode(page, "notify-ops").click();
+    await expect(page.getByTestId("flows-inspector-header")).not.toContainText(
+      "Proposed"
+    );
+    await expect(page.getByTestId("flow-action-slack-message")).toHaveValue(
+      "Review failed on {{trigger.pr_url}}"
+    );
+  });
+
+  test("should remove the ghosts on Discard and iterate on the patch with Refine", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "dark");
+    const requests = await stubAssistantTurns(page, [
+      { summary: "Notify #ops on failure.", graph: notifyPatchGraph },
+      {
+        summary: "Summarize the failure first, then notify #ops with it.",
+        graph: refinedPatchGraph,
+      },
+    ]);
+    await page.goto("/alex/automations/flow-1");
+
+    await askAssistant(page, "Post to #ops when the review fails.");
+    await page.getByTestId("flow-assistant-discard").click();
+    await expect(
+      page.locator('.react-flow__node[data-id="notify-ops"]')
+    ).toHaveCount(0);
+    await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
+    await expect(page.getByTestId("flow-assistant-composer")).toHaveAttribute(
+      "data-state",
+      "idle"
+    );
+    await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
+    // The collapsed composer keeps the canvas gutter from the minimap.
+    await expect.poll(() => minimapClearance(page)).toBeGreaterThanOrEqual(0);
+
+    const input = page.getByTestId("flow-assistant-input");
+    await input.fill("Post to #ops when the review fails.");
+    await input.press("Enter");
+    const refine = page.getByTestId("flow-assistant-refine");
+    await refine.fill("Summarize the failure before posting.");
+    await refine.press("Enter");
+
+    await expect(canvasNode(page, "triage-failure")).toHaveAttribute(
+      "data-variant",
+      "ghost"
+    );
+    await expect(page.getByTestId("flow-assistant-request")).toContainText(
+      "Refine: Summarize the failure before posting."
+    );
+    await expect(page.getByTestId("flow-assistant-patch-chips")).toContainText(
+      "+3 nodes"
+    );
+    // One more agent at the draft's $0.02 per agent run.
+    await expect(page.getByTestId("flow-assistant-cost-delta")).toHaveText(
+      "~+$0.02 / run"
+    );
+    // The refinement continues the same conversation.
+    expect(requests).toHaveLength(3);
+    expect(
+      requests[2]?.messages.filter((message) => message.role === "user")
+    ).toHaveLength(2);
+  });
+
+  test("should diff a published version against the draft with the same ghosts, and restore it", async ({
+    page,
+  }) => {
+    const { getFlow } = await setupPatchEditor(page, "dark");
+    await page.goto("/alex/automations/flow-1");
+    await expect(canvasNode(page, "label-pr")).toBeVisible();
+
+    await page.getByTestId("flow-version-menu").click();
+    await expect(page.getByTestId("flow-version-list")).toContainText("v2Live");
+    await page.getByTestId("flow-version-1").click();
+
+    await expect(canvasNode(page, "post-summary")).toHaveAttribute(
+      "data-variant",
+      "ghost"
+    );
+    await expect(canvasNode(page, "label-pr")).toHaveAttribute(
+      "data-variant",
+      "removed"
+    );
+    await expect(canvasNode(page, "agent-1")).toHaveAttribute(
+      "data-variant",
+      "changed"
+    );
+    await expect(canvasNode(page, "agent-1")).toContainText(
+      "NEXTJS-REVIEWER (strict)"
+    );
+    await expect(page.getByTestId("flow-patch-review")).toContainText(
+      "v1 vs draft"
+    );
+    await expect(
+      page.getByTestId("flow-patch-change-post-summary")
+    ).toContainText("Brings back Post review summary");
+    await expect(page.getByTestId("flow-patch-change-label-pr")).toContainText(
+      "Drops Label reviewed PRs"
+    );
+    await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
+
+    await page.getByTestId("flow-version-restore").click();
+    await expect(canvasNode(page, "post-summary")).toHaveAttribute(
+      "data-variant",
+      "default"
+    );
+    await expect(
+      page.locator('.react-flow__node[data-id="label-pr"]')
+    ).toHaveCount(0);
+    await expect(canvasNode(page, "agent-1")).toContainText(
+      "NEXTJS-REVIEWER (strict)"
+    );
+    await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
+    await expect
+      .poll(() => savedNodeIds(getFlow().draft_graph))
+      .toEqual(["agent-1", "end", "post-summary", "start"]);
+  });
+});

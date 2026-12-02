@@ -52,3 +52,30 @@ export async function saveFlowVersion(
     );
   return data as FlowVersionRow;
 }
+
+/**
+ * Every published version of a flow, newest first. Draft-test snapshots share
+ * the table and the numbering but nobody published them, so they are left
+ * out. Callers check ownership of the flow first.
+ */
+export async function listPublishedFlowVersions(flowId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("flow_versions")
+    .select("id, flow_id, version_number, graph, created_at")
+    .eq("flow_id", flowId)
+    .eq("is_test", false)
+    .order("version_number", { ascending: false });
+  if (error)
+    throw new FlowServiceError(
+      "FLOW_STORAGE_FAILED",
+      "Could not read workflow versions.",
+      { cause: error }
+    );
+  return ((data ?? []) as FlowVersionRow[]).map((row) => ({
+    id: row.id,
+    flow_id: row.flow_id,
+    version_number: row.version_number,
+    graph: coerceGraph(row.graph),
+    created_at: row.created_at,
+  }));
+}

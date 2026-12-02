@@ -18,7 +18,7 @@ import { formatDuration } from "@/lib/flows/run-presentation"
 import type { FlowSaveStatus } from "@/lib/flows/save-presentation"
 import { flowSaveStateLabel } from "@/lib/flows/save-presentation"
 
-const LIFECYCLE_LABEL: Record<AutomationLifecycle, string> = {
+export const LIFECYCLE_LABEL: Record<AutomationLifecycle, string> = {
   live: "Live",
   paused: "Paused",
   draft: "Draft",

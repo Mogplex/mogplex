@@ -1,0 +1,103 @@
+"use client"
+
+import { useMemo, type ReactNode } from "react"
+import { FlowAssistantComposer, type FlowAssistantPatchReview } from "@/components/flows/flow-assistant-composer"
+import { summarizeFlowGraphPatch } from "@/lib/flows/graph-patch"
+import { checkPatchConnections, estimatePatchCostDelta, formatPatchCostDelta } from "@/lib/flows/graph-patch-review"
+import type { Flow } from "@/lib/types"
+import { EditorVersionList } from "./editor-version-list"
+import { FlowPatchReviewPanel } from "./patch-review-panel"
+import type { FlowGraphOverlayModel } from "./use-flow-graph-overlay"
+import type { useFlowGraphOverlayActions } from "./use-flow-graph-overlay-actions"
+
+export interface FlowPatchSurfacesParams {
+  model: FlowGraphOverlayModel
+  actions: ReturnType<typeof useFlowGraphOverlayActions>
+  selectedFlow: Flow | undefined
+  /** Whether the inspector has a node to show instead of the review. */
+  hasSelectedNode: boolean
+  assistantOpen: boolean
+  setAssistantOpen: (open: boolean) => void
+  averageRunCostUsd: number | null
+  slackTeamIds: string[]
+  githubConnected: boolean
+  hasUnpublishedChanges: boolean
+  lifecycleLabel: string
+}
+
+/**
+ * The three places a patch or version diff shows up besides the canvas: the
+ * assistant composer at the foot of the canvas, the review in the inspector,
+ * and the versions menu in the header.
+ */
+export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
+  composer: ReactNode
+  reviewPanel: ReactNode
+  versionMenu: ReactNode
+} {
+  const { model, actions, selectedFlow, assistantOpen, setAssistantOpen } = params
+  const { overlay, patch, draftGraph } = model
+  const draftAgentCount = draftGraph?.nodes.filter((node) => node.type === "agent").length ?? 0
+
+  const review = useMemo<FlowAssistantPatchReview | null>(() => {
+    if (overlay?.kind !== "patch" || !patch) return null
+    return {
+      summary: overlay.summary,
+      valid: overlay.valid,
+      errors: overlay.errors,
+      chips: summarizeFlowGraphPatch(patch),
+      costDelta: formatPatchCostDelta(
+        estimatePatchCostDelta({ patch, averageRunCostUsd: params.averageRunCostUsd, draftAgentCount }),
+      ),
+      connections: checkPatchConnections(patch, {
+        slackTeamIds: params.slackTeamIds,
+        githubConnected: params.githubConnected,
+      }),
+    }
+  }, [draftAgentCount, overlay, params.averageRunCostUsd, params.githubConnected, params.slackTeamIds, patch])
+
+  const closeAssistant = () => {
+    if (overlay?.kind === "patch") actions.discard()
+    setAssistantOpen(false)
+  }
+
+  const composer = assistantOpen && selectedFlow && draftGraph ? (
+    <FlowAssistantComposer
+      key={selectedFlow.id}
+      flowId={selectedFlow.id}
+      graph={overlay?.kind === "patch" ? overlay.graph : draftGraph}
+      review={review}
+      onPropose={actions.propose}
+      onAccept={() => {
+        actions.accept()
+        setAssistantOpen(false)
+      }}
+      onDiscard={actions.discard}
+      onClose={closeAssistant}
+    />
+  ) : null
+
+  const reviewPanel = overlay && !params.hasSelectedNode ? (
+    <FlowPatchReviewPanel
+      overlay={overlay}
+      changes={model.changes}
+      liveVersionId={selectedFlow?.published_version_id ?? null}
+      onSelectChange={actions.selectChange}
+      onRestore={actions.restoreVersion}
+      onClose={actions.discard}
+    />
+  ) : null
+
+  const versionMenu = selectedFlow ? (
+    <EditorVersionList
+      flowId={selectedFlow.id}
+      hasUnpublishedChanges={params.hasUnpublishedChanges}
+      lifecycleLabel={params.lifecycleLabel}
+      blockedReason={overlay?.kind === "patch" ? "Accept or discard the patch to compare versions." : null}
+      activeVersionId={overlay?.kind === "version" ? overlay.version.id : null}
+      onSelectVersion={actions.showVersion}
+    />
+  ) : null
+
+  return { composer, reviewPanel, versionMenu }
+}

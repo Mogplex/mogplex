@@ -45,11 +45,15 @@ export interface FlowInspectorPanelProps {
   gridRef: RefObject<HTMLDivElement | null>
   open: boolean
   animateOpen: boolean
-  /** Rendered instead of the inspector while the assistant is open. */
+  /** Rendered instead of the inspector: the review of a patch or version diff. */
   assistant: ReactNode | null
   selectedFlow: Flow | undefined
   draft: FlowDraftSnapshot | null
   selectedNode: FlowCanvasNode | null
+  /** The selected node is a proposal: edits tune the patch, not the draft. */
+  selectedNodeProposed?: boolean
+  /** Deletes a proposed node from the patch. */
+  onRemoveProposedNode?: (nodeId: string) => void
   /** The type-specific editor for the selected node. */
   nodeInspector: ReactNode
   latestFlowRun: FlowRunRecord | null
@@ -131,7 +135,9 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
           <div data-testid="flows-inspector-header" className="flows-panel-header justify-between gap-3">
             <div className="min-w-0">
               <div className="font-mono text-[10.5px] leading-none font-medium tracking-[0.12em] text-muted-foreground uppercase">
-                {selectedNode ? nodeKicker(selectedNode, props.triggerProvider) : "Automation"}
+                {selectedNode
+                  ? `${props.selectedNodeProposed ? "Proposed · " : ""}${nodeKicker(selectedNode, props.triggerProvider)}`
+                  : "Automation"}
               </div>
               <div className="mt-1 truncate text-sm leading-5 font-semibold text-foreground">
                 {selectedNode ? String(selectedNode.data.label || NODE_KICKERS[selectedNode.type ?? ""] || "Node") : draft.name || selectedFlow.name}
@@ -152,10 +158,18 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="flows-theme">
-                    <DropdownMenuItem onSelect={() => props.onDuplicateNode(selectedNode.id)}>Duplicate</DropdownMenuItem>
-                    <DropdownMenuItem variant="destructive" onSelect={() => props.onDeleteNode(selectedNode.id)}>
-                      Delete node
-                    </DropdownMenuItem>
+                    {props.selectedNodeProposed && props.onRemoveProposedNode ? (
+                      <DropdownMenuItem variant="destructive" onSelect={() => props.onRemoveProposedNode?.(selectedNode.id)}>
+                        Remove from patch
+                      </DropdownMenuItem>
+                    ) : (
+                      <>
+                        <DropdownMenuItem onSelect={() => props.onDuplicateNode(selectedNode.id)}>Duplicate</DropdownMenuItem>
+                        <DropdownMenuItem variant="destructive" onSelect={() => props.onDeleteNode(selectedNode.id)}>
+                          Delete node
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : null}

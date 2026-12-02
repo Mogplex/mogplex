@@ -15,8 +15,9 @@ import { type FlowCanvasEdge, type FlowCanvasNode, type FlowDraftClipboard } fro
 import type { Flow, PersonalFlowTemplatePage } from "@/lib/types"
 import type { FlowRunAction } from "@/lib/flows/run-presentation"
 import { FlowRunDetailsDialog } from "./flow-run-details"
-import { FlowAssistantPanel } from "@/components/flows/flow-assistant-panel"
+import { useAssistantShortcut } from "@/components/flows/flow-assistant-composer"
 import { useFlowAssistantPanel } from "@/hooks/use-flow-assistant-panel"
+import { automationLifecycle } from "@/lib/flows/automation-list"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { SidebarExpand } from "iconoir-react"
 import {
@@ -44,6 +45,10 @@ import { FAILURE_HANDLE_ID } from "@/lib/flows/graph"
 import { useRunReplay } from "./flows-pane/use-run-replay"
 import { useReplayCanvas, useReplayViewport } from "./flows-pane/run-replay-canvas"
 import { ReplayBanner, ReplayDrawer, replayInspectorTabs } from "./flows-pane/run-replay-view"
+import { useFlowGraphOverlayModel } from "./flows-pane/use-flow-graph-overlay"
+import { useFlowGraphOverlayActions } from "./flows-pane/use-flow-graph-overlay-actions"
+import { useFlowPatchSurfaces } from "./flows-pane/flow-patch-surfaces"
+import { LIFECYCLE_LABEL } from "./flows-pane/editor-header-status"
 
 const NO_FLOWS: Flow[] = []
 const NO_EDGES: FlowCanvasEdge[] = []
@@ -174,9 +179,12 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     generatedWebhookSecretState, setGeneratedWebhookSecretState, generatedWebhookSecret,
   } = useFlowSandboxTestState({ selectedFlowId })
 
+  // An assistant patch or version diff drawn over the draft; the draft itself is untouched.
+  const overlayModel = useFlowGraphOverlayModel(draft)
+
   // Derived value hooks
   const derivedSelection = useFlowDerivedSelection({
-    draft, selectedFlow, agents, installations, slackInstallationsResponse, scope,
+    draft: overlayModel.selectionDraft, selectedFlow, agents, installations, slackInstallationsResponse, scope,
   })
   // Slack channels page through the team id of the selected action/start node,
   // so the SWR key must derive from the selection, not the draft's start node.
@@ -201,7 +209,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     kind: "edge", x, y, flowPosition: null, nodeId: null, nodeType: null, edgeId,
   }), [setContextMenu])
   const derivedCanvas = useFlowDerivedCanvas({
-    draft, triggerAccountLabel: derivedSelection.triggerAccountLabel,
+    draft: overlayModel.viewDraft, triggerAccountLabel: derivedSelection.triggerAccountLabel,
     selectedStartConfig: derivedSelection.selectedStartConfig, repos, contextMenu,
     openEdgeContextMenu: openEdgeInsertMenu,
     openErrorHandlerMenu, agents, latestFlowRun: derivedRuns.latestFlowRun,
@@ -218,14 +226,15 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     canQuickReplaceFlowModel, effectiveLegacyAgentNodes } = derivedOptions
   const { flowRuns, latestFlowRun, latestFlowRunStatus, selectedRunSummary } = derivedRuns
   const { renderedCanvasNodes, currentTriggerNode, currentTriggerLabel, currentTriggerProvider,
-    sandboxTestRepos, hasCanvasSelection, contextMenuPosition, edgeTypes, renderedEdges, draftGraph } = derivedCanvas
+    sandboxTestRepos, hasCanvasSelection, contextMenuPosition, edgeTypes, renderedEdges } = derivedCanvas
+  const { draftGraph } = overlayModel
 
   // Narrow panes show the inspector as an overlay that opens on selection;
   // "Back to automation" keeps it open on the automation's own settings.
   const [automationSheetOpen, setAutomationSheetOpen] = useState(false)
   if (selectedNode && automationSheetOpen) setAutomationSheetOpen(false)
   const inspectorOpen = Boolean(selectedFlow && (selectedNode || automationSheetOpen))
-  const rightSheetOpen = assistantPanelOpen || inspectorOpen
+  const rightSheetOpen = inspectorOpen
   const inspectorDockCollapsed = inspectorCollapsed && !rightSheetOpen
   const selectedRunDetail = selectedRunDetailResponse?.run ?? null
 
@@ -271,9 +280,12 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     setContextMenu, updateDraft, editorRef, canvasRef, reactFlowRef,
   })
   const { insertNodeOnEdge, appendNodeAfter, layoutCanvas, tidyCanvasLayout, straightenCanvasSelection, nudgeCanvasSelection,
-    applyAssistantGraph } = useFlowGraphOperations({
+    applyGraphPatch, restoreGraph } = useFlowGraphOperations({
     draft, updateDraft, agents, selectedStartConfigEvent: selectedStartConfig?.event, reactFlowRef,
   })
+  const overlayActions = useFlowGraphOverlayActions({ model: overlayModel, renderedEdges, updateDraft, onNodesChange, applyGraphPatch, restoreGraph, sidebarCollapsed, setSidebarCollapsed, reactFlowRef })
+  const inspectorUpdateNodeData = overlayActions.routeUpdateNodeData(updateNodeData)
+  const inspectorDeleteNode = () => { if (overlayModel.selectedNodeProposed && selectedNode) overlayActions.removeProposedNode(selectedNode.id); else deleteSelectedNode() }
   const { runFlowJobAction, createReviewFindingIssue } = useFlowRunHandlers({
     activeRunActionsRef, setActiveRunActions, reviewFindingIssueActionId, setReviewFindingIssueActionId,
     selectedRunDetail, mutateFlowRuns, mutateFlows, mutateSelectedRunDetail,
@@ -283,7 +295,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     runDetail: selectedRunDetail, runDetailError: selectedRunDetailError, edges: draft?.edges ?? NO_EDGES, selectCanvasNode,
     viewport: replayViewport })
   const paletteCollapsed = sidebarCollapsed || replay.paletteCollapsed
-  const replayCanvas = useReplayCanvas(renderedCanvasNodes, renderedEdges, replay)
+  const replayCanvas = useReplayCanvas(renderedCanvasNodes, overlayActions.canvasEdges, replay)
   const replayRetry = { activeRunActions, onRunAction: (jobId: string, action: FlowRunAction) => { void runFlowJobAction(jobId, action) } }
   const { runAutomationSandboxTest, generateWebhookSecret, copyWebhookValue, runTriggerTest } = useFlowTestHandlers({
     sandboxTestRepoId, setSandboxTestRunning, setSandboxTestResult, setSandboxTestError,
@@ -307,9 +319,9 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     return () => cancelAnimationFrame(raf)
   }, [rightSheetOpen, setRightSheetAnimateOpen])
 
-  // Refit when the assistant panel opens; selecting a node never moves the view.
+  // Refit when the assistant opens; selecting a node never moves the view.
   useEffect(() => {
-    if (!rightSheetAnimateOpen || !assistantPanelOpen || !selectedFlowId) return
+    if (!assistantPanelOpen || !selectedFlowId) return
     const flowId = selectedFlowId
     let fitRaf: number | null = null
     const layoutRaf = requestAnimationFrame(() => {
@@ -318,7 +330,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
       })
     })
     return () => { cancelAnimationFrame(layoutRaf); if (fitRaf !== null) cancelAnimationFrame(fitRaf) }
-  }, [assistantPanelOpen, rightSheetAnimateOpen, selectedFlowId])
+  }, [assistantPanelOpen, selectedFlowId])
 
   useEffect(() => {
     if (!selectedAgentNode || selectedAgentNode.data.autofixSandbox !== true) {
@@ -347,6 +359,11 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const automationsHref = scope ? buildAutomationsHref(scope) : "/"
   const routeFlowMissing = Boolean(flowId && flows && !flows.some((flow) => flow.id === flowId))
   const configureTrigger = () => { if (currentTriggerNode) selectCanvasNode(currentTriggerNode.id) }
+  const lifecycleLabel = selectedFlow ? LIFECYCLE_LABEL[automationLifecycle(selectedFlow)] : ""
+  const { composer, reviewPanel, versionMenu } = useFlowPatchSurfaces({ model: overlayModel, actions: overlayActions, selectedFlow, hasSelectedNode: Boolean(selectedNode),
+    assistantOpen: assistantPanelOpen, setAssistantOpen: setAssistantPanelOpen, averageRunCostUsd: estimate.costUsd, slackTeamIds: slackInstallations.map((i) => i.teamId),
+    githubConnected: (installations?.length ?? 0) > 0, hasUnpublishedChanges: dirty || hasUnpublishedGraphChanges, lifecycleLabel })
+  useAssistantShortcut(toggleAssistantPanel, Boolean(selectedFlow && draft))
 
   return (
     <div className="flows-pane relative flex h-full min-h-0 flex-col bg-background">
@@ -361,13 +378,13 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
             activeFlowTab={replay.active ? "runs" : activeFlowTab} onTabChange={(tab) => { if (replay.active) replay.exitReplay(); setActiveFlowTab(tab) }} runsCount={flowRuns.length}
             canUndo={canUndo && !draftReadOnly} canRedo={canRedo && !draftReadOnly} editingDisabled={draftReadOnly} onUndo={undoDraft} onRedo={redoDraft} layoutMenu={<FlowLayoutMenuItems onLayout={(mode) => { layoutCanvas(mode) }} onStraighten={() => straightenCanvasSelection()} />}
             assistantOpen={assistantPanelOpen} onToggleAssistant={() => toggleAssistantPanel()} onRunTest={configureTrigger} publishing={publishing} shouldPublishLatestDraft={shouldPublishLatestDraft}
-            primaryActionLabel={primaryActionLabel} primaryActionClassName={primaryActionClassName} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()} />
+            primaryActionLabel={primaryActionLabel} primaryActionClassName={primaryActionClassName} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()} versionMenu={versionMenu} />
           <EditorToolbarLegacyBanner effectiveLegacyAgentNodes={effectiveLegacyAgentNodes} />
         </>
       ) : null}
       {inspectorDockCollapsed && <button type="button" onClick={() => setInspectorCollapsed(false)} aria-label="Expand inspector" title="Expand inspector" className="flows-inspector-dock-toggle absolute right-3 top-[60px] z-30 size-8 place-items-center rounded-md border border-border bg-card/95 text-muted-foreground shadow-sm transition-colors hover:border-foreground/25 hover:text-foreground"><SidebarExpand className="size-4 rotate-180" /></button>}
       <div ref={paneGridRef} style={{ "--flows-panel-width": `${panelWidth}px` } as CSSProperties}
-        className={cn("flows-pane-grid grid min-h-0 flex-1", inspectorOpen && "flows-pane-grid-inspector-open", assistantPanelOpen && "flows-pane-grid-assistant-open", paletteCollapsed && "flows-pane-grid-sidebar-collapsed", inspectorDockCollapsed && "flows-pane-grid-inspector-collapsed")}>
+        className={cn("flows-pane-grid grid min-h-0 flex-1", inspectorOpen && "flows-pane-grid-inspector-open", paletteCollapsed && "flows-pane-grid-sidebar-collapsed", inspectorDockCollapsed && "flows-pane-grid-inspector-collapsed")}>
         <NodeLibrarySidebar sidebarCollapsed={paletteCollapsed} onCollapse={(collapsed) => { replay.setPaletteCollapsed(collapsed); setSidebarCollapsed(collapsed) }} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} />
         <section ref={editorRef} tabIndex={0} onMouseDownCapture={() => editorRef.current?.focus()} className="flows-editor-column min-w-0 min-h-0 flex flex-col bg-transparent outline-none">
           {!selectedFlow || !draft ? <div data-testid="flow-editor-placeholder" className="flex h-full flex-col items-center justify-center gap-2 font-sans text-sm text-muted-foreground">{routeFlowMissing ? <><span>This automation does not exist or you no longer have access to it.</span><a href={automationsHref} className="text-foreground underline underline-offset-4">Back to Automations</a></> : flowId || isLoading ? "Loading automation…" : "Select or create a flow to begin."}</div> : (
@@ -376,7 +393,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
                 <div ref={canvasRef} tabIndex={-1} onMouseDownCapture={() => canvasRef.current?.focus()} className="relative min-h-0 flex-1 outline-none">
                   <ReactFlow nodes={replayCanvas.nodes} edges={replayCanvas.edges} nodeTypes={NODE_TYPES} edgeTypes={edgeTypes} colorMode={canvasColorMode} panOnDrag={spacePanActive ? [0, 1] : false} selectionOnDrag={!spacePanActive}
                     panActivationKeyCode={null} deleteKeyCode={null} nodesDraggable={!draftReadOnly} nodesConnectable={!draftReadOnly} onPaneContextMenu={draftReadOnly ? undefined : handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
-                    onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onSelectionChange={onSelectionChange} onMoveStart={(e) => { if (e) closeContextMenu() }}
+                    onNodesChange={overlayActions.handleNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onSelectionChange={onSelectionChange} onMoveStart={(e) => { if (e) closeContextMenu() }}
                     onMoveEnd={(_e, v) => updateDraft((c) => ({ ...c, viewport: v }), { recordHistory: false })} defaultViewport={draft.viewport}
                     onNodeContextMenu={(e, n) => { e.preventDefault(); e.stopPropagation(); if (draftReadOnly) return; canvasRef.current?.focus(); openNodeContextMenu(n as FlowCanvasNode, e.clientX, e.clientY) }}
                     onEdgeContextMenu={(e, ed) => { e.preventDefault(); e.stopPropagation(); if (draftReadOnly) return; canvasRef.current?.focus(); openEdgeContextMenu(ed.id, e.clientX, e.clientY) }}
@@ -390,6 +407,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
                     saving={saving} dirty={dirty} draftNodes={draft?.nodes ?? []} runContextMenuAction={runContextMenuAction} addNode={addNode} insertNodeOnEdge={insertNodeOnEdge} appendNodeAfter={appendNodeAfter} tidyCanvasLayout={tidyCanvasLayout} straightenCanvasSelection={straightenCanvasSelection}
                     undoDraft={undoDraft} redoDraft={redoDraft} persistFlow={persistFlow} duplicateSelectedCanvasItems={duplicateSelectedCanvasItems} deleteSelectedCanvasItems={deleteSelectedCanvasItems} selectAllCanvasAgents={selectAllCanvasAgents}
                     clearCanvasSelection={clearCanvasSelection} duplicateContextMenuNode={duplicateContextMenuNode} deleteContextMenuNode={deleteContextMenuNode} />}
+                  {composer}
                 </div>
                 {replay.active ? <ReplayDrawer replay={replay} flowRuns={flowRuns} selectedNodeId={selectedNode?.id ?? null} onSelectNode={selectCanvasNode} />
                   : <ExecutionBar flowRuns={flowRuns} latestFlowRun={latestFlowRun} latestFlowRunStatus={latestFlowRunStatus} onViewRuns={() => setActiveFlowTab("runs")} onSelectRun={replay.enterRun} />}
@@ -400,25 +418,25 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
         </section>
         <FlowRunDetailsDialog open={replay.detailsOpen && Boolean(selectedRunId)} runDetail={selectedRunDetail} runSummary={selectedRunSummary} loading={selectedRunDetailLoading} error={selectedRunDetailError} activeRunActions={activeRunActions} reviewFindingIssueActionId={reviewFindingIssueActionId}
           onOpenChange={(o) => { if (!o) replay.setDetailsOpen(false) }} onRunAction={(j, a) => { void runFlowJobAction(j, a) }} onCreateReviewFindingIssue={(f) => { void createReviewFindingIssue(f) }} />
-        {rightSheetOpen && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { if (assistantPanelOpen) setAssistantPanelOpen(false); else { clearCanvasSelection(); setAutomationSheetOpen(false) } }} />}
+        {rightSheetOpen && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { clearCanvasSelection(); setAutomationSheetOpen(false) }} />}
         <FlowInspectorPanel panelWidth={panelWidth} onPanelWidthChange={setPanelWidth} gridRef={paneGridRef} open={rightSheetOpen} animateOpen={rightSheetAnimateOpen}
-          assistant={assistantPanelOpen && selectedFlow && draftGraph ? <FlowAssistantPanel key={selectedFlow.id} flowId={selectedFlow.id} graph={draftGraph} onApplyGraph={applyAssistantGraph} /> : null}
+          assistant={reviewPanel} selectedNodeProposed={overlayModel.selectedNodeProposed} onRemoveProposedNode={overlayActions.removeProposedNode}
           selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} latestFlowRun={latestFlowRun} scrollRef={inspectorScrollRef} onCollapse={() => setInspectorCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); setAutomationSheetOpen(true) }}
           onDuplicateNode={duplicateContextMenuNode} onDeleteNode={deleteContextMenuNode} updateDraft={updateDraft} onFlowNameChange={handleFlowNameChange}
           readOnly={draftReadOnly} replayTabs={replayInspectorTabs(replay, { scope, selectedNodeId: selectedNode?.id ?? null, ...replayRetry })}
           triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={() => { if (currentTriggerNode) selectCanvasNode(currentTriggerNode.id) }} onOpenAssistant={() => toggleAssistantPanel()}
           nodeInspector={<>
-                    {selectedAgentNode && <AgentInspector node={selectedAgentNode} draft={draft} agents={agents ?? []} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} selectedAgentDefinition={selectedAgentDefinition} availableModelOptions={availableModelOptions} enabledModelIds={enabledModelIds} quickReplaceFlowModelId={quickReplaceFlowModelId} quickReplaceFlowModelName={quickReplaceFlowModelName} canQuickReplaceFlowModel={canQuickReplaceFlowModel} harnessesResponse={harnessesResponse} harnessesLoading={harnessesLoading} harnessesError={harnessesError} apiKeysSettingsHref={apiKeysSettingsHref} sandboxTestRepoId={sandboxTestRepoId} onSandboxTestRepoIdChange={setSandboxTestRepoId} sandboxTestRepos={sandboxTestRepos} sandboxTestResult={sandboxTestResult} sandboxTestError={sandboxTestError} sandboxTestRunning={sandboxTestRunning} onRunSandboxTest={runAutomationSandboxTest} onClearSandboxTest={() => { setSandboxTestResult(null); setSandboxTestError(null) }} selectedStartConfig={selectedStartConfig} errorRouted={selectedAgentErrorRouted} onStopOnError={() => updateDraft((c) => ({ ...c, edges: c.edges.filter((e) => !(e.source === selectedAgentNode.id && e.sourceHandle === FAILURE_HANDLE_ID)) }), { mergeKey: "agent-stop-on-error" })} onAddErrorHandler={(x, y) => openErrorHandlerMenu(selectedAgentNode.id, x, y)} />}
-                    {selectedStartNode && selectedFlow && <StartInspector node={selectedStartNode} selectedFlow={selectedFlow} updateNodeData={updateNodeData} installations={installations || []} triggerInstallationIds={triggerInstallationIds} updateTriggerInstallations={updateTriggerInstallations} slackInstallations={slackInstallations} slackChannels={slackChannels} slackChannelsLoading={slackChannelsLoading} slackChannelsLoadingMore={slackChannelsLoadingMore} slackChannelsHaveMore={slackChannelsHaveMore} slackChannelPageCount={slackChannelPageCount} setSlackChannelPageCount={setSlackChannelPageCount} slackConnectionsHref={slackConnectionsHref} selectedSlackTeamId={selectedSlackTeamId} generatedWebhookSecret={generatedWebhookSecret} webhookSecretGenerating={webhookSecretGenerating} generateWebhookSecret={generateWebhookSecret} copyWebhookValue={copyWebhookValue} dirty={dirty} triggerTestRunning={triggerTestRunning} runTriggerTest={runTriggerTest} />}
-                    {selectedActionNode && <ActionInspector node={selectedActionNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} slackInstallations={slackInstallations} slackChannels={slackChannels} slackChannelsLoading={slackChannelsLoading} slackChannelsLoadingMore={slackChannelsLoadingMore} slackChannelsHaveMore={slackChannelsHaveMore} onLoadMoreSlackChannels={() => void setSlackChannelPageCount(slackChannelPageCount + 1)} slackConnectionsHref={slackConnectionsHref} selectedSlackTeamId={selectedSlackTeamId} />}
-                    {selectedConditionNode && <ConditionInspector node={selectedConditionNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}{selectedClassifyNode && <ClassifyInspector node={selectedClassifyNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}
-                    {selectedParallelNode && <ParallelInspector node={selectedParallelNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}
-                    {selectedJoinNode && <JoinInspector node={selectedJoinNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}
-                    {selectedDelayNode && <DelayInspector node={selectedDelayNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}
-                    {selectedAwaitEventNode && <AwaitEventInspector node={selectedAwaitEventNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}
-                    {selectedSetVariableNode && <SetVariableInspector node={selectedSetVariableNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}
-                    {selectedTransformNode && <TransformInspector node={selectedTransformNode} updateNodeData={updateNodeData} onDelete={deleteSelectedNode} />}
-                    {selectedEndNode && <EndInspector node={selectedEndNode} updateNodeData={updateNodeData} />}
+                    {selectedAgentNode && <AgentInspector node={selectedAgentNode} draft={draft} agents={agents ?? []} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} selectedAgentDefinition={selectedAgentDefinition} availableModelOptions={availableModelOptions} enabledModelIds={enabledModelIds} quickReplaceFlowModelId={quickReplaceFlowModelId} quickReplaceFlowModelName={quickReplaceFlowModelName} canQuickReplaceFlowModel={canQuickReplaceFlowModel} harnessesResponse={harnessesResponse} harnessesLoading={harnessesLoading} harnessesError={harnessesError} apiKeysSettingsHref={apiKeysSettingsHref} sandboxTestRepoId={sandboxTestRepoId} onSandboxTestRepoIdChange={setSandboxTestRepoId} sandboxTestRepos={sandboxTestRepos} sandboxTestResult={sandboxTestResult} sandboxTestError={sandboxTestError} sandboxTestRunning={sandboxTestRunning} onRunSandboxTest={runAutomationSandboxTest} onClearSandboxTest={() => { setSandboxTestResult(null); setSandboxTestError(null) }} selectedStartConfig={selectedStartConfig} errorRouted={selectedAgentErrorRouted} onStopOnError={() => updateDraft((c) => ({ ...c, edges: c.edges.filter((e) => !(e.source === selectedAgentNode.id && e.sourceHandle === FAILURE_HANDLE_ID)) }), { mergeKey: "agent-stop-on-error" })} onAddErrorHandler={(x, y) => openErrorHandlerMenu(selectedAgentNode.id, x, y)} />}
+                    {selectedStartNode && selectedFlow && <StartInspector node={selectedStartNode} selectedFlow={selectedFlow} updateNodeData={inspectorUpdateNodeData} installations={installations || []} triggerInstallationIds={triggerInstallationIds} updateTriggerInstallations={updateTriggerInstallations} slackInstallations={slackInstallations} slackChannels={slackChannels} slackChannelsLoading={slackChannelsLoading} slackChannelsLoadingMore={slackChannelsLoadingMore} slackChannelsHaveMore={slackChannelsHaveMore} slackChannelPageCount={slackChannelPageCount} setSlackChannelPageCount={setSlackChannelPageCount} slackConnectionsHref={slackConnectionsHref} selectedSlackTeamId={selectedSlackTeamId} generatedWebhookSecret={generatedWebhookSecret} webhookSecretGenerating={webhookSecretGenerating} generateWebhookSecret={generateWebhookSecret} copyWebhookValue={copyWebhookValue} dirty={dirty} triggerTestRunning={triggerTestRunning} runTriggerTest={runTriggerTest} />}
+                    {selectedActionNode && <ActionInspector node={selectedActionNode} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} slackInstallations={slackInstallations} slackChannels={slackChannels} slackChannelsLoading={slackChannelsLoading} slackChannelsLoadingMore={slackChannelsLoadingMore} slackChannelsHaveMore={slackChannelsHaveMore} onLoadMoreSlackChannels={() => void setSlackChannelPageCount(slackChannelPageCount + 1)} slackConnectionsHref={slackConnectionsHref} selectedSlackTeamId={selectedSlackTeamId} />}
+                    {selectedConditionNode && <ConditionInspector node={selectedConditionNode} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} />}{selectedClassifyNode && <ClassifyInspector node={selectedClassifyNode} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} />}
+                    {selectedParallelNode && <ParallelInspector node={selectedParallelNode} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} />}
+                    {selectedJoinNode && <JoinInspector node={selectedJoinNode} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} />}
+                    {selectedDelayNode && <DelayInspector node={selectedDelayNode} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} />}
+                    {selectedAwaitEventNode && <AwaitEventInspector node={selectedAwaitEventNode} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} />}
+                    {selectedSetVariableNode && <SetVariableInspector node={selectedSetVariableNode} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} />}
+                    {selectedTransformNode && <TransformInspector node={selectedTransformNode} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} />}
+                    {selectedEndNode && <EndInspector node={selectedEndNode} updateNodeData={inspectorUpdateNodeData} />}
           </>} />
       </div>
       <SaveTemplateDialog open={saveTemplateOpen} onOpenChange={setSaveTemplateOpen} saveTemplateName={saveTemplateName} onNameChange={setSaveTemplateName} saveTemplateScope={saveTemplateScope} onScopeChange={setSaveTemplateScope} savingTemplate={savingTemplate} onSave={() => void saveSelectedFlowAsTemplate()} activeTeamId={activeTeamId} teamTemplatesCanWrite={teamTemplatesCanWrite} />

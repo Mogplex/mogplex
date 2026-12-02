@@ -70,13 +70,6 @@ test("docked panel sits flush under the editor header", async ({ page }) => {
   const selected = await headerEdges(page);
   expect(selected).not.toBeNull();
   expect(selected!.panelHeaderTop).toBeCloseTo(selected!.toolbarBottom, 0);
-
-  // Assistant panel: same shell, same alignment.
-  await page.getByTestId("flow-assistant-toggle").click();
-  await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
-  const assistant = await headerEdges(page);
-  expect(assistant).not.toBeNull();
-  expect(assistant!.panelHeaderTop).toBeCloseTo(assistant!.toolbarBottom, 0);
 });
 
 test("docked panel resizes by drag and keyboard, and remembers its width", async ({
