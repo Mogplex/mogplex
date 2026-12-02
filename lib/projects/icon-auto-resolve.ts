@@ -4,7 +4,7 @@
  * the lookup never repeats. A cleared icon is never resolved again.
  *
  * Per repo:  unset ──ensure──▶ resolving ──ok──▶ stored
- *                                   └──error──▶ failed (dot; retried next visit)
+ *                                   └──error──▶ failed (dot; retried next session)
  *            cleared / stored: ensure does nothing.
  */
 
@@ -31,6 +31,15 @@ export function createIconAutoResolver(deps: {
   request: (repoId: string) => Promise<ResolvedIcon | null>;
   /** Called once the server answered, to update cached repos. */
   onStored: (repoId: string, icon: ResolvedIcon) => void;
+  /**
+   * Repos whose lookup failed earlier in this browser session. Skipping them
+   * keeps a GitHub outage or rate limit from costing one request per project
+   * on every page load; a new session tries again.
+   */
+  failures?: {
+    has: (repoId: string) => boolean;
+    add: (repoId: string) => unknown;
+  };
 }) {
   const statuses = new Map<string, IconResolutionStatus>();
 
@@ -43,6 +52,7 @@ export function createIconAutoResolver(deps: {
     }
     if (!icon) {
       statuses.set(repoId, "failed");
+      deps.failures?.add(repoId);
       return;
     }
     statuses.set(repoId, "stored");
@@ -53,6 +63,10 @@ export function createIconAutoResolver(deps: {
     if (iconAutoResolveState(repo) !== "unset") return;
     // One attempt per repo per page load: marks render in several places.
     if (statuses.has(repo.id)) return;
+    if (deps.failures?.has(repo.id)) {
+      statuses.set(repo.id, "failed");
+      return;
+    }
     statuses.set(repo.id, "resolving");
     void resolve(repo.id);
   };

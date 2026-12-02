@@ -177,6 +177,9 @@ export function createRepoFaviconPostHandler(
       );
     }
 
+    // A homepage that is down, slow or refused falls back to the owner avatar
+    // and that is stored on purpose: dead project homepages are common and
+    // would otherwise be refetched on every visit. "Use favicon" re-resolves.
     const favicon = await deps.resolveFavicon({ owner, homepage });
     const stored = await deps.storeIcon(repo.id, scope, favicon.url);
     if (!stored)

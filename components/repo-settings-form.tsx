@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Repo } from "@/lib/types";
+import type { RepoIdentityUpdates } from "@/lib/projects/identity";
 import { ProjectIdentityFields } from "@/components/project-settings/project-identity-fields";
 import { DEFAULT_DEV_PORT } from "@/lib/repo-settings";
 import type { SandboxBillingMode } from "@/lib/sandbox/billing";
@@ -16,8 +17,11 @@ import {
 
 interface Props {
   repo: Repo;
-  onSave: (repo: Repo) => Promise<void>;
-  onRestart?: (repo: Repo) => Promise<void> | void;
+  onSave: (repo: Repo, identity?: RepoIdentityUpdates) => Promise<void>;
+  onRestart?: (
+    repo: Repo,
+    identity?: RepoIdentityUpdates
+  ) => Promise<void> | void;
 }
 
 /** General sandbox settings for one project; env vars have their own tab. */
@@ -38,10 +42,12 @@ export function RepoSettingsForm({ repo, onSave, onRestart }: Props) {
   const [devPort, setDevPort] = useState(
     String(repo.dev_port || DEFAULT_DEV_PORT)
   );
-  const [accentColor, setAccentColor] = useState(repo.accent_color ?? null);
-  // Null until the operator edits the icon, so a favicon stored while the
-  // drawer is open shows here and is not overwritten by an older draft.
+  // Colour and icon drafts stay unset until the operator edits them: the
+  // form shows the repo's current values (including a favicon stored while
+  // the drawer is open) and a save sends only what was changed.
+  const [accentDraft, setAccentDraft] = useState<string | null | undefined>();
   const [iconDraft, setIconDraft] = useState<string | null>(null);
+  const accentColor = accentDraft === undefined ? repo.accent_color ?? null : accentDraft;
   const iconUrl = iconDraft ?? repo.icon_url ?? "";
   const [saving, setSaving] = useState(false);
   const [restarting, setRestarting] = useState(false);
@@ -63,18 +69,20 @@ export function RepoSettingsForm({ repo, onSave, onRestart }: Props) {
       dev_command: devCommand.trim() || null,
       dev_port: Number(devPort),
       dev_port_auto: devPortAuto,
-      accent_color: accentColor,
-      // An emptied icon is a clear: the dot stays and no favicon is resolved.
-      ...(iconDraft === null
-        ? {}
-        : { icon_url: iconDraft.trim() || null, icon_cleared: !iconDraft.trim() }),
     }) satisfies Repo;
+  const identityChanges = (): RepoIdentityUpdates => ({
+    ...(accentDraft === undefined ? {} : { accent_color: accentDraft }),
+    // An emptied icon is a clear: the dot stays and no favicon is resolved.
+    ...(iconDraft === null
+      ? {}
+      : { icon_url: iconDraft.trim() || null, icon_cleared: !iconDraft.trim() }),
+  });
 
   const handleSave = async () => {
     setError(null);
     setSaving(true);
     try {
-      await onSave(buildRepo());
+      await onSave(buildRepo(), identityChanges());
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to save repo settings"
@@ -89,7 +97,7 @@ export function RepoSettingsForm({ repo, onSave, onRestart }: Props) {
     setError(null);
     setRestarting(true);
     try {
-      await onRestart(buildRepo());
+      await onRestart(buildRepo(), identityChanges());
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to restart sandbox"
@@ -106,7 +114,7 @@ export function RepoSettingsForm({ repo, onSave, onRestart }: Props) {
         repoName={repo.full_name}
         accentColor={accentColor}
         iconUrl={iconUrl}
-        onAccentColorChange={setAccentColor}
+        onAccentColorChange={setAccentDraft}
         onIconUrlChange={setIconDraft}
       />
 

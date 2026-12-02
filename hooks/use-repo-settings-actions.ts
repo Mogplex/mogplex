@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import type { KeyedMutator } from "swr";
+import type { RepoIdentityUpdates } from "@/lib/projects/identity";
 import type { Repo, SandboxRecord } from "@/lib/types";
 import { useSandboxStore } from "@/hooks/use-sandbox";
 import { useSessionsStore } from "@/hooks/use-sessions";
@@ -27,7 +28,12 @@ export function useRepoSettingsActions(mutateRepos: KeyedMutator<Repo[]>) {
   const { launchRepoSandbox } = useSandboxLaunchActions();
 
   const saveRepo = useCallback(
-    async (repo: Repo) => {
+    /**
+     * `identity` carries only the colour and icon fields the operator changed;
+     * other saves (env vars, restart) leave them out, so a stale cached repo
+     * can never write an old colour or icon back.
+     */
+    async (repo: Repo, identity: RepoIdentityUpdates = {}) => {
       const res = await fetch("/api/repos", {
         method: "PATCH",
         headers: getActiveTeamRequestHeaders(
@@ -50,9 +56,7 @@ export function useRepoSettingsActions(mutateRepos: KeyedMutator<Repo[]>) {
           dev_port_auto: repo.dev_port_auto,
           sandbox_timeout_ms: repo.sandbox_timeout_ms,
           sandbox_env_vars: repo.sandbox_env_vars,
-          accent_color: repo.accent_color,
-          icon_url: repo.icon_url,
-          icon_cleared: repo.icon_cleared,
+          ...identity,
         }),
       });
       // A gateway error page is not JSON; fall back to a save message.
@@ -79,9 +83,9 @@ export function useRepoSettingsActions(mutateRepos: KeyedMutator<Repo[]>) {
   );
 
   const restartRepoSandbox = useCallback(
-    async (repo: Repo) => {
+    async (repo: Repo, identity?: RepoIdentityUpdates) => {
       const sessionId = useSessionsStore.getState().activeSessionId;
-      await saveRepo(repo);
+      await saveRepo(repo, identity);
       const previousSandbox = getSandboxForRepo(repo.id);
       if (previousSandbox) await stopSandbox(previousSandbox.id);
       bindSessionToPendingSandboxBranch(

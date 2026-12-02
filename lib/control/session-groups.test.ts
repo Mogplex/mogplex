@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { PROJECT_ACCENT_COLORS } from "@/lib/projects/identity";
 import {
   UNLINKED_GROUP_NAME,
+  assignProjectColors,
   groupSessionsByProject,
   projectColorClass,
 } from "./session-groups";
@@ -63,5 +65,13 @@ describe("project identity colors", () => {
         /^bg-project-(blue|amber|green|red|teal|purple|pink)$/
       );
     }
+  });
+
+  it("hashes onto exactly the palette operators can pick from", () => {
+    const names = PROJECT_ACCENT_COLORS.map((_, index) => `acme/p${index}`);
+    const assigned = new Set(assignProjectColors(names).values());
+    expect(assigned).toEqual(
+      new Set(PROJECT_ACCENT_COLORS.map((key) => `bg-project-${key}`))
+    );
   });
 });

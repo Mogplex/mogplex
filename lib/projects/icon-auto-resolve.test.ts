@@ -21,7 +21,7 @@ function deferred(): Deferred {
   return { promise, resolve, reject };
 }
 
-function harness() {
+function harness(failures?: Set<string>) {
   const requests: string[] = [];
   const pending: Deferred[] = [];
   const stored: Array<{ repoId: string; icon: ResolvedIcon }> = [];
@@ -33,6 +33,7 @@ function harness() {
       return next.promise;
     },
     onStored: (repoId, icon) => stored.push({ repoId, icon }),
+    failures,
   });
   return { resolver, requests, pending, stored };
 }
@@ -128,5 +129,21 @@ describe("createIconAutoResolver", () => {
       { repoId: "repo-1", icon: { icon_url: null, icon_cleared: true } },
     ]);
     expect(resolver.status("repo-1")).toBe("stored");
+  });
+
+  it("should not retry a failed lookup on the next page load in the same session", async () => {
+    // The session store outlives one resolver, as sessionStorage outlives a page.
+    const failures = new Set<string>();
+    const firstPage = harness(failures);
+    firstPage.resolver.ensure(unset);
+    firstPage.pending[0].reject(new Error("502"));
+    await firstPage.pending[0].promise.catch(() => undefined);
+    await Promise.resolve();
+
+    const nextPage = harness(failures);
+    nextPage.resolver.ensure(unset);
+
+    expect(nextPage.requests).toEqual([]);
+    expect(nextPage.resolver.status("repo-1")).toBe("failed");
   });
 });

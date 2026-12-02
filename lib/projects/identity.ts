@@ -75,10 +75,10 @@ export function normalizeRepoIdentityPatch(
     if (icon === undefined) return { ok: false, error: ICON_URL_ERROR };
     updates.icon_url = icon;
   }
-  if ("icon_cleared" in input) {
-    updates.icon_cleared = input.icon_cleared === true;
-  }
-  // Saving an icon lifts an earlier clear; the two never disagree.
+  // A clear is only ever lifted by saving an icon. An explicit false with no
+  // icon is ignored, so a save from a stale cache cannot undo a clear and let
+  // the favicon resolve again.
+  if (input.icon_cleared === true) updates.icon_cleared = true;
   if (updates.icon_url) updates.icon_cleared = false;
   return { ok: true, updates };
 }

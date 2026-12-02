@@ -151,11 +151,18 @@ test("a saved colour and favicon show in the sidebar, and a cleared icon never r
   await drawer.getByRole("button", { name: "Clear" }).click();
   await drawer.getByRole("button", { name: "Save Settings" }).click();
   await expect(page.getByText("Settings saved").first()).toBeVisible();
-  expect(patches.at(-1)).toMatchObject({
-    accent_color: "teal",
-    icon_url: null,
-    icon_cleared: true,
-  });
+  expect(patches.at(-1)).toMatchObject({ icon_url: null, icon_cleared: true });
+  // Only what the operator changed is sent: the colour stays as saved.
+  expect(patches.at(-1)).not.toHaveProperty("accent_color");
+
+  // Other saves never carry colour or icon, so a stale cache cannot undo a
+  // clear or write back an old colour.
+  await drawer.getByRole("tab", { name: "Environment variables" }).click();
+  await drawer.getByRole("button", { name: "Save variables" }).click();
+  await expect.poll(() => patches.length).toBe(3);
+  for (const key of ["accent_color", "icon_url", "icon_cleared"])
+    expect(patches.at(-1)).not.toHaveProperty(key);
+
   await drawer.getByRole("button", { name: "Close" }).click();
   await expect(sidebarMark(page)).toHaveJSProperty("tagName", "SPAN");
   await expect(sidebarMark(page)).toHaveCSS("background-color", teal);

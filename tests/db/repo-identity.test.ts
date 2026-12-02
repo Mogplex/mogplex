@@ -10,6 +10,7 @@ import { createPostgrestShim } from "@/lib/db/postgrest-shim";
 import { SHIM_TYPE_PARSERS } from "@/lib/db/pool";
 import { REPO_SELECT_WITH_WORKSPACE } from "@/lib/repos";
 import { storeResolvedIcon } from "@/lib/projects/icon-store";
+import { PROJECT_ACCENT_COLORS } from "@/lib/projects/identity";
 import type { ProductResourceScope } from "@/lib/team-resource-scope";
 
 const owner = "00000000-0000-4000-8000-0000000000a1";
@@ -91,6 +92,22 @@ it("should save and read back the accent colour and icon through the repos route
     [repo]
   );
   expect(row).toEqual({ accent_color: "#a1b2c3", icon_url: null });
+});
+
+it("should accept every colour the app offers, so the palette and the constraint cannot drift", async () => {
+  for (const color of PROJECT_ACCENT_COLORS) {
+    await db.query("update repos set accent_color = $2 where id = $1", [
+      repo,
+      color,
+    ]);
+  }
+  const {
+    rows: [row],
+  } = await db.query<{ accent_color: string }>(
+    "select accent_color from repos where id = $1",
+    [repo]
+  );
+  expect(row.accent_color).toBe(PROJECT_ACCENT_COLORS.at(-1));
 });
 
 it("should reject an accent colour outside the palette and hex form", async () => {

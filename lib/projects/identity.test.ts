@@ -81,11 +81,12 @@ describe("normalizeRepoIdentityPatch icon_cleared", () => {
     });
   });
 
-  it("should treat anything but true as not cleared", () => {
-    expect(normalizeRepoIdentityPatch({ icon_cleared: "yes" })).toEqual({
-      ok: true,
-      updates: { icon_cleared: false },
-    });
+  it("should ignore an un-clear that carries no icon, so a stale client cannot undo a clear", () => {
+    for (const icon_cleared of [false, "yes", null]) {
+      expect(
+        normalizeRepoIdentityPatch({ icon_url: null, icon_cleared })
+      ).toEqual({ ok: true, updates: { icon_url: null } });
+    }
   });
 });
 
