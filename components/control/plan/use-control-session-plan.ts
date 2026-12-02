@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import type { UIMessage } from "ai";
-import { mutateJson } from "@/lib/client-fetch";
+import { ClientFetchError, mutateJson } from "@/lib/client-fetch";
 import {
   isControlSessionMode,
   parseSessionPlan,
@@ -37,6 +37,18 @@ async function fetchPlanState(url: string) {
   return readState(await response.json());
 }
 
+/**
+ * The route's own reason for a rejected edit (an overlong step, nothing to
+ * approve) tells the operator what to change; anything else keeps the
+ * generic sentence.
+ */
+export function planUpdateError(error: unknown, fallback: string) {
+  if (!(error instanceof ClientFetchError)) return fallback;
+  return error.status === 400 || error.status === 409
+    ? error.message
+    : fallback;
+}
+
 async function putPlanState(body: Record<string, unknown>) {
   return readState(
     await mutateJson(PLAN_URL, {
@@ -60,7 +72,7 @@ export type ControlSessionPlanController = {
   editable: boolean;
   /** The operator's unsaved edits; approval waits until they are closed. */
   draft: ReturnType<typeof usePlanDraft>;
-  /** Plan mode, a saved plan, and no open draft: Approve may show. */
+  /** Plan mode, a saved plan, no open draft, turn, or save: Approve may show. */
   canApprove: boolean;
   saving: boolean;
   error: string | null;
@@ -136,8 +148,8 @@ export function useControlSessionPlan({
           revalidate: false,
         });
         return true;
-      } catch {
-        setError(failure);
+      } catch (caught) {
+        setError(planUpdateError(caught, failure));
         return false;
       } finally {
         setSaving(false);
@@ -195,6 +207,8 @@ export function useControlSessionPlan({
       mode,
       plan,
       drafting: draft.draft !== null,
+      pending,
+      saving,
     }),
     saving,
     error,

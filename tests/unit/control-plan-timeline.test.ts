@@ -6,6 +6,8 @@ import {
   canApprovePlan,
   markApprovablePlan,
 } from "../../components/control/plan/plan-timeline";
+import { planUpdateError } from "../../components/control/plan/use-control-session-plan";
+import { ClientFetchError } from "../../lib/client-fetch";
 import type { SessionPlan } from "../../lib/control/session-plan";
 import type { PlanEvent } from "../../lib/control/types";
 
@@ -83,6 +85,8 @@ test("approval opens only in Plan mode, with saved steps and no open draft", () 
     mode: "plan",
     plan: PLAN,
     drafting: false,
+    pending: false,
+    saving: false,
   } as const;
   assert.equal(canApprovePlan(ready), true);
   assert.equal(canApprovePlan({ ...ready, drafting: true }), false);
@@ -92,5 +96,52 @@ test("approval opens only in Plan mode, with saved steps and no open draft", () 
   assert.equal(
     canApprovePlan({ ...ready, plan: { ...PLAN, steps: [] } }),
     false
+  );
+});
+
+test("the plan card and panel hold back Approve while a turn runs or a save is in flight", () => {
+  const ready = {
+    status: "ready",
+    mode: "plan",
+    plan: PLAN,
+    drafting: false,
+    pending: false,
+    saving: false,
+  } as const;
+  assert.equal(canApprovePlan({ ...ready, pending: true }), false);
+  assert.equal(canApprovePlan({ ...ready, saving: true }), false);
+});
+
+test("a rejected plan save shows the route's reason, not the generic sentence", () => {
+  const fallback = "Could not save your plan edits. Try again.";
+  assert.equal(
+    planUpdateError(
+      new ClientFetchError("Each step can have up to 2000 characters.", 400),
+      fallback
+    ),
+    "Each step can have up to 2000 characters."
+  );
+  assert.equal(
+    planUpdateError(
+      new ClientFetchError("There is no saved plan to approve yet.", 409),
+      fallback
+    ),
+    "There is no saved plan to approve yet."
+  );
+});
+
+test("a plan save that fails without a specific reason keeps the generic sentence", () => {
+  const fallback = "Could not save your plan edits. Try again.";
+  assert.equal(
+    planUpdateError(new ClientFetchError("Internal error", 500), fallback),
+    fallback
+  );
+  assert.equal(
+    planUpdateError(new ClientFetchError("Not found", 404), fallback),
+    fallback
+  );
+  assert.equal(
+    planUpdateError(new TypeError("fetch failed"), fallback),
+    fallback
   );
 });

@@ -11,7 +11,6 @@ import {
 } from "@/lib/control/session-plan";
 import { PlanStepEditor, PlanStepView } from "./plan-step-row";
 import type { ControlSessionPlanController } from "./use-control-session-plan";
-import { usePlanDraft } from "./use-plan-draft";
 
 function PlanSummary({
   plan,
@@ -56,16 +55,15 @@ export function TaskPlan({
   const plan = controller ? controller.plan : recordedPlan;
   const mode = controller?.mode ?? null;
   // A live session keeps its draft beside the controller, so the conversation
-  // card can hold back Approve while edits are open.
-  const localDraft = usePlanDraft();
-  const editing = controller?.draft ?? localDraft;
-  const { draft } = editing;
+  // card can hold back Approve while edits are open. Recorded runs never edit.
+  const editing = controller?.draft;
+  const draft = editing?.draft;
   const canEdit = Boolean(controller?.editable) && !controller?.saving;
   const hasBlankStep = Boolean(draft?.some((step) => !step.text.trim()));
 
   const save = async () => {
     if (!controller || !draft) return;
-    if (await controller.saveSteps(draft)) editing.cancel();
+    if (await controller.saveSteps(draft)) controller.draft.cancel();
   };
 
   return (
@@ -81,7 +79,7 @@ export function TaskPlan({
             variant="outline"
             size="sm"
             disabled={!canEdit}
-            onClick={() => editing.start(plan?.steps ?? [])}
+            onClick={() => controller.draft.start(plan?.steps ?? [])}
           >
             <EditPencil aria-hidden="true" />
             {plan?.steps.length ? "Edit plan" : "Write a plan"}
@@ -95,7 +93,7 @@ export function TaskPlan({
         </p>
       ) : null}
 
-      {draft ? (
+      {draft && editing ? (
         <div className="space-y-3">
           <ol aria-label="Plan steps" className="space-y-1">
             {draft.map((step, index) => (
