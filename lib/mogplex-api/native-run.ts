@@ -68,6 +68,9 @@ const defaultDeps = {
  * is logged and cannot turn the run's real outcome into a failure. The step
  * streaming at the moment of a cancel never reports its generation id, so its
  * partial spend stays unrecorded.
+ * Only the usage columns are written: metadata, timing and error belong to the
+ * path that finalized the call, so `metadata.gateway_generation_ids` may stay
+ * absent. Cost reconciliation prices from the `gateway_generation_ids` column.
  * Returns true when a finalized call took the usage.
  */
 async function recordUsageAfterSkippedFinalize(

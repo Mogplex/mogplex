@@ -327,6 +327,8 @@ type AiCallUsageUpdate = Pick<
  * reaper. Those paths cannot see usage a worker still holds in memory, and
  * without it the cost reconciler never prices the generations the gateway
  * billed. Only the worker itself writes `success`, so that status is excluded.
+ * The write replaces the usage columns; it does not merge with them. Callers
+ * must pass the complete usage for the call, never a partial view.
  */
 export async function recordUsageOnFinalizedAiCall(
   aiCallId: string,
