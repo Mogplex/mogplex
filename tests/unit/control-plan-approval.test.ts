@@ -128,6 +128,43 @@ test("approving while a turn is running saves nothing and sends nothing", async 
   }
 });
 
+test("a rejected approval shows an error, sends nothing, and lets the operator try again", async () => {
+  const cleanup = installControlHookDom();
+  const route = installPlanRoute("plan");
+  const { act } = await import("@testing-library/react");
+  try {
+    const { view, sent } = await renderPlanHook(false);
+    let call: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      call = view.result.current.approve();
+    });
+    await act(async () =>
+      route.writes[0].resolve(
+        Response.json({ error: "Database unavailable" }, { status: 500 })
+      )
+    );
+    assert.equal(await call, false);
+    assert.equal(
+      view.result.current.error,
+      "Could not approve the plan. Try again."
+    );
+    assert.deepEqual(sent, []);
+    act(() => {
+      call = view.result.current.approve();
+    });
+    assert.equal(route.writes.length, 2);
+    await act(async () =>
+      route.writes[1].resolve(Response.json({ mode: "run", plan: APPROVED }))
+    );
+    assert.equal(await call, true);
+    assert.equal(sent.length, 1);
+  } finally {
+    await unmountAll();
+    route.restore();
+    cleanup();
+  }
+});
+
 async function loadPanelHarness() {
   const { TaskPlan, useControlSessionPlan } = await loadPlanModules();
   const sessionId = randomUUID();
