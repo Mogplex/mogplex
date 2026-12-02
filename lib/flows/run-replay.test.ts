@@ -316,6 +316,22 @@ describe("replayFrame", () => {
     expect(frame.nodes.get("build")?.lastRun?.status).toBe("running");
     expect(frame.edges.get("e-start-build")).toBe("taken");
   });
+
+  it("should reach the run's total at the end when a parallel step finishes before an earlier one", () => {
+    const run = failedRun();
+    run.node_runs = [
+      nodeRun({ node_id: "start", started_at: at(0), completed_at: at(0.2) }),
+      nodeRun({ node_id: "slow", started_at: at(0.2), completed_at: at(15) }),
+      nodeRun({ node_id: "fast", started_at: at(0.3), completed_at: at(12) }),
+    ];
+    const steps = buildReplaySteps(run);
+    const end = replayFrame(EDGES, steps, steps.length);
+
+    expect(end.totalMs).toBe(15_000);
+    expect(end.elapsedMs).toBe(end.totalMs);
+    expect(replayFrame(EDGES, steps, 2).elapsedMs).toBe(15_000);
+    expect(replayFrame(EDGES, steps, 1).elapsedMs).toBe(200);
+  });
 });
 
 describe("replayNodeUsage", () => {

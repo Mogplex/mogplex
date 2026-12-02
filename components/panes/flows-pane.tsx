@@ -252,10 +252,12 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const contextMenuRef = useRef<HTMLDivElement | null>(null)
   const canvasClipboardRef = useRef<FlowDraftClipboard | null>(null)
   const canvasPasteCountRef = useRef(0)
+  // A replayed run is read-only: selection and the view still move, edits do not.
+  const draftReadOnly = Boolean(selectedRunId)
   const { updateDraft, handleFlowNameChange, onNodesChange, onEdgesChange, onConnect, onSelectionChange,
     updateNodeData, updateTriggerInstallations } = useFlowCanvasHandlers({
     setHistory, historyMergeRef, selectedFlow, reactFlowRef, fittedFlowIdRef, hydratedFlowIdRef,
-    installations, selectedStartNode,
+    installations, selectedStartNode, readOnly: draftReadOnly,
   })
   const { getDefaultInsertionPosition, addNode, selectCanvasNode, applyTriggerPreset, deleteSelectedNode,
     deleteSelectedCanvasItems, duplicateSelectedCanvasItems, duplicateContextMenuNode, deleteContextMenuNode,
@@ -333,7 +335,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     persistFlow, autosaveTimeoutRef, autosaveAttemptSignatureRef, setSaveStatus })
 
   useFlowKeyboardEffects({
-    selectedFlow, selectedRunId: replay.detailsOpen ? selectedRunId : null, activeFlowTab, contextMenu, closeContextMenu, contextMenuRef, canvasRef,
+    selectedFlow, selectedRunId: replay.detailsOpen ? selectedRunId : null, readOnly: draftReadOnly, activeFlowTab, contextMenu, closeContextMenu, contextMenuRef, canvasRef,
     persistFlow, undoDraft, redoDraft, duplicateSelectedCanvasItems, copySelectedCanvasItems, cutSelectedCanvasItems,
     pasteCanvasItems, selectAllCanvasAgents, clearCanvasSelection, deleteSelectedCanvasItems,
     selectedNodeId: draft?.selectedNodeId ?? null, openAppendMenuForSelection, nudgeCanvasSelection,
@@ -356,7 +358,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
             saveStatus={saveStatus} dirty={dirty} saving={saving} saveStatusTitle={saveStatusTitle} saveStatusAnnouncement={saveStatusAnnouncement} primaryModifierLabel={primaryModifierLabel}
             onPersist={() => void persistFlow({ reason: "manual" })} estimate={estimate} problems={replayCanvas.problems.length > 0 ? [...problems, ...replayCanvas.problems] : problems}
             activeFlowTab={replay.active ? "runs" : activeFlowTab} onTabChange={(tab) => { if (replay.active) replay.exitReplay(); setActiveFlowTab(tab) }} runsCount={flowRuns.length}
-            canUndo={canUndo} canRedo={canRedo} onUndo={undoDraft} onRedo={redoDraft} layoutMenu={<FlowLayoutMenuItems onLayout={(mode) => { layoutCanvas(mode) }} onStraighten={() => straightenCanvasSelection()} />}
+            canUndo={canUndo && !draftReadOnly} canRedo={canRedo && !draftReadOnly} onUndo={undoDraft} onRedo={redoDraft} layoutMenu={<FlowLayoutMenuItems onLayout={(mode) => { layoutCanvas(mode) }} onStraighten={() => straightenCanvasSelection()} />}
             assistantOpen={assistantPanelOpen} onToggleAssistant={() => toggleAssistantPanel()} onRunTest={configureTrigger} publishing={publishing} shouldPublishLatestDraft={shouldPublishLatestDraft}
             primaryActionLabel={primaryActionLabel} primaryActionClassName={primaryActionClassName} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()} />
           <EditorToolbarLegacyBanner effectiveLegacyAgentNodes={effectiveLegacyAgentNodes} />
@@ -372,11 +374,11 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
               <TabsContent value="editor" forceMount className="flex-1 min-h-0 relative flex flex-col data-[state=inactive]:hidden">
                 <div ref={canvasRef} tabIndex={-1} onMouseDownCapture={() => canvasRef.current?.focus()} className="relative min-h-0 flex-1 outline-none">
                   <ReactFlow nodes={replayCanvas.nodes} edges={replayCanvas.edges} nodeTypes={NODE_TYPES} edgeTypes={edgeTypes} colorMode={canvasColorMode} panOnDrag={spacePanActive ? [0, 1] : false} selectionOnDrag={!spacePanActive}
-                    panActivationKeyCode={null} deleteKeyCode={null} onPaneContextMenu={handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
+                    panActivationKeyCode={null} deleteKeyCode={null} nodesDraggable={!draftReadOnly} nodesConnectable={!draftReadOnly} onPaneContextMenu={draftReadOnly ? undefined : handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
                     onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onSelectionChange={onSelectionChange} onMoveStart={(e) => { if (e) closeContextMenu() }}
                     onMoveEnd={(_e, v) => updateDraft((c) => ({ ...c, viewport: v }), { recordHistory: false })} defaultViewport={draft.viewport}
-                    onNodeContextMenu={(e, n) => { e.preventDefault(); e.stopPropagation(); canvasRef.current?.focus(); openNodeContextMenu(n as FlowCanvasNode, e.clientX, e.clientY) }}
-                    onEdgeContextMenu={(e, ed) => { e.preventDefault(); e.stopPropagation(); canvasRef.current?.focus(); openEdgeContextMenu(ed.id, e.clientX, e.clientY) }}
+                    onNodeContextMenu={(e, n) => { e.preventDefault(); e.stopPropagation(); if (draftReadOnly) return; canvasRef.current?.focus(); openNodeContextMenu(n as FlowCanvasNode, e.clientX, e.clientY) }}
+                    onEdgeContextMenu={(e, ed) => { e.preventDefault(); e.stopPropagation(); if (draftReadOnly) return; canvasRef.current?.focus(); openEdgeContextMenu(ed.id, e.clientX, e.clientY) }}
                     minZoom={0.1} fitView fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
                     <Background variant={BackgroundVariant.Dots} gap={FLOW_CANVAS_BACKGROUND.gap} size={FLOW_CANVAS_BACKGROUND.dotSize} color={FLOW_CANVAS_BACKGROUND.dotColor} bgColor={FLOW_CANVAS_BACKGROUND.baseColor} />
                     <div aria-hidden="true" data-testid="flow-canvas-vignette" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: FLOW_CANVAS_VIGNETTE_BACKGROUND }} />

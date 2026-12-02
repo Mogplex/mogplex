@@ -255,4 +255,67 @@ test.describe("Run replay", () => {
     await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
     await expectGraphInsidePane(page);
   });
+
+  test("the draft is read-only while a run is replayed", async ({ page }) => {
+    await openEditor(page, "/alex/automations/flow-1/runs/job-failed");
+    // The mockup opens the inspector on the failed node, so it is selected.
+    await expect(canvasNode(page, "agent-b")).toHaveAttribute(
+      "data-selected",
+      "true"
+    );
+    const before = await canvasNode(page, "agent-b").boundingBox();
+    if (!before) throw new Error("agent-b is not on the canvas");
+
+    await canvasNode(page, "agent-b").click();
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Backspace");
+    await page.mouse.move(before.x + 20, before.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(before.x + 160, before.y + 120, { steps: 8 });
+    await page.mouse.up();
+    await canvasNode(page, "agent-b").click({ button: "right" });
+    // The palette stays folded to its strip of add buttons.
+    await page
+      .getByTestId("flow-node-library")
+      .getByRole("button", { name: /^Add / })
+      .first()
+      .click();
+
+    await expect(page.locator(".react-flow__node")).toHaveCount(4);
+    await expect(page.getByTestId("flow-context-menu")).toHaveCount(0);
+    await expect(canvasNode(page, "agent-b")).toHaveAttribute(
+      "data-variant",
+      "fail"
+    );
+    expect(await canvasNode(page, "agent-b").boundingBox()).toEqual(before);
+    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await page.getByRole("tab", { name: "Config" }).click();
+    const onError = page.getByRole("radiogroup", { name: "On error" });
+    await expect(onError.getByRole("radio").first()).toBeDisabled();
+
+    // Adding the missing handler is an edit: it leaves the replay first.
+    await page.getByTestId("flow-add-error-handler-agent-b").click();
+    await expect(page.getByTestId("flow-replay-banner")).toHaveCount(0);
+    await expect(page.getByTestId("flow-context-menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".react-flow__node")).toHaveCount(4);
+    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
+
+  test("picking runs and leaving the replay add no history entries", async ({
+    page,
+  }) => {
+    await openEditor(page);
+    const entries = await page.evaluate(() => window.history.length);
+
+    await pickRunFromStrip(page, "job-failed");
+    await expect(page).toHaveURL(/\/flow-1\/runs\/job-failed$/);
+    await page.getByTestId("flow-replay-run-job-ok").click();
+    await expect(page).toHaveURL(/\/flow-1\/runs\/job-ok$/);
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
+
+    expect(await page.evaluate(() => window.history.length)).toBe(entries);
+  });
 });

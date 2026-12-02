@@ -3,7 +3,6 @@ import {
   buildAutomationEditorHref,
   buildAutomationRunHref,
   buildAutomationsHref,
-  readAutomationRunId,
   isAutomationEditorPath,
   parseAutomationsView,
 } from "./automations-route";
@@ -86,12 +85,9 @@ describe("automations route", () => {
     );
   });
 
-  it("should build the run replay URL and read the run back from it", () => {
+  it("should build the run replay URL", () => {
     const href = buildAutomationRunHref("alex", "flow 1", "job/2");
     expect(href).toBe("/alex/automations/flow%201/runs/job%2F2");
-    expect(readAutomationRunId(href)).toBe("job/2");
-    expect(readAutomationRunId("/alex/automations/flow-1")).toBeNull();
-    expect(readAutomationRunId("/alex/automations/flow-1/runs/")).toBeNull();
     expect(isAutomationEditorPath(href, "alex")).toBe(true);
   });
 });

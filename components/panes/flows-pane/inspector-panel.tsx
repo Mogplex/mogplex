@@ -184,20 +184,25 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
           <div key={selectedFlow.id} ref={scrollRef} data-testid="flows-inspector-scroll" className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
             {props.replayTabs?.active === "run" ? (
               props.replayTabs.content
-            ) : selectedNode ? (
-              <section key={selectedNode.id} data-testid="flows-inspector-node" className="space-y-4">
-                {props.nodeInspector}
-              </section>
             ) : (
-              <FlowAutomationInspector
-                draft={draft}
-                updateDraft={props.updateDraft}
-                onFlowNameChange={props.onFlowNameChange}
-                triggerLabel={props.triggerLabel}
-                triggerProvider={props.triggerProvider}
-                onConfigureTrigger={props.onConfigureTrigger}
-                onOpenAssistant={props.onOpenAssistant}
-              />
+              // A replayed run's settings are shown, not edited.
+              <fieldset disabled={Boolean(props.replayTabs)} className="m-0 min-w-0 border-0 p-0">
+                {selectedNode ? (
+                  <section key={selectedNode.id} data-testid="flows-inspector-node" className="space-y-4">
+                    {props.nodeInspector}
+                  </section>
+                ) : (
+                  <FlowAutomationInspector
+                    draft={draft}
+                    updateDraft={props.updateDraft}
+                    onFlowNameChange={props.onFlowNameChange}
+                    triggerLabel={props.triggerLabel}
+                    triggerProvider={props.triggerProvider}
+                    onConfigureTrigger={props.onConfigureTrigger}
+                    onOpenAssistant={props.onOpenAssistant}
+                  />
+                )}
+              </fieldset>
             )}
           </div>
           {props.replayTabs ? null : <InspectorRunSummary run={props.latestFlowRun} nodeId={selectedNode?.id ?? null} />}

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildAutomationEditorHref,
   buildAutomationRunHref,
-  readAutomationRunId,
 } from "@/lib/automations-route";
 import { shouldIgnoreCanvasShortcut } from "@/lib/flows/canvas-shortcuts";
 import type { FlowCanvasEdge } from "@/lib/flows/editor";
@@ -36,10 +35,14 @@ type UseRunReplayParams = {
   viewport: ReplayViewport;
 };
 
+/**
+ * Keep the address on the run being replayed without a history entry per run
+ * picked or left: Back leaves the automation, not the last run looked at.
+ */
 function writeLocation(href: string) {
   const current = `${window.location.pathname}${window.location.search}`;
   if (current === href) return;
-  window.history.pushState(window.history.state, "", href);
+  window.history.replaceState(window.history.state, "", href);
 }
 
 /**
@@ -104,17 +107,6 @@ export function useRunReplay(params: UseRunReplayParams) {
     appliedRouteRunRef.current = routeRunId;
     setSelectedRunId(routeRunId);
   }, [flowId, routeRunId, selectedFlowId, setSelectedRunId]);
-
-  // Back and forward move in and out of runs the same way.
-  useEffect(() => {
-    if (!onRoute) return;
-    const syncRunFromLocation = () => {
-      setSelectedRunId(readAutomationRunId(window.location.pathname));
-      setCursor(null);
-    };
-    window.addEventListener("popstate", syncRunFromLocation);
-    return () => window.removeEventListener("popstate", syncRunFromLocation);
-  }, [onRoute, setSelectedRunId]);
 
   // The list's summary draws the canvas at once; the detail adds model calls.
   const detail =

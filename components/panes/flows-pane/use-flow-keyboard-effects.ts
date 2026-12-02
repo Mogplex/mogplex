@@ -8,6 +8,8 @@ export type FlowKeyboardEffectsDeps = {
   // Flow state
   selectedFlow: Flow | undefined;
   selectedRunId: string | null;
+  // A replayed run leaves only Save on the keyboard; the draft is read-only.
+  readOnly?: boolean;
   activeFlowTab: FlowTab;
   // Context menu state
   contextMenu: FlowContextMenuState | null;
@@ -55,6 +57,7 @@ export function useFlowKeyboardEffects(deps: FlowKeyboardEffectsDeps): void {
     nudgeCanvasSelection,
     selectedFlow,
     selectedRunId,
+    readOnly = false,
     activeFlowTab,
     contextMenu,
     closeContextMenu,
@@ -87,6 +90,7 @@ export function useFlowKeyboardEffects(deps: FlowKeyboardEffectsDeps): void {
         void persistFlow();
         return;
       }
+      if (readOnly) return;
 
       // No menu action leaves this state set while another keyboard-owned surface is open.
       if (contextMenu && event.key === "Escape") {
@@ -229,6 +233,7 @@ export function useFlowKeyboardEffects(deps: FlowKeyboardEffectsDeps): void {
     selectAllCanvasAgents,
     selectedFlow,
     selectedRunId,
+    readOnly,
     undoDraft,
     canvasRef,
     selectedNodeId,
