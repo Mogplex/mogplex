@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Repo } from "@/lib/types";
+import { ProjectIdentityFields } from "@/components/project-settings/project-identity-fields";
 import { DEFAULT_DEV_PORT } from "@/lib/repo-settings";
 import type { SandboxBillingMode } from "@/lib/sandbox/billing";
 import {
@@ -37,6 +38,11 @@ export function RepoSettingsForm({ repo, onSave, onRestart }: Props) {
   const [devPort, setDevPort] = useState(
     String(repo.dev_port || DEFAULT_DEV_PORT)
   );
+  const [accentColor, setAccentColor] = useState(repo.accent_color ?? null);
+  // Null until the operator edits the icon, so a favicon stored while the
+  // drawer is open shows here and is not overwritten by an older draft.
+  const [iconDraft, setIconDraft] = useState<string | null>(null);
+  const iconUrl = iconDraft ?? repo.icon_url ?? "";
   const [saving, setSaving] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +63,11 @@ export function RepoSettingsForm({ repo, onSave, onRestart }: Props) {
       dev_command: devCommand.trim() || null,
       dev_port: Number(devPort),
       dev_port_auto: devPortAuto,
+      accent_color: accentColor,
+      // An emptied icon is a clear: the dot stays and no favicon is resolved.
+      ...(iconDraft === null
+        ? {}
+        : { icon_url: iconDraft.trim() || null, icon_cleared: !iconDraft.trim() }),
     }) satisfies Repo;
 
   const handleSave = async () => {
@@ -90,6 +101,15 @@ export function RepoSettingsForm({ repo, onSave, onRestart }: Props) {
 
   return (
     <div className="space-y-4 p-4">
+      <ProjectIdentityFields
+        repoId={repo.id}
+        repoName={repo.full_name}
+        accentColor={accentColor}
+        iconUrl={iconUrl}
+        onAccentColorChange={setAccentColor}
+        onIconUrlChange={setIconDraft}
+      />
+
       <label className="space-y-1">
         <div className="ui-label">Launch Branch</div>
         <input

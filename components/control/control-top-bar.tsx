@@ -41,6 +41,9 @@ import {
 } from "./use-direct-commands";
 import { toast } from "@/hooks/use-toast";
 import { copyText } from "@/lib/clipboard";
+import { RepoProjectMark } from "@/components/project-mark";
+import { projectColorClass } from "@/lib/control/session-groups";
+import type { Repo } from "@/lib/types";
 
 export type ControlTopBarProps = {
   sessionNavigation?: ReactNode;
@@ -48,6 +51,8 @@ export type ControlTopBarProps = {
   laneChip?: ReactNode;
   /** Project/repo label for the breadcrumb; null when nothing is selected. */
   projectName: string | null;
+  /** The session's repo, for its colour and icon mark; null shows a book. */
+  projectRepo?: Repo | null;
   /** Selected session title; null when nothing is selected. */
   sessionTitle: string | null;
   /** Working branch reported by the active sandbox; null when unknown. */
@@ -78,6 +83,7 @@ export function ControlTopBar({
   sessionNavigation,
   laneChip,
   projectName,
+  projectRepo,
   sessionTitle,
   branch,
   hasSession,
@@ -132,11 +138,17 @@ export function ControlTopBar({
     <header className="control-task-header flex flex-wrap items-center gap-3 border-b border-ink-800 px-4 py-3 sm:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-2 text-[15px]">
         {sessionNavigation}
-        <Book data-task-header-context
-          className="size-3.5 shrink-0 text-ink-400"
-          strokeWidth={1.8}
-          aria-hidden="true"
-        />
+        {projectRepo ? (
+          <span data-task-header-context className="contents">
+            <RepoProjectMark repo={projectRepo} fallbackClass={projectColorClass(projectRepo.full_name)} />
+          </span>
+        ) : (
+          <Book data-task-header-context
+            className="size-3.5 shrink-0 text-ink-400"
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+        )}
         <span data-task-header-context className="truncate text-ink-400">{projectName ?? "Control"}</span>
         <NavArrowDown data-task-header-context
           className="size-3.5 shrink-0 -rotate-90 text-ink-600"

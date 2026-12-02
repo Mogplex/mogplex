@@ -50,6 +50,9 @@ export function useRepoSettingsActions(mutateRepos: KeyedMutator<Repo[]>) {
           dev_port_auto: repo.dev_port_auto,
           sandbox_timeout_ms: repo.sandbox_timeout_ms,
           sandbox_env_vars: repo.sandbox_env_vars,
+          accent_color: repo.accent_color,
+          icon_url: repo.icon_url,
+          icon_cleared: repo.icon_cleared,
         }),
       });
       // A gateway error page is not JSON; fall back to a save message.

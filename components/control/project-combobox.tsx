@@ -7,7 +7,18 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { RepoProjectMark } from "@/components/project-mark";
+import { projectColorClass } from "@/lib/control/session-groups";
 import type { Repo } from "@/lib/types";
+
+function RepoMark({ repo }: { repo: Repo }) {
+  return (
+    <RepoProjectMark
+      repo={repo}
+      fallbackClass={projectColorClass(repo.full_name)}
+    />
+  );
+}
 
 export function ProjectCombobox({
   repos,
@@ -114,7 +125,10 @@ export function ProjectCombobox({
           data-testid="control-project-combobox"
           className="border-border bg-secondary text-secondary-foreground hover:bg-secondary/80 focus-visible:ring-ring/50 flex h-8 w-64 max-w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-md border px-2 text-left text-xs font-medium shadow-none outline-none focus-visible:ring-2"
         >
-          <span className="truncate">{selectedLabel}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            {selectedRepo && !loading ? <RepoMark repo={selectedRepo} /> : null}
+            <span className="truncate">{selectedLabel}</span>
+          </span>
           <NavArrowDown
             aria-hidden="true"
             className={`size-3.5 shrink-0 text-muted-foreground transition-transform ${
@@ -192,6 +206,7 @@ export function ProjectCombobox({
                     role="option"
                     type="button"
                   >
+                    <RepoMark repo={repo} />
                     <span className="min-w-0 flex-1 truncate">{repo.full_name}</span>
                     {selected ? (
                       <Check
