@@ -411,5 +411,5 @@ test("GET returns empty for anonymous callers", async () => {
 
   const res = await handler();
   const body = await res.json();
-  assert.deepEqual(body, { models: [], autoEnable: true });
+  assert.deepEqual(body, { models: [], autoEnable: true, announce: true });
 });

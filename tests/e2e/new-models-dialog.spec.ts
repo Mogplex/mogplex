@@ -4,6 +4,7 @@ import {
   fulfillJson,
   mockSettingsShell,
 } from "./helpers/billing-settings-fixtures";
+import { mockSettingsPageData, model } from "./helpers/theme-settings-fixtures";
 
 /** Three fresh models on GET; every POST body is recorded. */
 async function mockNewArrivals(page: Page) {
@@ -55,4 +56,40 @@ test("new models dialog opens with nothing focused and Don't show again hides it
   await hide.click();
   await expect(dialog).toBeHidden();
   await expect.poll(() => posted).toEqual([{ action: "hide" }]);
+});
+
+test("Settings → Models can turn the new models announcement back on", async ({
+  page,
+}) => {
+  await enableScopedE2EAuth(page);
+  await mockSettingsPageData(page);
+  await page.route("**/api/models", (route) =>
+    route.fulfill({ json: { models: [model], catalog: [model] } })
+  );
+  await page.route("**/api/settings/model-chain", (route) =>
+    route.fulfill({ json: { primary: model.id, fallbacks: [] } })
+  );
+  const patched: unknown[] = [];
+  await page.route("**/api/models/new-arrivals", async (route) => {
+    if (route.request().method() === "PATCH") {
+      patched.push(route.request().postDataJSON());
+      return fulfillJson(route, { ok: true });
+    }
+    return fulfillJson(route, {
+      models: [],
+      autoEnable: true,
+      announce: false,
+    });
+  });
+
+  await page.goto(scopedPath("/models/configuration"));
+
+  const announce = page.getByRole("switch", { name: /Announce new models/ });
+  await expect(announce).not.toBeChecked();
+  await announce.click();
+  await expect(announce).toBeChecked();
+  await expect.poll(() => patched).toEqual([{ announce: true }]);
+  await expect(
+    page.getByRole("switch", { name: /Automatically enable new models/ })
+  ).toBeChecked();
 });

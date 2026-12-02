@@ -134,7 +134,8 @@ export async function loadSettings(
 export async function reconcileFeatureOff(
   deps: NewArrivalsDeps,
   userId: string,
-  arrivals: NewModelArrival[]
+  arrivals: NewModelArrival[],
+  announce: boolean
 ): Promise<NextResponse> {
   if (arrivals.length > 0) {
     const disable = await deps.disableModelsForUser(
@@ -145,7 +146,7 @@ export async function reconcileFeatureOff(
     const failure = await advanceCursor(deps, userId, arrivals);
     if (failure) return failure;
   }
-  return NextResponse.json({ models: [], autoEnable: false });
+  return NextResponse.json({ models: [], autoEnable: false, announce });
 }
 
 // Acknowledge exactly the models we just resolved by moving the cursor to their
@@ -209,7 +210,10 @@ export async function acknowledgeSilently(
   arrivals: NewModelArrival[]
 ): Promise<NextResponse> {
   const failure = await advanceCursor(deps, userId, arrivals);
-  return failure ?? NextResponse.json({ models: [], autoEnable: true });
+  return (
+    failure ??
+    NextResponse.json({ models: [], autoEnable: true, announce: false })
+  );
 }
 
 // Popup "Don't show again": record the opt-out first, then acknowledge what
@@ -250,4 +254,39 @@ export async function applyPopupAction(
     if (failure) return failure;
   }
   return acknowledgeArrivals(deps, userId, newModels);
+}
+
+// Settings → Models writes either preference, or both, through PATCH.
+export type SettingsPatch = { autoEnable?: boolean; announce?: boolean };
+
+export function parseSettingsPatch(
+  body: Record<string, unknown>
+): { patch: SettingsPatch } | { error: NextResponse } {
+  const { autoEnable, announce } = body;
+  if (autoEnable !== undefined && typeof autoEnable !== "boolean") {
+    return { error: jsonError("autoEnable must be a boolean", 400) };
+  }
+  if (announce !== undefined && typeof announce !== "boolean") {
+    return { error: jsonError("announce must be a boolean", 400) };
+  }
+  if (autoEnable === undefined && announce === undefined) {
+    return { error: jsonError("autoEnable must be a boolean", 400) };
+  }
+  return { patch: { autoEnable, announce } };
+}
+
+export async function applySettingsPatch(
+  deps: NewArrivalsDeps,
+  userId: string,
+  { autoEnable, announce }: SettingsPatch
+): Promise<NextResponse> {
+  if (autoEnable !== undefined) {
+    const { error } = await deps.setAutoEnableNewModels(userId, autoEnable);
+    if (error) return jsonError(error.message);
+  }
+  if (announce !== undefined) {
+    const { error } = await deps.setAnnounceNewModels(userId, announce);
+    if (error) return jsonError(error.message);
+  }
+  return okResponse();
 }

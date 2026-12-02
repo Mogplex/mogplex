@@ -128,7 +128,7 @@ test("GET returns no popup models once the announcement is off, and keeps auto-e
   const body = await res.json();
 
   assert.equal(res.status, 200);
-  assert.deepEqual(body, { models: [], autoEnable: true });
+  assert.deepEqual(body, { models: [], autoEnable: true, announce: false });
   assert.equal(disableTouched, false, "new models must stay enabled");
   // Silently acknowledged, so turning auto-enable off later does not reach
   // back and disable models the user has had enabled all along.
@@ -165,6 +165,82 @@ test("GET still pins new models off when auto-enable is off, whatever the announ
   const body = await res.json();
 
   assert.equal(res.status, 200);
-  assert.deepEqual(body, { models: [], autoEnable: false });
+  assert.deepEqual(body, { models: [], autoEnable: false, announce: false });
   assert.deepEqual(disabled, ["anthropic/new"]);
+});
+
+test("GET reports the announcement as on by default so Settings can show it", async () => {
+  const { createNewArrivalsGetHandler } = await loadRoute();
+  const handler = createNewArrivalsGetHandler({
+    getUserId: async () => "user-1",
+    loadProfileModelSettings: async () => ({
+      data: { auto_enable_new_models: true, models_seen_at: seenAt },
+      error: null,
+    }),
+    listCandidateModels: async () => ({ data: [], error: null }),
+    listUserPreferenceModelIds: async () => ({ data: [], error: null }),
+  });
+
+  const body = await (await handler()).json();
+
+  assert.deepEqual(body, { models: [], autoEnable: true, announce: true });
+});
+
+function patchRequest(body: unknown) {
+  return new Request("https://example.com/api/models/new-arrivals", {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+}
+
+test("PATCH turns the announcement back on without touching auto-enable", async () => {
+  const { createNewArrivalsPatchHandler } = await loadRoute();
+  let announceSet: boolean | null = null;
+  let autoEnableTouched = false;
+
+  const handler = createNewArrivalsPatchHandler({
+    requireUserId: async () => "user-1",
+    setAnnounceNewModels: async (_userId, value) => {
+      announceSet = value;
+      return { error: null };
+    },
+    setAutoEnableNewModels: async () => {
+      autoEnableTouched = true;
+      return { error: null };
+    },
+  });
+
+  const res = await handler(patchRequest({ announce: true }));
+
+  assert.equal(res.status, 200);
+  assert.equal(announceSet, true);
+  assert.equal(autoEnableTouched, false);
+});
+
+test("PATCH reports a failed announcement write", async () => {
+  const { createNewArrivalsPatchHandler } = await loadRoute();
+  const handler = createNewArrivalsPatchHandler({
+    requireUserId: async () => "user-1",
+    setAnnounceNewModels: async () => ({ error: { message: "db down" } }),
+  });
+
+  const res = await handler(patchRequest({ announce: false }));
+
+  assert.equal(res.status, 500);
+});
+
+test("PATCH rejects a non-boolean announce and a body with neither setting", async () => {
+  const { createNewArrivalsPatchHandler } = await loadRoute();
+  let written = false;
+  const handler = createNewArrivalsPatchHandler({
+    requireUserId: async () => "user-1",
+    setAnnounceNewModels: async () => {
+      written = true;
+      return { error: null };
+    },
+  });
+
+  assert.equal((await handler(patchRequest({ announce: "yes" }))).status, 400);
+  assert.equal((await handler(patchRequest({}))).status, 400);
+  assert.equal(written, false);
 });

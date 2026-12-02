@@ -5,7 +5,6 @@ import { NextResponse } from "next/server";
 import { defaultNewArrivalsDeps, type NewArrivalsDeps } from "./_lib/deps";
 import {
   jsonError,
-  okResponse,
   resolveArrivalsOrError,
   scopeArrivalsForPopup,
   toPopupModel,
@@ -13,7 +12,9 @@ import {
   reconcileFeatureOff,
   acknowledgeSilently,
   applyPopupAction,
+  applySettingsPatch,
   isPopupAction,
+  parseSettingsPatch,
 } from "./_lib/handlers";
 
 export function createNewArrivalsGetHandler(
@@ -24,7 +25,11 @@ export function createNewArrivalsGetHandler(
   return async function GET() {
     const userId = await deps.getUserId();
     if (!userId) {
-      return NextResponse.json({ models: [], autoEnable: true });
+      return NextResponse.json({
+        models: [],
+        autoEnable: true,
+        announce: true,
+      });
     }
 
     const loaded = await loadSettings(deps, userId);
@@ -34,12 +39,13 @@ export function createNewArrivalsGetHandler(
     const resolved = await resolveArrivalsOrError(deps, userId, settings);
     if ("error" in resolved) return resolved.error;
     const newModels = resolved.arrivals;
+    const announce = settings.announce_new_models !== false;
 
     if (!settings.auto_enable_new_models) {
-      return reconcileFeatureOff(deps, userId, newModels);
+      return reconcileFeatureOff(deps, userId, newModels, announce);
     }
 
-    if (settings.announce_new_models === false) {
+    if (!announce) {
       return acknowledgeSilently(deps, userId, newModels);
     }
 
@@ -61,6 +67,7 @@ export function createNewArrivalsGetHandler(
     return NextResponse.json({
       models: scoped.models.map(toPopupModel),
       autoEnable: true,
+      announce: true,
       ...(scoped.degraded ? { degraded: true } : {}),
     });
   };
@@ -115,7 +122,7 @@ export function createNewArrivalsPatchHandler(
     const userId = await deps.requireUserId();
     if (userId instanceof Response) return userId;
 
-    let body: { autoEnable?: unknown };
+    let body: unknown;
     try {
       body = await request.json();
     } catch {
@@ -123,22 +130,10 @@ export function createNewArrivalsPatchHandler(
     }
     if (!isRecord(body)) return jsonObjectRequiredResponse();
 
-    if (typeof body.autoEnable !== "boolean") {
-      return NextResponse.json(
-        { error: "autoEnable must be a boolean" },
-        { status: 400 }
-      );
-    }
+    const parsed = parseSettingsPatch(body);
+    if ("error" in parsed) return parsed.error;
 
-    const { error } = await deps.setAutoEnableNewModels(
-      userId,
-      body.autoEnable
-    );
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    return okResponse();
+    return applySettingsPatch(deps, userId, parsed.patch);
   };
 }
 
