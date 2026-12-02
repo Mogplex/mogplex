@@ -275,12 +275,13 @@ test.describe("Run replay", () => {
     await page.mouse.move(before.x + 160, before.y + 120, { steps: 8 });
     await page.mouse.up();
     await canvasNode(page, "agent-b").click({ button: "right" });
-    // The palette stays folded to its strip of add buttons.
-    await page
-      .getByTestId("flow-node-library")
-      .getByRole("button", { name: /^Add / })
-      .first()
-      .click();
+    // The palette stays folded to its strip, whose add buttons are disabled.
+    await expect(
+      page
+        .getByTestId("flow-node-library")
+        .getByRole("button", { name: /^Add / })
+        .first()
+    ).toBeDisabled();
 
     await expect(page.locator(".react-flow__node")).toHaveCount(4);
     await expect(page.getByTestId("flow-context-menu")).toHaveCount(0);

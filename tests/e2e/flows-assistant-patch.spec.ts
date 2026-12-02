@@ -286,6 +286,18 @@ test.describe("Automation assistant patch", () => {
     const startNode = page.locator('.react-flow__node[data-id="start"]');
     await expect(startNode).not.toHaveClass(/\bselectable\b/);
     await expect(startNode).not.toHaveClass(/\bdraggable\b/);
+    // Nor from the palette strip or the keyboard.
+    await expect(
+      page
+        .locator('[data-testid="flow-node-library"] button[aria-label^="Add "]')
+        .first()
+    ).toBeDisabled();
+    await page
+      .locator(".react-flow__pane")
+      .click({ position: { x: 20, y: 20 } });
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Backspace");
+    await expect(canvasNode(page, "agent-1")).toBeVisible();
     await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
 
     await page.getByTestId("flow-version-restore").click();

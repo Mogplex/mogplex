@@ -181,6 +181,8 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
 
   // An assistant patch or version diff drawn over the draft; the draft itself is untouched.
   const overlayModel = useFlowGraphOverlayModel(draft, selectedFlowId)
+  // A version diff is read-only like a replay: no edits from the palette, menus or keys.
+  const editsLocked = draftReadOnly || overlayModel.overlay?.kind === "version"
 
   // Derived value hooks
   const derivedSelection = useFlowDerivedSelection({
@@ -348,7 +350,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     persistFlow, autosaveTimeoutRef, autosaveAttemptSignatureRef, setSaveStatus })
 
   useFlowKeyboardEffects({
-    selectedFlow, selectedRunId: replay.detailsOpen ? selectedRunId : null, readOnly: draftReadOnly, activeFlowTab, contextMenu, closeContextMenu, contextMenuRef, canvasRef,
+    selectedFlow, selectedRunId: replay.detailsOpen ? selectedRunId : null, readOnly: editsLocked, activeFlowTab, contextMenu, closeContextMenu, contextMenuRef, canvasRef,
     persistFlow, undoDraft, redoDraft, duplicateSelectedCanvasItems, copySelectedCanvasItems, cutSelectedCanvasItems,
     pasteCanvasItems, selectAllCanvasAgents, clearCanvasSelection, deleteSelectedCanvasItems,
     selectedNodeId: draft?.selectedNodeId ?? null, openAppendMenuForSelection, nudgeCanvasSelection,
@@ -385,18 +387,18 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
       {inspectorDockCollapsed && <button type="button" onClick={() => setInspectorCollapsed(false)} aria-label="Expand inspector" title="Expand inspector" className="flows-inspector-dock-toggle absolute right-3 top-[60px] z-30 size-8 place-items-center rounded-md border border-border bg-card/95 text-muted-foreground shadow-sm transition-colors hover:border-foreground/25 hover:text-foreground"><SidebarExpand className="size-4 rotate-180" /></button>}
       <div ref={paneGridRef} style={{ "--flows-panel-width": `${panelWidth}px` } as CSSProperties}
         className={cn("flows-pane-grid grid min-h-0 flex-1", inspectorOpen && "flows-pane-grid-inspector-open", paletteCollapsed && "flows-pane-grid-sidebar-collapsed", inspectorDockCollapsed && "flows-pane-grid-inspector-collapsed")}>
-        <NodeLibrarySidebar sidebarCollapsed={paletteCollapsed} onCollapse={(collapsed) => { replay.setPaletteCollapsed(collapsed); setSidebarCollapsed(collapsed) }} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} />
+        <NodeLibrarySidebar sidebarCollapsed={paletteCollapsed} onCollapse={(collapsed) => { replay.setPaletteCollapsed(collapsed); setSidebarCollapsed(collapsed) }} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} addingDisabled={editsLocked} />
         <section ref={editorRef} tabIndex={0} onMouseDownCapture={() => editorRef.current?.focus()} className="flows-editor-column min-w-0 min-h-0 flex flex-col bg-transparent outline-none">
           {!selectedFlow || !draft ? <div data-testid="flow-editor-placeholder" className="flex h-full flex-col items-center justify-center gap-2 font-sans text-sm text-muted-foreground">{routeFlowMissing ? <><span>This automation does not exist or you no longer have access to it.</span><a href={automationsHref} className="text-foreground underline underline-offset-4">Back to Automations</a></> : flowId || isLoading ? "Loading automation…" : "Select or create a flow to begin."}</div> : (
             <Tabs value={replay.active ? "editor" : activeFlowTab} onValueChange={setActiveFlowTab} className="relative flex min-h-0 flex-1 flex-col gap-0">
               <TabsContent value="editor" forceMount className="flex-1 min-h-0 relative flex flex-col data-[state=inactive]:hidden">
                 <div ref={canvasRef} tabIndex={-1} onMouseDownCapture={() => canvasRef.current?.focus()} className="relative min-h-0 flex-1 outline-none">
                   <ReactFlow nodes={replayCanvas.nodes} edges={replayCanvas.edges} nodeTypes={NODE_TYPES} edgeTypes={edgeTypes} colorMode={canvasColorMode} panOnDrag={spacePanActive ? [0, 1] : false} selectionOnDrag={!spacePanActive}
-                    panActivationKeyCode={null} deleteKeyCode={null} nodesDraggable={!draftReadOnly} nodesConnectable={!draftReadOnly} onPaneContextMenu={draftReadOnly ? undefined : handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
+                    panActivationKeyCode={null} deleteKeyCode={null} nodesDraggable={!editsLocked} nodesConnectable={!editsLocked} onPaneContextMenu={editsLocked ? undefined : handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
                     onNodesChange={overlayActions.handleNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onSelectionChange={onSelectionChange} onMoveStart={(e) => { if (e) closeContextMenu() }}
                     onMoveEnd={(_e, v) => updateDraft((c) => ({ ...c, viewport: v }), { recordHistory: false })} defaultViewport={draft.viewport}
-                    onNodeContextMenu={(e, n) => { e.preventDefault(); e.stopPropagation(); if (draftReadOnly) return; canvasRef.current?.focus(); openNodeContextMenu(n as FlowCanvasNode, e.clientX, e.clientY) }}
-                    onEdgeContextMenu={(e, ed) => { e.preventDefault(); e.stopPropagation(); if (draftReadOnly) return; canvasRef.current?.focus(); openEdgeContextMenu(ed.id, e.clientX, e.clientY) }}
+                    onNodeContextMenu={(e, n) => { e.preventDefault(); e.stopPropagation(); if (editsLocked) return; canvasRef.current?.focus(); openNodeContextMenu(n as FlowCanvasNode, e.clientX, e.clientY) }}
+                    onEdgeContextMenu={(e, ed) => { e.preventDefault(); e.stopPropagation(); if (editsLocked) return; canvasRef.current?.focus(); openEdgeContextMenu(ed.id, e.clientX, e.clientY) }}
                     minZoom={0.1} fitView fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
                     <Background variant={BackgroundVariant.Dots} gap={FLOW_CANVAS_BACKGROUND.gap} size={FLOW_CANVAS_BACKGROUND.dotSize} color={FLOW_CANVAS_BACKGROUND.dotColor} bgColor={FLOW_CANVAS_BACKGROUND.baseColor} />
                     <div aria-hidden="true" data-testid="flow-canvas-vignette" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: FLOW_CANVAS_VIGNETTE_BACKGROUND }} />
