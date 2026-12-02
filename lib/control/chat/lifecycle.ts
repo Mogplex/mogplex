@@ -5,6 +5,7 @@ import {
   safeAppendAiCallEvent,
   updateAiCallIfActive,
   finalizeAiCallAsCancelledIfActive,
+  recordUsageOnFinalizedAiCall,
 } from "@/lib/interactive-runs";
 import { captureUsage } from "@/lib/observability/usage";
 import { releaseLimitClaimIfNeeded } from "./context";
@@ -127,6 +128,50 @@ export function getControlStreamTerminalFailure(
   return terminalFailure ?? "Control response stream failed.";
 }
 
+type ControlCompletionUpdate = ReturnType<typeof buildAiCallCompletionUpdate>;
+
+function hasUsageColumns(update: ControlCompletionUpdate) {
+  return (
+    (update.gateway_generation_ids?.length ?? 0) > 0 ||
+    update.gateway_generation_id !== null ||
+    update.input_tokens !== null ||
+    update.output_tokens !== null
+  );
+}
+
+/**
+ * Writes this worker's usage onto a Control call that another path finalized
+ * first: the call cancel route closes Control calls at once, and the zombie
+ * reaper fails stale ones. Both copy only the usage already stored, so the
+ * generations the worker captured after that would stay unpriced. Best effort:
+ * a failed write is logged and changes nothing else. Only the usage columns
+ * are written; metadata belongs to the path that finalized the call. Cost
+ * reconciliation prices from the `gateway_generation_ids` column.
+ */
+async function recordUsageOnControlCallFinalizedElsewhere(
+  aiCallId: string,
+  update: ControlCompletionUpdate
+) {
+  if (!hasUsageColumns(update)) return;
+  try {
+    await recordUsageOnFinalizedAiCall(aiCallId, {
+      input_tokens: update.input_tokens,
+      output_tokens: update.output_tokens,
+      cache_read_input_tokens: update.cache_read_input_tokens,
+      cache_creation_input_tokens: update.cache_creation_input_tokens,
+      reasoning_tokens: update.reasoning_tokens,
+      gateway_generation_id: update.gateway_generation_id,
+      gateway_generation_ids: update.gateway_generation_ids,
+      tool_calls_count: update.tool_calls_count,
+    });
+  } catch (error) {
+    console.error("[control/chat] failed to record usage on finalized call", {
+      aiCallId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
 /**
  * Finalize a Control run that was cancelled (aborted).
  */
@@ -144,23 +189,30 @@ export async function finalizeCancelledControlRun(input: {
   await releaseLimitClaimIfNeeded(input.userId, input.limitClaimId);
 
   const toolCalls = summarizeToolCalls(input.steps);
+  const update = buildAiCallCompletionUpdate({
+    startedAt: input.callStartedAt,
+    status: "cancelled",
+    inputTokens: input.activeCall.input_tokens,
+    outputTokens: input.activeCall.output_tokens,
+    cacheReadInputTokens: input.activeCall.cache_read_input_tokens,
+    cacheCreationInputTokens: input.activeCall.cache_creation_input_tokens,
+    reasoningTokens: input.activeCall.reasoning_tokens,
+    gatewayGenerationId: input.activeCall.gateway_generation_id,
+    gatewayGenerationIds: input.activeCall.gateway_generation_ids,
+    toolCalls,
+    metadata: input.activeCall.metadata,
+  });
   const cancelled = await finalizeAiCallAsCancelledIfActive(
     input.activeCall.id,
-    buildAiCallCompletionUpdate({
-      startedAt: input.callStartedAt,
-      status: "cancelled",
-      inputTokens: input.activeCall.input_tokens,
-      outputTokens: input.activeCall.output_tokens,
-      cacheReadInputTokens: input.activeCall.cache_read_input_tokens,
-      cacheCreationInputTokens: input.activeCall.cache_creation_input_tokens,
-      reasoningTokens: input.activeCall.reasoning_tokens,
-      gatewayGenerationId: input.activeCall.gateway_generation_id,
-      gatewayGenerationIds: input.activeCall.gateway_generation_ids,
-      toolCalls,
-      metadata: input.activeCall.metadata,
-    })
+    update
   );
-  if (!cancelled) return;
+  if (!cancelled) {
+    await recordUsageOnControlCallFinalizedElsewhere(
+      input.activeCall.id,
+      update
+    );
+    return;
+  }
   await safeAppendAiCallEvent({
     aiCallId: input.activeCall.id,
     userId: input.userId,
@@ -208,34 +260,37 @@ export async function finalizeFinishedControlRun(input: {
     input.providerMetadata
   );
 
-  const finished = await updateAiCallIfActive(
-    input.activeCall.id,
-    buildAiCallCompletionUpdate({
-      startedAt: input.callStartedAt,
-      status: completion.status,
-      inputTokens: usage.inputTokens ?? input.activeCall.input_tokens,
-      outputTokens: usage.outputTokens ?? input.activeCall.output_tokens,
-      cacheReadInputTokens:
-        usage.cacheReadInputTokens ?? input.activeCall.cache_read_input_tokens,
-      cacheCreationInputTokens:
-        usage.cacheCreationInputTokens ??
-        input.activeCall.cache_creation_input_tokens,
-      reasoningTokens:
-        usage.reasoningTokens ?? input.activeCall.reasoning_tokens,
-      gatewayGenerationId:
-        usage.generationId ?? input.activeCall.gateway_generation_id,
-      gatewayGenerationIds: [
-        ...new Set([
-          ...(input.activeCall.gateway_generation_ids ?? []),
-          ...usage.generationIds,
-        ]),
-      ],
-      error: completion.error,
-      toolCalls,
-      metadata: input.activeCall.metadata,
-    })
-  );
-  if (!finished) return;
+  const update = buildAiCallCompletionUpdate({
+    startedAt: input.callStartedAt,
+    status: completion.status,
+    inputTokens: usage.inputTokens ?? input.activeCall.input_tokens,
+    outputTokens: usage.outputTokens ?? input.activeCall.output_tokens,
+    cacheReadInputTokens:
+      usage.cacheReadInputTokens ?? input.activeCall.cache_read_input_tokens,
+    cacheCreationInputTokens:
+      usage.cacheCreationInputTokens ??
+      input.activeCall.cache_creation_input_tokens,
+    reasoningTokens: usage.reasoningTokens ?? input.activeCall.reasoning_tokens,
+    gatewayGenerationId:
+      usage.generationId ?? input.activeCall.gateway_generation_id,
+    gatewayGenerationIds: [
+      ...new Set([
+        ...(input.activeCall.gateway_generation_ids ?? []),
+        ...usage.generationIds,
+      ]),
+    ],
+    error: completion.error,
+    toolCalls,
+    metadata: input.activeCall.metadata,
+  });
+  const finished = await updateAiCallIfActive(input.activeCall.id, update);
+  if (!finished) {
+    await recordUsageOnControlCallFinalizedElsewhere(
+      input.activeCall.id,
+      update
+    );
+    return;
+  }
   await safeAppendAiCallEvent({
     aiCallId: input.activeCall.id,
     userId: input.userId,
