@@ -76,6 +76,8 @@ export type FlowRenderableEdgeData = {
     | "join";
   edgeId: string;
   onInsertMenu?: (edgeId: string, clientX: number, clientY: number) => void;
+  /** Run replay: whether the replayed run took this edge. */
+  replay?: "taken" | "error" | "untaken";
 };
 
 export type FlowNodeLibraryItem = {

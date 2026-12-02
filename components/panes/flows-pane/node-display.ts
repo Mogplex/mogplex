@@ -27,6 +27,8 @@ export type FlowNodeDisplay = {
   onAddErrorHandler:
     | ((nodeId: string, clientX: number, clientY: number) => void)
     | null;
+  /** Run replay: the exit code and error line of a node that failed. */
+  runNote?: string | null;
 };
 
 const DEFAULT_DISPLAY: FlowNodeDisplay = {
