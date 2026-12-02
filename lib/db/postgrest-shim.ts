@@ -13,10 +13,15 @@
 import { SchemaCache } from "./schema-cache";
 import type { Queryable } from "./sql";
 import { PostgrestShimBuilder } from "./postgrest-shim/builder";
-import { executeRpc, type FunctionShape } from "./postgrest-shim/rpc";
+import {
+  createRpcRequest,
+  runRpc,
+  type FunctionShape,
+  type RpcRequest,
+} from "./postgrest-shim/rpc";
 import { createStorageShim } from "./postgrest-shim/storage";
 import { createAuthShim } from "./postgrest-shim/auth";
-import type { ShimError, ShimResult } from "./postgrest-shim/types";
+import type { ShimError } from "./postgrest-shim/types";
 
 // Re-export public types and utilities
 export { parseSelect, type Queryable } from "./sql";
@@ -24,7 +29,7 @@ export type { ShimError, ShimResult } from "./postgrest-shim/types";
 
 export type PostgrestShim = {
   from: (table: string) => PostgrestShimBuilder;
-  rpc: (name: string, args?: Record<string, unknown>) => Promise<ShimResult>;
+  rpc: (name: string, args?: Record<string, unknown>) => RpcRequest;
   auth: {
     admin: {
       getUserById: (id: string) => Promise<{
@@ -71,8 +76,8 @@ export function createPostgrestShim(db: Queryable): PostgrestShim {
       return new PostgrestShimBuilder(db, schema, table);
     },
 
-    async rpc(name, args = {}) {
-      return executeRpc(db, functionShapes, name, args);
+    rpc(name, args = {}) {
+      return createRpcRequest(runRpc(db, functionShapes, name, args));
     },
 
     auth: authShim,

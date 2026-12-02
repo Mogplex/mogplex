@@ -3,7 +3,7 @@
 import { quoteIdent, SqlBuilder, type Queryable } from "../sql";
 import { serializeVectorValue } from "../vector";
 import type { ShimResult } from "./types";
-import { toShimError } from "./types";
+import { narrowToOne, toShimError } from "./types";
 import { DatabaseSchemaError, isSchemaDriftError } from "@/lib/schema-drift";
 
 export type FunctionShape = {
@@ -186,11 +186,38 @@ export async function getFunctionShape(
   return shape;
 }
 
+/** An rpc result plus whether the function returns a set of rows. */
+export type RpcExecution = { result: ShimResult; returnsSet: boolean };
+
 export async function executeRpc(
   db: Queryable,
   functionShapes: Map<string, FunctionShape>,
   name: string,
   args: Record<string, unknown> = {}
+): Promise<ShimResult> {
+  return (await runRpc(db, functionShapes, name, args)).result;
+}
+
+/** Run an rpc and report its set-ness, which `.single()` narrowing needs. */
+export async function runRpc(
+  db: Queryable,
+  functionShapes: Map<string, FunctionShape>,
+  name: string,
+  args: Record<string, unknown> = {}
+): Promise<RpcExecution> {
+  let returnsSet = false;
+  const result = await callRpc(db, functionShapes, name, args, (shape) => {
+    returnsSet = shape.returnsSet;
+  });
+  return { result, returnsSet };
+}
+
+async function callRpc(
+  db: Queryable,
+  functionShapes: Map<string, FunctionShape>,
+  name: string,
+  args: Record<string, unknown>,
+  onShape: (shape: FunctionShape) => void
 ): Promise<ShimResult> {
   try {
     const shape = await getFunctionShape(
@@ -199,6 +226,7 @@ export async function executeRpc(
       name,
       Object.keys(args)
     );
+    onShape(shape);
     const sql = new SqlBuilder();
     const argList = Object.entries(args)
       .map(([key, value]) => {
@@ -249,4 +277,51 @@ export async function executeRpc(
       statusText: schemaDrift ? "Service Unavailable" : "Internal Server Error",
     };
   }
+}
+
+/**
+ * An rpc result that also accepts PostgREST's single-object modifiers. Like
+ * supabase-js, the modifiers take the row type; the shim does not check it.
+ */
+export type RpcRequest = Promise<ShimResult> & {
+  single: <Row = unknown>() => Promise<ShimResult<Row | null>>;
+  maybeSingle: <Row = unknown>() => Promise<ShimResult<Row | null>>;
+};
+
+/**
+ * Narrow a set-returning rpc result to one row, as PostgREST does for
+ * `.single()` (exactly one row) and `.maybeSingle()` (zero or one row).
+ * A non-set function already returns one value, even when that value is an
+ * array, so it passes through unchanged, as do errors.
+ */
+export function narrowRpcResult(
+  { result, returnsSet }: RpcExecution,
+  requireRow: boolean
+): ShimResult {
+  if (!returnsSet || result.error || !Array.isArray(result.data)) {
+    return result;
+  }
+  return narrowToOne(result.data, result.count, result.status, requireRow);
+}
+
+/**
+ * Start an rpc call and expose `.single()` / `.maybeSingle()` on it, so
+ * supabase-js call sites such as `.rpc(name, args).maybeSingle()` work on the
+ * Neon backend. Awaiting the request directly still yields the raw result.
+ */
+export function createRpcRequest(execution: Promise<RpcExecution>): RpcRequest {
+  const base = execution.then(({ result }) => result);
+  // Callers that await only a modifier leave `base` unobserved; keep a
+  // rejection there from becoming unhandled. Awaiting `base` still rejects.
+  base.catch(() => undefined);
+  const narrow = <Row>(requireRow: boolean) =>
+    execution.then(
+      (value) =>
+        // The row type is the caller's claim, as in supabase-js.
+        narrowRpcResult(value, requireRow) as ShimResult<Row | null>
+    );
+  return Object.assign(base, {
+    single: <Row = unknown>() => narrow<Row>(true),
+    maybeSingle: <Row = unknown>() => narrow<Row>(false),
+  });
 }
