@@ -196,3 +196,58 @@ export async function applyDisableAction(
 
   return null;
 }
+
+// "Don't show again": the user opted out of the popup, not out of auto-enable.
+// New models still arrive enabled; acknowledge them silently so the cursor
+// keeps pace. Without that, switching auto-enable off later would reach back
+// and disable every model that arrived since, including ones in daily use.
+// Not gated on scope like acknowledgeArrivals: that guard protects models the
+// popup failed to display, and with the popup off nothing is ever displayed.
+export async function acknowledgeSilently(
+  deps: NewArrivalsDeps,
+  userId: string,
+  arrivals: NewModelArrival[]
+): Promise<NextResponse> {
+  const failure = await advanceCursor(deps, userId, arrivals);
+  return failure ?? NextResponse.json({ models: [], autoEnable: true });
+}
+
+// Popup "Don't show again": record the opt-out first, then acknowledge what
+// was on screen. Leaves auto_enable_new_models and every model as they were.
+export async function applyHideAction(
+  deps: NewArrivalsDeps,
+  userId: string,
+  newModels: NewModelArrival[]
+): Promise<NextResponse> {
+  const off = await deps.setAnnounceNewModels(userId, false);
+  if (off.error) return jsonError(off.error.message);
+  return (await advanceCursor(deps, userId, newModels)) ?? okResponse();
+}
+
+// dismiss: acknowledge the shown models. disable: also turn auto-enable off and
+// pin them off. hide: "Don't show again", auto-enable untouched.
+export type PopupAction = "dismiss" | "disable" | "hide";
+
+const POPUP_ACTIONS: ReadonlySet<unknown> = new Set<PopupAction>([
+  "dismiss",
+  "disable",
+  "hide",
+]);
+
+export function isPopupAction(value: unknown): value is PopupAction {
+  return POPUP_ACTIONS.has(value);
+}
+
+export async function applyPopupAction(
+  deps: NewArrivalsDeps,
+  userId: string,
+  action: PopupAction,
+  newModels: NewModelArrival[]
+): Promise<NextResponse> {
+  if (action === "hide") return applyHideAction(deps, userId, newModels);
+  if (action === "disable") {
+    const failure = await applyDisableAction(deps, userId, newModels);
+    if (failure) return failure;
+  }
+  return acknowledgeArrivals(deps, userId, newModels);
+}

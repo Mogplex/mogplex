@@ -18,7 +18,11 @@ type NewModelsResponse = {
 const fetcher = (url: string) =>
   fetchJsonObject<NewModelsResponse>(url, "Failed to load new models");
 
-async function acknowledge(action: "dismiss" | "disable") {
+// dismiss: acknowledge the models shown. disable: also turn auto-enable off.
+// hide: "Don't show again", the popup stays off and auto-enable is untouched.
+type NewModelsAction = "dismiss" | "disable" | "hide";
+
+async function acknowledge(action: NewModelsAction) {
   const response = await fetch("/api/models/new-arrivals", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -51,7 +55,7 @@ export function useNewModels() {
   const autoEnable = data?.autoEnable ?? true;
 
   const resolve = useCallback(
-    async (action: "dismiss" | "disable") => {
+    async (action: NewModelsAction) => {
       // Optimistically clear the popup so it does not flash back on revalidate.
       await mutate(
         (previous) =>
@@ -82,6 +86,7 @@ export function useNewModels() {
 
   const dismiss = useCallback(() => resolve("dismiss"), [resolve]);
   const disable = useCallback(() => resolve("disable"), [resolve]);
+  const hide = useCallback(() => resolve("hide"), [resolve]);
 
   const setAutoEnable = useCallback(
     async (value: boolean) => {
@@ -107,5 +112,5 @@ export function useNewModels() {
     [mutate]
   );
 
-  return { newModels, autoEnable, dismiss, disable, setAutoEnable };
+  return { newModels, autoEnable, dismiss, disable, hide, setAutoEnable };
 }

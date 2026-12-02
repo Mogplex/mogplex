@@ -13,16 +13,16 @@ import {
 import { useNewModels } from "@/hooks/use-new-models";
 
 export function NewModelsDialog() {
-  const { newModels, autoEnable, dismiss, disable } = useNewModels();
+  const { newModels, autoEnable, dismiss, disable, hide } = useNewModels();
   const [busy, setBusy] = useState(false);
 
   const open = autoEnable && newModels.length > 0;
   const count = newModels.length;
 
-  async function handle(action: "dismiss" | "disable") {
+  async function handle(action: "dismiss" | "disable" | "hide") {
     setBusy(true);
     try {
-      await (action === "disable" ? disable() : dismiss());
+      await { dismiss, disable, hide }[action]();
     } finally {
       setBusy(false);
     }
@@ -35,7 +35,18 @@ export function NewModelsDialog() {
         if (!next && !busy) void handle("dismiss");
       }}
     >
-      <DialogContent>
+      {/* The dialog opens on its own, not from a click, so focus lands on the
+          container instead of the first button: nothing looks focused on
+          first paint, and Tab still reaches every button with its ring. */}
+      <DialogContent
+        className="outline-none"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>
             {count === 1
@@ -64,18 +75,29 @@ export function NewModelsDialog() {
           ))}
         </ul>
 
-        <DialogFooter className="gap-2 sm:justify-between">
+        <DialogFooter className="gap-2 sm:items-center sm:justify-between">
           <Button
-            variant="ghost"
+            variant="link"
+            size="sm"
             disabled={busy}
-            onClick={() => void handle("disable")}
-            className="text-muted-foreground"
+            onClick={() => void handle("hide")}
+            className="text-muted-foreground sm:-ml-3"
           >
-            Stop auto-adding new models
+            Don&apos;t show again
           </Button>
-          <Button disabled={busy} onClick={() => void handle("dismiss")}>
-            Got it
-          </Button>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => void handle("disable")}
+              className="text-muted-foreground"
+            >
+              Stop auto-adding new models
+            </Button>
+            <Button disabled={busy} onClick={() => void handle("dismiss")}>
+              Got it
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

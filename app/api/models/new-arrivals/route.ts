@@ -11,8 +11,9 @@ import {
   toPopupModel,
   loadSettings,
   reconcileFeatureOff,
-  acknowledgeArrivals,
-  applyDisableAction,
+  acknowledgeSilently,
+  applyPopupAction,
+  isPopupAction,
 } from "./_lib/handlers";
 
 export function createNewArrivalsGetHandler(
@@ -36,6 +37,10 @@ export function createNewArrivalsGetHandler(
 
     if (!settings.auto_enable_new_models) {
       return reconcileFeatureOff(deps, userId, newModels);
+    }
+
+    if (settings.announce_new_models === false) {
+      return acknowledgeSilently(deps, userId, newModels);
     }
 
     // Feature on: new models are already enabled by default. Surface them for
@@ -81,8 +86,8 @@ export function createNewArrivalsPostHandler(
     if (!isRecord(body)) return jsonObjectRequiredResponse();
 
     const action = body.action;
-    if (action !== "dismiss" && action !== "disable") {
-      return jsonError("action must be 'dismiss' or 'disable'", 400);
+    if (!isPopupAction(action)) {
+      return jsonError("action must be 'dismiss', 'disable' or 'hide'", 400);
     }
 
     const loaded = await loadSettings(deps, userId);
@@ -94,14 +99,8 @@ export function createNewArrivalsPostHandler(
       loaded.settings
     );
     if ("error" in resolved) return resolved.error;
-    const newModels = resolved.arrivals;
 
-    if (action === "disable") {
-      const failure = await applyDisableAction(deps, userId, newModels);
-      if (failure) return failure;
-    }
-
-    return acknowledgeArrivals(deps, userId, newModels);
+    return applyPopupAction(deps, userId, action, resolved.arrivals);
   };
 }
 
