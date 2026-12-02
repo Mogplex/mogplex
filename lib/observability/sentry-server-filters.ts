@@ -95,9 +95,9 @@ export function isUnroutableNextRequestEvent(event: Sentry.Event): boolean {
   const mechanism = event.exception?.values?.[0]?.mechanism;
   if (mechanism?.type !== NEXT_REQUEST_ERROR_MECHANISM) return false;
 
-  // Next 16.4 reports these from its outer page handler with route_type
-  // "render"; an "action" route type means the request reached action
-  // handling, which this filter must not hide.
+  // Next's outer page handler reports these with route_type "render" (errors
+  // that escape action handling arrive there too). Only app-render's inner
+  // error contexts report "action"; keep those.
   const nextjs = event.contexts?.nextjs;
   if (nextjs?.route_type !== "render") return false;
   if (!UNROUTABLE_NEXT_REQUEST_PAGES.has(String(nextjs.router_path))) {
