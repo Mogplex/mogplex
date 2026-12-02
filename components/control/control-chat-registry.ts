@@ -120,15 +120,20 @@ export class ControlChatRegistry {
       return;
     const active =
       data.call && ["pending", "streaming"].includes(data.call.status);
-    if (active) this.remoteTurns.set(sessionId, data.call.id);
-    else this.remoteTurns.delete(sessionId);
-    if (!active || this.stopErrors.get(sessionId)?.callId !== data.call.id)
-      this.stopErrors.delete(sessionId);
+    this.trackRemoteTurn(sessionId, active ? data.call.id : undefined);
     if (typeof data.call?.error === "string")
       this.remoteErrors.set(sessionId, new Error(data.call.error));
     else this.remoteErrors.delete(sessionId);
     this.hydrate(sessionId, messages);
     this.onSnapshot(sessionId, chat);
+  }
+
+  /** Record the session's running call; a Stop failure lives only with it. */
+  private trackRemoteTurn(sessionId: string, callId: string | undefined) {
+    if (callId) this.remoteTurns.set(sessionId, callId);
+    else this.remoteTurns.delete(sessionId);
+    if (this.stopErrors.get(sessionId)?.callId !== callId)
+      this.stopErrors.delete(sessionId);
   }
 
   async refreshActive(activeId: string) {
