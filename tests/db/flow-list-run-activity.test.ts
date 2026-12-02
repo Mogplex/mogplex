@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { listOwnedFlowsWithSummaries } from "@/lib/flows/api-flow-list";
 import type { FlowRunActivityDay } from "@/lib/types";
-import { createAutomationDb } from "./helpers/mcp-automation-fixture";
+import { createFlowActivityDb } from "./helpers/flow-activity-fixture";
 
 const GRAPH = {
   nodes: [
@@ -22,16 +22,8 @@ const GRAPH = {
 };
 
 it("summarizes each automation's last seven days of runs, cost, and duration for the list", async () => {
-  const db = await createAutomationDb();
+  const db = await createFlowActivityDb();
   try {
-    await db.pg.exec(`
-      alter table job_runs add column error text, add column started_at timestamptz,
-        add column created_at timestamptz default now(), add column last_start_attempt_at timestamptz,
-        add column cost_usd numeric(14,8), add column duration_ms integer;
-      create table automation_dispatch_events(id uuid primary key default gen_random_uuid(),
-        job_run_id uuid, trigger_id uuid, flow_id uuid, outcome text, reason text,
-        created_at timestamptz default now());
-    `);
     const busy = (
       await db.pg.query<{ id: string }>(
         "insert into flows(user_id,installation_id,name,status,draft_graph) values('owner',123,'Busy','inactive',$1) returning id",

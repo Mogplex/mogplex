@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { averageFinishedRun, summarizeFlowRunActivity } from "./run-activity";
+import {
+  averageFinishedRun,
+  parseFlowRunActivityRow,
+  summarizeFlowRunActivity,
+} from "./run-activity";
 
 const NOW = Date.parse("2026-12-01T12:00:00.000Z");
 const hoursAgo = (hours: number) =>
@@ -88,5 +92,57 @@ describe("averageFinishedRun", () => {
         { status: "success", cost_usd: null, duration_ms: -5 },
       ])
     ).toEqual({ costUsd: null, durationMs: null });
+  });
+});
+
+describe("parseFlowRunActivityRow", () => {
+  it("should read the database aggregate, including numerics sent as strings", () => {
+    expect(
+      parseFlowRunActivityRow({
+        runs_7d: [
+          { total: 0, failed: 0 },
+          { total: 0, failed: 0 },
+          { total: 0, failed: 0 },
+          { total: 1, failed: 0 },
+          { total: 0, failed: 0 },
+          { total: 0, failed: 0 },
+          { total: 2, failed: 1 },
+        ],
+        cost_7d_usd: "0.60000000",
+        avg_cost_per_run_usd: "0.2",
+        avg_duration_ms: 45_000,
+      })
+    ).toEqual({
+      runs_7d: [
+        { total: 0, failed: 0 },
+        { total: 0, failed: 0 },
+        { total: 0, failed: 0 },
+        { total: 1, failed: 0 },
+        { total: 0, failed: 0 },
+        { total: 0, failed: 0 },
+        { total: 2, failed: 1 },
+      ],
+      cost_7d_usd: 0.6,
+      avg_cost_per_run_usd: 0.2,
+      avg_duration_ms: 45_000,
+    });
+  });
+
+  it("should fall back to an empty week when the row is missing or malformed", () => {
+    const empty = {
+      runs_7d: Array.from({ length: 7 }, () => ({ total: 0, failed: 0 })),
+      cost_7d_usd: 0,
+      avg_cost_per_run_usd: null,
+      avg_duration_ms: null,
+    };
+    expect(parseFlowRunActivityRow(undefined)).toEqual(empty);
+    expect(
+      parseFlowRunActivityRow({
+        runs_7d: [{ total: "x" }],
+        cost_7d_usd: null,
+        avg_cost_per_run_usd: null,
+        avg_duration_ms: null,
+      })
+    ).toEqual(empty);
   });
 });
