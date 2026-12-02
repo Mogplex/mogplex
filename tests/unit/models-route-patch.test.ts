@@ -72,9 +72,9 @@ test("PATCH /api/models only updates user model preferences", async () => {
 });
 
 // MOGPLEX-1P: malformed JSON already returns 400 (#566), but a JSON `null`
-// body still crashed on `body.model_id`. Arrays, strings and numbers already
-// failed validation; they are here to keep every non-object body a 400.
-for (const body of ["null", "[]", '"model"', "7"]) {
+// body still crashed on `body.model_id`. The other bodies already failed
+// validation; they keep every non-object or fieldless body a 400.
+for (const body of ["null", "[]", '"model"', "7", "true", "{}"]) {
   test(`should reject the non-object JSON body ${body} with 400`, async () => {
     const { createModelsPatchHandler } = await loadModelsRoute();
     let upsertCalls = 0;

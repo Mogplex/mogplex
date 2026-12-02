@@ -400,6 +400,10 @@ function readModelsFormat(request?: Request): "cli" | null {
 
 export const GET = createModelsGetHandler();
 
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export function createModelsPatchHandler(
   overrides: Partial<ModelsPatchDeps> = {}
 ) {
@@ -414,8 +418,15 @@ export function createModelsPatchHandler(
 
     const jsonBody = await parseJsonBody(request);
     if (!jsonBody.ok) return jsonBody.response;
-    // JSON `null` parses fine; treat it like any other body without fields.
-    const body = (jsonBody.body ?? {}) as Record<string, unknown>;
+    // Valid JSON need not be an object (`null`, an array, a string): reject
+    // those here rather than rely on the field checks below tolerating them.
+    const body = jsonBody.body;
+    if (!isJsonObject(body)) {
+      return NextResponse.json(
+        { error: "model_id and is_enabled required" },
+        { status: 400 }
+      );
+    }
     const modelId = typeof body.model_id === "string" ? body.model_id : "";
     const isEnabled = body.is_enabled;
 
