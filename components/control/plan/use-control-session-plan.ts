@@ -13,6 +13,8 @@ import {
   type ControlSessionPlanState,
   type SessionPlan,
 } from "@/lib/control/session-plan";
+import { canApprovePlan } from "./plan-timeline";
+import { usePlanDraft } from "./use-plan-draft";
 
 export const PLAN_APPROVED_INSTRUCTION = "Plan approved. Proceed.";
 
@@ -45,14 +47,6 @@ async function putPlanState(body: Record<string, unknown>) {
   );
 }
 
-/** Saves a new session's mode before its first message is sent. */
-export async function saveControlSessionMode(
-  sessionId: string,
-  mode: ControlSessionMode
-) {
-  await putPlanState({ sessionId, mode });
-}
-
 /** Whether the saved mode is known yet; until then nothing claims a mode. */
 export type ControlSessionPlanStatus = "loading" | "ready" | "error";
 
@@ -64,6 +58,10 @@ export type ControlSessionPlanController = {
   plan: SessionPlan | null;
   /** True when the operator may edit: a saved session and no turn running. */
   editable: boolean;
+  /** The operator's unsaved edits; approval waits until they are closed. */
+  draft: ReturnType<typeof usePlanDraft>;
+  /** Plan mode, a saved plan, and no open draft: Approve may show. */
+  canApprove: boolean;
   saving: boolean;
   error: string | null;
   setMode: (mode: ControlSessionMode) => Promise<boolean>;
@@ -103,13 +101,18 @@ export function useControlSessionPlan({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const wasPending = useRef(pending);
+  const draft = usePlanDraft();
+  const cancelDraft = draft.cancel;
 
   useEffect(() => {
     if (wasPending.current && !pending) void mutate();
     wasPending.current = pending;
   }, [mutate, pending]);
 
-  useEffect(() => setError(null), [sessionId]);
+  useEffect(() => {
+    setError(null);
+    cancelDraft();
+  }, [cancelDraft, sessionId]);
 
   const storedPlan = data?.plan ?? null;
   const plan = useMemo(
@@ -164,6 +167,8 @@ export function useControlSessionPlan({
   );
 
   const approve = useCallback(async () => {
+    // Approval uses the saved steps; stale edits must not be saved after it.
+    cancelDraft();
     const approved = await update(
       { approve: true },
       data ? { ...data, mode: "run" } : undefined,
@@ -171,18 +176,26 @@ export function useControlSessionPlan({
     );
     if (approved) void send(PLAN_APPROVED_INSTRUCTION);
     return approved;
-  }, [data, send, update]);
+  }, [cancelDraft, data, send, update]);
 
   const status: ControlSessionPlanStatus =
     !sessionId || data ? "ready" : loadError ? "error" : "loading";
   const retry = useCallback(() => void mutate(), [mutate]);
+  const mode = data?.mode ?? "run";
 
   return {
-    mode: data?.mode ?? "run",
+    mode,
     status,
     retry,
     plan,
     editable: Boolean(sessionId) && !pending && status === "ready",
+    draft,
+    canApprove: canApprovePlan({
+      status,
+      mode,
+      plan,
+      drafting: draft.draft !== null,
+    }),
     saving,
     error,
     setMode,

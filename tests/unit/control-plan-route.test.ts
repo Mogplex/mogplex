@@ -123,6 +123,31 @@ test("PUT rejects unknown modes and malformed steps", async () => {
   assert.deepEqual(store.saves, []);
 });
 
+test("PUT names the length limit for an overlong step, measured after trimming", async () => {
+  const { createControlPlanHandlers } = await loadRoute();
+  const store = memoryStore({ mode: "plan", plan: buildPlan() });
+  const { PUT } = createControlPlanHandlers({
+    requireUserId: async () => "user-1",
+    ...store,
+  });
+  const tooLong = await PUT(
+    put({ sessionId: SESSION_ID, steps: [{ id: "a", text: "x".repeat(2001) }] })
+  );
+  assert.equal(tooLong.status, 400);
+  assert.deepEqual(await tooLong.json(), {
+    error: "Each step can have up to 2000 characters.",
+  });
+  assert.deepEqual(store.saves, []);
+
+  const padded = await PUT(
+    put({
+      sessionId: SESSION_ID,
+      steps: [{ id: "a", text: `  ${"x".repeat(2000)}  ` }],
+    })
+  );
+  assert.equal(padded.status, 200);
+});
+
 test("PUT saves operator edits as the operator-edited plan", async () => {
   const { createControlPlanHandlers } = await loadRoute();
   const store = memoryStore({ mode: "plan", plan: buildPlan() });

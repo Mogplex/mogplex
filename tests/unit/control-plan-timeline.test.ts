@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { UIMessage } from "ai";
 import { buildCombinedTimeline } from "../../components/control/build-combined-timeline";
-import { markApprovablePlan } from "../../components/control/plan/plan-timeline";
+import {
+  canApprovePlan,
+  markApprovablePlan,
+} from "../../components/control/plan/plan-timeline";
 import type { SessionPlan } from "../../lib/control/session-plan";
 import type { PlanEvent } from "../../lib/control/types";
 
@@ -58,18 +61,36 @@ test("state-only plan updates stay compact progress rows", () => {
   assert.equal(events.length, 1);
 });
 
-test("only the latest plan card offers approval, and only in Plan mode", () => {
+test("only the latest plan card offers approval, and only when approval is open", () => {
   const events = buildCombinedTimeline(undefined, [
     assistant([planCall("plan-1", "steps"), planCall("plan-3", "steps")]),
   ]);
-  const inPlanMode = markApprovablePlan(events, "plan") as PlanEvent[];
+  const inPlanMode = markApprovablePlan(events, true) as PlanEvent[];
   assert.deepEqual(
     inPlanMode.map((event) => event.approvable === true),
     [false, true]
   );
-  const inBuild = markApprovablePlan(events, "run") as PlanEvent[];
+  const inBuild = markApprovablePlan(events, false) as PlanEvent[];
   assert.equal(
     inBuild.some((event) => event.approvable),
+    false
+  );
+});
+
+test("approval opens only in Plan mode, with saved steps and no open draft", () => {
+  const ready = {
+    status: "ready",
+    mode: "plan",
+    plan: PLAN,
+    drafting: false,
+  } as const;
+  assert.equal(canApprovePlan(ready), true);
+  assert.equal(canApprovePlan({ ...ready, drafting: true }), false);
+  assert.equal(canApprovePlan({ ...ready, mode: "run" }), false);
+  assert.equal(canApprovePlan({ ...ready, status: "loading" }), false);
+  assert.equal(canApprovePlan({ ...ready, plan: null }), false);
+  assert.equal(
+    canApprovePlan({ ...ready, plan: { ...PLAN, steps: [] } }),
     false
   );
 });

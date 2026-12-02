@@ -55,7 +55,7 @@ import { useControlChatComposer } from "./use-control-chat-composer";
 import { useControlSessionActions } from "./use-control-session-actions";
 import { useControlSandboxStart } from "./use-control-sandbox-start";
 import { useControlComposerActions } from "./use-control-composer-actions";
-import { saveControlSessionMode, useControlSessionPlan } from "./plan/use-control-session-plan";
+import { useControlSessionPlan } from "./plan/use-control-session-plan";
 import { markApprovablePlan } from "./plan/plan-timeline";
 import { useControlWorkers } from "./use-control-workers";
 import { useSessionArchive } from "./use-session-archive";
@@ -269,7 +269,8 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
         repoId,
         text,
         options.model,
-        options.parallelGroupId
+        options.parallelGroupId,
+        options.mode
       );
       if (!createdSessionId) {
         if (!createdRepo)
@@ -279,8 +280,6 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
         return false;
       }
       const id = createdSessionId;
-      if (options.mode === "plan")
-        await saveControlSessionMode(id, "plan").catch(() => setChatError("Could not keep this session in Plan mode. Switch it in the composer."));
       const newMissionObj: Mission = {
         id,
         title: missionTitle.slice(0, 80),
@@ -334,7 +333,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
     openChat: useCallback(() => setView("chat"), [setView]),
   });
   const sessionPlan = useControlSessionPlan({ sessionId, messages, pending: chatPending, send: sendChatText });
-  const timelineEvents = markApprovablePlan(combinedTimeline, sessionPlan.mode);
+  const timelineEvents = markApprovablePlan(combinedTimeline, sessionPlan.canApprove);
 
   useControlSessionUrl({
     scope,

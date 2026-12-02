@@ -2,6 +2,7 @@ import {
   parseSessionPlan,
   PLAN_STEP_STATE_LABELS,
   type ControlSessionMode,
+  type SessionPlan,
 } from "@/lib/control/session-plan";
 import type { PlanEvent, TimelineEvent } from "@/lib/control/types";
 
@@ -33,13 +34,37 @@ export function planTimelineEvent(
   };
 }
 
-/** Only the latest plan card offers approval, and only in Plan mode. */
+/**
+ * Approval is offered once the saved mode is known to be Plan, there is a plan
+ * to approve, and the operator has no unsaved edits open: approving then would
+ * use the saved steps while the edits still claimed to be the plan.
+ */
+export function canApprovePlan({
+  status,
+  mode,
+  plan,
+  drafting,
+}: {
+  status: "loading" | "ready" | "error";
+  mode: ControlSessionMode;
+  plan: SessionPlan | null;
+  drafting: boolean;
+}) {
+  return (
+    status === "ready" &&
+    mode === "plan" &&
+    Boolean(plan?.steps.length) &&
+    !drafting
+  );
+}
+
+/** Only the latest plan card offers approval, and only while it is open. */
 export function markApprovablePlan(
   events: TimelineEvent[],
-  mode: ControlSessionMode
+  approvable: boolean
 ): TimelineEvent[] {
   const latest = events.findLastIndex((event) => event.kind === "plan");
-  if (latest === -1 || mode !== "plan") return events;
+  if (latest === -1 || !approvable) return events;
   return events.map((event, index) =>
     index === latest && event.kind === "plan"
       ? { ...event, approvable: true }

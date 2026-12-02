@@ -16,6 +16,7 @@ import {
 } from "@/lib/control/session-queue-store";
 import type { ControlSessionSummary } from "@/lib/control/session-types";
 import { parseParallelGroupId } from "@/lib/control/parallel-runs";
+import { parseNewSessionMode } from "@/lib/control/session-plan";
 
 const LIST_COLUMNS =
   "id, title, project, repo_id, model_id, orchestration_run_id, external_run_id, parallel_group_id, pinned, archived, created_at, updated_at";
@@ -146,6 +147,7 @@ export async function POST(req: Request) {
     model_id?: unknown;
     request?: string;
     parallel_group_id?: unknown;
+    control_mode?: unknown;
   };
   const modelId = parseControlSessionModelId(body.model_id);
   if (!modelId.ok) {
@@ -155,6 +157,14 @@ export async function POST(req: Request) {
   if (!parallelGroupId.ok) {
     return NextResponse.json(
       { error: "Invalid parallel_group_id" },
+      { status: 400 }
+    );
+  }
+  // A Plan session is created in Plan mode, so no turn can run before it.
+  const controlMode = parseNewSessionMode(body.control_mode);
+  if (!controlMode.ok) {
+    return NextResponse.json(
+      { error: "Invalid control_mode" },
       { status: 400 }
     );
   }
@@ -200,6 +210,7 @@ export async function POST(req: Request) {
       ...(parallelGroupId.value
         ? { parallel_group_id: parallelGroupId.value }
         : {}),
+      ...(controlMode.value ? { control_mode: controlMode.value } : {}),
     })
     .select("*")
     .single();
