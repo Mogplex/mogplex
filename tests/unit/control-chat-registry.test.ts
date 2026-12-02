@@ -187,18 +187,27 @@ test("ControlChatRegistry coalesces same-tick persists to the newest transcript"
 // MOGPLEX-1X: a failed cancel rejected the Stop button's promise. Nothing
 // handled it, so the user saw no message and the browser reported an
 // unhandled rejection.
-test("should show the Stop failure on the session when cancelling the run fails", async (context) => {
-  const sessionId = "11111111-1111-4111-8111-111111111111";
+const STOP_FAILED = "Could not stop the agent. Try again.";
+const STOP_SESSION = "11111111-1111-4111-8111-111111111111";
+
+type TurnState = { status: string } | "unavailable";
+
+function stopFixture(
+  context: { mock: { method: typeof import("node:test").mock.method } },
+  cancel: () => Promise<Response>
+) {
+  let turn: TurnState = { status: "streaming" };
   const snapshots: Array<{ error: Error | undefined }> = [];
   context.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.startsWith("/api/control/turns"))
+    if (url.startsWith("/api/control/turns")) {
+      if (turn === "unavailable") throw new TypeError("Failed to fetch");
       return Response.json({
         messages: [],
-        call: { id: "call-1", status: "streaming" },
+        call: { id: "call-1", status: turn.status },
       });
-    if (url === "/api/observability/calls/call-1/cancel")
-      return new Response(null, { status: 500 });
+    }
+    if (url === "/api/observability/calls/call-1/cancel") return cancel();
     throw new Error(`Unexpected request: ${url}`);
   });
   const registry = new ControlChatRegistry(
@@ -208,14 +217,69 @@ test("should show the Stop failure on the session when cancelling the run fails"
       snapshots.push({ error: chat.error });
     }
   );
-  const chat = registry.get(sessionId);
-  await registry.refreshRemote(sessionId);
+  return {
+    registry,
+    lastError: () => snapshots.at(-1)?.error?.message,
+    setTurn: (next: TurnState) => {
+      turn = next;
+    },
+  };
+}
+
+for (const [failure, cancel] of [
+  [
+    "the server rejects the cancel",
+    async () => new Response(null, { status: 500 }),
+  ],
+  [
+    "the cancel request cannot reach the server",
+    async (): Promise<Response> => {
+      throw new TypeError("Failed to fetch");
+    },
+  ],
+] as const) {
+  test(`should show the Stop failure on the session when ${failure}`, async (context) => {
+    const { registry, lastError } = stopFixture(context, cancel);
+    const chat = registry.get(STOP_SESSION);
+    await registry.refreshRemote(STOP_SESSION);
+
+    await chat.stop();
+
+    assert.equal(lastError(), STOP_FAILED);
+    registry.dispose();
+  });
+}
+
+test("should keep the Stop failure while the turn runs and clear it when the turn ends", async (context) => {
+  const { registry, lastError, setTurn } = stopFixture(
+    context,
+    async () => new Response(null, { status: 500 })
+  );
+  const chat = registry.get(STOP_SESSION);
+  await registry.refreshRemote(STOP_SESSION);
+  await chat.stop();
+
+  // Realtime updates of the still-running turn refresh the session.
+  await registry.refreshRemote(STOP_SESSION);
+  assert.equal(lastError(), STOP_FAILED);
+
+  setTurn({ status: "cancelled" });
+  await registry.refreshRemote(STOP_SESSION);
+  assert.equal(lastError(), undefined);
+  registry.dispose();
+});
+
+test("should resolve Stop when the refresh after a successful cancel fails", async (context) => {
+  const { registry, setTurn } = stopFixture(
+    context,
+    async () => new Response(null, { status: 200 })
+  );
+  const chat = registry.get(STOP_SESSION);
+  await registry.refreshRemote(STOP_SESSION);
+  setTurn("unavailable");
+  context.mock.method(console, "error", () => {});
 
   await chat.stop();
 
-  assert.equal(
-    snapshots.at(-1)?.error?.message,
-    "Could not stop the agent. Try again."
-  );
   registry.dispose();
 });

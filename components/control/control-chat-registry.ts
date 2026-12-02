@@ -36,6 +36,9 @@ export class ControlChatRegistry {
   private readonly chats = new Map<string, Chat<UIMessage>>();
   private readonly remoteTurns = new Map<string, string>();
   private readonly remoteErrors = new Map<string, Error>();
+  // A failed Stop leaves the turn running, so refreshes of that turn must not
+  // clear it. It ends with the turn, a new submission, or clearError.
+  private readonly stopErrors = new Map<string, Error>();
   private readonly refreshRevisions = new Map<string, number>();
   private readonly hydrated = new Set<string>();
   private readonly persisting = new Set<string>();
@@ -82,7 +85,10 @@ export class ControlChatRegistry {
     this.publishSnapshot(sessionId, {
       messages: chat.messages,
       status: running ? "streaming" : chat.status,
-      error: chat.error ?? this.remoteErrors.get(sessionId),
+      error:
+        chat.error ??
+        this.remoteErrors.get(sessionId) ??
+        this.stopErrors.get(sessionId),
     });
   }
 
@@ -110,7 +116,10 @@ export class ControlChatRegistry {
     const active =
       data.call && ["pending", "streaming"].includes(data.call.status);
     if (active) this.remoteTurns.set(sessionId, data.call.id);
-    else this.remoteTurns.delete(sessionId);
+    else {
+      this.remoteTurns.delete(sessionId);
+      this.stopErrors.delete(sessionId);
+    }
     if (typeof data.call?.error === "string")
       this.remoteErrors.set(sessionId, new Error(data.call.error));
     else this.remoteErrors.delete(sessionId);
@@ -186,6 +195,7 @@ export class ControlChatRegistry {
         if (data.sessionId !== sessionId || !data.aiCallId) return;
         this.remoteTurns.set(sessionId, data.aiCallId);
         this.remoteErrors.delete(sessionId);
+        this.stopErrors.delete(sessionId);
         this.onSnapshot(sessionId, chat);
         if (stopBeforeAcknowledgement) {
           void chat.stop().catch((error: Error) => {
@@ -220,6 +230,7 @@ export class ControlChatRegistry {
         throw new Error(CONTROL_TURN_RUNNING_MESSAGE);
       stopBeforeAcknowledgement = false;
       this.remoteErrors.delete(sessionId);
+      this.stopErrors.delete(sessionId);
       this.assertNotArchiving(sessionId);
       if (this.chats.get(sessionId) !== chat)
         throw new Error(
@@ -231,6 +242,7 @@ export class ControlChatRegistry {
     const { clearError } = chat;
     chat.clearError = () => {
       this.remoteErrors.delete(sessionId);
+      this.stopErrors.delete(sessionId);
       clearError();
       this.onSnapshot(sessionId, chat);
     };
@@ -248,15 +260,24 @@ export class ControlChatRegistry {
         // instead of rejecting a promise nothing awaits. A removed session
         // has no view left to show it.
         if (this.chats.get(sessionId) !== chat) return;
-        this.remoteErrors.set(
+        this.stopErrors.set(
           sessionId,
           new Error("Could not stop the agent. Try again.")
         );
         this.onSnapshot(sessionId, chat);
         return;
       }
+      this.stopErrors.delete(sessionId);
       await stop();
-      if (callId) await this.refreshRemote(sessionId);
+      if (!callId) return;
+      // The cancel succeeded; a failed refresh only delays the transcript
+      // until the next realtime update, so it must not reject the click.
+      await this.refreshRemote(sessionId).catch((error) => {
+        console.error("[control] refresh after stop failed", {
+          sessionId,
+          error,
+        });
+      });
     };
     const addApproval = chat.addToolApprovalResponse;
     chat.addToolApprovalResponse = async (response) => {
@@ -264,6 +285,7 @@ export class ControlChatRegistry {
         throw new Error(CONTROL_TURN_RUNNING_MESSAGE);
       stopBeforeAcknowledgement = false;
       this.remoteErrors.delete(sessionId);
+      this.stopErrors.delete(sessionId);
       this.assertNotArchiving(sessionId);
       if (this.chats.get(sessionId) !== chat)
         throw new Error(
@@ -383,6 +405,7 @@ export class ControlChatRegistry {
     this.chats.delete(sessionId);
     this.remoteTurns.delete(sessionId);
     this.remoteErrors.delete(sessionId);
+    this.stopErrors.delete(sessionId);
     this.hydrated.delete(sessionId);
     this.persisting.delete(sessionId);
     this.persistFailed.delete(sessionId);
