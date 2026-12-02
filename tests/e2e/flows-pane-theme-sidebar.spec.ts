@@ -27,7 +27,7 @@ test("app sidebar owns primary navigation and supports drag and keyboard resize"
     })
   );
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   const sidebar = page.getByTestId("app-sidebar");
@@ -48,7 +48,7 @@ test("app sidebar owns primary navigation and supports drag and keyboard resize"
   ]) {
     await expect(page.getByTestId(`app-nav-${destination}`)).toBeVisible();
   }
-  // /workflows is a legacy subpath of the Automations nav item.
+  // The canvas lives on the Automations page.
   await expect(page.getByTestId("app-nav-automations")).toHaveAttribute(
     "aria-current",
     "page"

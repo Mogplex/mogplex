@@ -24,7 +24,8 @@ import { useSessionSearch } from "@/components/control/use-session-search";
 import { SessionCommands } from "@/components/control/session-commands";
 import { ShortcutKeys } from "@/components/keyboard-shortcut-keys";
 import { QUICK_ACTIONS } from "@/components/command-palette-items";
-import { NAVIGATION_ITEMS } from "@/lib/command-palette-navigation";
+import { getNavigationItems } from "@/lib/command-palette-navigation";
+import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider";
 
 interface Props {
   open: boolean;
@@ -159,9 +160,13 @@ export function CommandPalette({
       .slice(0, 12);
   }, [matchesQuery, memberships, scope]);
 
+  const legacyWorkspace = useLegacyWorkspaceEnabled();
   const navigationItems = useMemo(
-    () => NAVIGATION_ITEMS.filter((item) => matchesQuery(item.value)),
-    [matchesQuery]
+    () =>
+      getNavigationItems({ legacyWorkspace }).filter((item) =>
+        matchesQuery(item.value)
+      ),
+    [legacyWorkspace, matchesQuery]
   );
 
   const commandValues = [

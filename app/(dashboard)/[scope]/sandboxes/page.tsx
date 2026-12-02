@@ -11,6 +11,8 @@ import { useRepos } from "@/hooks/use-repos"
 import { useSandboxStore, useSandboxSync } from "@/hooks/use-sandbox"
 import { useSessionsStore } from "@/hooks/use-sessions"
 import { resolveSandboxRootDirectory } from "@/lib/repo-settings"
+import { buildRepoWorkspaceHref } from "@/lib/legacy-workspace"
+import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider"
 import { buildSandboxObservabilityHref } from "@/lib/sandbox/navigation"
 import {
   getSandboxUiRuntimeStatus,
@@ -72,6 +74,7 @@ export default function SandboxManagementPage() {
   const deleteSandbox = useSandboxStore((state) => state.deleteRecord)
   const sandboxesById = useSandboxStore((state) => state.sandboxesById)
   const openWorkspaceSession = useSessionsStore((state) => state.openWorkspaceSession)
+  const legacyWorkspace = useLegacyWorkspaceEnabled()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active")
   const [search, setSearch] = useState("")
   const [stoppingId, setStoppingId] = useState<string | null>(null)
@@ -142,13 +145,15 @@ export default function SandboxManagementPage() {
     const repo = repoMap.get(sandbox.repo_id)
     if (!repo) return
 
-    openWorkspaceSession(repo, {
-      sandboxId: sandbox.id,
-      previewTab: "preview",
-      focusPaneType: "preview",
-    })
-    router.push(scopedHref(scope, "/projects/workspace"))
-  }, [openWorkspaceSession, repoMap, router, scope])
+    if (legacyWorkspace) {
+      openWorkspaceSession(repo, {
+        sandboxId: sandbox.id,
+        previewTab: "preview",
+        focusPaneType: "preview",
+      })
+    }
+    router.push(buildRepoWorkspaceHref(scope, { repoId: repo.id, sandboxId: sandbox.id }, legacyWorkspace))
+  }, [legacyWorkspace, openWorkspaceSession, repoMap, router, scope])
 
   const handleStopSandbox = useCallback(async (sandbox: SandboxRecord) => {
     setStoppingId(sandbox.id)
@@ -163,13 +168,15 @@ export default function SandboxManagementPage() {
     const repo = repoMap.get(sandbox.repo_id)
     if (!repo) return
 
-    openWorkspaceSession(repo, {
-      sandboxId: sandbox.id,
-      previewTab: "health",
-      focusPaneType: "preview",
-    })
-    router.push(scopedHref(scope, "/projects/workspace"))
-  }, [openWorkspaceSession, repoMap, router, scope])
+    if (legacyWorkspace) {
+      openWorkspaceSession(repo, {
+        sandboxId: sandbox.id,
+        previewTab: "health",
+        focusPaneType: "preview",
+      })
+    }
+    router.push(buildRepoWorkspaceHref(scope, { repoId: repo.id, sandboxId: sandbox.id, health: true }, legacyWorkspace))
+  }, [legacyWorkspace, openWorkspaceSession, repoMap, router, scope])
 
   const handleDeleteSandbox = useCallback(async (sandbox: SandboxRecord) => {
     const repo = repoMap.get(sandbox.repo_id)

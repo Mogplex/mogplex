@@ -202,7 +202,7 @@ test("publishing a flow makes it live without a separate activation step", async
     fulfillJson(route, { runs: [] })
   );
 
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   const publishButton = page.getByRole("button", {

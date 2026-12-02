@@ -15,7 +15,7 @@ test("new workflow picker creates a selected starter template", async ({
     },
   });
 
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page.getByRole("button", { name: "New workflow" }).click();
@@ -68,7 +68,7 @@ test("personal workflow templates bind a target repository and can be saved from
     onTemplateCreate: (payload) => templateCreatePayloads.push(payload),
   });
 
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page.getByRole("button", { name: "New workflow" }).click();
@@ -179,7 +179,7 @@ test("team workflow templates are separated, reused, and saved in active team sc
     );
   });
 
-  await page.goto("/acme/workflows");
+  await page.goto("/acme/automations");
   await page.waitForLoadState("networkidle");
 
   await page.getByRole("button", { name: "New workflow" }).click();

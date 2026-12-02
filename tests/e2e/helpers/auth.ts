@@ -28,9 +28,9 @@ export const E2E_SCOPE_USER = {
 } as const;
 
 /**
- * Scoped pages such as the workflows canvas only exist under a scope: `/flows`
- * and `/automations` were retired in favour of `/<scope>/workflows`, and the
- * layout needs the scope headers to resolve who it is rendering for.
+ * Scoped pages such as the automations canvas only exist under a scope
+ * (`/<scope>/automations`), and the layout needs the scope headers to resolve
+ * who it is rendering for.
  *
  * Derive the path from the same fixture (`scopedPath`) so the URL and the
  * headers cannot drift apart.

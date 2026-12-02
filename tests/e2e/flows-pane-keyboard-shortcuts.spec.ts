@@ -10,7 +10,7 @@ test("keyboard shortcuts duplicate, delete, undo, and redo canvas nodes", async 
 }) => {
   await stubFlowsPage(page);
 
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   const canvasNodes = page.locator(".react-flow__node");
@@ -38,7 +38,7 @@ test("open workflow selectors own shortcuts without disabling them after close",
 }) => {
   await stubFlowsPage(page);
 
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   const canvasNodes = page.locator(".react-flow__node");
@@ -66,7 +66,7 @@ test("keyboard shortcuts copy, paste, cut, undo, and redo canvas nodes", async (
   await page.setViewportSize({ width: 1600, height: 900 });
   await stubFlowsPage(page);
 
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   const canvasNodes = page.locator(".react-flow__node");

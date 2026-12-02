@@ -129,7 +129,7 @@ test("failed assignment actions report errors and restore their controls", async
   await page.route("**/api/observability/jobs/job-1/cancel", (route) =>
     fulfillJson(route, { error: "Cannot cancel run" }, 500)
   );
-  await page.goto(scopedPath("assignments"));
+  await page.goto(scopedPath("automations?view=assignments"));
   const cancel = page.getByRole("button", { name: "Cancel", exact: true });
   await cancel.click();
   await expect(

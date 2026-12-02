@@ -16,6 +16,7 @@ import { KeyboardShortcutsSheet } from "@/components/keyboard-shortcuts-sheet"
 import { useAppShortcuts } from "@/hooks/use-app-shortcuts"
 import { requestAppSidebarToggle } from "@/lib/keyboard/app-sidebar-toggle"
 import { getActiveTeamRequestHeaders } from "@/components/active-scope-provider"
+import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider"
 import { scopedHref } from "@/lib/scoped-href"
 import { useRepos } from "@/hooks/use-repos"
 import { useAgents } from "@/hooks/use-agents"
@@ -53,6 +54,7 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
   const { theme, setTheme } = useTheme()
   const { repos, mutate: mutateRepos } = useRepos()
   const { agents } = useAgents()
+  const legacyWorkspace = useLegacyWorkspaceEnabled()
 
   const [isOpen, setIsOpen] = useState(false)
   const [paletteKey, setPaletteKey] = useState(0)
@@ -104,10 +106,14 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
         repo_full_name: repo.full_name,
         preview_state: "deferred",
       })
+      if (!legacyWorkspace) {
+        router.push(scopedHref(scope, `/control?repo=${encodeURIComponent(repo.id)}`))
+        return
+      }
       useSessionsStore.getState().openWorkspaceSession(repo)
       router.push(scopedHref(scope, "/projects/workspace"))
     },
-    [router, scope],
+    [legacyWorkspace, router, scope],
   )
 
   const handleStopSandbox = useCallback((repoId: string) => {
@@ -127,10 +133,14 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
         registered(repo)
         return
       }
+      if (!legacyWorkspace) {
+        router.push(scopedHref(scope, `/control?repo=${encodeURIComponent(repo.id)}`))
+        return
+      }
       useSessionsStore.getState().openWorkspaceSession(repo)
       router.push(scopedHref(scope, "/projects/workspace"))
     },
-    [router, scope],
+    [legacyWorkspace, router, scope],
   )
 
   const handleSyncRepos = useCallback(() => {

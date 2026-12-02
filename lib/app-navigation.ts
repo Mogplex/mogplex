@@ -5,8 +5,8 @@ export const APP_NAV_ITEM_DEFS = [
     id: "control",
     label: "Command Center",
     path: "/control",
-    // Command Center is the only place to work on repos; the repo workspace
-    // view is part of it.
+    // Command Center is the only place to work on repos. The legacy repo
+    // workspace (served only with MOGPLEX_LEGACY_WORKSPACE on) is part of it.
     subpaths: ["/control", "/projects/workspace"],
     section: "primary",
   },
@@ -14,7 +14,15 @@ export const APP_NAV_ITEM_DEFS = [
     id: "automations",
     label: "Automations",
     path: "/automations",
-    subpaths: ["/automations", "/workflows", "/flows", "/triggers"],
+    // Triggers and assignments are views of Automations; the other paths
+    // redirect there.
+    subpaths: [
+      "/automations",
+      "/workflows",
+      "/flows",
+      "/triggers",
+      "/assignments",
+    ],
     section: "primary",
   },
   {

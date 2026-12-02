@@ -226,7 +226,7 @@ test("completed runs hide follow-up actions and show the terminal empty state", 
     fulfillJson(route, { run: runDetail })
   );
 
-  await page.goto(scopedPath("workflows"));
+  await page.goto(scopedPath("automations"));
   await page.waitForLoadState("networkidle");
   await page.getByRole("tab", { name: /^Runs/ }).click();
 

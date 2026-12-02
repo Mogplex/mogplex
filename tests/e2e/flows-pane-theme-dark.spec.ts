@@ -13,7 +13,7 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   await setupWorkflowsPage(page, "dark");
 
   await page.setViewportSize({ width: 2048, height: 1152 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await expect(page.locator(".react-flow.dark")).toBeVisible();
@@ -202,10 +202,10 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   expect(compactRenameBox!.width).toBeGreaterThan(120);
   expect(publishButtonBox!.x).toBeGreaterThanOrEqual(railRight);
 
-  // Navigate to /workflows through the test scope — the page where the tablet overflow was reported —
+  // Navigate to Automations through the test scope — the page where the tablet overflow was reported —
   // and verify the top-bar no longer causes page-level horizontal scroll at 768px.
   await page.setViewportSize({ width: 768, height: 720 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
   const tabletPageMetrics = await page.evaluate(() => ({
     clientWidth: document.documentElement.clientWidth,
@@ -339,7 +339,7 @@ test("persisted workflow nodes stay visible when the assistant sheet opens", asy
   );
 
   await page.setViewportSize({ width: 1280, height: 768 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("flow-assistant-toggle").click();
   await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
@@ -370,7 +370,7 @@ test("workflow assistant opens in the right sheet without covering the canvas", 
 }) => {
   await setupWorkflowsPage(page, "dark");
   await page.setViewportSize({ width: 2048, height: 1152 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page.getByTestId("flow-assistant-toggle").click();
@@ -411,7 +411,7 @@ test("agent harness choices stack vertically with visible labels and the Mogplex
 }) => {
   await setupWorkflowsPage(page, "dark");
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page

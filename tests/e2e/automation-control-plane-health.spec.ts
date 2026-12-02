@@ -175,7 +175,7 @@ test("assignments show last run health inline and triggers surface loads", async
     }
   );
 
-  await page.goto(scopedPath("assignments"));
+  await page.goto(scopedPath("automations?view=assignments"));
   await page.waitForLoadState("networkidle");
 
   await expect(page.getByText("Last run: failed")).toBeVisible();
@@ -183,7 +183,7 @@ test("assignments show last run health inline and triggers surface loads", async
   await page.getByRole("button", { name: "Requeue" }).click();
   expect(requeueCount).toBe(1);
 
-  await page.goto(scopedPath("triggers"));
+  await page.goto(scopedPath("automations?view=triggers"));
   await page.waitForLoadState("networkidle");
   await expect(page.getByTestId("triggers-empty-state")).toBeVisible();
 });

@@ -400,7 +400,7 @@ async function checkRunDialog(page: Page, draftTest: boolean) {
     fulfillJson(route, { run: runDetail })
   );
 
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
   await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
   await page.getByTestId("flows-runs-tab").click();
@@ -408,12 +408,12 @@ async function checkRunDialog(page: Page, draftTest: boolean) {
     "aria-selected",
     "true"
   );
-  await expect(page).toHaveURL(/\/alex\/workflows\?tab=runs$/);
+  await expect(page).toHaveURL(/\/alex\/automations\?tab=runs$/);
   await expect(page.getByText("Run history")).toBeVisible();
 
   await page.reload();
   await page.waitForLoadState("networkidle");
-  await expect(page).toHaveURL(/\/alex\/workflows\?tab=runs$/);
+  await expect(page).toHaveURL(/\/alex\/automations\?tab=runs$/);
   await expect(page.getByTestId("flows-runs-tab")).toHaveAttribute(
     "aria-selected",
     "true"

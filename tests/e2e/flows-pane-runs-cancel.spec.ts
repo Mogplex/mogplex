@@ -329,7 +329,7 @@ test("running flow runs expose cancel in the recent runs rail", async ({
     }
   );
 
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
   await expect(page.getByTestId("flow-execution-log")).toContainText("waiting");
   await page.getByRole("tab", { name: /^Runs/ }).click();

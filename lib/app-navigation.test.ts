@@ -57,6 +57,9 @@ describe("app navigation", () => {
     const items = buildAppNavItems("acme");
     for (const [path, id] of [
       ["/acme/projects/workspace", "control"],
+      ["/acme/automations", "automations"],
+      ["/acme/triggers", "automations"],
+      ["/acme/assignments", "automations"],
       ["/acme/sandboxes", "sandboxes"],
       ["/acme/sandboxes/record-1", "sandboxes"],
       ["/acme/models/catalog", "models"],

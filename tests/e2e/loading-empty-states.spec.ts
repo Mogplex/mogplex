@@ -122,7 +122,7 @@ test("assignments show a loading state, then an empty state when there are none"
 }) => {
   await mockDashboard(page);
   const release = await holdRoute(page, "**/api/assignments", []);
-  await page.goto(scopedPath("assignments"));
+  await page.goto(scopedPath("automations?view=assignments"));
 
   await expect(
     page.getByRole("status", { name: "Loading assignments" })

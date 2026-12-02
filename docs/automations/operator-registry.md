@@ -2,7 +2,7 @@
 
 Status: Implemented
 
-This document describes the shipped operator model behind the `/workflows` flow editor and runtime.
+This document describes the shipped operator model behind the Automations (`/<scope>/automations`) flow editor and runtime.
 
 ## Source Files
 

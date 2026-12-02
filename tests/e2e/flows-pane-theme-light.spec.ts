@@ -10,7 +10,7 @@ test("workflows builder and portalled surfaces follow the light app theme", asyn
   await setupWorkflowsPage(page, "light");
 
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   // Prove the premise: the surrounding app really is in its light theme.

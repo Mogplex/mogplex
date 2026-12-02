@@ -1,9 +1,19 @@
-import { TriggersPane } from "@/components/panes/triggers-pane"
+import { redirect } from "next/navigation"
+import {
+  buildAutomationsHref,
+  type RouteSearchParams,
+} from "@/lib/automations-route"
 
-export default function TriggersPage() {
-  return (
-    <div className="h-full flex flex-col">
-      <TriggersPane />
-    </div>
-  )
+export default async function TriggersPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ scope: string }>
+  searchParams: Promise<RouteSearchParams>
+}) {
+  const [{ scope }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ])
+  redirect(buildAutomationsHref(scope, resolvedSearchParams, "triggers"))
 }

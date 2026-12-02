@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
 import type { Repo } from "@/lib/types";
@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { getActiveTeamRequestHeaders, useActiveTeamId } from "@/components/active-scope-provider";
 import { ControlShell, type ControlShellProps } from "./control-shell";
 import { loadControlSessionList } from "./session-list-data";
+import { closeMobileSessionsDrawer } from "./mobile-session-list";
+import type { ControlSandboxTarget } from "./use-control-sandbox-deep-link";
 import { visibleScopedRepos } from "@/lib/repos-visibility";
 
 /** Resolve entry points before restoring a remembered, potentially unrelated task. */
@@ -19,10 +21,17 @@ export function ControlEntry(props: ControlShellProps) {
   const repoId = search.get("repo");
   const runId = search.get("run");
   const mission = search.get("mission") ?? undefined;
+  const sandboxId = search.get("sandbox");
+  const sandboxView = search.get("view") === "health" ? "health" : "preview";
+  const initialSandbox = useMemo<ControlSandboxTarget | undefined>(
+    () => (sandboxId ? { id: sandboxId, view: sandboxView } : undefined),
+    [sandboxId, sandboxView]
+  );
   const key = mission ? "" : runId ? `run:${runId}` : repoId ? `repo:${teamId ?? "personal"}:${repoId}` : "";
   const [resolved, setResolved] = useState<{ key: string; missionId?: string; repo?: Repo }>();
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  useEffect(() => closeMobileSessionsDrawer, []);
   useEffect(() => {
     if (!key) return;
     let active = true;
@@ -47,8 +56,8 @@ export function ControlEntry(props: ControlShellProps) {
     })().catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Could not open this workspace"); });
     return () => { active = false; };
   }, [key, repoId, runId, attempt, teamId, mutate]);
-  if (!key) return <ControlShell {...props} initialMissionId={mission} />;
-  if (resolved?.key === key) return <ControlShell {...props} initialMissionId={resolved.missionId} initialRepo={resolved.repo} />;
+  if (!key) return <ControlShell {...props} initialMissionId={mission} initialSandbox={initialSandbox} />;
+  if (resolved?.key === key) return <ControlShell {...props} initialMissionId={resolved.missionId} initialRepo={resolved.repo} initialSandbox={initialSandbox} />;
   return <div className="flex h-full flex-col items-center justify-center gap-3 p-6">
     {error ? <><p role="alert" className="text-sm text-destructive">{error}</p><Button variant="outline" onClick={() => setAttempt(value => value + 1)}>Try again</Button></> : <AsciiLoader />}
   </div>;

@@ -20,7 +20,7 @@ test("select all and escape only affect agent-node selection and preserve struct
   await page.setViewportSize({ width: 1600, height: 900 });
   await stubFlowsPage(page);
 
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   const selectedNodes = page.locator(".react-flow__node.selected");
@@ -65,7 +65,7 @@ test("agent node overrides persist to the flow graph without mutating the base a
 }) => {
   const { getFlow, getAgentRequestMethods } = await stubFlowsPage(page);
 
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   await page
@@ -122,7 +122,7 @@ test("agent nodes persist an available CLI harness and disable missing-key harne
   await page.setViewportSize({ width: 1600, height: 900 });
   const { getFlow } = await stubFlowsPage(page);
 
-  await page.goto("/alex/workflows?tab=editor");
+  await page.goto("/alex/automations?tab=editor");
   await page.waitForLoadState("networkidle");
 
   const agentNode = page

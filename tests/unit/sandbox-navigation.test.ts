@@ -29,7 +29,7 @@ test("buildSandboxObservabilityHref builds repo-only and exact sandbox URLs", ()
   );
 });
 
-test("navigateToSandboxHealth opens the matching repo health tab and routes home", () => {
+test("navigateToSandboxHealth opens the matching repo health tab in the legacy workspace", () => {
   const repo = buildRepo();
   const opened: Array<{
     repo: Repo;
@@ -50,6 +50,7 @@ test("navigateToSandboxHealth opens the matching repo health tab and routes home
         pushed.push(href);
       },
     },
+    legacyWorkspace: true,
   });
 
   assert.equal(success, true);
@@ -65,9 +66,10 @@ test("navigateToSandboxHealth opens the matching repo health tab and routes home
   assert.deepEqual(pushed, ["/acme/projects/workspace"]);
 });
 
-test("navigateToSandboxHealth preserves an explicit sandbox target when provided", () => {
+test("navigateToSandboxHealth preserves an explicit sandbox target in the legacy workspace", () => {
   const repo = buildRepo();
   const opened: Array<{ repo: Repo; options?: Record<string, string> }> = [];
+  const pushed: string[] = [];
 
   navigateToSandboxHealth({
     scope: "acme",
@@ -82,10 +84,14 @@ test("navigateToSandboxHealth preserves an explicit sandbox target when provided
       return "session-1";
     },
     router: {
-      push() {},
+      push(href) {
+        pushed.push(href);
+      },
     },
+    legacyWorkspace: true,
   });
 
+  assert.deepEqual(pushed, ["/acme/projects/workspace"]);
   assert.deepEqual(opened, [
     {
       repo,
@@ -115,9 +121,39 @@ test("navigateToSandboxHealth returns false when repo resolution fails", () => {
         pushed.push(href);
       },
     },
+    legacyWorkspace: true,
   });
 
   assert.equal(success, false);
   assert.deepEqual(opened, []);
   assert.deepEqual(pushed, []);
+});
+
+test("navigateToSandboxHealth opens the sandbox's health in Command Center when the legacy workspace is off", () => {
+  const repo = buildRepo();
+  const opened: string[] = [];
+  const pushed: string[] = [];
+
+  const success = navigateToSandboxHealth({
+    scope: "acme",
+    repoId: repo.id,
+    sandboxRecordId: "sandbox-42",
+    repos: [repo],
+    openWorkspaceSession: () => {
+      opened.push("opened");
+      return "session-1";
+    },
+    router: {
+      push(href) {
+        pushed.push(href);
+      },
+    },
+    legacyWorkspace: false,
+  });
+
+  assert.equal(success, true);
+  assert.deepEqual(opened, []);
+  assert.deepEqual(pushed, [
+    "/acme/control?repo=repo-1&sandbox=sandbox-42&view=health",
+  ]);
 });

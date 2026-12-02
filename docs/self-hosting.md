@@ -49,6 +49,8 @@ Run `pnpm setup:doctor` to check the configuration before signing in.
 
 Platform AI and sandboxes are gated per user. On mogplex.com that gate is a funded billing account. A self-hosted deployment without Stripe has no balances, so set `MOGPLEX_SELF_HOSTED=1`. It grants platform AI and sandbox access to every signed-in user and hides the billing screens. To limit the grant, set `MOGPLEX_SELF_HOSTED_ALLOWED_EMAIL_DOMAINS=example.com`. Self-host mode never activates while `STRIPE_SECRET_KEY` is set. For finer control, use the `PLATFORM_ACCESS_*` allowlists or the `profiles.allow_platform_*` flags. Full guide: [docs.mogplex.com/self-hosting](https://docs.mogplex.com/self-hosting).
 
+Command Center (`/<scope>/control`) is where you work on a repository. The older multi-pane workspace at `/<scope>/projects/workspace` redirects there, keeping `?repo=` and `?run=`. To keep serving the old workspace, set `MOGPLEX_LEGACY_WORKSPACE=on`.
+
 ## Run with Docker Compose
 
 ```bash

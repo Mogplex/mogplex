@@ -190,7 +190,7 @@ test("team assignments and dashboard chrome share one team repository request", 
   page,
 }) => {
   const teams = await installTeamRepositories(page);
-  await page.goto("/acme/assignments");
+  await page.goto("/acme/automations?view=assignments");
   await expect(page.getByText("team-project → Reviewer")).toBeVisible();
   await expect(page.locator(".app-statusbar")).not.toContainText("next:");
   expect(teams).toEqual([team.id]);
@@ -231,7 +231,7 @@ test("team viewers see assignments with management disabled", async ({
   page,
 }) => {
   await installTeamRepositories(page, false);
-  await page.goto("/acme/assignments");
+  await page.goto("/acme/automations?view=assignments");
   await expect(page.getByText("team-project → Reviewer")).toBeVisible();
   await page.getByRole("button", { name: "Assignment actions" }).click();
   await expect(page.getByRole("menuitem", { name: "Delete" })).toBeDisabled();
@@ -247,7 +247,7 @@ test("team managers delete an assignment with the active team header", async ({
     deletes.push(route.request().headers()["x-mogplex-team-id"]);
     await fulfillJson(route, { ok: true });
   });
-  await page.goto("/acme/assignments");
+  await page.goto("/acme/automations?view=assignments");
   await expect(page.getByText("team-project → Reviewer")).toBeVisible();
   await page.getByRole("button", { name: "Assignment actions" }).click();
   const deleted = page.waitForResponse(

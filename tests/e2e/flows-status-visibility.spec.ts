@@ -108,7 +108,7 @@ test("workflow picker surfaces active/inactive status and deletion shows an info
   // At 1280px the centered flow-name pill overlaps the header action buttons
   // (it is hidden below xl); widen past the collision so Delete is clickable.
   await page.setViewportSize({ width: 1680, height: 900 });
-  await page.goto(scopedPath("workflows"));
+  await page.goto(scopedPath("automations"));
   await page.waitForLoadState("networkidle");
 
   // The label row summarizes how many workflows are live without opening

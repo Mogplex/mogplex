@@ -92,7 +92,7 @@ test("workflow viewing filters stay outside the canvas and trigger scope binds a
   );
 
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/workflows");
+  await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
   const filterBar = page.getByTestId("flow-browser-filters");

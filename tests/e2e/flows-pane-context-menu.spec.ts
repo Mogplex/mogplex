@@ -231,7 +231,7 @@ test("canvas context menu adds and configures workflow nodes, then closes on esc
   await page.setViewportSize({ width: 1600, height: 900 });
   await stubFlowsPage(page);
 
-  await page.goto(scopedPath("workflows"));
+  await page.goto(scopedPath("automations"));
   await page.waitForLoadState("networkidle");
 
   const pane = page.locator(".react-flow__pane");
@@ -280,7 +280,7 @@ test("agent node context menu duplicates and deletes nodes", async ({
 }) => {
   await stubFlowsPage(page);
 
-  await page.goto(scopedPath("workflows"));
+  await page.goto(scopedPath("automations"));
   await page.waitForLoadState("networkidle");
 
   const agentNode = page
@@ -306,7 +306,7 @@ test("an open node context menu owns destructive canvas shortcuts", async ({
 }) => {
   await stubFlowsPage(page);
 
-  await page.goto(scopedPath("workflows"));
+  await page.goto(scopedPath("automations"));
   await page.waitForLoadState("networkidle");
 
   const agentNode = page
@@ -333,7 +333,7 @@ test("edge insertion menu can insert an agent into an existing path", async ({
 }) => {
   await stubFlowsPage(page);
 
-  await page.goto(scopedPath("workflows"));
+  await page.goto(scopedPath("automations"));
   await page.waitForLoadState("networkidle");
 
   const insertButton = page.getByTestId("flow-edge-insert-edge-2");
@@ -355,7 +355,7 @@ test("structural nodes do not expose destructive context actions", async ({
 }) => {
   await stubFlowsPage(page);
 
-  await page.goto(scopedPath("workflows"));
+  await page.goto(scopedPath("automations"));
   await page.waitForLoadState("networkidle");
 
   await dispatchContextMenu(page.locator('.react-flow__node[data-id="start"]'));

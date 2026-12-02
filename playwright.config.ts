@@ -4,6 +4,9 @@ import { getSlackSigningFixture } from "./tests/support/slack-signing-fixture";
 const rootDir = process.cwd();
 const port = Number(process.env.PLAYWRIGHT_PORT || 3000);
 const baseURL = `http://localhost:${port}`;
+// A second server on the same build with the legacy workspace flag off, for
+// specs that cover the production default (tests/e2e/helpers/legacy-off.ts).
+const legacyOffPort = port + 1;
 const slackSigningFixture = getSlackSigningFixture();
 process.env.SLACK_SIGNING_SECRET = slackSigningFixture;
 const testServerEnv =
@@ -24,6 +27,12 @@ const testServerEnv =
   // clear both ingestion paths so fixture-only localhost failures cannot be
   // reported as production incidents.
   `SENTRY_DSN= NEXT_PUBLIC_SENTRY_DSN=`;
+// The legacy workspace suites run against the flagged route; the default
+// (flag off) is covered on the second server.
+const mainServerEnv = `${testServerEnv} MOGPLEX_LEGACY_WORKSPACE=on`;
+const legacyOffServerEnv =
+  `${testServerEnv} MOGPLEX_LEGACY_WORKSPACE=off ` +
+  `BETTER_AUTH_URL=http://localhost:${legacyOffPort}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -41,17 +50,27 @@ export default defineConfig({
     screenshot: "only-on-failure",
     video: "retain-on-failure",
   },
-  webServer: {
-    // BETTER_AUTH_URL pins better-auth's baseURL to the server under test:
-    // without it a real NEXT_PUBLIC_APP_URL in .env.local makes better-auth
-    // mint Secure cookies for the public https origin, which the browser
-    // drops on http://localhost and every session-dependent flow fails.
-    command: `${testServerEnv} pnpm --dir ${rootDir} build && ${testServerEnv} pnpm --dir ${rootDir} exec next start --port ${port}`,
-    cwd: rootDir,
-    url: `${baseURL}/login`,
-    reuseExistingServer: false,
-    timeout: 240_000,
-  },
+  webServer: [
+    {
+      // BETTER_AUTH_URL pins better-auth's baseURL to the server under test:
+      // without it a real NEXT_PUBLIC_APP_URL in .env.local makes better-auth
+      // mint Secure cookies for the public https origin, which the browser
+      // drops on http://localhost and every session-dependent flow fails.
+      command: `${mainServerEnv} pnpm --dir ${rootDir} build && ${mainServerEnv} pnpm --dir ${rootDir} exec next start --port ${port}`,
+      cwd: rootDir,
+      url: `${baseURL}/login`,
+      reuseExistingServer: false,
+      timeout: 240_000,
+    },
+    {
+      // Playwright starts web servers in order, so this reuses the build above.
+      command: `${legacyOffServerEnv} pnpm --dir ${rootDir} exec next start --port ${legacyOffPort}`,
+      cwd: rootDir,
+      url: `http://localhost:${legacyOffPort}/login`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
   projects: [
     {
       name: "chromium",
