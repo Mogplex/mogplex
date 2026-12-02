@@ -37,7 +37,8 @@ export function NewModelsPolicy() {
         <span>
           <span className="block">Announce new models</span>
           <span className="ui-section-caption block">
-            Show a notice listing the models that were enabled for you.
+            Show a notice listing newly enabled models. Models added while this
+            is off are not announced later.
           </span>
         </span>
         <Switch

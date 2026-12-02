@@ -241,6 +241,10 @@ test("PATCH rejects a non-boolean announce and a body with neither setting", asy
   });
 
   assert.equal((await handler(patchRequest({ announce: "yes" }))).status, 400);
-  assert.equal((await handler(patchRequest({}))).status, 400);
+  const empty = await handler(patchRequest({}));
+  assert.equal(empty.status, 400);
+  assert.deepEqual(await empty.json(), {
+    error: "Provide autoEnable or announce",
+  });
   assert.equal(written, false);
 });

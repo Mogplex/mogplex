@@ -270,7 +270,7 @@ export function parseSettingsPatch(
     return { error: jsonError("announce must be a boolean", 400) };
   }
   if (autoEnable === undefined && announce === undefined) {
-    return { error: jsonError("autoEnable must be a boolean", 400) };
+    return { error: jsonError("Provide autoEnable or announce", 400) };
   }
   return { patch: { autoEnable, announce } };
 }
