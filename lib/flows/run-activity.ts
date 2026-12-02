@@ -93,3 +93,47 @@ export function summarizeFlowRunActivity(
     avg_duration_ms: average.durationMs,
   };
 }
+
+function emptyWeek(): FlowRunActivityDay[] {
+  return Array.from({ length: FLOW_RUN_ACTIVITY_DAYS }, () => ({
+    total: 0,
+    failed: 0,
+  }));
+}
+
+function numberOrNull(value: unknown) {
+  return typeof value === "number" || typeof value === "string"
+    ? toFiniteNumber(value)
+    : null;
+}
+
+function parseRunDays(value: unknown): FlowRunActivityDay[] {
+  if (!Array.isArray(value) || value.length !== FLOW_RUN_ACTIVITY_DAYS) {
+    return emptyWeek();
+  }
+  const days: FlowRunActivityDay[] = [];
+  for (const day of value) {
+    if (typeof day !== "object" || day === null) return emptyWeek();
+    const total = numberOrNull((day as { total?: unknown }).total);
+    const failed = numberOrNull((day as { failed?: unknown }).failed);
+    if (total === null || failed === null) return emptyWeek();
+    days.push({ total, failed });
+  }
+  return days;
+}
+
+/**
+ * Reads one row of the `flow_list_activity` database function into the
+ * list's activity fields. Numerics may arrive as strings; a missing or
+ * malformed row reads as a week without runs.
+ */
+export function parseFlowRunActivityRow(
+  row: Record<string, unknown> | null | undefined
+): FlowRunActivity {
+  return {
+    runs_7d: parseRunDays(row?.runs_7d),
+    cost_7d_usd: numberOrNull(row?.cost_7d_usd) ?? 0,
+    avg_cost_per_run_usd: numberOrNull(row?.avg_cost_per_run_usd),
+    avg_duration_ms: numberOrNull(row?.avg_duration_ms),
+  };
+}
