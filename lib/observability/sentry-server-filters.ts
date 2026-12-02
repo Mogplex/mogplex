@@ -31,7 +31,15 @@ function requestHeader(event: Sentry.Event, name: string): string | undefined {
   )?.[1];
 }
 
-function isScopedAppRouterRender(event: Sentry.Event): boolean {
+/**
+ * An App Router page render failure reported by Next's request-error hook,
+ * for a router_path the caller accepts. Every Next request-error filter here
+ * goes through this so the shared shape cannot drift between them.
+ */
+function isAppRouterRender(
+  event: Sentry.Event,
+  acceptsRouterPath: (routerPath: unknown) => boolean
+): boolean {
   const nextjs = event.contexts?.nextjs;
   const mechanism = event.exception?.values?.[0]?.mechanism;
   if (!nextjs) return false;
@@ -39,9 +47,13 @@ function isScopedAppRouterRender(event: Sentry.Event): boolean {
   return (
     mechanism?.type === NEXT_REQUEST_ERROR_MECHANISM &&
     nextjs.router_kind === "App Router" &&
-    nextjs.router_path === "/[scope]" &&
-    nextjs.route_type === "render"
+    nextjs.route_type === "render" &&
+    acceptsRouterPath(nextjs.router_path)
   );
+}
+
+function isScopedAppRouterRender(event: Sentry.Event): boolean {
+  return isAppRouterRender(event, (routerPath) => routerPath === "/[scope]");
 }
 
 export function isDevelopmentHttpAbortEvent(event: Sentry.Event): boolean {
@@ -71,12 +83,48 @@ export function isVercelSuspenseCacheScopeHeaderEvent(
   );
 }
 
+// Next.js raises this itself, before any app code runs, when a POST carries a
+// Next-Action ID no deployment defines. In production it came from scanners
+// (MOGPLEX-1C: bursts of POSTs to / and /login, old rotating user agents).
+// The filter covers only those public entry pages, which define no Server
+// Action, so a real missing action or skew on a page that uses actions still
+// reaches Sentry. "The router state header was sent but could not be parsed"
+// (MOGPLEX-22) is deliberately not filtered: Next 16.2+ also raises it for a
+// real stale tab during version skew (vercel/next.js#92907).
+//
+// Next's outer page handler reports the page *definition* path as
+// router_path (`/page`, `/login/page`, as captured for MOGPLEX-1C), not the
+// URL shape `/[scope]` matched above. It reports these with route_type
+// "render" (errors that escape action handling arrive there too); only
+// app-render's inner error contexts report "action", and those are kept.
+//
+// Invariant: app/page.tsx and app/login/page.tsx must define no Server
+// Action. Remove a page from this set if it ever gains one; otherwise a real
+// missing-action or skew error there would be dropped silently.
+const ACTION_FREE_PAGES = new Set(["/page", "/login/page"]);
+// Next 16.4 names the action ID: `Failed to find Server Action "abc". This…`
+const MISSING_SERVER_ACTION = /^Failed to find Server Action(?: "[^"]*")?\. /;
+
+/**
+ * True for Next.js's own rejection of a POST naming a Server Action that no
+ * deployment defines, on a page that defines none. The same message on any
+ * other page, from app code, a route handler, or another mechanism is kept.
+ */
+export function isForgedServerActionEvent(event: Sentry.Event): boolean {
+  return (
+    isAppRouterRender(event, (routerPath) =>
+      ACTION_FREE_PAGES.has(String(routerPath))
+    ) && MISSING_SERVER_ACTION.test(exceptionValue(event))
+  );
+}
+
 export function beforeSendServerEvent<TEvent extends Sentry.Event>(
   event: TEvent
 ): TEvent | null {
   if (
     isDevelopmentHttpAbortEvent(event) ||
-    isVercelSuspenseCacheScopeHeaderEvent(event)
+    isVercelSuspenseCacheScopeHeaderEvent(event) ||
+    isForgedServerActionEvent(event)
   ) {
     return null;
   }

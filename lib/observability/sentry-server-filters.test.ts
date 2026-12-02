@@ -4,6 +4,7 @@ import { SCOPE_LAYOUT_MISSING_HEADERS_ERROR } from "@/lib/scope-errors";
 import {
   beforeSendServerEvent,
   isDevelopmentHttpAbortEvent,
+  isForgedServerActionEvent,
   isVercelSuspenseCacheScopeHeaderEvent,
   SENTRY_SERVER_IGNORE_SPANS,
 } from "./sentry-server-filters";
@@ -132,6 +133,126 @@ describe("beforeSendServerEvent", () => {
       incompleteCacheMarker,
     ]) {
       expect(isVercelSuspenseCacheScopeHeaderEvent(event)).toBe(false);
+      expect(beforeSendServerEvent(event)).toBe(event);
+    }
+  });
+});
+
+// MOGPLEX-1C: scanners POST a Next-Action header to pages that define no
+// Server Action. Next.js rejects the request itself and reports it through
+// onRequestError.
+function nextRequestEvent(input: {
+  value: string;
+  method: string;
+  routeType?: string;
+  mechanism?: string;
+  routerPath?: string;
+  routerKind?: string;
+}): Sentry.Event {
+  const routerPath = input.routerPath ?? "/login/page";
+  const requestPath = routerPath.replace(/\/?page$/, "") || "/";
+  return {
+    environment: "production",
+    request: { method: input.method, url: `https://mogplex.com${requestPath}` },
+    contexts: {
+      nextjs: {
+        request_path: requestPath,
+        router_kind: input.routerKind ?? "App Router",
+        router_path: routerPath,
+        route_type: input.routeType ?? "render",
+      },
+    },
+    exception: {
+      values: [
+        {
+          type: "Error",
+          value: input.value,
+          mechanism: {
+            handled: false,
+            type: input.mechanism ?? "auto.function.nextjs.on_request_error",
+          },
+        },
+      ],
+    },
+  };
+}
+
+const MISSING_ACTION =
+  "Failed to find Server Action. This request might be from an older or newer deployment.\nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action";
+// Next 16.4.5 names the action ID in the message.
+const MISSING_NAMED_ACTION =
+  'Failed to find Server Action "7f3a9c". This request might be from an older or newer deployment.\nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action';
+const BAD_ROUTER_STATE =
+  "The router state header was sent but could not be parsed.";
+
+describe("isForgedServerActionEvent", () => {
+  it("should drop Next.js rejections of forged page requests", () => {
+    const missingAction = nextRequestEvent({
+      value: MISSING_ACTION,
+      method: "POST",
+    });
+    const missingNamedAction = nextRequestEvent({
+      value: MISSING_NAMED_ACTION,
+      method: "POST",
+      routerPath: "/page",
+    });
+    for (const event of [missingAction, missingNamedAction]) {
+      expect(isForgedServerActionEvent(event)).toBe(true);
+      expect(beforeSendServerEvent(event)).toBeNull();
+    }
+  });
+
+  it("should keep the same messages when Next.js did not reject a page request", () => {
+    const capturedByApp = nextRequestEvent({
+      value: MISSING_ACTION,
+      method: "POST",
+      mechanism: "generic",
+    });
+    const fromRouteHandler = nextRequestEvent({
+      value: MISSING_NAMED_ACTION,
+      method: "POST",
+      routeType: "route",
+    });
+    const appRenderError = nextRequestEvent({
+      value: "Failed to load the workspace",
+      method: "GET",
+    });
+    // A page that defines Server Actions: a missing action there may be a
+    // real deploy or manifest bug.
+    const pageWithActions = nextRequestEvent({
+      value: MISSING_NAMED_ACTION,
+      method: "POST",
+      routerPath: "/unsubscribe/page",
+    });
+    const pagesRouter = nextRequestEvent({
+      value: MISSING_NAMED_ACTION,
+      method: "POST",
+      routerPath: "/page",
+      routerKind: "Pages Router",
+    });
+    // MOGPLEX-22's message can come from a real stale tab during version
+    // skew (vercel/next.js#92907), so it is never dropped.
+    const badRouterState = nextRequestEvent({
+      value: BAD_ROUTER_STATE,
+      method: "GET",
+      routerPath: "/page",
+    });
+    const reachedActionHandling = nextRequestEvent({
+      value: MISSING_NAMED_ACTION,
+      method: "POST",
+      routeType: "action",
+    });
+
+    for (const event of [
+      capturedByApp,
+      fromRouteHandler,
+      appRenderError,
+      pageWithActions,
+      pagesRouter,
+      badRouterState,
+      reachedActionHandling,
+    ]) {
+      expect(isForgedServerActionEvent(event)).toBe(false);
       expect(beforeSendServerEvent(event)).toBe(event);
     }
   });
