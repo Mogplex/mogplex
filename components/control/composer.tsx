@@ -12,6 +12,7 @@ import { CHIP_CLASS, ModelChip } from "./model-chip";
 import { ControlPermissionsNote } from "./permissions-note";
 import { useModels } from "@/hooks/use-models";
 import { ControlErrorBanner } from "./control-load-state";
+import { ContextRing } from "./context-ring";
 import type { ControlContextUsage } from "@/lib/control/context-usage";
 import { MISSION_PERMISSION_OPTIONS } from "@/lib/control/types";
 import type { MissionPermissions } from "@/lib/control/types";
@@ -40,6 +41,8 @@ type Props = {
     options: ComposerSendOptions
   ) => Promise<boolean>;
   pending: boolean;
+  /** Holds a message sent while a turn runs; it is sent when the turn ends. */
+  onQueue: (text: string, options: ComposerSendOptions) => void;
   archiving?: boolean;
   onStop: () => void;
   initialModelId: string | null;
@@ -52,59 +55,12 @@ type Props = {
   plan?: ControlSessionPlanController;
 };
 
-/** Circular context gauge: percent of the model's context window used. */
-function ContextRing({
-  usageTokens,
-  contextLimit,
-}: {
-  usageTokens: number | null;
-  contextLimit: number | undefined;
-}) {
-  const percent = contextLimit && usageTokens !== null
-    ? Math.min(100, Math.round((usageTokens / contextLimit) * 100))
-    : null;
-  const circumference = 2 * Math.PI * 15.5;
-  const offset =
-    percent === null ? circumference : circumference * (1 - Math.max(percent, 2) / 100);
-  const title = contextLimit && usageTokens !== null
-    ? `Last model step: ${percent}% (${usageTokens.toLocaleString()} / ${contextLimit.toLocaleString()} tokens). Session spending is separate.`
-    : "Context usage is not measured yet for this model. Session token totals are not context usage.";
-
-  return (
-    <div className="relative size-9 shrink-0" title={title} aria-label="Context usage">
-      <svg viewBox="0 0 36 36" className="size-9 -rotate-90">
-        <circle
-          cx="18"
-          cy="18"
-          r="15.5"
-          fill="none"
-          stroke="var(--ink-700)"
-          strokeWidth="3"
-        />
-        <circle
-          cx="18"
-          cy="18"
-          r="15.5"
-          fill="none"
-          stroke={percent !== null && percent >= 90 ? "var(--delr)" : "var(--ink-400)"}
-          strokeWidth="3"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-        />
-      </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold text-ink-300">
-        {percent !== null ? percent : "?"}
-      </span>
-    </div>
-  );
-}
-
 export function Composer({
   value,
   onChange,
   onSend,
   pending,
+  onQueue,
   archiving = false,
   onStop,
   initialModelId,
@@ -132,7 +88,7 @@ export function Composer({
     addFiles,
     dropZoneProps,
   } = useControlFileDrop({
-    disabled: pending || archiving,
+    disabled: archiving,
     existingCount: files.length,
     onAttachments: useCallback(
       (attachments: ControlComposerFile[]) =>
@@ -171,20 +127,26 @@ export function Composer({
   );
 
   const handleSend = useCallback(async () => {
-    if ((value.trim() || files.length > 0) && !pending && !archiving && !modelSaving && !modelsLoading && modelId) {
+    if ((value.trim() || files.length > 0) && !archiving && !modelSaving && !modelsLoading && modelId) {
       const draft = { text: value, files: [...files] };
+      const options: ComposerSendOptions = {
+        model: modelId,
+        permissions: MISSION_PERMISSION_OPTIONS[permissionsIdx],
+        mode,
+        files,
+      };
       onChange("");
       setFiles([]);
       if (fileInputRef.current) fileInputRef.current.value = "";
+      if (pending) {
+        // The running turn cannot take a new message; it starts the next one.
+        onQueue(value.trim(), options);
+        return;
+      }
 
       let sent = false;
       try {
-        sent = await onSend(value.trim(), "mission", "IMPLEMENT", {
-          model: modelId,
-          permissions: MISSION_PERMISSION_OPTIONS[permissionsIdx],
-          mode,
-          files,
-        });
+        sent = await onSend(value.trim(), "mission", "IMPLEMENT", options);
       } catch (error) {
         console.error("[control] send rejected, restoring composer draft", error);
         // A caller that rejects instead of returning false still preserves the
@@ -206,6 +168,7 @@ export function Composer({
     permissionsIdx,
     mode,
     onSend,
+    onQueue,
     onChange,
   ]);
 
@@ -223,6 +186,9 @@ export function Composer({
 
   const skipPermissions =
     MISSION_PERMISSION_OPTIONS[permissionsIdx] === "Skip Permissions";
+  const canSend = Boolean(
+    !modelSaving && !modelsLoading && modelId && (value.trim() || files.length > 0)
+  );
 
   return (
     <fieldset disabled={archiving} className="mx-auto min-w-0 w-full max-w-[67rem] shrink-0 px-4 pb-5 sm:px-6">
@@ -255,7 +221,6 @@ export function Composer({
           placeholder="Ask for follow-up changes or attach images"
           rows={2}
           className="max-h-60 w-full resize-none bg-transparent px-5 pt-4 pb-2 text-[15px] text-ink-100 outline-none [field-sizing:content] placeholder:text-ink-400"
-          disabled={pending}
         />
 
         {files.length > 0 && (
@@ -292,7 +257,6 @@ export function Composer({
         <div className="flex flex-wrap items-center gap-1 px-3 pb-3">
           <button
             type="button"
-            disabled={pending}
             aria-label="Attach file"
             title="Attach file"
             onClick={() => fileInputRef.current?.click()}
@@ -355,6 +319,17 @@ export function Composer({
               usageTokens={contextUsage?.model === modelId ? contextUsage.inputTokens + contextUsage.outputTokens : null}
               contextLimit={modelId ? contextLimits[modelId] : undefined}
             />
+            {pending && canSend ? (
+              <button
+                type="button"
+                aria-label="Queue message"
+                title="Send when the current turn ends"
+                onClick={() => void handleSend()}
+                className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-brand-accent-hover"
+              >
+                <ArrowUp className="size-4" strokeWidth={2.4} />
+              </button>
+            ) : null}
             {pending ? (
               <button
                 type="button"
@@ -371,11 +346,9 @@ export function Composer({
                 type="button"
                 aria-label="Send"
                 onClick={() => void handleSend()}
-                disabled={
-                  modelSaving || modelsLoading || !modelId || (!value.trim() && files.length === 0)
-                }
+                disabled={!canSend}
                 className={`flex size-9 items-center justify-center rounded-full transition-colors ${
-                  !modelSaving && !modelsLoading && modelId && (value.trim() || files.length > 0)
+                  canSend
                     ? "bg-primary text-primary-foreground hover:bg-brand-accent-hover"
                     : "cursor-not-allowed bg-ink-800 text-ink-600"
                 }`}

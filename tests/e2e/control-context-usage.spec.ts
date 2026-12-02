@@ -63,9 +63,9 @@ test("context reflects one model step, not cumulative billing usage", async ({
   await expect(
     page.getByText("Ready for your next request.", { exact: true })
   ).toBeVisible();
-  await expect(page.getByLabel("Context usage")).toHaveAttribute(
-    "title",
-    /8%.*10,240/
-  );
-  await expect(page.getByLabel("Context usage")).not.toContainText("100");
+  const meter = page.getByTestId("control-context-meter");
+  await expect(meter).toHaveAttribute("aria-label", "Context used: 8%");
+  await expect(meter).not.toContainText("100");
+  await meter.hover();
+  await expect(page.getByRole("tooltip")).toContainText(/8%.*10,240/);
 });

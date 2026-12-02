@@ -65,7 +65,7 @@ for (const height of [390, 320]) {
       const input = await composer.boundingBox();
       const stopBox = await stop.boundingBox();
       const context = await page
-        .getByLabel("Context usage", { exact: true })
+        .getByTestId("control-context-meter")
         .boundingBox();
       expect(context!.x + context!.width).toBeLessThanOrEqual(stopBox!.x);
       expect(context!.y + context!.height).toBeLessThanOrEqual(height);

@@ -39,6 +39,7 @@ import { ExternalRunConversation } from "./external-run-conversation";
 import type { ExternalRunWorkspaceRenderer } from "@/components/pane-content/agent-pane/external-run-pane";
 import { useControlSessions } from "./use-control-sessions";
 import { useControlSend } from "./use-control-send";
+import { useControlMessageQueue } from "./use-control-message-queue";
 import { latestControlContext } from "@/lib/control/context-usage";
 import { useControlSessionContext } from "./use-control-session-context";
 import { useControlSessionUrl } from "./use-control-session-url";
@@ -250,6 +251,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
     getChatError: getActiveChatError,
     requestContext,
   });
+  const messageQueue = useControlMessageQueue({ sessionId: activeChatId, runningSessionIds, send: handleSend });
   const handleToolApprovalResponse = useToolApprovalHandler(
     addToolApprovalResponse
   );
@@ -458,7 +460,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
                           : null
                       }
                       sessionId={sessionId}
-                      workers={controlWorkers}
+                      workers={controlWorkers} queue={messageQueue}
                       onOpenChanges={() => taskTools.openTool("changes")}
                       onOpenCommands={() => taskTools.openDrawer("commands")}
                     />
@@ -471,7 +473,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
                   key={`composer-${activeChatId}`}
                   value={composerInput}
                   onChange={setComposerInput}
-                  onSend={handleSend}
+                  onSend={handleSend} onQueue={messageQueue.enqueue}
                   pending={chatPending} archiving={archive.archivingId === activeChatId}
                   onStop={stop}
                   initialModelId={activeSession?.model_id ?? null}
