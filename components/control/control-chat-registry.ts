@@ -6,6 +6,23 @@ import { createControlApprovalSubmission } from "@/lib/control/approval-submissi
 import { CONTROL_TURN_RUNNING_MESSAGE } from "@/lib/control/turn-conflict";
 import { isUuid } from "@/lib/uuid";
 
+/**
+ * Ask the server to cancel a durable Control turn. A 409 means the turn
+ * already ended, which is also a successful stop.
+ */
+async function cancelRemoteTurn(callId: string): Promise<boolean> {
+  try {
+    const response = await fetch(
+      `/api/observability/calls/${encodeURIComponent(callId)}/cancel`,
+      { method: "POST" }
+    );
+    return response.ok || response.status === 409;
+  } catch (error) {
+    console.error("[control] cancel request failed", { callId, error });
+    return false;
+  }
+}
+
 function isRunning(chat: Chat<UIMessage>) {
   return chat.status === "submitted" || chat.status === "streaming";
 }
@@ -226,13 +243,17 @@ export class ControlChatRegistry {
         return;
       }
       stopBeforeAcknowledgement = false;
-      if (callId) {
-        const response = await fetch(
-          `/api/observability/calls/${encodeURIComponent(callId)}/cancel`,
-          { method: "POST" }
+      if (callId && !(await cancelRemoteTurn(callId))) {
+        // Stop is a fire-and-forget click: report the failure on the session
+        // instead of rejecting a promise nothing awaits. A removed session
+        // has no view left to show it.
+        if (this.chats.get(sessionId) !== chat) return;
+        this.remoteErrors.set(
+          sessionId,
+          new Error("Could not stop the agent. Try again.")
         );
-        if (!response.ok && response.status !== 409)
-          throw new Error("Could not stop the agent. Try again.");
+        this.onSnapshot(sessionId, chat);
+        return;
       }
       await stop();
       if (callId) await this.refreshRemote(sessionId);

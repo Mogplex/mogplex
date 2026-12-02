@@ -183,3 +183,39 @@ test("ControlChatRegistry coalesces same-tick persists to the newest transcript"
   assert.deepEqual(persisted, ["newer"]);
   registry.dispose();
 });
+
+// MOGPLEX-1X: a failed cancel rejected the Stop button's promise. Nothing
+// handled it, so the user saw no message and the browser reported an
+// unhandled rejection.
+test("should show the Stop failure on the session when cancelling the run fails", async (context) => {
+  const sessionId = "11111111-1111-4111-8111-111111111111";
+  const snapshots: Array<{ error: Error | undefined }> = [];
+  context.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.startsWith("/api/control/turns"))
+      return Response.json({
+        messages: [],
+        call: { id: "call-1", status: "streaming" },
+      });
+    if (url === "/api/observability/calls/call-1/cancel")
+      return new Response(null, { status: 500 });
+    throw new Error(`Unexpected request: ${url}`);
+  });
+  const registry = new ControlChatRegistry(
+    async () => {},
+    () => {},
+    (_sessionId, chat) => {
+      snapshots.push({ error: chat.error });
+    }
+  );
+  const chat = registry.get(sessionId);
+  await registry.refreshRemote(sessionId);
+
+  await chat.stop();
+
+  assert.equal(
+    snapshots.at(-1)?.error?.message,
+    "Could not stop the agent. Try again."
+  );
+  registry.dispose();
+});
