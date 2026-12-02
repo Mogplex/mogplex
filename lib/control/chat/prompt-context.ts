@@ -40,6 +40,7 @@ export function buildControlPromptContext(input: {
     controlTarget: body.target ?? undefined,
     controlPermissions: body.permissions ?? undefined,
     controlMode: body.mode ?? undefined,
+    sessionPlan: body.sessionPlan ?? null,
     infrastructureDiagnosticScope: input.infrastructureDiagnosticScope,
     sandboxSelectionRequired: input.sandboxContext.selectionRequired,
     activeSandboxes: input.sandboxContext.sandboxes,

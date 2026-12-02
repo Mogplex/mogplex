@@ -440,7 +440,7 @@ describe("orchestrator resource decision prompt", () => {
       controlMode: "plan",
       controlScope: "PLAN ONLY",
     });
-    expect(planPrompt).toContain("planning only");
+    expect(planPrompt).toContain("turned on Plan mode");
     expect(planPrompt).not.toContain("<resource-decision-contract>");
     expect(planPrompt).toContain("<resource-authority>");
     expect(planPrompt).toContain(

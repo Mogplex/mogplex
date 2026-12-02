@@ -10,6 +10,10 @@ import type {
 import { listWorktrees } from "@/lib/worktrees/service";
 import type { ParallelLanePosition } from "@/lib/control/parallel-runs";
 import { loadParallelLanePosition } from "@/lib/control/parallel-runs-store";
+import {
+  isControlSessionMode,
+  parseSessionPlan,
+} from "@/lib/control/session-plan";
 import type {
   ResourceDecisionSource,
   ResourceRejectionReason,
@@ -30,6 +34,8 @@ type ControlChatSessionContextRecord = {
   repo_id: string | null;
   model_id: string | null;
   external_run_id?: string | null;
+  control_mode?: string | null;
+  plan?: unknown;
 };
 
 type ControlChatRepoContextRecord = {
@@ -56,7 +62,9 @@ const defaultControlChatSessionContextDeps: ControlChatSessionContextDeps = {
   async loadSession(input) {
     const { data, error } = await supabaseAdmin
       .from("control_sessions")
-      .select("id, user_id, title, repo_id, model_id, external_run_id")
+      .select(
+        "id, user_id, title, repo_id, model_id, external_run_id, control_mode, plan"
+      )
       .eq("id", input.conversationId)
       .eq("user_id", input.userId)
       .maybeSingle();
@@ -101,7 +109,7 @@ export async function resolveControlChatSessionContext(
   body: ControlChatRequestBody,
   deps: ControlChatSessionContextDeps = defaultControlChatSessionContextDeps
 ): Promise<ControlChatRequestBody> {
-  if (!body.conversationId) return body;
+  if (!body.conversationId) return { ...body, sessionPlan: null };
 
   let session: ControlChatSessionContextRecord | null;
   try {
@@ -133,10 +141,16 @@ export async function resolveControlChatSessionContext(
       );
   }
 
+  // The saved mode wins so a stale client cannot leave Plan mode by omission;
+  // the plan is server-owned, never taken from the request.
   const missionContext = {
     missionId: session.id,
     missionTitle: session.title,
     model: session.model_id ?? body.model,
+    ...(isControlSessionMode(session.control_mode)
+      ? { mode: session.control_mode }
+      : {}),
+    sessionPlan: parseSessionPlan(session.plan),
   };
   if (!session.repo_id) {
     return {

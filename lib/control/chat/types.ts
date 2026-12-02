@@ -1,4 +1,5 @@
 import type { MissionPermissions } from "@/lib/control/types";
+import type { SessionPlan } from "@/lib/control/session-plan";
 import type { createAiCall } from "@/lib/interactive-runs";
 import type { UIMessage } from "ai";
 
@@ -46,6 +47,8 @@ export type ControlChatRequestBody = {
   target?: string | null;
   permissions?: MissionPermissions | null;
   mode?: "plan" | "run" | null;
+  /** Server-owned: the session's saved plan, loaded with the session row. */
+  sessionPlan?: SessionPlan | null;
 };
 
 /**

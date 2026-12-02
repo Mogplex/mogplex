@@ -45,6 +45,10 @@ export async function mockBaseChrome(page: Page) {
   await page.route("**/api/control/workers**", (route) =>
     fulfillJson(route, { workers: [] })
   );
+  // Sessions read as Build with no saved plan unless a test overrides this.
+  await page.route("**/api/control/plan**", (route) =>
+    fulfillJson(route, { mode: "run", plan: null })
+  );
   await page.route("**/api/realtime/events?*", (route) =>
     route.fulfill({ status: 204 })
   );

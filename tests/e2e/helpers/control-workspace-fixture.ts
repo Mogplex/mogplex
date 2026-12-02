@@ -10,7 +10,12 @@ import { buildSandboxFixture } from "./sandbox-fixtures";
 export async function mockControlWorkspace(
   page: Page,
   theme: "light" | "dark" = "dark",
-  options: { assistantParts?: UIMessage["parts"] } = {}
+  options: {
+    assistantParts?: UIMessage["parts"];
+    planState?: { mode: "plan" | "run"; plan: unknown };
+    /** How many plan reads fail before the route answers. */
+    planLoadFailures?: number;
+  } = {}
 ) {
   await enableScopedE2EAuth(page);
   await mockBaseChrome(page);
@@ -110,6 +115,43 @@ export async function mockControlWorkspace(
       id ? sessions.find((s) => s.id === id) : sessions
     );
   });
+  // The session's Plan/Build mode and saved plan, kept in memory: a PUT
+  // applies the same mode, edit, and approval rules as the route.
+  const planState = options.planState ?? { mode: "run", plan: null };
+  const planRequests: Array<Record<string, unknown>> = [];
+  let planLoadFailures = options.planLoadFailures ?? 0;
+  await page.route("**/api/control/plan**", (route) => {
+    const request = route.request();
+    if (request.method() !== "PUT" && planLoadFailures > 0) {
+      planLoadFailures -= 1;
+      return fulfillJson(route, { error: "Unavailable" }, 500);
+    }
+    if (request.method() !== "PUT") return fulfillJson(route, planState);
+    const body = request.postDataJSON() as Record<string, unknown>;
+    planRequests.push(body);
+    const plan = planState.plan as Record<string, unknown> | null;
+    if (Array.isArray(body.steps))
+      planState.plan = {
+        ...(plan ?? { title: "Plan" }),
+        steps: body.steps.map((step: Record<string, unknown>) => ({
+          state: "pending",
+          ...step,
+        })),
+        editedBy: "operator",
+        updatedAt: new Date().toISOString(),
+        approvedAt: null,
+      };
+    if (body.approve === true) {
+      planState.mode = "run";
+      planState.plan = {
+        ...(planState.plan as Record<string, unknown>),
+        approvedAt: new Date().toISOString(),
+      };
+    } else if (body.mode === "plan" || body.mode === "run") {
+      planState.mode = body.mode;
+    }
+    return fulfillJson(route, planState);
+  });
   await page.route("**/api/repos**", (route) =>
     fulfillJson(route, [
       {
@@ -182,5 +224,5 @@ export async function mockControlWorkspace(
     route.fulfill({ contentType: "text/html", body: "<h1>Welcome home</h1>" })
   );
   await page.goto(`${scopedPath("control")}?mission=task-one`);
-  return { mutations, sessions, sandboxes, presenceEvents };
+  return { mutations, sessions, sandboxes, presenceEvents, planRequests };
 }

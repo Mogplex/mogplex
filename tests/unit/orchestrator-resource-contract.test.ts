@@ -20,8 +20,11 @@ test("plan mode adds explicit non-mutation intent to the orchestrator prompt", (
   assert.match(prompt, /Scope: PLAN ONLY/);
   assert.match(prompt, /Target: mission/);
   assert.match(prompt, /Permissions: Ask First/);
-  assert.match(prompt, /planning only/);
-  assert.match(prompt, /do not spawn workers or mutate repository files/);
+  assert.match(prompt, /turned on Plan mode/);
+  assert.match(
+    prompt,
+    /Do not edit files, run mutating commands, start sandboxes, spawn workers/
+  );
   assert.doesNotMatch(prompt, /Use spawn_worktree/);
 });
 

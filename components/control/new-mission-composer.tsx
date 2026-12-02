@@ -29,6 +29,8 @@ import {
 } from "./control-attachments";
 import { useControlFileDrop } from "./use-control-file-drop";
 import { useSkillSuggestionMenu } from "./skill-suggestions";
+import { ModeChip } from "./plan/mode-chip";
+import type { ControlSessionMode } from "@/lib/control/session-plan";
 import { NewProjectFields, NewProjectStatus } from "./new-project-fields";
 import { ProjectCombobox } from "./project-combobox";
 import {
@@ -73,6 +75,7 @@ export function NewMissionComposer({
   const [projectError, setProjectError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [permissionsIdx, setPermissionsIdx] = useState(0); // Default: Skip Permissions
+  const [mode, setMode] = useState<ControlSessionMode>("run");
   const [files, setFiles] = useState<ControlComposerFile[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -136,7 +139,7 @@ export function NewMissionComposer({
     const options: NewSessionSendOptions = {
       model: modelId,
       permissions: MISSION_PERMISSION_OPTIONS[permissionsIdx],
-      mode: "run",
+      mode,
       files,
       laneModels,
     };
@@ -197,6 +200,7 @@ export function NewMissionComposer({
     effectiveNewProjectName,
     files,
     laneModels,
+    mode,
     modelId,
     nameValidation,
     onCreate,
@@ -363,6 +367,12 @@ export function NewMissionComposer({
               onSelect={setSelectedModel}
               disabled={false}
               loading={modelsLoading}
+            />
+            <ModeChip
+              mode={mode}
+              plan={null}
+              onChange={setMode}
+              className="h-8 py-0 text-xs font-medium"
             />
 
             <ParallelLanesControl laneModels={laneModels} onChange={setLaneModels} modelId={modelId} modelIds={modelIds} modelsLoading={modelsLoading} disabled={submitting} />

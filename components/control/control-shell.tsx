@@ -55,6 +55,8 @@ import { useControlChatComposer } from "./use-control-chat-composer";
 import { useControlSessionActions } from "./use-control-session-actions";
 import { useControlSandboxStart } from "./use-control-sandbox-start";
 import { useControlComposerActions } from "./use-control-composer-actions";
+import { saveControlSessionMode, useControlSessionPlan } from "./plan/use-control-session-plan";
+import { markApprovablePlan } from "./plan/plan-timeline";
 import { useControlWorkers } from "./use-control-workers";
 import { useSessionArchive } from "./use-session-archive";
 import { useControlShortcuts } from "@/hooks/use-control-shortcuts";
@@ -277,6 +279,8 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
         return false;
       }
       const id = createdSessionId;
+      if (options.mode === "plan")
+        await saveControlSessionMode(id, "plan").catch(() => setChatError("Could not keep this session in Plan mode. Switch it in the composer."));
       const newMissionObj: Mission = {
         id,
         title: missionTitle.slice(0, 80),
@@ -329,6 +333,8 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
     send: handleSend,
     openChat: useCallback(() => setView("chat"), [setView]),
   });
+  const sessionPlan = useControlSessionPlan({ sessionId, messages, pending: chatPending, send: sendChatText });
+  const timelineEvents = markApprovablePlan(combinedTimeline, sessionPlan.mode);
 
   useControlSessionUrl({
     scope,
@@ -378,7 +384,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
   const renderWorkspace: ExternalRunWorkspaceRenderer = ({ messages: taskMessages, running, children, onFeedback }) => <TaskWorkspace
     sessionId={activeChatId} repo={activeRepo} sandbox={activeSandbox}
     messages={taskMessages} terminalMessages={activeSession?.external_run_id && messages.length === 0 ? taskMessages : terminalMessages} pending={running}
-    tools={taskTools} onSelectSandbox={selectSandbox} onFeedback={onFeedback} onSendMessage={activeSession?.external_run_id && messages.length === 0 ? undefined : sendChatText}
+    tools={taskTools} onSelectSandbox={selectSandbox} onFeedback={onFeedback} onSendMessage={activeSession?.external_run_id && messages.length === 0 ? undefined : sendChatText} plan={activeSession?.external_run_id && messages.length === 0 ? undefined : sessionPlan}
     contextBar={<WorkspaceTabs view={view} onViewChange={setView} sandboxes={sandboxes} worktrees={controlWorktrees.worktrees} repositoryName={activeRepo?.full_name ?? "Repository"} selectedSandboxId={activeSandbox?.id ?? null}
       onFocusSandbox={id => { selectSandbox(id); setFocusSandboxId(id); }} />}
     sandboxes={<SandboxesPanel sandboxes={sandboxes} loading={sandboxesLoading} hasRepository={Boolean(activeRepo)} repositoryLoading={reposLoading}
@@ -425,10 +431,11 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
               <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <Timeline
                   key={activeChatId}
-                  events={combinedTimeline}
+                  events={timelineEvents}
                   worktrees={initialData.worktrees}
                   getWorktree={getWorktree}
                   onApprove={(idx) => {
+                    if (timelineEvents[idx]?.kind === "plan") return void sessionPlan.approve();
                     if (combinedTimeline[idx]?.kind !== "approval") return;
                     setMissions((prev) =>
                       approveMissionEvent(prev, selectedMissionId, idx)
@@ -466,6 +473,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo }: Contr
                   initialModelId={activeSession?.model_id ?? null}
                   onModelSelect={selectModel}
                   contextUsage={contextUsage} repoId={activeRepo?.id ?? null}
+                  plan={sessionPlan}
                 />
               </div>
         })}

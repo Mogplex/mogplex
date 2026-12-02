@@ -19,6 +19,7 @@ import {
 import { commandFields } from "./command-evidence";
 import { envRequestEvent } from "./env-request-event";
 import { operatorCheckEvents, verificationEvent } from "./verification-event";
+import { planTimelineEvent } from "./plan/plan-timeline";
 import {
   controlToolOutcome,
   controlToolFailureDetail,
@@ -400,9 +401,11 @@ export function buildCombinedTimeline(
             continue;
           }
 
-          const envRequest = envRequestEvent(toolName, state, output);
-          if (envRequest) {
-            append(envRequest);
+          const card =
+            envRequestEvent(toolName, state, output) ??
+            planTimelineEvent(toolName, state, output);
+          if (card) {
+            append(card);
             continue;
           }
 
