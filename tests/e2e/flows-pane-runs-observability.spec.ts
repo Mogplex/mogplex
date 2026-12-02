@@ -402,7 +402,7 @@ async function checkRunDialog(page: Page, draftTest: boolean) {
 
   await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
-  await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
+  await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
   await page.getByTestId("flows-runs-tab").click();
   await expect(page.getByTestId("flows-runs-tab")).toHaveAttribute(
     "aria-selected",

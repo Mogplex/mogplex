@@ -28,6 +28,18 @@ export function edgeToneClass(tone: FlowRenderableEdgeData["tone"]) {
   }
 }
 
+/** A proposed edge is dashed in the accent; one a patch drops is dotted red. */
+const PATCH_DASH: Record<NonNullable<FlowRenderableEdgeData["patch"]>, string> = {
+  added: "5 4",
+  removed: "2 4",
+}
+
+function patchStroke(patch: FlowRenderableEdgeData["patch"]) {
+  if (patch === "added") return "var(--primary)"
+  if (patch === "removed") return "var(--flows-tone-danger)"
+  return undefined
+}
+
 /**
  * A graph edge. Hovering it lights the path in the accent and offers a "+"
  * that opens the node picker and splices the chosen node into this edge.
@@ -81,9 +93,10 @@ export function FlowSemanticEdge({
           className={cn("flows-edge-path-foreground", toneClass)}
           style={{
             // Inline, because React Flow's unlayered stroke rule outranks ours.
-            stroke: hovered ? "var(--primary)" : replayStroke,
+            stroke: hovered ? "var(--primary)" : (patchStroke(edgeData?.patch) ?? replayStroke),
             strokeWidth: selected || hovered || replayStroke ? 2 : 1.5,
-            strokeDasharray: isErrorRoute ? "4 4" : undefined,
+            strokeDasharray: edgeData?.patch ? PATCH_DASH[edgeData.patch] : isErrorRoute ? "4 4" : undefined,
+            opacity: edgeData?.patch === "removed" ? 0.6 : undefined,
           }}
         />
       </g>

@@ -275,12 +275,13 @@ test.describe("Run replay", () => {
     await page.mouse.move(before.x + 160, before.y + 120, { steps: 8 });
     await page.mouse.up();
     await canvasNode(page, "agent-b").click({ button: "right" });
-    // The palette stays folded to its strip of add buttons.
-    await page
-      .getByTestId("flow-node-library")
-      .getByRole("button", { name: /^Add / })
-      .first()
-      .click();
+    // The palette stays folded to its strip, whose add buttons are disabled.
+    await expect(
+      page
+        .getByTestId("flow-node-library")
+        .getByRole("button", { name: /^Add / })
+        .first()
+    ).toBeDisabled();
 
     await expect(page.locator(".react-flow__node")).toHaveCount(4);
     await expect(page.getByTestId("flow-context-menu")).toHaveCount(0);
@@ -309,14 +310,14 @@ test.describe("Run replay", () => {
   test("an open assistant waits for the replay to end", async ({ page }) => {
     await openEditor(page);
     await page.getByTestId("flow-assistant-toggle").click();
-    await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
+    await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
 
     await pickRunFromStrip(page, "job-failed");
     await expect(page.getByTestId("flow-replay-banner")).toBeVisible();
-    await expect(page.getByTestId("flow-assistant-panel")).toHaveCount(0);
+    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
 
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
+    await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
   });
 
   test("picking runs and leaving the replay add no history entries", async ({

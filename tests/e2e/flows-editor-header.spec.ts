@@ -48,7 +48,7 @@ test.describe("Automation editor header", () => {
       "aria-pressed",
       "true"
     );
-    await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
+    await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
   });
 
   test("should list the draft's validation problems from the amber chip", async ({

@@ -46,6 +46,8 @@ export function EditorBreadcrumbSwitcher({
   onSelectFlow,
   newAutomationHref,
   actions,
+  nameLocked = false,
+  nameLockedTitle,
 }: {
   backHref: string
   flows: EditorSwitcherFlow[]
@@ -55,6 +57,9 @@ export function EditorBreadcrumbSwitcher({
   onSelectFlow: (flowId: string) => void
   newAutomationHref: string
   actions: EditorSwitcherActions
+  /** Read-only during a replay or a version diff; the draft must not change behind them. */
+  nameLocked?: boolean
+  nameLockedTitle?: string
 }) {
   const lifecycle = automationLifecycle(selectedFlow)
   const { base, suffix } = splitAutomationName(name)
@@ -86,7 +91,9 @@ export function EditorBreadcrumbSwitcher({
             aria-label="Automation name"
             data-testid="flow-name-input"
             value={name}
-            onChange={(event) => onNameChange(event.target.value)}
+            readOnly={nameLocked}
+            title={nameLocked ? nameLockedTitle : undefined}
+            onChange={(event) => { if (!nameLocked) onNameChange(event.target.value) }}
             className="peer absolute inset-0 h-full w-full min-w-0 border-0 bg-transparent p-0 text-[13px] font-semibold text-foreground opacity-0 shadow-none outline-none focus:opacity-100"
           />
           <span

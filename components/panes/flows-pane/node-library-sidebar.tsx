@@ -20,6 +20,8 @@ export interface NodeLibrarySidebarProps {
     position?: { x: number; y: number },
     operation?: FlowActionOperation,
   ) => void
+  /** Nothing can be added while the draft is read-only (a replay or a version diff). */
+  addingDisabled?: boolean
 }
 
 const PALETTE_ICON_CLASS =
@@ -81,6 +83,7 @@ export function NodeLibrarySidebar({
   hasTrigger,
   onApplyTriggerPreset,
   onAddNode,
+  addingDisabled = false,
 }: NodeLibrarySidebarProps) {
   const [search, setSearch] = useState("")
   const query = search.trim().toLowerCase()
@@ -125,8 +128,9 @@ export function NodeLibrarySidebar({
               type="button"
               aria-label={`Add ${item.label}`}
               title={`Add ${item.label}`}
+              disabled={addingDisabled}
               onClick={() => onAddNode(item.type, undefined, item.operation)}
-              className={cn(PALETTE_ICON_CLASS, "transition-colors hover:border-foreground/25 hover:text-foreground", iconToneClass(item))}
+              className={cn(PALETTE_ICON_CLASS, "transition-colors hover:border-foreground/25 hover:text-foreground disabled:pointer-events-none disabled:opacity-40", iconToneClass(item))}
             >
               <Icon className="size-4" />
             </button>
@@ -180,7 +184,7 @@ export function NodeLibrarySidebar({
                 label={preset.label}
                 description={`${preset.description}. Replaces the current trigger.`}
                 testId={`flow-trigger-preset-${preset.id}`}
-                disabled={!hasTrigger}
+                disabled={!hasTrigger || addingDisabled}
                 onClick={() => onApplyTriggerPreset(preset)}
               />
             ))}
@@ -198,6 +202,7 @@ export function NodeLibrarySidebar({
                 description={item.description}
                 testId={`flow-library-add-${item.testId}`}
                 iconClassName={iconToneClass(item)}
+                disabled={addingDisabled}
                 onClick={() => onAddNode(item.type, undefined, item.operation)}
               />
             ))}

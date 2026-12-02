@@ -59,8 +59,16 @@ function portStyle(index: number, vertical: boolean) {
   return index === 0 ? { top: "50%" } : { top: "auto", bottom: 6 }
 }
 
+/** Proposed and diffed nodes say what would happen to them, not how they ran. */
+const PATCH_STATE: Partial<Record<FlowNodeDisplay["variant"], { prefix: string; footer: string }>> = {
+  ghost: { prefix: "+", footer: "new" },
+  changed: { prefix: "~", footer: "changed" },
+  removed: { prefix: "−", footer: "removed" },
+}
+
 function LastRunState({ display }: { display: FlowNodeDisplay }) {
-  if (display.variant === "ghost") return <span>new</span>
+  const patchState = PATCH_STATE[display.variant]
+  if (patchState) return <span>{patchState.footer}</span>
   const run = display.lastRun
   if (!run) return <span>not run yet</span>
   const metrics = formatRunMetrics(run.durationMs, run.costUsd)
@@ -137,6 +145,7 @@ export function FlowNodeShell({
   const showErrorSlot =
     errorPort && !display.hasErrorHandler && display.onAddErrorHandler &&
     (display.variant === "default" || failedWithoutHandler)
+  const patchState = PATCH_STATE[display.variant]
 
   return (
     <div
@@ -175,7 +184,7 @@ export function FlowNodeShell({
         </span>
         <div className="min-w-0">
           <div className="flows-node-kicker">
-            {display.variant === "ghost" ? `+ ${kicker}` : kicker}
+            {patchState ? `${patchState.prefix} ${kicker}` : kicker}
           </div>
           <div className="flows-node-title" title={title}>{title}</div>
         </div>

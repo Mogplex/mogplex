@@ -78,6 +78,8 @@ export type FlowRenderableEdgeData = {
   onInsertMenu?: (edgeId: string, clientX: number, clientY: number) => void;
   /** Run replay: whether the replayed run took this edge. */
   replay?: "taken" | "error" | "untaken";
+  /** Set while a patch or version diff would add or drop this edge. */
+  patch?: "added" | "removed";
 };
 
 export type FlowNodeLibraryItem = {

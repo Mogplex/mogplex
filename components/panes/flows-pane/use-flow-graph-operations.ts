@@ -15,6 +15,11 @@ import {
   type FlowInsertableNodeType,
 } from "@/lib/flows/editor-append";
 import { getDefaultFlowAgentRole } from "@/lib/flows/graph";
+import {
+  applyFlowGraphPatch,
+  type FlowGraphPatch,
+} from "@/lib/flows/graph-patch";
+import { placeNodes, type NodePositions } from "@/lib/flows/graph-patch-layout";
 import type {
   Agent,
   FlowActionOperation,
@@ -53,12 +58,21 @@ export type FlowGraphOperations = {
   tidyCanvasLayout: () => boolean;
   straightenCanvasSelection: () => boolean;
   nudgeCanvasSelection: (delta: { x: number; y: number }) => boolean;
-  applyAssistantGraph: (graph: FlowGraph) => void;
+  /**
+   * Applies an accepted patch to the draft as one undoable step, with nodes
+   * at the positions the pending patch was laid out at.
+   */
+  applyGraphPatch: (
+    patch: FlowGraphPatch,
+    positions: NodePositions | null
+  ) => void;
+  /** Replaces the draft's graph, as Restore does with a published version. */
+  restoreGraph: (graph: FlowGraph) => void;
 };
 
 /**
  * Graph-level operations: insert on an edge or after a node, automatic
- * layout, straighten, nudge, and apply an assistant graph.
+ * layout, straighten, nudge, apply an assistant patch, restore a version.
  */
 export function useFlowGraphOperations(
   deps: FlowGraphOperationsDeps
@@ -155,15 +169,34 @@ export function useFlowGraphOperations(
     [draft, updateDraft]
   );
 
-  const applyAssistantGraph = useCallback(
+  const applyGraphPatch = useCallback(
+    (patch: FlowGraphPatch, positions: NodePositions | null) => {
+      updateDraft(
+        (current) => {
+          const applied = applyFlowGraphPatch(current, patch);
+          return {
+            ...current,
+            nodes: placeNodes(applied.nodes, positions),
+            edges: applied.edges,
+            selectedNodeId: null,
+          };
+        },
+        { mergeKey: "assistant-apply" }
+      );
+    },
+    [updateDraft]
+  );
+
+  const restoreGraph = useCallback(
     (graph: FlowGraph) => {
       updateDraft(
         (current) => ({
           ...current,
           ...graphToCanvas(graph),
+          viewport: current.viewport,
           selectedNodeId: null,
         }),
-        { mergeKey: "assistant-apply" }
+        { mergeKey: "version-restore" }
       );
     },
     [updateDraft]
@@ -176,6 +209,7 @@ export function useFlowGraphOperations(
     tidyCanvasLayout,
     straightenCanvasSelection,
     nudgeCanvasSelection,
-    applyAssistantGraph,
+    applyGraphPatch,
+    restoreGraph,
   };
 }

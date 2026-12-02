@@ -9,9 +9,17 @@ import { flowAgentHarnessLabel } from "./graph-helpers";
 /**
  * How a node is drawn. selected comes from the canvas selection; fail, done
  * and skip come from a run being replayed; ghost marks a proposed node that is
- * not part of the graph yet.
+ * not part of the graph yet, and removed and changed mark the nodes a
+ * proposal or a version diff would delete or rewrite.
  */
-export type FlowNodeVariant = "default" | "fail" | "done" | "skip" | "ghost";
+export type FlowNodeVariant =
+  | "default"
+  | "fail"
+  | "done"
+  | "skip"
+  | "ghost"
+  | "removed"
+  | "changed";
 
 export const FLOW_NODE_VARIANTS: readonly FlowNodeVariant[] = [
   "default",
@@ -19,6 +27,8 @@ export const FLOW_NODE_VARIANTS: readonly FlowNodeVariant[] = [
   "done",
   "skip",
   "ghost",
+  "removed",
+  "changed",
 ];
 
 export type FlowNodeLastRun = {

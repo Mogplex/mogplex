@@ -334,7 +334,7 @@ test("persisted workflow nodes are brought into view when the assistant sheet op
   await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("flow-assistant-toggle").click();
-  await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
+  await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
   await expect
     .poll(() =>
       page.locator(".react-flow").evaluate((canvas) => {
@@ -362,7 +362,7 @@ test("persisted workflow nodes are brought into view when the assistant sheet op
     .toBe(true);
 });
 
-test("workflow assistant opens in the right sheet without covering the canvas", async ({
+test("workflow assistant docks at the foot of the canvas instead of taking the inspector", async ({
   page,
 }) => {
   await setupWorkflowsPage(page, "dark");
@@ -374,33 +374,34 @@ test("workflow assistant opens in the right sheet without covering the canvas", 
 
   const canvas = page.locator(".react-flow");
   const rightSheet = page.locator(".flows-inspector");
-  const assistant = page.getByTestId("flow-assistant-panel");
+  const composer = page.getByTestId("flow-assistant-composer");
 
-  await expect(assistant).toBeVisible();
-  await expect(rightSheet).toContainText("Flow assistant");
-  await expect
-    .poll(() =>
-      assistant.evaluate((node) => Boolean(node.closest(".flows-inspector")))
-    )
-    .toBe(true);
+  await expect(composer).toBeVisible();
+  // The assistant is not a side chat: the inspector keeps the automation.
+  await expect(rightSheet).toContainText("Automation");
+  expect(
+    await composer.evaluate((node) => Boolean(node.closest(".flows-inspector")))
+  ).toBe(false);
 
-  const canvasBox = await canvas.boundingBox();
-  const sheetBox = await rightSheet.boundingBox();
-  expect(canvasBox).not.toBeNull();
-  expect(sheetBox).not.toBeNull();
-  expect(sheetBox!.x).toBeGreaterThanOrEqual(
-    canvasBox!.x + canvasBox!.width - 1
-  );
+  const inside = async () => {
+    const canvasBox = await canvas.boundingBox();
+    const composerBox = await composer.boundingBox();
+    expect(canvasBox).not.toBeNull();
+    expect(composerBox).not.toBeNull();
+    expect(composerBox!.x).toBeGreaterThanOrEqual(canvasBox!.x);
+    expect(composerBox!.x + composerBox!.width).toBeLessThanOrEqual(
+      canvasBox!.x + canvasBox!.width + 1
+    );
+    expect(composerBox!.y + composerBox!.height).toBeLessThanOrEqual(
+      canvasBox!.y + canvasBox!.height + 1
+    );
+  };
+  await inside();
 
+  // Squeezed, it narrows with the canvas rather than spilling past it.
   await page.setViewportSize({ width: 900, height: 720 });
-  const compactSheetBox = await rightSheet.boundingBox();
-  expect(compactSheetBox).not.toBeNull();
-  expect(
-    await rightSheet.evaluate((node) => getComputedStyle(node).position)
-  ).toBe("fixed");
-  expect(
-    Math.abs(compactSheetBox!.x + compactSheetBox!.width - 900)
-  ).toBeLessThanOrEqual(1);
+  await expect(composer).toBeVisible();
+  await inside();
 });
 
 test("agent harness sits beside role and lists every harness by name", async ({

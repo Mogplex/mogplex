@@ -221,7 +221,9 @@ function boundingBox(
  */
 export function layoutFlowDraft(
   snapshot: FlowDraftSnapshot,
-  mode: FlowLayoutMode
+  mode: FlowLayoutMode,
+  /** For tidy: the direction to keep, when the caller knows it better. */
+  options?: { direction?: FlowLayoutDirection }
 ): { snapshot: FlowDraftSnapshot; changed: boolean } {
   const { nodes } = snapshot;
   if (nodes.length === 0) return { snapshot, changed: false };
@@ -234,7 +236,9 @@ export function layoutFlowDraft(
       nodeIds.has(edge.target)
   );
   const direction: FlowLayoutDirection =
-    mode === "tidy" ? detectFlowLayoutDirection(nodes, edges) : mode;
+    mode === "tidy"
+      ? (options?.direction ?? detectFlowLayoutDirection(nodes, edges))
+      : mode;
   const byId = new Map(nodes.map((node) => [node.id, node]));
 
   const { discovery, forwardEdges } = walkGraph(nodes, edges);
