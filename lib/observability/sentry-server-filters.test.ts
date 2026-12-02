@@ -146,6 +146,7 @@ function nextRequestEvent(input: {
   method: string;
   routeType?: string;
   mechanism?: string;
+  routerPath?: string;
 }): Sentry.Event {
   return {
     environment: "production",
@@ -154,7 +155,7 @@ function nextRequestEvent(input: {
       nextjs: {
         request_path: "/login?next=%2Findex.php",
         router_kind: "App Router",
-        router_path: "/login/page",
+        router_path: input.routerPath ?? "/login/page",
         route_type: input.routeType ?? "render",
       },
     },
@@ -175,6 +176,9 @@ function nextRequestEvent(input: {
 
 const MISSING_ACTION =
   "Failed to find Server Action. This request might be from an older or newer deployment.\nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action";
+// Next 16.4.5 names the action ID in the message.
+const MISSING_NAMED_ACTION =
+  'Failed to find Server Action "7f3a9c". This request might be from an older or newer deployment.\nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action';
 const BAD_ROUTER_STATE =
   "The router state header was sent but could not be parsed.";
 
@@ -184,12 +188,18 @@ describe("isUnroutableNextRequestEvent", () => {
       value: MISSING_ACTION,
       method: "POST",
     });
+    const missingNamedAction = nextRequestEvent({
+      value: MISSING_NAMED_ACTION,
+      method: "POST",
+      routerPath: "/page",
+    });
     const badRouterState = nextRequestEvent({
       value: BAD_ROUTER_STATE,
       method: "GET",
+      routerPath: "/page",
     });
 
-    for (const event of [missingAction, badRouterState]) {
+    for (const event of [missingAction, missingNamedAction, badRouterState]) {
       expect(isUnroutableNextRequestEvent(event)).toBe(true);
       expect(beforeSendServerEvent(event)).toBeNull();
     }
@@ -210,8 +220,26 @@ describe("isUnroutableNextRequestEvent", () => {
       value: "Failed to load the workspace",
       method: "GET",
     });
+    // A page that defines Server Actions: a missing action there may be a
+    // real deploy or manifest bug.
+    const pageWithActions = nextRequestEvent({
+      value: MISSING_NAMED_ACTION,
+      method: "POST",
+      routerPath: "/unsubscribe/page",
+    });
+    const reachedActionHandling = nextRequestEvent({
+      value: MISSING_NAMED_ACTION,
+      method: "POST",
+      routeType: "action",
+    });
 
-    for (const event of [capturedByApp, fromRouteHandler, appRenderError]) {
+    for (const event of [
+      capturedByApp,
+      fromRouteHandler,
+      appRenderError,
+      pageWithActions,
+      reachedActionHandling,
+    ]) {
       expect(isUnroutableNextRequestEvent(event)).toBe(false);
       expect(beforeSendServerEvent(event)).toBe(event);
     }

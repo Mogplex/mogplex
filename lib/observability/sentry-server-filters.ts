@@ -73,28 +73,40 @@ export function isVercelSuspenseCacheScopeHeaderEvent(
 
 // Next.js raises these itself, before any app code runs, when a page request
 // carries a Next-Action ID no deployment defines or an unparseable
-// Next-Router-State-Tree header. Real browsers send neither: deploymentId
-// skew protection keeps old tabs on their own release. In production they
-// came from scanners (MOGPLEX-1C: bursts of POSTs to / and /login, which
-// define no Server Action; MOGPLEX-22: four GETs to / in five seconds).
-const UNROUTABLE_NEXT_REQUEST_PREFIXES = [
-  "Failed to find Server Action.",
-  "The router state header was sent but could not be parsed.",
+// Next-Router-State-Tree header. In production they came from scanners
+// (MOGPLEX-1C: bursts of POSTs to / and /login; MOGPLEX-22: four GETs to / in
+// five seconds). The filter covers only those public entry pages, which define
+// no Server Action, so a real missing action or skew on a page that does use
+// actions still reaches Sentry.
+const UNROUTABLE_NEXT_REQUEST_PAGES = new Set(["/page", "/login/page"]);
+const UNROUTABLE_NEXT_REQUEST_MESSAGES = [
+  // Next 16.4 names the action ID: `Failed to find Server Action "abc". This…`
+  /^Failed to find Server Action(?: "[^"]*")?\. /,
+  /^The router state header was sent but could not be parsed\./,
 ] as const;
 
 /**
- * True for Next.js's own rejection of a forged page request: the framework's
- * message, reported by its request-error hook for a page render. The same
- * message from app code, a route handler, or another mechanism is kept.
+ * True for Next.js's own rejection of a forged request to a page that defines
+ * no Server Action: the framework's message, reported by its request-error
+ * hook for a page render. The same message on any other page, from app code,
+ * a route handler, or another mechanism is kept.
  */
 export function isUnroutableNextRequestEvent(event: Sentry.Event): boolean {
   const mechanism = event.exception?.values?.[0]?.mechanism;
   if (mechanism?.type !== NEXT_REQUEST_ERROR_MECHANISM) return false;
-  if (event.contexts?.nextjs?.route_type !== "render") return false;
+
+  // Next 16.4 reports these from its outer page handler with route_type
+  // "render"; an "action" route type means the request reached action
+  // handling, which this filter must not hide.
+  const nextjs = event.contexts?.nextjs;
+  if (nextjs?.route_type !== "render") return false;
+  if (!UNROUTABLE_NEXT_REQUEST_PAGES.has(String(nextjs.router_path))) {
+    return false;
+  }
 
   const value = exceptionValue(event);
-  return UNROUTABLE_NEXT_REQUEST_PREFIXES.some((prefix) =>
-    value.startsWith(prefix)
+  return UNROUTABLE_NEXT_REQUEST_MESSAGES.some((pattern) =>
+    pattern.test(value)
   );
 }
 
