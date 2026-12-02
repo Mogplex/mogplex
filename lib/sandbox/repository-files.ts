@@ -79,12 +79,15 @@ export function githubRepositoryFiles(input: {
   githubToken: string;
   ref: string;
 }): RepositoryFiles {
-  const cache = new Map<string, Promise<Response>>();
+  // Cache each probe's status and body, never a Response to clone per caller:
+  // a clone dropped unread leaves a tee branch whose cancellation, once the
+  // request's timeout signal fires, rejects with nothing listening.
+  const cache = new Map<string, Promise<{ status: number; body: string }>>();
   // All discovery paths share these slots, including monorepo auto-selection.
   // Transfer a slot directly to the next read; no polling or workspace limit.
   let activeReads = 0;
   const waitingReads: Array<() => void> = [];
-  const readWithSlot = async (read: () => Promise<Response>) => {
+  const readWithSlot = async <T>(read: () => Promise<T>) => {
     await new Promise<void>((resolve) => {
       if (activeReads < 4) {
         activeReads += 1;
@@ -107,8 +110,8 @@ export function githubRepositoryFiles(input: {
     if (!pending) {
       const encoded = path.split("/").map(encodeURIComponent).join("/");
       const url = `https://api.github.com/repos/${input.repoFullName}/contents/${encoded}?ref=${encodeURIComponent(input.ref)}`;
-      pending = readWithSlot(() =>
-        fetch(url, {
+      pending = readWithSlot(async () => {
+        const response = await fetch(url, {
           headers: {
             Authorization: `Bearer ${input.githubToken}`,
             Accept: raw
@@ -116,24 +119,23 @@ export function githubRepositoryFiles(input: {
               : "application/vnd.github+json",
           },
           signal: AbortSignal.timeout(15_000),
-        })
-      );
+        });
+        return { status: response.status, body: await response.text() };
+      });
       cache.set(key, pending);
     }
-    const response = (await pending).clone();
-    if (response.status === 404) return null;
-    if (!response.ok)
-      throw new Error(
-        `Could not inspect repository files (GitHub ${response.status})`
-      );
-    return response;
+    const { status, body } = await pending;
+    if (status === 404) return null;
+    if (status < 200 || status > 299)
+      throw new Error(`Could not inspect repository files (GitHub ${status})`);
+    return body;
   };
   return {
-    readText: async (path) => (await get(path, true))?.text() ?? null,
+    readText: (path) => get(path, true),
     listDirectories: async (path) => {
-      const response = await get(path, false);
-      if (!response) return [];
-      const entries: unknown = await response.json();
+      const body = await get(path, false);
+      if (body === null) return [];
+      const entries: unknown = JSON.parse(body);
       if (!Array.isArray(entries)) return [];
       return entries.flatMap((entry: unknown) => {
         if (!entry || typeof entry !== "object") return [];
