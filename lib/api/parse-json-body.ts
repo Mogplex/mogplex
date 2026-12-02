@@ -47,3 +47,33 @@ export async function parseJsonBody<T = Awaited<ReturnType<Request["json"]>>>(
   }
   return { ok: true, body: body as T };
 }
+
+/**
+ * Reads a body that may be left out. An empty body means `{}`. A body that
+ * cannot be read, is not valid JSON, or is not a JSON object gets a 400, so a
+ * broken request is never handled as if it had no body.
+ */
+export async function parseOptionalJsonObjectBody(
+  request: Request
+): Promise<
+  | { ok: true; body: Record<string, unknown> }
+  | { ok: false; response: Response }
+> {
+  let text: string;
+  try {
+    text = await request.text();
+  } catch {
+    return { ok: false, response: invalidJsonBodyResponse() };
+  }
+  if (!text.trim()) return { ok: true, body: {} };
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return { ok: false, response: invalidJsonBodyResponse() };
+  }
+  if (!isRecord(body)) {
+    return { ok: false, response: jsonObjectRequiredResponse() };
+  }
+  return { ok: true, body };
+}

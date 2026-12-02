@@ -77,6 +77,18 @@ const routeCases: RouteCase[] = [
     },
   },
   {
+    route: "POST /api/control/sessions",
+    expected: PLAIN_ERROR,
+    send: async (body) => {
+      setTestEnv();
+      const { createControlSessionsPostHandler } =
+        await import("../../app/api/control/sessions/route");
+      return createControlSessionsPostHandler({ requireUserId })(
+        jsonRequest(body)
+      );
+    },
+  },
+  {
     route: "POST /api/flows/[id]/test-trigger",
     expected: PLAIN_ERROR,
     send: async (body) => {
@@ -301,4 +313,15 @@ test("POST /api/flows/[id]/test-trigger should return 400 without dispatching wh
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "Invalid JSON body." });
   assert.equal(dispatched, false);
+});
+
+test("POST /api/control/sessions should return 400 when the body is not valid JSON", async () => {
+  setTestEnv();
+  const { createControlSessionsPostHandler } =
+    await import("../../app/api/control/sessions/route");
+  const response = await createControlSessionsPostHandler({ requireUserId })(
+    jsonRequest('{"title":')
+  );
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Invalid JSON body." });
 });

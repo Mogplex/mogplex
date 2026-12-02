@@ -1,5 +1,4 @@
-import { isRecord } from "@/lib/utils/type-guards";
-import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
+import { parseOptionalJsonObjectBody } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireUserId } from "@/lib/auth";
@@ -138,11 +137,21 @@ export function createControlSessionsGetHandler(deps = defaultGetDeps) {
 
 export const GET = createControlSessionsGetHandler();
 
-export async function POST(req: Request) {
-  const userId = await requireUserId();
+const defaultPostDeps = { requireUserId };
+/** Builds the POST handler; tests inject auth through `deps`. */
+export function createControlSessionsPostHandler(deps = defaultPostDeps) {
+  return (req: Request) => createControlSession(req, deps);
+}
+
+export const POST = createControlSessionsPostHandler();
+
+async function createControlSession(req: Request, deps = defaultPostDeps) {
+  const userId = await deps.requireUserId();
   if (userId instanceof Response) return userId;
 
-  const body = (await req.json().catch(() => ({}))) as {
+  const parsedBody = await parseOptionalJsonObjectBody(req);
+  if (!parsedBody.ok) return parsedBody.response;
+  const body = parsedBody.body as {
     title?: string;
     project?: string | null;
     repo_id?: unknown;
@@ -151,7 +160,6 @@ export async function POST(req: Request) {
     parallel_group_id?: unknown;
     control_mode?: unknown;
   };
-  if (!isRecord(body)) return jsonObjectRequiredResponse();
   const modelId = parseControlSessionModelId(body.model_id);
   if (!modelId.ok) {
     return NextResponse.json({ error: "Invalid model_id" }, { status: 400 });
