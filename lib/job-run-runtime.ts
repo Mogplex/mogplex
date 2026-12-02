@@ -16,3 +16,18 @@ export function getJobRunRuntimeProvider(
 export function getJobRunRuntimeRunId(run: RuntimeBackedJobRun) {
   return run.runtime_run_id ?? run.workflow_run_id ?? null;
 }
+
+const FINAL_TRIGGER_RUN_STATUSES = new Set([
+  "COMPLETED",
+  "CANCELED",
+  "FAILED",
+  "CRASHED",
+  "SYSTEM_FAILURE",
+  "EXPIRED",
+  "TIMED_OUT",
+]);
+
+/** True when a Trigger.dev run status can no longer change. */
+export function isFinalTriggerRunStatus(status: string) {
+  return FINAL_TRIGGER_RUN_STATUSES.has(status);
+}

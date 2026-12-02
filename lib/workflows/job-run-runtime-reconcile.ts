@@ -1,5 +1,7 @@
-import { getJobRunRuntimeProvider } from "@/lib/job-run-runtime";
-import { runtimeCompletion } from "@/lib/mogplex-api/run-runtime";
+import {
+  getJobRunRuntimeProvider,
+  isFinalTriggerRunStatus,
+} from "@/lib/job-run-runtime";
 import { isTriggerRuntimeConfigured } from "@/lib/runtime-providers";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { TRIGGER_TASK_IDS } from "@/lib/trigger/task-ids";
@@ -17,10 +19,15 @@ import {
   logJobRunControlEvent,
   resolveJobRunControlUserIdSafely,
 } from "./job-run-cancel-logging";
-import { finalizeJobRunCancelled } from "./job-run-cancel-persistence";
 
 export const RECONCILED_RUNTIME_ENDED = "RECONCILED_RUNTIME_ENDED";
 export const RECONCILED_RUNTIME_CANCELED = "RECONCILED_RUNTIME_CANCELED";
+
+// Jobs younger than this are not looked up: they are almost always live, and
+// skipping them keeps Trigger API calls per tick down.
+const RUNTIME_CHECK_MIN_AGE_MS = 2 * 60 * 1000;
+// Trigger lookups per tick run this many at a time.
+const RUNTIME_LOOKUP_CONCURRENCY = 10;
 
 type TriggerRunSnapshot = {
   id: string;
@@ -67,17 +74,19 @@ export async function loadJobRunReconcileCandidates(limit: number) {
 
 /**
  * The Trigger run id to check for a running job run that has no pending
- * cancel request, or null when the job is not in that state.
+ * cancel request and is old enough to check, or null otherwise.
  */
-export function triggerRunIdToCheck(candidate: JobRunControlRow) {
+function triggerRunIdToCheck(candidate: JobRunControlRow, now: number) {
   if (candidate.status !== "running" || candidate.cancel_requested_at) {
     return null;
   }
   if (getJobRunRuntimeProvider(candidate) !== "trigger") return null;
+  const startedAt = Date.parse(candidate.started_at ?? candidate.created_at);
+  if (now - startedAt < RUNTIME_CHECK_MIN_AGE_MS) return null;
   return candidate.runtime_run_id;
 }
 
-type RuntimeLookup =
+export type RuntimeLookup =
   | { kind: "live" }
   | { kind: "ended"; status: string }
   | { kind: "skipped"; reason: string };
@@ -107,21 +116,69 @@ async function lookUpRuntime(
   ) {
     return { kind: "skipped", reason: "RUNTIME_RUN_MISMATCH" };
   }
-  if (runtimeCompletion(runtime.status) === null) return { kind: "live" };
+  if (!isFinalTriggerRunStatus(runtime.status)) return { kind: "live" };
   return { kind: "ended", status: runtime.status };
 }
 
-/** Fails the row unless the task or a cancel request got there first. */
-async function failRunningJobRun(jobRunId: string, completedAt: string) {
+/**
+ * Looks up the Trigger run of every eligible running candidate, a few at a
+ * time. Candidates that are not eligible have no entry in the result.
+ */
+export async function lookUpCandidateRuntimes(
+  candidates: readonly JobRunControlRow[],
+  deps: RuntimeReconcileDeps
+) {
+  const now = Date.now();
+  const lookups = new Map<string, RuntimeLookup>();
+  const eligible = candidates.flatMap((candidate) => {
+    const runtimeRunId = triggerRunIdToCheck(candidate, now);
+    return runtimeRunId ? [{ jobRunId: candidate.id, runtimeRunId }] : [];
+  });
+
+  for (let i = 0; i < eligible.length; i += RUNTIME_LOOKUP_CONCURRENCY) {
+    const batch = eligible.slice(i, i + RUNTIME_LOOKUP_CONCURRENCY);
+    const results = await Promise.all(
+      batch.map(({ jobRunId, runtimeRunId }) =>
+        lookUpRuntime(jobRunId, runtimeRunId, deps)
+      )
+    );
+    for (const [index, { jobRunId }] of batch.entries()) {
+      const lookup = results[index];
+      if (lookup) lookups.set(jobRunId, lookup);
+    }
+  }
+  return lookups;
+}
+
+function durationMs(candidate: JobRunControlRow, endedAt: string) {
+  if (!candidate.started_at) return null;
+  return Math.max(0, Date.parse(endedAt) - Date.parse(candidate.started_at));
+}
+
+/** Writes the terminal status unless the task or a cancel request got there first. */
+async function settleRunningJobRun(
+  candidate: JobRunControlRow,
+  cancelled: boolean,
+  endedAt: string
+) {
+  const terminal = cancelled
+    ? {
+        status: "cancelled",
+        error: null,
+        cancel_requested_at: endedAt,
+        cancelled_at: endedAt,
+        cancel_reason: RECONCILED_RUNTIME_CANCELED,
+      }
+    : { status: "failed", error: RECONCILED_RUNTIME_ENDED };
   const { data, error } = await supabaseAdmin
     .from("job_runs")
     .update({
-      status: "failed",
-      completed_at: completedAt,
-      error: RECONCILED_RUNTIME_ENDED,
+      ...terminal,
+      completed_at: endedAt,
+      duration_ms: durationMs(candidate, endedAt),
       cancel_error: null,
     })
-    .eq("id", jobRunId)
+    .eq("id", candidate.id)
     .eq("status", "running")
     .is("cancel_requested_at", null)
     .select("id");
@@ -132,37 +189,34 @@ async function failRunningJobRun(jobRunId: string, completedAt: string) {
   return Boolean(data && data.length > 0);
 }
 
-/** Records a CANCELED Trigger run as a cancelled job run. */
-async function cancelRunningJobRun(jobRunId: string, cancelledAt: string) {
-  const final = await finalizeJobRunCancelled({
-    jobRunId,
-    cancelRequestedAt: cancelledAt,
-    cancelledAt,
-    reason: RECONCILED_RUNTIME_CANCELED,
-    cancelError: null,
-  });
-  return final?.status === "cancelled";
-}
-
 /** Closes the job's open children, then writes its terminal status. */
 async function finalizeAfterRuntimeEnded(
   candidate: JobRunControlRow,
   runtimeStatus: string
 ): Promise<ReconcileJobRunResult[]> {
-  const reconciledAt = new Date().toISOString();
+  const endedAt = new Date().toISOString();
   const cancelled = runtimeStatus === "CANCELED";
   const reason = cancelled
     ? RECONCILED_RUNTIME_CANCELED
     : RECONCILED_RUNTIME_ENDED;
 
-  await cancelPendingFlowWaits(candidate.id, reconciledAt);
-  await cancelRunningFlowNodeRuns(candidate.id, reason, reconciledAt);
+  // Children first, as cancelAutomationJobRun does: once the row is terminal
+  // it leaves the candidate set, so a failed child update would never be
+  // retried. A task that finished on its own leaves no open children, so
+  // losing the race below closes nothing that was still in use.
+  await cancelPendingFlowWaits(candidate.id, endedAt);
+  await cancelRunningFlowNodeRuns(candidate.id, reason, endedAt);
 
-  const written = cancelled
-    ? await cancelRunningJobRun(candidate.id, reconciledAt)
-    : await failRunningJobRun(candidate.id, reconciledAt);
-  // The task finalized the row itself, or a user cancel is in flight.
-  if (!written) return [];
+  const written = await settleRunningJobRun(candidate, cancelled, endedAt);
+  if (!written) {
+    return [
+      {
+        jobRunId: candidate.id,
+        outcome: "skipped",
+        reason: "RUNTIME_FINALIZED_ELSEWHERE",
+      },
+    ];
+  }
 
   const userId = await resolveJobRunControlUserIdSafely(candidate);
   await logJobRunControlEvent(candidate, {
@@ -171,7 +225,7 @@ async function finalizeAfterRuntimeEnded(
     reason,
     metadata: {
       reconciled_outcome: cancelled ? "cancelled" : "failed",
-      completed_at: reconciledAt,
+      completed_at: endedAt,
       runtime_run_id: candidate.runtime_run_id,
       runtime_status: runtimeStatus,
     },
@@ -195,10 +249,8 @@ async function finalizeAfterRuntimeEnded(
  */
 export async function reconcileEndedTriggerJobRun(
   candidate: JobRunControlRow,
-  runtimeRunId: string,
-  deps: RuntimeReconcileDeps
+  lookup: RuntimeLookup
 ): Promise<ReconcileJobRunResult[]> {
-  const lookup = await lookUpRuntime(candidate.id, runtimeRunId, deps);
   if (lookup.kind === "live") return [];
   if (lookup.kind === "skipped") {
     return [
@@ -211,7 +263,7 @@ export async function reconcileEndedTriggerJobRun(
   } catch (error) {
     console.error("[job-reconcile] failed to finalize ended job run", {
       jobRunId: candidate.id,
-      runtimeRunId,
+      runtimeRunId: candidate.runtime_run_id,
       error: error instanceof Error ? error.message : String(error),
     });
     return [

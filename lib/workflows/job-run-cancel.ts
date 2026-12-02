@@ -30,9 +30,9 @@ import {
 import {
   defaultRuntimeReconcileDeps,
   loadJobRunReconcileCandidates,
+  lookUpCandidateRuntimes,
   reconcileEndedTriggerJobRun,
   type RuntimeReconcileDeps,
-  triggerRunIdToCheck,
 } from "./job-run-runtime-reconcile";
 
 // Re-export public types
@@ -244,15 +244,13 @@ export async function reconcileAutomationJobRuns(
   const candidates = await loadJobRunReconcileCandidates(limit);
   const results: ReconcileJobRunResult[] = [];
 
+  const runtimeLookups = await lookUpCandidateRuntimes(candidates, runtimeDeps);
+
   for (const candidate of candidates) {
-    const runtimeRunId = triggerRunIdToCheck(candidate);
-    if (runtimeRunId) {
+    const runtimeLookup = runtimeLookups.get(candidate.id);
+    if (runtimeLookup) {
       results.push(
-        ...(await reconcileEndedTriggerJobRun(
-          candidate,
-          runtimeRunId,
-          runtimeDeps
-        ))
+        ...(await reconcileEndedTriggerJobRun(candidate, runtimeLookup))
       );
       continue;
     }

@@ -7,7 +7,8 @@ import {
   withPatchedCancellationStore,
 } from "./helpers/job-run-cancel-fixtures";
 
-const startedAt = "2026-12-02T01:00:00.000Z";
+const startedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+const raceAt = new Date().toISOString();
 
 function runningTriggerJob(id: string, runtimeRunId: string): JobRunRow {
   return {
@@ -245,9 +246,20 @@ test("should keep the task's own result when the job finishes during the check",
     {
       jobRuns: [runningTriggerJob("job-finishing", "run_finishing")],
       triggers,
+      flowWaits: [
+        {
+          id: "wait-done",
+          job_run_id: "job-finishing",
+          status: "resumed",
+          resume_payload: { ok: true },
+        },
+      ],
+      flowNodeRuns: [
+        { id: "node-done", job_run_id: "job-finishing", status: "completed" },
+      ],
       cancelImpl: noCancel,
     },
-    async ({ jobRuns, dispatchEvents }) => {
+    async ({ jobRuns, flowWaits, flowNodeRuns, dispatchEvents }) => {
       const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
 
       const results = await reconcileAutomationJobRuns(10, {
@@ -255,42 +267,87 @@ test("should keep the task's own result when the job finishes during the check",
           const job = jobRuns[0];
           if (job) {
             job.status = "success";
-            job.completed_at = "2026-12-02T01:30:00.000Z";
+            job.completed_at = raceAt;
           }
           return automationRun(id, "COMPLETED");
         },
       });
 
-      assert.deepEqual(results, []);
+      assert.deepEqual(results, [
+        {
+          jobRunId: "job-finishing",
+          outcome: "skipped",
+          reason: "RUNTIME_FINALIZED_ELSEWHERE",
+        },
+      ]);
       assert.equal(jobRuns[0]?.status, "success");
       assert.equal(jobRuns[0]?.error, null);
+      assert.equal(flowWaits[0]?.status, "resumed");
+      assert.equal(flowNodeRuns[0]?.status, "completed");
       assert.equal(dispatchEvents.length, 0);
     }
   );
 });
 
-test("should leave the row to the user's cancel when it starts during the check", async () => {
+for (const runtimeStatus of ["FAILED", "CANCELED"]) {
+  test(`should leave the row to the user's cancel when it starts during the check (${runtimeStatus})`, async () => {
+    await withPatchedCancellationStore(
+      {
+        jobRuns: [runningTriggerJob("job-cancelling", "run_cancelling")],
+        triggers,
+        cancelImpl: noCancel,
+      },
+      async ({ jobRuns, dispatchEvents }) => {
+        const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
+
+        const results = await reconcileAutomationJobRuns(10, {
+          retrieveRun: async (id) => {
+            const job = jobRuns[0];
+            if (job) {
+              job.cancel_requested_at = raceAt;
+              job.cancel_reason = "USER_REQUESTED";
+            }
+            return automationRun(id, runtimeStatus);
+          },
+        });
+
+        assert.deepEqual(results, [
+          {
+            jobRunId: "job-cancelling",
+            outcome: "skipped",
+            reason: "RUNTIME_FINALIZED_ELSEWHERE",
+          },
+        ]);
+        assert.equal(jobRuns[0]?.status, "running");
+        assert.equal(jobRuns[0]?.error, null);
+        assert.equal(jobRuns[0]?.cancel_reason, "USER_REQUESTED");
+        assert.equal(dispatchEvents.length, 0);
+      }
+    );
+  });
+}
+
+test("should not ask Trigger about a job that started moments ago", async () => {
+  const job = {
+    ...runningTriggerJob("job-new", "run_new"),
+    started_at: new Date().toISOString(),
+  };
   await withPatchedCancellationStore(
-    {
-      jobRuns: [runningTriggerJob("job-cancelling", "run_cancelling")],
-      triggers,
-      cancelImpl: noCancel,
-    },
-    async ({ jobRuns, dispatchEvents }) => {
+    { jobRuns: [job], triggers, cancelImpl: noCancel },
+    async ({ jobRuns }) => {
       const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
+      const looked: string[] = [];
 
       const results = await reconcileAutomationJobRuns(10, {
         retrieveRun: async (id) => {
-          const job = jobRuns[0];
-          if (job) job.cancel_requested_at = "2026-12-02T01:30:00.000Z";
-          return automationRun(id, "FAILED");
+          looked.push(id);
+          return automationRun(id, "CRASHED");
         },
       });
 
+      assert.deepEqual(looked, []);
       assert.deepEqual(results, []);
       assert.equal(jobRuns[0]?.status, "running");
-      assert.equal(jobRuns[0]?.error, null);
-      assert.equal(dispatchEvents.length, 0);
     }
   );
 });
@@ -298,7 +355,7 @@ test("should leave the row to the user's cancel when it starts during the check"
 test("should not ask Trigger about a running job that has a cancel request", async () => {
   const job = {
     ...runningTriggerJob("job-requested", "run_requested"),
-    cancel_requested_at: "2026-12-02T01:30:00.000Z",
+    cancel_requested_at: raceAt,
     cancel_reason: "USER_REQUESTED",
   };
   await withPatchedCancellationStore(
@@ -318,6 +375,33 @@ test("should not ask Trigger about a running job that has a cancel request", asy
       assert.equal(results[0]?.outcome, "cancelled");
       assert.equal(jobRuns[0]?.status, "cancelled");
       assert.equal(jobRuns[0]?.cancel_reason, "USER_REQUESTED");
+    }
+  );
+});
+
+test("should look up Trigger runs at most ten at a time when many jobs are running", async () => {
+  const jobs = Array.from({ length: 25 }, (_, index) =>
+    runningTriggerJob(`job-${index}`, `run_${index}`)
+  );
+  await withPatchedCancellationStore(
+    { jobRuns: jobs, triggers, cancelImpl: noCancel },
+    async () => {
+      const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
+      let inFlight = 0;
+      let peak = 0;
+
+      const results = await reconcileAutomationJobRuns(100, {
+        retrieveRun: async (id) => {
+          inFlight += 1;
+          peak = Math.max(peak, inFlight);
+          await new Promise((resolve) => setImmediate(resolve));
+          inFlight -= 1;
+          return automationRun(id, "EXECUTING");
+        },
+      });
+
+      assert.deepEqual(results, []);
+      assert.equal(peak, 10);
     }
   );
 });
