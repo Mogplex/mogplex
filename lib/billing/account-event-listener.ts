@@ -10,6 +10,8 @@ export type BillingAccountEventListener = {
   onNotification: (
     handler: (payload: BillingAccountEventNotification) => void
   ) => void;
+  /** Called once if the shared connection drops; the stream should close. */
+  onError: (handler: (error: Error) => void) => void;
   end: () => Promise<void>;
 };
 
@@ -84,6 +86,11 @@ export function createBillingAccountEventListenerFactory(
   const subscribers = new Set<
     (payload: BillingAccountEventNotification) => void
   >();
+  // Each open stream's error handler, keyed to the client its lease holds.
+  const errorSubscribers = new Map<
+    (error: Error) => void,
+    BillingAccountEventClient
+  >();
   let client: BillingAccountEventClient | undefined;
   let clientNotificationHandler: ((message: Notification) => void) | undefined;
   let clientErrorHandler: ((error: Error) => void) | undefined;
@@ -106,8 +113,9 @@ export function createBillingAccountEventListenerFactory(
           for (const subscriber of subscribers) subscriber(payload);
         };
         // A dropped connection emits "error"; without a listener it crashes
-        // the process. Forget the dead client so the next stream reconnects.
-        // Open streams replay durable rows when their EventSource reconnects.
+        // the process. Forget the dead client so the next stream reconnects,
+        // and tell the open streams so they close: their EventSource then
+        // reconnects and replays the durable rows it missed.
         const errorHandler = (error: Error) => {
           console.warn("[billing/events] LISTEN connection failed", {
             name: error.name,
@@ -121,6 +129,11 @@ export function createBillingAccountEventListenerFactory(
           candidate.off("notification", notificationHandler);
           // pg has already closed the socket; end() only settles its state.
           void endQuietly(candidate);
+          for (const [handler, owner] of errorSubscribers) {
+            if (owner !== candidate) continue;
+            errorSubscribers.delete(handler);
+            handler(error);
+          }
         };
         candidate.on("error", errorHandler);
         try {
@@ -168,6 +181,7 @@ export function createBillingAccountEventListenerFactory(
     let subscriber:
       | ((payload: BillingAccountEventNotification) => void)
       | undefined;
+    let errorSubscriber: ((error: Error) => void) | undefined;
     let ended = false;
 
     return {
@@ -177,10 +191,17 @@ export function createBillingAccountEventListenerFactory(
         subscriber = handler;
         subscribers.add(subscriber);
       },
+      onError: (handler) => {
+        if (ended) return;
+        if (errorSubscriber) errorSubscribers.delete(errorSubscriber);
+        errorSubscriber = handler;
+        errorSubscribers.set(handler, activeClient);
+      },
       end: async () => {
         if (ended) return;
         ended = true;
         if (subscriber) subscribers.delete(subscriber);
+        if (errorSubscriber) errorSubscribers.delete(errorSubscriber);
         await release(activeClient);
       },
     };

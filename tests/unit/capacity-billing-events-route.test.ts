@@ -9,6 +9,7 @@ import type {
 
 type MockListener = BillingAccountEventListener & {
   emit: (payload: { accountId: string; sequence: string }) => void;
+  drop: (error: Error) => void;
 };
 
 const account: BillingAccount = {
@@ -37,14 +38,19 @@ function createMockListener(onEnd?: () => void): MockListener {
   let handler:
     | ((payload: { accountId: string; sequence: string }) => void)
     | undefined;
+  let errorHandler: ((error: Error) => void) | undefined;
   return {
     onNotification: (nextHandler) => {
       handler = nextHandler;
+    },
+    onError: (nextHandler) => {
+      errorHandler = nextHandler;
     },
     end: async () => {
       onEnd?.();
     },
     emit: (payload) => handler?.(payload),
+    drop: (error) => errorHandler?.(error),
   };
 }
 
@@ -214,6 +220,33 @@ test("billing event stream permits a team viewer but binds the team account", as
     ": connected\n\n"
   );
   await reader.cancel();
+  assert.equal(ended, 1);
+});
+
+// MOGPLEX-1Z follow-up: when the shared LISTEN connection drops, an open
+// stream must close so the browser reconnects and replays from its cursor.
+test("billing event stream closes when its LISTEN connection drops", async (context) => {
+  const { createBillingAccountEventsGetHandler } = await loadRoute();
+  context.mock.method(console, "error", () => {});
+  let ended = 0;
+  const listener = createMockListener(() => (ended += 1));
+  const handler = createBillingAccountEventsGetHandler({
+    requireUserId: async () => "user-1",
+    resolveProductResourceScope: async () => personalScopeResolution,
+    getOrCreateBillingAccount: async () => account,
+    createListener: async () => listener,
+    loadEventsAfter: async () => [],
+  });
+
+  const response = await handler(
+    new Request("https://example.com/api/billing/capacity/events?after=0")
+  );
+  const reader = response.body!.getReader();
+  await reader.read();
+  listener.drop(new Error("Connection terminated unexpectedly"));
+
+  const closed = await reader.read();
+  assert.equal(closed.done, true);
   assert.equal(ended, 1);
 });
 

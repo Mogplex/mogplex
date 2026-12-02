@@ -299,6 +299,11 @@ export function createBillingAccountEventsGetHandler(
             pending = true;
             void drainNotifications();
           });
+          // A dropped LISTEN connection ends this stream, so the browser
+          // reconnects from its last event id and replays what it missed.
+          listener.onError((error) => {
+            void fail(error);
+          });
           controller.enqueue(encoder.encode(": connected\n\n"));
           await flushDurableEvents();
           ready = true;

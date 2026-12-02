@@ -28,6 +28,8 @@ it("should survive a dropped LISTEN connection and reconnect the next stream", a
     },
   });
   const first = await createListener();
+  const firstErrors: string[] = [];
+  first.onError((error) => firstErrors.push(error.message));
   const connectionsBefore = server.connections;
 
   // events.once would reject on the "error" the drop emits first.
@@ -44,6 +46,20 @@ it("should survive a dropped LISTEN connection and reconnect the next stream", a
     "[billing/events] LISTEN connection failed",
     expect.objectContaining({ message: expect.any(String) })
   );
+  // The open stream is told, so it can close and its browser reconnect.
+  expect(firstErrors).toEqual(["Connection terminated unexpectedly"]);
+  // The stale lease must not end the new connection.
   await first.end();
+  expect(server.connections).toBe(connectionsBefore + 1);
+  const replacementEnded = new Promise<void>((resolve) => {
+    clients[1].on("end", () => resolve());
+  });
+  let replacementOpen = true;
+  void replacementEnded.then(() => {
+    replacementOpen = false;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(replacementOpen).toBe(true);
   await second.end();
+  await replacementEnded;
 });
