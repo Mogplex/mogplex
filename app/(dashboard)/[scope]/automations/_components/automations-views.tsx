@@ -1,4 +1,5 @@
 "use client"
+import { useOptimistic, useTransition } from "react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { AssignmentsPane } from "@/components/panes/assignments-pane"
 import { FlowsPane } from "@/components/panes/flows-pane"
@@ -25,25 +26,37 @@ export function AutomationsViews() {
   const { scope } = useParams<{ scope: string }>()
   const searchParams = useSearchParams()
   const view = parseAutomationsView(searchParams.get("view"))
+  // The clicked tab shows at once; the URL catches up inside the transition.
+  const [shownView, setShownView] = useOptimistic(view)
+  const [, startTransition] = useTransition()
 
   // Keep the rest of the query (`?flow=`, `?installation=`) across sections.
   const changeView = (value: string) => {
-    router.push(
-      buildAutomationsHref(
-        scope,
-        new URLSearchParams(searchParams.toString()),
-        parseAutomationsView(value)
-      ),
-      { scroll: false }
-    )
+    const next = parseAutomationsView(value)
+    startTransition(() => {
+      setShownView(next)
+      router.push(
+        buildAutomationsHref(
+          scope,
+          new URLSearchParams(searchParams.toString()),
+          next
+        ),
+        { scroll: false }
+      )
+    })
   }
 
   return (
     <Tabs
-      value={view}
+      value={shownView}
       onValueChange={changeView}
       className="h-full min-h-0 gap-0"
     >
+      {/* Flows carries the visible "Automations" header card; the other
+          sections keep one page heading without repeating the tab label. */}
+      {shownView === "flows" ? null : (
+        <h1 className="sr-only">Automations</h1>
+      )}
       <div className="flex shrink-0 items-center border-b border-border bg-card px-3 py-1.5">
         <TabsList aria-label="Automation sections" className="h-8">
           {(Object.keys(VIEW_LABELS) as AutomationsView[]).map((item) => (

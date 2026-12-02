@@ -70,21 +70,33 @@ describe("legacy workspace redirect", () => {
 });
 
 describe("repository workspace link", () => {
-  it("should link a repository, its sandbox, and the health view", () => {
-    expect(buildRepoWorkspaceHref("acme", { repoId: "repo-1" })).toBe(
-      "/acme/projects/workspace?repo=repo-1"
+  it("should use the bare legacy route while the flag is on", () => {
+    expect(
+      buildRepoWorkspaceHref(
+        "acme",
+        { repoId: "repo-1", sandboxId: "sandbox-42", health: true },
+        true
+      )
+    ).toBe("/acme/projects/workspace");
+  });
+
+  it("should link Command Center with the sandbox and health view while the flag is off", () => {
+    expect(buildRepoWorkspaceHref("acme", { repoId: "repo-1" }, false)).toBe(
+      "/acme/control?repo=repo-1"
     );
     expect(
-      buildRepoWorkspaceHref("acme", { repoId: "repo-1", sandboxId: "sb 1" })
-    ).toBe("/acme/projects/workspace?repo=repo-1&sandbox=sb+1");
+      buildRepoWorkspaceHref(
+        "acme",
+        { repoId: "repo-1", sandboxId: "sb 1" },
+        false
+      )
+    ).toBe("/acme/control?repo=repo-1&sandbox=sb+1");
     expect(
-      buildRepoWorkspaceHref("acme", {
-        repoId: "repo-1",
-        sandboxId: "sandbox-42",
-        health: true,
-      })
-    ).toBe(
-      "/acme/projects/workspace?repo=repo-1&sandbox=sandbox-42&view=health"
-    );
+      buildRepoWorkspaceHref(
+        "acme",
+        { repoId: "repo-1", sandboxId: "sandbox-42", health: true },
+        false
+      )
+    ).toBe("/acme/control?repo=repo-1&sandbox=sandbox-42&view=health");
   });
 });

@@ -72,15 +72,13 @@ export function AssignmentsPane() {
 
   return (
     <div className="p-4 space-y-4">
-      <div className="space-y-1">
-        <h1 className="ui-page-title">Assignments</h1>
-        <p className="ui-page-subtitle">
-          Read-only. Assignments ran an agent&apos;s own model with no way for the
-          automation to override it; automations own the model now. Existing rows
-          can be disabled and deleted here — build new work in the automations
-          editor.
-        </p>
-      </div>
+      {/* The Automations tab row already names this section. */}
+      <p className="ui-page-subtitle">
+        Read-only. Assignments ran an agent&apos;s own model with no way for the
+        automation to override it; automations own the model now. Existing rows
+        can be disabled and deleted here — build new work in the automations
+        editor.
+      </p>
       {error && (
         <div className="border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           Failed to load assignments

@@ -51,18 +51,21 @@ export function buildLegacyWorkspaceRedirect(
 }
 
 /**
- * Workspace link for a repository, optionally pinned to a sandbox and its
- * health. The legacy workspace reads its pinned session from client state;
- * the query carries the same intent through the redirect to Command Center.
+ * Where a "open this repository / sandbox" action goes. With the legacy
+ * workspace on, its bare route: the workspace reads the pinned session the
+ * caller opened in client state. Otherwise Command Center, with the sandbox
+ * and health view in the query for it to select.
  */
 export function buildRepoWorkspaceHref(
   scope: string,
-  target: { repoId: string; sandboxId?: string | null; health?: boolean }
+  target: { repoId: string; sandboxId?: string | null; health?: boolean },
+  legacyWorkspace: boolean
 ): string {
+  if (legacyWorkspace) return scopedHref(scope, "/projects/workspace");
   const query = new URLSearchParams({ repo: target.repoId });
   if (target.sandboxId) {
     query.set("sandbox", target.sandboxId);
     if (target.health) query.set("view", SANDBOX_HEALTH_VIEW);
   }
-  return scopedHref(scope, `/projects/workspace?${query.toString()}`);
+  return scopedHref(scope, `/control?${query.toString()}`);
 }

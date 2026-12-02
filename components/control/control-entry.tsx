@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { getActiveTeamRequestHeaders, useActiveTeamId } from "@/components/active-scope-provider";
 import { ControlShell, type ControlShellProps } from "./control-shell";
 import { loadControlSessionList } from "./session-list-data";
+import { closeMobileSessionsDrawer } from "./mobile-session-list";
 import type { ControlSandboxTarget } from "./use-control-sandbox-deep-link";
 import { visibleScopedRepos } from "@/lib/repos-visibility";
 
@@ -30,6 +31,7 @@ export function ControlEntry(props: ControlShellProps) {
   const [resolved, setResolved] = useState<{ key: string; missionId?: string; repo?: Repo }>();
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  useEffect(() => closeMobileSessionsDrawer, []);
   useEffect(() => {
     if (!key) return;
     let active = true;

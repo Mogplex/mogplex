@@ -7,6 +7,7 @@ import {
   secondaryRepo,
   syncedRepo,
 } from "./helpers/activation-fixtures";
+import { legacyWorkspaceOffURL } from "./helpers/legacy-off";
 import { buildSandboxBackedCall } from "./helpers/sandbox-fixtures";
 
 const workspacePath = `/${connectedUser.username}/projects/workspace`;
@@ -71,6 +72,48 @@ test("observability can open the matching sandbox health tab in the workspace", 
   await expect(page.getByText("Project: proj_user_123")).toBeVisible();
   await expect(page.getByText("Team: team-acme")).toBeVisible();
   await expect(page.getByText("HTTP 500 at preview")).toBeVisible();
+});
+
+test.describe("with the legacy workspace flag off", () => {
+  test.use({ baseURL: legacyWorkspaceOffURL });
+
+  test("observability opens the matching sandbox health in Command Center", async ({
+    page,
+  }) => {
+    await initializeTrackedEvents(page);
+    await enableScopedE2EAuth(page);
+    const harness = await mockActivationFlow(page, {
+      initialRepos: [syncedRepo],
+      observabilityCalls: [
+        buildSandboxBackedCall({
+          repoId: "repo-1",
+          sandboxRecordId: "sandbox-record-repo-1",
+          sandboxId: "sandbox-runtime-repo-1",
+          previewUrl: "http://127.0.0.1:3000/__e2e/preview/repo-1",
+          computeBillingSource: "platform",
+          billingProjectId: null,
+          billingTeamId: null,
+          aiBillingSource: "platform",
+        }),
+      ],
+    });
+    harness.seedSandbox("repo-1", {
+      preview_url: "http://127.0.0.1:3000/__e2e/preview/repo-1",
+    });
+
+    await page.goto(scopedPath("observability"));
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("tab", { name: /^Usage/ }).click();
+    const callsSection = page.getByRole("tabpanel");
+    await callsSection.locator("tbody tr").first().click();
+    await callsSection
+      .getByRole("button", { name: "Open sandbox health" })
+      .click();
+
+    await expect(page).toHaveURL(
+      /\/control\?repo=repo-1&sandbox=sandbox-record-repo-1&view=health$/
+    );
+  });
 });
 
 test("sandbox health can open exact sandbox-scoped observability calls", async ({

@@ -27,6 +27,7 @@ import {
   type ActivityDateRangeSelection,
 } from "@/lib/observability/activity-date-range"
 import { navigateToSandboxHealth } from "@/hooks/sandbox-navigation"
+import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { AiCall } from "@/lib/types"
 import { ActivityDateRangeFilter } from "./_components/activity-date-range-filter"
@@ -70,6 +71,7 @@ function ObservabilityContent() {
   const searchParams = useSearchParams()
   const { repos } = useRepos()
   const openWorkspaceSession = useSessionsStore((s) => s.openWorkspaceSession)
+  const legacyWorkspace = useLegacyWorkspaceEnabled()
 
   const dateRangeSelection = useMemo<ActivityDateRangeSelection>(
     () => readActivityDateRangeSelection(searchParams),
@@ -309,8 +311,9 @@ function ObservabilityContent() {
       repos,
       openWorkspaceSession,
       router,
+      legacyWorkspace,
     })
-  }, [openWorkspaceSession, repos, router, scope])
+  }, [legacyWorkspace, openWorkspaceSession, repos, router, scope])
 
   const canOpenSandboxHealth = useCallback((call: AiCall) => {
     return Boolean(

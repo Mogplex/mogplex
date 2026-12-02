@@ -22,25 +22,29 @@ export function navigateToSandboxHealth(input: {
   repos: Repo[];
   openWorkspaceSession: WorkspaceSessionOpener;
   router: RouterLike;
+  /** `MOGPLEX_LEGACY_WORKSPACE`, from `useLegacyWorkspaceEnabled()`. */
+  legacyWorkspace: boolean;
 }) {
   if (!input.repoId) return false;
 
   const repo = input.repos.find((candidate) => candidate.id === input.repoId);
   if (!repo) return false;
 
-  input.openWorkspaceSession(repo, {
-    previewTab: "health",
-    focusPaneType: "preview",
-    ...(input.sandboxRecordId ? { sandboxId: input.sandboxRecordId } : {}),
-  });
-  // The query lets the route hand the same intent to Command Center when the
-  // legacy workspace is off; the workspace itself reads the session above.
+  // Only the legacy workspace reads this client-side session; Command Center
+  // takes the sandbox and health view from the URL instead.
+  if (input.legacyWorkspace) {
+    input.openWorkspaceSession(repo, {
+      previewTab: "health",
+      focusPaneType: "preview",
+      ...(input.sandboxRecordId ? { sandboxId: input.sandboxRecordId } : {}),
+    });
+  }
   input.router.push(
-    buildRepoWorkspaceHref(input.scope, {
-      repoId: repo.id,
-      sandboxId: input.sandboxRecordId,
-      health: true,
-    })
+    buildRepoWorkspaceHref(
+      input.scope,
+      { repoId: repo.id, sandboxId: input.sandboxRecordId, health: true },
+      input.legacyWorkspace
+    )
   );
   return true;
 }

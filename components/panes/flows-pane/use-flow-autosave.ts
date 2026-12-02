@@ -10,9 +10,12 @@ import type { FlowSaveStatus } from "@/lib/flows/save-presentation";
 import type { PersistFlowOptions } from "./types";
 
 /**
- * Debounced autosave for the flow editor. An edit still inside the debounce
- * window when the pane unmounts (for example, switching Automations tabs) is
- * saved at once instead of being dropped.
+ * Debounced autosave for the flow editor. When the pane unmounts (for example,
+ * switching Automations tabs) with a dirty draft that no save has attempted
+ * yet, it is saved at once instead of being dropped: whether the edit was
+ * still inside the debounce window or typed while an earlier save was in
+ * flight. A flush that follows an in-flight autosave waits for it, so the
+ * newer draft is written last.
  */
 export function useFlowAutosave({
   hasFlow,
@@ -39,27 +42,35 @@ export function useFlowAutosave({
   autosaveAttemptSignatureRef: React.MutableRefObject<string | null>;
   setSaveStatus: (status: FlowSaveStatus) => void;
 }) {
-  const pendingSnapshotRef = useRef<FlowDraftSnapshot | null>(null);
-  const persistFlowRef = useRef(persistFlow);
+  const latestRef = useRef({ hasFlow, draft, dirty, persistFlow });
+  const inFlightRef = useRef<Promise<unknown> | null>(null);
   useEffect(() => {
-    persistFlowRef.current = persistFlow;
-  }, [persistFlow]);
+    latestRef.current = { hasFlow, draft, dirty, persistFlow };
+  }, [dirty, draft, hasFlow, persistFlow]);
 
-  // Declared before the scheduling effect: on unmount React runs effect
-  // cleanups in declaration order, so this sees the pending snapshot before
-  // the scheduling effect's cleanup clears it.
   useEffect(
     () => () => {
-      const snapshot = pendingSnapshotRef.current;
-      if (!snapshot) return;
-      pendingSnapshotRef.current = null;
-      void persistFlowRef.current({
-        reason: "autosave",
-        silentSuccess: true,
-        snapshot,
-      });
+      const latest = latestRef.current;
+      if (!latest.hasFlow || !latest.dirty || !latest.draft) return;
+      const snapshot = cloneFlowDraftSnapshot(latest.draft);
+      // Already saved, saving, or failed with this exact content.
+      if (
+        autosaveAttemptSignatureRef.current ===
+        serializePersistedFlowDraft(snapshot)
+      )
+        return;
+      const save = () =>
+        void latest.persistFlow({
+          reason: "autosave",
+          silentSuccess: true,
+          snapshot,
+        });
+      // A manual save or publish in flight is not awaited here; its own
+      // status already told the operator it was saving.
+      if (inFlightRef.current) void inFlightRef.current.finally(save);
+      else save();
     },
-    []
+    [autosaveAttemptSignatureRef]
   );
 
   useEffect(() => {
@@ -69,14 +80,19 @@ export function useFlowAutosave({
     if (autosaveAttemptSignatureRef.current === sig) return;
     setSaveStatus("pending");
     if (autosaveTimeoutRef.current) clearTimeout(autosaveTimeoutRef.current);
-    pendingSnapshotRef.current = snapshot;
     autosaveTimeoutRef.current = setTimeout(() => {
       autosaveTimeoutRef.current = null;
-      pendingSnapshotRef.current = null;
-      void persistFlow({ reason: "autosave", silentSuccess: true, snapshot });
+      const request = persistFlow({
+        reason: "autosave",
+        silentSuccess: true,
+        snapshot,
+      });
+      inFlightRef.current = request;
+      void request.finally(() => {
+        if (inFlightRef.current === request) inFlightRef.current = null;
+      });
     }, delayMs);
     return () => {
-      pendingSnapshotRef.current = null;
       if (autosaveTimeoutRef.current) {
         clearTimeout(autosaveTimeoutRef.current);
         autosaveTimeoutRef.current = null;
