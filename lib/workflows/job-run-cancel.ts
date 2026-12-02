@@ -28,6 +28,12 @@ import {
   cancelPendingFlowWaits,
   releaseQueuedJobsAfterTerminalRun,
 } from "./job-run-cancel-child-ops";
+import {
+  defaultRuntimeReconcileDeps,
+  reconcileEndedTriggerJobRun,
+  type RuntimeReconcileDeps,
+  triggerRunIdToCheck,
+} from "./job-run-runtime-reconcile";
 
 // Re-export public types
 export type { CancelAutomationJobRunResult } from "./job-run-cancel-types";
@@ -231,12 +237,15 @@ export async function cancelAutomationJobRun(
   };
 }
 
-export async function reconcileAutomationJobRuns(limit = 100) {
+export async function reconcileAutomationJobRuns(
+  limit = 100,
+  runtimeDeps: RuntimeReconcileDeps = defaultRuntimeReconcileDeps
+) {
   const { data, error } = await supabaseAdmin
     .from("job_runs")
     .select(JOB_RUN_CONTROL_SELECT)
     .or(
-      "and(cancel_requested_at.not.is.null,cancelled_at.is.null),and(status.eq.running,runtime_provider.eq.trigger,runtime_run_id.is.null,workflow_run_id.is.null)"
+      "and(cancel_requested_at.not.is.null,cancelled_at.is.null),and(status.eq.running,runtime_provider.eq.trigger,workflow_run_id.is.null)"
     )
     .order("cancel_requested_at", { ascending: true, nullsFirst: false })
     .limit(limit);
@@ -251,6 +260,18 @@ export async function reconcileAutomationJobRuns(limit = 100) {
   const results: ReconcileJobRunResult[] = [];
 
   for (const candidate of candidates) {
+    const runtimeRunId = triggerRunIdToCheck(candidate);
+    if (runtimeRunId) {
+      results.push(
+        ...(await reconcileEndedTriggerJobRun(
+          candidate,
+          runtimeRunId,
+          runtimeDeps
+        ))
+      );
+      continue;
+    }
+
     if (candidate.cancel_requested_at && !candidate.cancelled_at) {
       const result = await cancelAutomationJobRun(
         candidate.id,
