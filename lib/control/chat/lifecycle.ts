@@ -139,14 +139,37 @@ function hasUsageColumns(update: ControlCompletionUpdate) {
   );
 }
 
+/** The worker's non-empty usage columns; undefined ones stay out of the update. */
+function storedUsageColumns(
+  update: ControlCompletionUpdate
+): Parameters<typeof recordUsageOnFinalizedAiCall>[1] {
+  return {
+    input_tokens: update.input_tokens ?? undefined,
+    output_tokens: update.output_tokens ?? undefined,
+    cache_read_input_tokens: update.cache_read_input_tokens ?? undefined,
+    cache_creation_input_tokens:
+      update.cache_creation_input_tokens ?? undefined,
+    reasoning_tokens: update.reasoning_tokens ?? undefined,
+    gateway_generation_id: update.gateway_generation_id ?? undefined,
+    gateway_generation_ids: update.gateway_generation_ids?.length
+      ? update.gateway_generation_ids
+      : undefined,
+    tool_calls_count: update.tool_calls_count,
+  };
+}
+
 /**
  * Writes this worker's usage onto a Control call that another path finalized
  * first: the call cancel route closes Control calls at once, and the zombie
  * reaper fails stale ones. Both copy only the usage already stored, so the
  * generations the worker captured after that would stay unpriced. Best effort:
  * a failed write is logged and changes nothing else. Only the usage columns
- * are written; metadata belongs to the path that finalized the call. Cost
+ * are written, and only those the worker holds: an empty value never erases
+ * what the finalizing path stored. Metadata belongs to that path. Cost
  * reconciliation prices from the `gateway_generation_ids` column.
+ * Not covered: a stream that ends naturally while the row is still streaming
+ * but already `cancel_requested`. Neither the worker's write nor this one
+ * matches then, and the cancel route's own finalize keeps only stored usage.
  */
 async function recordUsageOnControlCallFinalizedElsewhere(
   aiCallId: string,
@@ -154,16 +177,7 @@ async function recordUsageOnControlCallFinalizedElsewhere(
 ) {
   if (!hasUsageColumns(update)) return;
   try {
-    await recordUsageOnFinalizedAiCall(aiCallId, {
-      input_tokens: update.input_tokens,
-      output_tokens: update.output_tokens,
-      cache_read_input_tokens: update.cache_read_input_tokens,
-      cache_creation_input_tokens: update.cache_creation_input_tokens,
-      reasoning_tokens: update.reasoning_tokens,
-      gateway_generation_id: update.gateway_generation_id,
-      gateway_generation_ids: update.gateway_generation_ids,
-      tool_calls_count: update.tool_calls_count,
-    });
+    await recordUsageOnFinalizedAiCall(aiCallId, storedUsageColumns(update));
   } catch (error) {
     console.error("[control/chat] failed to record usage on finalized call", {
       aiCallId,

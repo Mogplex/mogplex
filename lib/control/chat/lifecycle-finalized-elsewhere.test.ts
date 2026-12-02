@@ -27,8 +27,8 @@ function replaceProperty(name: "from" | "then", value: unknown) {
 }
 
 /**
- * One stored ai_calls row whose conditional updates honour `.in()` filters,
- * like PostgREST. `failUsageWrite` rejects the write that targets a finalized
+ * One stored ai_calls row whose conditional updates honour `.eq()` and
+ * `.in()` filters, like PostgREST. `failUsageWrite` rejects the write that targets a finalized
  * (cancelled or failed) row.
  */
 function storeRow(row: Row, options: { failUsageWrite?: boolean } = {}) {
@@ -42,7 +42,10 @@ function storeRow(row: Row, options: { failUsageWrite?: boolean } = {}) {
       assert.equal(table, "ai_calls");
       const filters: Array<[string, unknown[]]> = [];
       const query = {
-        eq: () => query,
+        eq: (column: string, value: unknown) => {
+          filters.push([column, [value]]);
+          return query;
+        },
         in: (column: string, values: unknown[]) => {
           filters.push([column, values]);
           return query;
@@ -59,7 +62,9 @@ function storeRow(row: Row, options: { failUsageWrite?: boolean } = {}) {
             !filters.every(([column, values]) => values.includes(row[column]))
           )
             return { data: null, error: null };
-          Object.assign(row, payload);
+          // JSON drops undefined keys, as the PostgREST client does.
+          for (const [column, value] of Object.entries(payload))
+            if (value !== undefined) row[column] = value;
           writes.push(payload);
           return { data: { ...row }, error: null };
         },
@@ -111,9 +116,20 @@ const finalizedRow = (status: "cancelled" | "failed"): Row => ({
   gateway_generation_ids: null,
 });
 
+const USAGE_COLUMNS = [
+  "input_tokens",
+  "output_tokens",
+  "cache_read_input_tokens",
+  "cache_creation_input_tokens",
+  "reasoning_tokens",
+  "gateway_generation_id",
+  "gateway_generation_ids",
+  "tool_calls_count",
+];
+
 test("Control keeps captured usage when the cancel route finalized the call first", async () => {
   const row = finalizedRow("cancelled");
-  storeRow(row);
+  const writes = storeRow(row);
   await finalizeCancelledControlRun(await workerWithUsage());
 
   assert.equal(row.status, "cancelled");
@@ -122,6 +138,44 @@ test("Control keeps captured usage when the cancel route finalized the call firs
   assert.equal(row.input_tokens, 20);
   assert.equal(row.output_tokens, 6);
   assert.equal(row.tool_calls_count, 1);
+  const usageWrite = Object.keys(writes.at(-1) ?? {}).sort();
+  assert.deepEqual(usageWrite, [...USAGE_COLUMNS].sort());
+});
+
+test("Control adds the stream's final usage when the cancel route finalized first", async () => {
+  const row = finalizedRow("cancelled");
+  storeRow(row);
+  await finalizeFinishedControlRun({
+    ...(await workerWithUsage()),
+    finishReason: "stop",
+    totalUsage: { inputTokens: 50, outputTokens: 9 },
+    providerMetadata: { gateway: { generationId: "gen_final" } },
+  });
+
+  assert.equal(row.status, "cancelled");
+  assert.equal(row.input_tokens, 50);
+  assert.deepEqual(row.gateway_generation_ids, [
+    "gen_first",
+    "gen_second",
+    "gen_final",
+  ]);
+});
+
+test("Control never erases generation ids the cancel route stored", async () => {
+  const row: Row = {
+    ...finalizedRow("cancelled"),
+    gateway_generation_id: "gen_stored",
+    gateway_generation_ids: ["gen_stored"],
+  };
+  storeRow(row);
+  const input = await workerWithUsage();
+  input.activeCall.gateway_generation_id = null;
+  input.activeCall.gateway_generation_ids = null;
+  await finalizeCancelledControlRun(input);
+
+  assert.equal(row.input_tokens, 20);
+  assert.equal(row.gateway_generation_id, "gen_stored");
+  assert.deepEqual(row.gateway_generation_ids, ["gen_stored"]);
 });
 
 test("Control keeps captured usage when its stream ends after the cancel route", async () => {
