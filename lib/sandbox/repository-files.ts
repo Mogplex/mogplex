@@ -121,6 +121,10 @@ export function githubRepositoryFiles(input: {
           signal: AbortSignal.timeout(15_000),
         });
         return { status: response.status, body: await response.text() };
+      }).catch((error: unknown) => {
+        // Share one request per path, but let a later probe retry a failure.
+        cache.delete(key);
+        throw error;
       });
       cache.set(key, pending);
     }
@@ -146,8 +150,10 @@ export function githubRepositoryFiles(input: {
       });
     },
     listPackageDirectories: async () => {
-      const response = await readWithSlot(() =>
-        fetch(
+      // Read the body inside the slot, as get() does, so no path returns
+      // with an unconsumed response.
+      const { status, body } = await readWithSlot(async () => {
+        const response = await fetch(
           `https://api.github.com/repos/${input.repoFullName}/git/trees/${encodeURIComponent(input.ref)}?recursive=1`,
           {
             headers: {
@@ -156,14 +162,15 @@ export function githubRepositoryFiles(input: {
             },
             signal: AbortSignal.timeout(15_000),
           }
-        )
-      );
-      if (response.status === 404) return null;
-      if (!response.ok)
-        throw new Error(
-          `Could not inspect repository files (GitHub ${response.status})`
         );
-      const data: unknown = await response.json();
+        return { status: response.status, body: await response.text() };
+      });
+      if (status === 404) return null;
+      if (status < 200 || status > 299)
+        throw new Error(
+          `Could not inspect repository files (GitHub ${status})`
+        );
+      const data: unknown = JSON.parse(body);
       if (!data || typeof data !== "object")
         throw new Error("Invalid repository package index");
       // Never treat an incomplete tree as a complete list of possible apps.
