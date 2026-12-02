@@ -10,7 +10,6 @@ import type {
   JobRunControlRow,
   ReconcileJobRunResult,
 } from "./job-run-cancel-types";
-import { JOB_RUN_CONTROL_SELECT } from "./job-run-cancel-types";
 import { canFinalizeCancelledStatus } from "./job-run-cancel-helpers";
 import {
   loadJobRunControlRow,
@@ -30,6 +29,7 @@ import {
 } from "./job-run-cancel-child-ops";
 import {
   defaultRuntimeReconcileDeps,
+  loadJobRunReconcileCandidates,
   reconcileEndedTriggerJobRun,
   type RuntimeReconcileDeps,
   triggerRunIdToCheck,
@@ -241,22 +241,7 @@ export async function reconcileAutomationJobRuns(
   limit = 100,
   runtimeDeps: RuntimeReconcileDeps = defaultRuntimeReconcileDeps
 ) {
-  const { data, error } = await supabaseAdmin
-    .from("job_runs")
-    .select(JOB_RUN_CONTROL_SELECT)
-    .or(
-      "and(cancel_requested_at.not.is.null,cancelled_at.is.null),and(status.eq.running,runtime_provider.eq.trigger,workflow_run_id.is.null)"
-    )
-    .order("cancel_requested_at", { ascending: true, nullsFirst: false })
-    .limit(limit);
-
-  if (error) {
-    throw new Error(
-      `Failed to load reconciliation candidates: ${error.message}`
-    );
-  }
-
-  const candidates = (data || []) as unknown as JobRunControlRow[];
+  const candidates = await loadJobRunReconcileCandidates(limit);
   const results: ReconcileJobRunResult[] = [];
 
   for (const candidate of candidates) {

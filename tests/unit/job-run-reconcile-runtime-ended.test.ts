@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { TRIGGER_TASK_IDS } from "../../lib/trigger/task-ids";
 import {
   type JobRunRow,
   loadJobRunCancelModule,
@@ -33,6 +34,10 @@ function runningTriggerJob(id: string, runtimeRunId: string): JobRunRow {
   };
 }
 
+function automationRun(id: string, status: string) {
+  return { id, status, taskIdentifier: TRIGGER_TASK_IDS.automationJob };
+}
+
 const triggers = [{ id: "trigger-1", user_id: "user-1" }];
 const noCancel = async () => {};
 
@@ -49,13 +54,21 @@ test("should fail a running job when its Trigger run crashed", async () => {
           resume_payload: null,
         },
       ],
+      flowNodeRuns: [
+        {
+          id: "node-1",
+          job_run_id: "job-crashed",
+          status: "running",
+          started_at: startedAt,
+        },
+      ],
       cancelImpl: noCancel,
     },
-    async ({ jobRuns, flowWaits, dispatchEvents }) => {
+    async ({ jobRuns, flowWaits, flowNodeRuns, dispatchEvents }) => {
       const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
 
       const results = await reconcileAutomationJobRuns(10, {
-        retrieveRun: async (id) => ({ id, status: "CRASHED" }),
+        retrieveRun: async (id) => automationRun(id, "CRASHED"),
       });
 
       assert.deepEqual(results, [
@@ -69,6 +82,8 @@ test("should fail a running job when its Trigger run crashed", async () => {
       assert.equal(jobRuns[0]?.error, "RECONCILED_RUNTIME_ENDED");
       assert.equal(typeof jobRuns[0]?.completed_at, "string");
       assert.equal(flowWaits[0]?.status, "cancelled");
+      assert.equal(flowNodeRuns[0]?.status, "cancelled");
+      assert.equal(flowNodeRuns[0]?.error, "RECONCILED_RUNTIME_ENDED");
       assert.deepEqual(
         dispatchEvents.map((event) => ({
           userId: event.user_id,
@@ -87,6 +102,34 @@ test("should fail a running job when its Trigger run crashed", async () => {
   );
 });
 
+test("should cancel a running job when its Trigger run was cancelled", async () => {
+  await withPatchedCancellationStore(
+    {
+      jobRuns: [runningTriggerJob("job-canceled", "run_canceled")],
+      triggers,
+      cancelImpl: noCancel,
+    },
+    async ({ jobRuns }) => {
+      const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
+
+      const results = await reconcileAutomationJobRuns(10, {
+        retrieveRun: async (id) => automationRun(id, "CANCELED"),
+      });
+
+      assert.deepEqual(results, [
+        {
+          jobRunId: "job-canceled",
+          outcome: "cancelled",
+          reason: "RECONCILED_RUNTIME_CANCELED",
+        },
+      ]);
+      assert.equal(jobRuns[0]?.status, "cancelled");
+      assert.equal(jobRuns[0]?.cancel_reason, "RECONCILED_RUNTIME_CANCELED");
+      assert.equal(typeof jobRuns[0]?.cancelled_at, "string");
+    }
+  );
+});
+
 test("should leave a job running when its Trigger run is still executing", async () => {
   await withPatchedCancellationStore(
     {
@@ -98,7 +141,7 @@ test("should leave a job running when its Trigger run is still executing", async
       const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
 
       const results = await reconcileAutomationJobRuns(10, {
-        retrieveRun: async (id) => ({ id, status: "EXECUTING" }),
+        retrieveRun: async (id) => automationRun(id, "EXECUTING"),
       });
 
       assert.deepEqual(results, []);
@@ -125,7 +168,7 @@ test("should skip one job and keep going when its Trigger lookup fails", async (
       const results = await reconcileAutomationJobRuns(10, {
         retrieveRun: async (id) => {
           if (id === "run_unknown") throw new Error("Trigger API unavailable");
-          return { id, status: "SYSTEM_FAILURE" };
+          return automationRun(id, "SYSTEM_FAILURE");
         },
       });
 
@@ -143,6 +186,36 @@ test("should skip one job and keep going when its Trigger lookup fails", async (
       ]);
       assert.equal(jobRuns[0]?.status, "running");
       assert.equal(jobRuns[1]?.status, "failed");
+    }
+  );
+});
+
+test("should skip a job when Trigger returns a run of another task", async () => {
+  await withPatchedCancellationStore(
+    {
+      jobRuns: [runningTriggerJob("job-other", "run_other")],
+      triggers,
+      cancelImpl: noCancel,
+    },
+    async ({ jobRuns }) => {
+      const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
+
+      const results = await reconcileAutomationJobRuns(10, {
+        retrieveRun: async (id) => ({
+          id,
+          status: "CRASHED",
+          taskIdentifier: "some-other-task",
+        }),
+      });
+
+      assert.deepEqual(results, [
+        {
+          jobRunId: "job-other",
+          outcome: "skipped",
+          reason: "RUNTIME_RUN_MISMATCH",
+        },
+      ]);
+      assert.equal(jobRuns[0]?.status, "running");
     }
   );
 });
@@ -184,7 +257,7 @@ test("should keep the task's own result when the job finishes during the check",
             job.status = "success";
             job.completed_at = "2026-12-02T01:30:00.000Z";
           }
-          return { id, status: "COMPLETED" };
+          return automationRun(id, "COMPLETED");
         },
       });
 
@@ -192,6 +265,59 @@ test("should keep the task's own result when the job finishes during the check",
       assert.equal(jobRuns[0]?.status, "success");
       assert.equal(jobRuns[0]?.error, null);
       assert.equal(dispatchEvents.length, 0);
+    }
+  );
+});
+
+test("should leave the row to the user's cancel when it starts during the check", async () => {
+  await withPatchedCancellationStore(
+    {
+      jobRuns: [runningTriggerJob("job-cancelling", "run_cancelling")],
+      triggers,
+      cancelImpl: noCancel,
+    },
+    async ({ jobRuns, dispatchEvents }) => {
+      const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
+
+      const results = await reconcileAutomationJobRuns(10, {
+        retrieveRun: async (id) => {
+          const job = jobRuns[0];
+          if (job) job.cancel_requested_at = "2026-12-02T01:30:00.000Z";
+          return automationRun(id, "FAILED");
+        },
+      });
+
+      assert.deepEqual(results, []);
+      assert.equal(jobRuns[0]?.status, "running");
+      assert.equal(jobRuns[0]?.error, null);
+      assert.equal(dispatchEvents.length, 0);
+    }
+  );
+});
+
+test("should not ask Trigger about a running job that has a cancel request", async () => {
+  const job = {
+    ...runningTriggerJob("job-requested", "run_requested"),
+    cancel_requested_at: "2026-12-02T01:30:00.000Z",
+    cancel_reason: "USER_REQUESTED",
+  };
+  await withPatchedCancellationStore(
+    { jobRuns: [job], triggers, cancelImpl: noCancel },
+    async ({ jobRuns }) => {
+      const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
+      const looked: string[] = [];
+
+      const results = await reconcileAutomationJobRuns(10, {
+        retrieveRun: async (id) => {
+          looked.push(id);
+          return automationRun(id, "CANCELED");
+        },
+      });
+
+      assert.deepEqual(looked, []);
+      assert.equal(results[0]?.outcome, "cancelled");
+      assert.equal(jobRuns[0]?.status, "cancelled");
+      assert.equal(jobRuns[0]?.cancel_reason, "USER_REQUESTED");
     }
   );
 });
