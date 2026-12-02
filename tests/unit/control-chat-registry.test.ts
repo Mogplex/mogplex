@@ -190,7 +190,7 @@ test("ControlChatRegistry coalesces same-tick persists to the newest transcript"
 const STOP_FAILED = "Could not stop the agent. Try again.";
 const STOP_SESSION = "11111111-1111-4111-8111-111111111111";
 
-type TurnState = { status: string } | "unavailable";
+type TurnState = { status: string; id?: string } | "unavailable";
 
 function stopFixture(
   context: { mock: { method: typeof import("node:test").mock.method } },
@@ -204,7 +204,7 @@ function stopFixture(
       if (turn === "unavailable") throw new TypeError("Failed to fetch");
       return Response.json({
         messages: [],
-        call: { id: "call-1", status: turn.status },
+        call: { id: turn.id ?? "call-1", status: turn.status },
       });
     }
     if (url === "/api/observability/calls/call-1/cancel") return cancel();
@@ -265,6 +265,43 @@ test("should keep the Stop failure while the turn runs and clear it when the tur
 
   setTurn({ status: "cancelled" });
   await registry.refreshRemote(STOP_SESSION);
+  assert.equal(lastError(), undefined);
+  registry.dispose();
+});
+
+test("should take the Stop failure down when a retried Stop succeeds", async (context) => {
+  let cancelStatus = 500;
+  const { registry, lastError, setTurn } = stopFixture(
+    context,
+    async () => new Response(null, { status: cancelStatus })
+  );
+  const chat = registry.get(STOP_SESSION);
+  await registry.refreshRemote(STOP_SESSION);
+  await chat.stop();
+  assert.equal(lastError(), STOP_FAILED);
+  cancelStatus = 200;
+  setTurn("unavailable");
+  context.mock.method(console, "error", () => {});
+
+  await chat.stop();
+
+  assert.equal(lastError(), undefined);
+  registry.dispose();
+});
+
+test("should not show an old Stop failure on a different running turn", async (context) => {
+  const { registry, lastError, setTurn } = stopFixture(
+    context,
+    async () => new Response(null, { status: 500 })
+  );
+  const chat = registry.get(STOP_SESSION);
+  await registry.refreshRemote(STOP_SESSION);
+  await chat.stop();
+  assert.equal(lastError(), STOP_FAILED);
+
+  setTurn({ status: "streaming", id: "call-2" });
+  await registry.refreshRemote(STOP_SESSION);
+
   assert.equal(lastError(), undefined);
   registry.dispose();
 });

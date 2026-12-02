@@ -37,8 +37,12 @@ export class ControlChatRegistry {
   private readonly remoteTurns = new Map<string, string>();
   private readonly remoteErrors = new Map<string, Error>();
   // A failed Stop leaves the turn running, so refreshes of that turn must not
-  // clear it. It ends with the turn, a new submission, or clearError.
-  private readonly stopErrors = new Map<string, Error>();
+  // clear it. It belongs to one run and ends with that run, a new submission,
+  // or clearError.
+  private readonly stopErrors = new Map<
+    string,
+    { callId: string; error: Error }
+  >();
   private readonly refreshRevisions = new Map<string, number>();
   private readonly hydrated = new Set<string>();
   private readonly persisting = new Set<string>();
@@ -85,10 +89,11 @@ export class ControlChatRegistry {
     this.publishSnapshot(sessionId, {
       messages: chat.messages,
       status: running ? "streaming" : chat.status,
+      // The Stop failure is newer than any error the running call carries.
       error:
         chat.error ??
-        this.remoteErrors.get(sessionId) ??
-        this.stopErrors.get(sessionId),
+        this.stopErrors.get(sessionId)?.error ??
+        this.remoteErrors.get(sessionId),
     });
   }
 
@@ -116,10 +121,9 @@ export class ControlChatRegistry {
     const active =
       data.call && ["pending", "streaming"].includes(data.call.status);
     if (active) this.remoteTurns.set(sessionId, data.call.id);
-    else {
-      this.remoteTurns.delete(sessionId);
+    else this.remoteTurns.delete(sessionId);
+    if (!active || this.stopErrors.get(sessionId)?.callId !== data.call.id)
       this.stopErrors.delete(sessionId);
-    }
     if (typeof data.call?.error === "string")
       this.remoteErrors.set(sessionId, new Error(data.call.error));
     else this.remoteErrors.delete(sessionId);
@@ -260,14 +264,16 @@ export class ControlChatRegistry {
         // instead of rejecting a promise nothing awaits. A removed session
         // has no view left to show it.
         if (this.chats.get(sessionId) !== chat) return;
-        this.stopErrors.set(
-          sessionId,
-          new Error("Could not stop the agent. Try again.")
-        );
+        this.stopErrors.set(sessionId, {
+          callId,
+          error: new Error("Could not stop the agent. Try again."),
+        });
         this.onSnapshot(sessionId, chat);
         return;
       }
-      this.stopErrors.delete(sessionId);
+      // A retried Stop worked: take the old failure down now, even if the
+      // refresh below fails or is superseded.
+      if (this.stopErrors.delete(sessionId)) this.onSnapshot(sessionId, chat);
       await stop();
       if (!callId) return;
       // The cancel succeeded; a failed refresh only delays the transcript
