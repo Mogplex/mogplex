@@ -307,6 +307,39 @@ test.describe("Run replay", () => {
     await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
   });
 
+  test("the inspector's node actions and the header's trigger shortcuts wait for the replay to end", async ({
+    page,
+  }) => {
+    await openEditor(page, "/alex/automations/flow-1/runs/job-failed");
+    await expect(canvasNode(page, "agent-b")).toHaveAttribute(
+      "data-selected",
+      "true"
+    );
+    const nodeActions = page.getByTestId("flows-inspector-node-actions");
+    await expect(nodeActions).toBeDisabled();
+    await expect(nodeActions).toHaveAttribute(
+      "title",
+      "Read-only while a run is replayed."
+    );
+    await expect(page.getByTestId("flow-run-test-button")).toBeDisabled();
+    await page.getByTestId("flow-switcher").click();
+    await expect(page.getByTestId("flow-trigger-setup-button")).toHaveAttribute(
+      "data-disabled",
+      ""
+    );
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("flow-switcher-menu")).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("flow-replay-banner")).toHaveCount(0);
+    await canvasNode(page, "agent-b").click();
+    await expect(nodeActions).toBeEnabled();
+    await expect(page.getByTestId("flow-run-test-button")).toBeEnabled();
+    await nodeActions.click();
+    await page.getByRole("menuitem", { name: "Duplicate" }).click();
+    await expect(page.locator(".react-flow__node")).toHaveCount(5);
+  });
+
   test("an open assistant waits for the replay to end", async ({ page }) => {
     await openEditor(page);
     await page.getByTestId("flow-assistant-toggle").click();

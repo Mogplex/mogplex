@@ -18,11 +18,12 @@ import { FlowRunDetailsDialog } from "./flow-run-details"
 import { useAssistantShortcut } from "@/components/flows/flow-assistant-composer"
 import { useFlowAssistantPanel } from "@/hooks/use-flow-assistant-panel"
 import { automationLifecycle } from "@/lib/flows/automation-list"
+import { FLOW_CANVAS_MIN_ZOOM, FLOW_FIT_VIEW_OPTIONS } from "@/lib/flows/fit-view"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { SidebarExpand } from "iconoir-react"
 import {
   type AutomationHarnessesResponse,
-  FLOW_FIT_VIEW_OPTIONS, FLOW_CANVAS_BACKGROUND, FLOW_CANVAS_VIGNETTE_BACKGROUND, AUTOSAVE_DELAY_MS, PUBLISH_SUCCESS_STATE_MS,
+  FLOW_CANVAS_BACKGROUND, FLOW_CANVAS_VIGNETTE_BACKGROUND, AUTOSAVE_DELAY_MS, PUBLISH_SUCCESS_STATE_MS,
   ResponsiveMiniMap, NODE_TYPES,
   CanvasContextMenu, SaveTemplateDialog, DeleteTemplateDialog, RunsTabContent, ExecutionBar,
   ConditionInspector, ClassifyInspector, ParallelInspector, JoinInspector, DelayInspector, EndInspector,
@@ -399,7 +400,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
                     onMoveEnd={(_e, v) => updateDraft((c) => ({ ...c, viewport: v }), { recordHistory: false })} defaultViewport={draft.viewport}
                     onNodeContextMenu={(e, n) => { e.preventDefault(); e.stopPropagation(); if (editsLocked) return; canvasRef.current?.focus(); openNodeContextMenu(n as FlowCanvasNode, e.clientX, e.clientY) }}
                     onEdgeContextMenu={(e, ed) => { e.preventDefault(); e.stopPropagation(); if (editsLocked) return; canvasRef.current?.focus(); openEdgeContextMenu(ed.id, e.clientX, e.clientY) }}
-                    minZoom={0.1} fitView fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
+                    minZoom={FLOW_CANVAS_MIN_ZOOM} fitView fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
                     <Background variant={BackgroundVariant.Dots} gap={FLOW_CANVAS_BACKGROUND.gap} size={FLOW_CANVAS_BACKGROUND.dotSize} color={FLOW_CANVAS_BACKGROUND.dotColor} bgColor={FLOW_CANVAS_BACKGROUND.baseColor} />
                     <div aria-hidden="true" data-testid="flow-canvas-vignette" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: FLOW_CANVAS_VIGNETTE_BACKGROUND }} />
                     <Controls showInteractive={false} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} position="bottom-left" className="flows-zoom-cluster" /><ResponsiveMiniMap />

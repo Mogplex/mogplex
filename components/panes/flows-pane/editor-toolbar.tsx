@@ -57,7 +57,7 @@ export interface EditorHeaderProps {
   onRedo: () => void
   /** Items for the Layout menu. */
   layoutMenu: ReactNode
-  /** A run is replayed: Layout and the assistant, which edit the draft, wait. */
+  /** A run is replayed: Layout, the assistant and Run test, which open or edit the draft, wait. */
   editingDisabled?: boolean
   /** Why editing waits, for the disabled controls' tooltip. */
   editingDisabledTitle?: string
@@ -106,6 +106,7 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
           actions={props.switcherActions}
           nameLocked={props.editingDisabled}
           nameLockedTitle={props.editingDisabledTitle ?? REPLAY_EDIT_TITLE}
+          triggerSetupLocked={props.editingDisabled}
         />
         <EditorVersionMenu
           versionNumber={selectedFlow.published_version?.version_number ?? null}
@@ -203,6 +204,8 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
           size="sm"
           data-testid="flow-run-test-button"
           onClick={props.onRunTest}
+          disabled={props.editingDisabled}
+          title={props.editingDisabled ? (props.editingDisabledTitle ?? REPLAY_EDIT_TITLE) : undefined}
           className="h-8 gap-1.5 text-[13px]"
         >
           <Play aria-hidden="true" className="size-3.5" />

@@ -48,6 +48,7 @@ export function EditorBreadcrumbSwitcher({
   actions,
   nameLocked = false,
   nameLockedTitle,
+  triggerSetupLocked = false,
 }: {
   backHref: string
   flows: EditorSwitcherFlow[]
@@ -60,6 +61,8 @@ export function EditorBreadcrumbSwitcher({
   /** Read-only during a replay or a version diff; the draft must not change behind them. */
   nameLocked?: boolean
   nameLockedTitle?: string
+  /** Trigger setup selects the trigger node, which waits for the replay or diff too. */
+  triggerSetupLocked?: boolean
 }) {
   const lifecycle = automationLifecycle(selectedFlow)
   const { base, suffix } = splitAutomationName(name)
@@ -143,6 +146,7 @@ export function EditorBreadcrumbSwitcher({
             <DropdownMenuLabel className="text-xs text-muted-foreground">This automation</DropdownMenuLabel>
             <DropdownMenuItem
               data-testid="flow-trigger-setup-button"
+              disabled={triggerSetupLocked}
               onSelect={actions.onConfigureTrigger}
               className="text-[13px]"
             >

@@ -96,8 +96,7 @@ export function useReplayCanvas(
   }, [active, edges, endFrame, exitReplay, frame, nodes]);
 }
 
-/** The canvas's own zoom floor (ReactFlow minZoom in flows-pane.tsx). */
-const REPLAY_MIN_ZOOM = 0.1;
+/** A replay frames the run with a tighter margin so the nodes stay legible. */
 const REPLAY_FIT_PADDING = 0.08;
 
 export type ReplayViewport = {
@@ -133,8 +132,8 @@ function graphFits(
 /**
  * Keeps the editor's view across a replay: the run fits the graph to the
  * smaller canvas, and leaving it restores the view from before. A remembered
- * view that would leave part of the graph outside the pane is replaced by a
- * fit, so the editor never comes back clipped.
+ * view that would leave part of the graph outside the pane is replaced by the
+ * editor's own fit, so the editor never comes back clipped.
  */
 export function useReplayViewport(
   flowRef: RefObject<ReplayFlowInstance | null>,
@@ -143,14 +142,10 @@ export function useReplayViewport(
 ): ReplayViewport {
   const savedRef = useRef<Viewport | null>(null);
   return useMemo(() => {
-    // The editor's fit stops zooming out at 0.75; a replay has to show the
-    // whole run, so it may zoom out as far as the canvas allows, with a
-    // tighter margin so the nodes stay legible.
     const fit = () => {
       void flowRef.current?.fitView({
         ...fitOptions,
         padding: REPLAY_FIT_PADDING,
-        minZoom: REPLAY_MIN_ZOOM,
       });
     };
     return {
@@ -163,7 +158,7 @@ export function useReplayViewport(
         const saved = savedRef.current;
         savedRef.current = null;
         if (!flow || !saved || !graphFits(flow, paneRef.current, saved)) {
-          fit();
+          void flow?.fitView(fitOptions);
           return;
         }
         void flow.setViewport(saved);

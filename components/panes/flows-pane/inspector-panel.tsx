@@ -31,6 +31,8 @@ const NODE_KICKERS: Record<string, string> = {
   end: "End",
 }
 
+const REPLAY_READ_ONLY_NOTE = "Read-only while a run is replayed."
+
 function nodeKicker(node: FlowCanvasNode, triggerProvider: string) {
   const base = NODE_KICKERS[node.type ?? ""] ?? "Node"
   if (node.type === "start") return `${base} · ${triggerProvider}`
@@ -116,6 +118,7 @@ function InspectorTabs({ tabs }: { tabs: InspectorReplayTabs }) {
 export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspectorPanelProps) {
   const { selectedFlow, draft, selectedNode } = props
   const editable = selectedNode && selectedNode.type !== "start" && selectedNode.type !== "end"
+  const readOnlyNote = props.readOnlyNote ?? REPLAY_READ_ONLY_NOTE
 
   return (
     <aside
@@ -148,12 +151,13 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
               <div className="flex shrink-0 items-center gap-1">
               {editable ? (
                 <DropdownMenu modal={false}>
-                  <DropdownMenuTrigger asChild>
+                  <DropdownMenuTrigger asChild disabled={props.readOnly}>
                     <button
                       type="button"
                       data-testid="flows-inspector-node-actions"
                       aria-label="Node actions"
-                      className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      title={props.readOnly ? readOnlyNote : undefined}
+                      className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
                     >
                       <MoreHoriz className="size-4" />
                     </button>
@@ -205,7 +209,7 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
               <fieldset disabled={props.readOnly} className="m-0 min-w-0 border-0 p-0">
                 {props.readOnly ? (
                   <p data-testid="flows-inspector-read-only" className="mb-3 text-xs text-muted-foreground">
-                    {props.readOnlyNote ?? "Read-only while a run is replayed."}
+                    {readOnlyNote}
                   </p>
                 ) : null}
                 {selectedNode ? (

@@ -108,17 +108,6 @@ export const CONDITION_OPERATOR_OPTIONS: FlowConditionOperator[] = [
   "not_in",
 ]
 
-/**
- * Fit-to-view never zooms out past 0.75, so node text stays readable; a wide
- * graph is centred and overflows instead. The user can still zoom out by hand
- * (the canvas minZoom is lower).
- */
-export const FLOW_FIT_VIEW_OPTIONS = {
-  padding: 0.2,
-  minZoom: 0.75,
-  maxZoom: 1,
-}
-
 export const FLOW_CANVAS_BACKGROUND = {
   gap: 22,
   dotSize: 1.2,
