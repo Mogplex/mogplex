@@ -107,10 +107,11 @@ export class ControlChatRegistry {
     this.publishSnapshot(sessionId, {
       messages: chat.messages,
       status: running ? "streaming" : chat.status,
-      // The Stop failure is newer than any error the running call carries.
+      // The Stop failure is newer than any chat or run error: the person must
+      // see that Stop did not take effect even after a dropped connection.
       error:
-        chat.error ??
         this.stopErrors.get(sessionId)?.error ??
+        chat.error ??
         this.remoteErrors.get(sessionId),
     });
   }

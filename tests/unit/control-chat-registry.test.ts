@@ -299,6 +299,24 @@ test("should clear the Stop failure when the operator dismisses it", async (cont
   registry.dispose();
 });
 
+test("should show the Stop failure over an earlier chat error", async (context) => {
+  const { registry, lastError } = stopFixture(
+    context,
+    async () => new Response(null, { status: 500 })
+  );
+  const chat = registry.get(STOP_SESSION);
+  // A dropped connection fails the chat request first: the fixture rejects
+  // /api/control/chat, which leaves an error on the Chat.
+  await chat.sendMessage({ text: "Keep going" }).catch(() => undefined);
+  assert.ok(chat.error);
+  await registry.refreshRemote(STOP_SESSION);
+
+  await chat.stop();
+
+  assert.equal(lastError(), STOP_FAILED);
+  registry.dispose();
+});
+
 test("should keep the Stop failure while the turn runs and clear it when the turn ends", async (context) => {
   const { registry, lastError, setTurn } = stopFixture(
     context,
