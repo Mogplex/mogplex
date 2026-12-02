@@ -23,6 +23,8 @@ export interface FlowPatchSurfacesParams {
   githubConnected: boolean
   hasUnpublishedChanges: boolean
   lifecycleLabel: string
+  /** A run is replayed: the draft is read-only, so versions wait too. */
+  replaying: boolean
 }
 
 /**
@@ -94,7 +96,13 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
       flowId={selectedFlow.id}
       hasUnpublishedChanges={params.hasUnpublishedChanges}
       lifecycleLabel={params.lifecycleLabel}
-      blockedReason={overlay?.kind === "patch" ? "Accept or discard the patch to compare versions." : null}
+      blockedReason={
+        params.replaying
+          ? "Leave the run replay to compare versions."
+          : overlay?.kind === "patch"
+            ? "Accept or discard the patch to compare versions."
+            : null
+      }
       activeVersionId={overlay?.kind === "version" ? overlay.version.id : null}
       onSelectVersion={actions.showVersion}
     />

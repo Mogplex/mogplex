@@ -283,7 +283,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     applyGraphPatch, restoreGraph } = useFlowGraphOperations({
     draft, updateDraft, agents, selectedStartConfigEvent: selectedStartConfig?.event, reactFlowRef,
   })
-  const overlayActions = useFlowGraphOverlayActions({ model: overlayModel, renderedEdges, updateDraft, onNodesChange, applyGraphPatch, restoreGraph, sidebarCollapsed, setSidebarCollapsed, reactFlowRef })
+  const overlayActions = useFlowGraphOverlayActions({ model: overlayModel, renderedEdges, updateDraft, onNodesChange, applyGraphPatch, restoreGraph, sidebarCollapsed, setSidebarCollapsed, reactFlowRef, suspended: draftReadOnly })
   const inspectorUpdateNodeData = overlayActions.routeUpdateNodeData(updateNodeData)
   const inspectorDeleteNode = () => { if (overlayModel.selectedNodeProposed && selectedNode) overlayActions.removeProposedNode(selectedNode.id); else deleteSelectedNode() }
   const { runFlowJobAction, createReviewFindingIssue } = useFlowRunHandlers({
@@ -362,8 +362,8 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const lifecycleLabel = selectedFlow ? LIFECYCLE_LABEL[automationLifecycle(selectedFlow)] : ""
   const { composer, reviewPanel, versionMenu } = useFlowPatchSurfaces({ model: overlayModel, actions: overlayActions, selectedFlow, hasSelectedNode: Boolean(selectedNode),
     assistantOpen: assistantPanelOpen, setAssistantOpen: setAssistantPanelOpen, averageRunCostUsd: estimate.costUsd, slackTeamIds: slackInstallations.map((i) => i.teamId),
-    githubConnected: (installations?.length ?? 0) > 0, hasUnpublishedChanges: dirty || hasUnpublishedGraphChanges, lifecycleLabel })
-  useAssistantShortcut(toggleAssistantPanel, Boolean(selectedFlow && draft))
+    githubConnected: (installations?.length ?? 0) > 0, hasUnpublishedChanges: dirty || hasUnpublishedGraphChanges, lifecycleLabel, replaying: draftReadOnly })
+  useAssistantShortcut(toggleAssistantPanel, Boolean(selectedFlow && draft) && !draftReadOnly)
 
   return (
     <div className="flows-pane relative flex h-full min-h-0 flex-col bg-background">

@@ -53,6 +53,8 @@ export interface FlowGraphOverlayActionsDeps {
   sidebarCollapsed: boolean;
   setSidebarCollapsed: (collapsed: boolean) => void;
   reactFlowRef: RefObject<ReactFlowInstance<FlowCanvasNode> | null>;
+  /** A run is replayed: the draft is read-only, so no patch or diff stays open. */
+  suspended?: boolean;
 }
 
 function selectOnly(
@@ -149,6 +151,7 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     sidebarCollapsed,
     setSidebarCollapsed,
     reactFlowRef,
+    suspended = false,
   } = deps;
   const { overlay, setOverlay, setGhostSizes, patch, ghostIds, proposedIds } =
     model;
@@ -353,6 +356,15 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     });
     close();
   }, [close, model.layout, overlay, restoreGraph]);
+
+  // Replaying a run wins over a patch or diff: the draft is read-only then,
+  // so neither could be accepted or restored. Drop it, leaving the replay's
+  // own selection and view alone; the palette effect below restores it.
+  useEffect(() => {
+    if (!suspended || !overlay) return;
+    setOverlay(null);
+    setGhostSizes({});
+  }, [overlay, setGhostSizes, setOverlay, suspended]);
 
   // An overlay can also vanish without close(), when the editor switches to
   // another automation; the palette still comes back as it was.

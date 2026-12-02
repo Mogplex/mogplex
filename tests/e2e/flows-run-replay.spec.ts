@@ -309,14 +309,14 @@ test.describe("Run replay", () => {
   test("an open assistant waits for the replay to end", async ({ page }) => {
     await openEditor(page);
     await page.getByTestId("flow-assistant-toggle").click();
-    await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
+    await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
 
     await pickRunFromStrip(page, "job-failed");
     await expect(page.getByTestId("flow-replay-banner")).toBeVisible();
-    await expect(page.getByTestId("flow-assistant-panel")).toHaveCount(0);
+    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
 
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
+    await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
   });
 
   test("picking runs and leaving the replay add no history entries", async ({
