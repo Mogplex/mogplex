@@ -135,6 +135,8 @@ it("reports directory-probe failures rather than returning an unrelated default"
 // A clone dropped unread (every 404 probe) left a tee branch behind; once it
 // was garbage-collected and the request's timeout signal fired, undici
 // rejected with a TimeoutError that nothing handled.
+const PROBE_TIMEOUT_MS = 250;
+
 it("should leave no unhandled rejection when a probe's timeout fires after a 404", async () => {
   const server = createServer((_request, response) => {
     response.writeHead(404, { "content-type": "application/json" });
@@ -146,8 +148,10 @@ it("should leave no unhandled rejection when a probe's timeout fires after a 404
   vi.spyOn(globalThis, "fetch").mockImplementation((input, init) =>
     realFetch(
       `http://127.0.0.1:${port}${new URL(String(input)).pathname}`,
-      // Keep the request's options but fire the timeout quickly.
-      { ...init, signal: AbortSignal.timeout(50) }
+      // Keep the request's options but fire the timeout soon after the
+      // probes finish. The timer also covers the body read, so leave room
+      // for a loaded CI runner.
+      { ...init, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) }
     )
   );
   const rejections: unknown[] = [];
@@ -173,9 +177,11 @@ it("should leave no unhandled rejection when a probe's timeout fires after a 404
     collectGarbage();
     await new Promise((resolve) => setTimeout(resolve, 20));
     collectGarbage();
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await new Promise((resolve) => setTimeout(resolve, PROBE_TIMEOUT_MS + 200));
     expect(rejections).toEqual([]);
   } finally {
+    // Later test files in this worker must not inherit the flag.
+    setFlagsFromString("--no-expose-gc");
     process.off("unhandledRejection", onRejection);
     server.closeAllConnections();
     server.close();
