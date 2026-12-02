@@ -4,7 +4,7 @@ import { SCOPE_LAYOUT_MISSING_HEADERS_ERROR } from "@/lib/scope-errors";
 import {
   beforeSendServerEvent,
   isDevelopmentHttpAbortEvent,
-  isUnroutableNextRequestEvent,
+  isForgedServerActionEvent,
   isVercelSuspenseCacheScopeHeaderEvent,
   SENTRY_SERVER_IGNORE_SPANS,
 } from "./sentry-server-filters";
@@ -138,9 +138,9 @@ describe("beforeSendServerEvent", () => {
   });
 });
 
-// MOGPLEX-1C and MOGPLEX-22: scanners POST a Next-Action header to pages
-// that define no Server Action, or send a malformed router state header.
-// Next.js rejects the request itself and reports it through onRequestError.
+// MOGPLEX-1C: scanners POST a Next-Action header to pages that define no
+// Server Action. Next.js rejects the request itself and reports it through
+// onRequestError.
 function nextRequestEvent(input: {
   value: string;
   method: string;
@@ -185,7 +185,7 @@ const MISSING_NAMED_ACTION =
 const BAD_ROUTER_STATE =
   "The router state header was sent but could not be parsed.";
 
-describe("isUnroutableNextRequestEvent", () => {
+describe("isForgedServerActionEvent", () => {
   it("should drop Next.js rejections of forged page requests", () => {
     const missingAction = nextRequestEvent({
       value: MISSING_ACTION,
@@ -196,14 +196,8 @@ describe("isUnroutableNextRequestEvent", () => {
       method: "POST",
       routerPath: "/page",
     });
-    const badRouterState = nextRequestEvent({
-      value: BAD_ROUTER_STATE,
-      method: "GET",
-      routerPath: "/page",
-    });
-
-    for (const event of [missingAction, missingNamedAction, badRouterState]) {
-      expect(isUnroutableNextRequestEvent(event)).toBe(true);
+    for (const event of [missingAction, missingNamedAction]) {
+      expect(isForgedServerActionEvent(event)).toBe(true);
       expect(beforeSendServerEvent(event)).toBeNull();
     }
   });
@@ -215,8 +209,8 @@ describe("isUnroutableNextRequestEvent", () => {
       mechanism: "generic",
     });
     const fromRouteHandler = nextRequestEvent({
-      value: BAD_ROUTER_STATE,
-      method: "GET",
+      value: MISSING_NAMED_ACTION,
+      method: "POST",
       routeType: "route",
     });
     const appRenderError = nextRequestEvent({
@@ -231,10 +225,17 @@ describe("isUnroutableNextRequestEvent", () => {
       routerPath: "/unsubscribe/page",
     });
     const pagesRouter = nextRequestEvent({
+      value: MISSING_NAMED_ACTION,
+      method: "POST",
+      routerPath: "/page",
+      routerKind: "Pages Router",
+    });
+    // MOGPLEX-22's message can come from a real stale tab during version
+    // skew (vercel/next.js#92907), so it is never dropped.
+    const badRouterState = nextRequestEvent({
       value: BAD_ROUTER_STATE,
       method: "GET",
       routerPath: "/page",
-      routerKind: "Pages Router",
     });
     const reachedActionHandling = nextRequestEvent({
       value: MISSING_NAMED_ACTION,
@@ -248,9 +249,10 @@ describe("isUnroutableNextRequestEvent", () => {
       appRenderError,
       pageWithActions,
       pagesRouter,
+      badRouterState,
       reachedActionHandling,
     ]) {
-      expect(isUnroutableNextRequestEvent(event)).toBe(false);
+      expect(isForgedServerActionEvent(event)).toBe(false);
       expect(beforeSendServerEvent(event)).toBe(event);
     }
   });
