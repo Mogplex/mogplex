@@ -93,6 +93,18 @@ const UNROUTABLE_NEXT_REQUEST_MESSAGES = [
   /^The router state header was sent but could not be parsed\./,
 ] as const;
 
+// Next's outer page handler reports these with route_type "render" (errors
+// that escape action handling arrive there too). Only app-render's inner
+// error contexts report "action"; keep those.
+function isActionFreePageRender(event: Sentry.Event): boolean {
+  const nextjs = event.contexts?.nextjs;
+  return (
+    nextjs?.router_kind === "App Router" &&
+    nextjs.route_type === "render" &&
+    UNROUTABLE_NEXT_REQUEST_PAGES.has(String(nextjs.router_path))
+  );
+}
+
 /**
  * True for Next.js's own rejection of a forged request to a page that defines
  * no Server Action: the framework's message, reported by its request-error
@@ -102,16 +114,7 @@ const UNROUTABLE_NEXT_REQUEST_MESSAGES = [
 export function isUnroutableNextRequestEvent(event: Sentry.Event): boolean {
   const mechanism = event.exception?.values?.[0]?.mechanism;
   if (mechanism?.type !== NEXT_REQUEST_ERROR_MECHANISM) return false;
-
-  // Next's outer page handler reports these with route_type "render" (errors
-  // that escape action handling arrive there too). Only app-render's inner
-  // error contexts report "action"; keep those.
-  const nextjs = event.contexts?.nextjs;
-  if (nextjs?.router_kind !== "App Router") return false;
-  if (nextjs.route_type !== "render") return false;
-  if (!UNROUTABLE_NEXT_REQUEST_PAGES.has(String(nextjs.router_path))) {
-    return false;
-  }
+  if (!isActionFreePageRender(event)) return false;
 
   const value = exceptionValue(event);
   return UNROUTABLE_NEXT_REQUEST_MESSAGES.some((pattern) =>
