@@ -23,6 +23,7 @@ import { Pool } from "pg";
 import { createProfileForBetterAuthUser } from "@/lib/auth/better-auth-profile";
 import { sendAuthActionEmail } from "@/lib/email/send-auth-action-email";
 import { getRuntimeDatabaseUrl } from "@/lib/db/connection-urls";
+import { handleConnectionErrors } from "@/lib/db/connection-errors";
 import { readAppUrlEnv } from "@/lib/app-url";
 
 const baseURL =
@@ -159,10 +160,13 @@ export const auth = betterAuth({
       }
     : {}),
   trustedOrigins: getTrustedOrigins,
-  database: new Pool({
-    connectionString: getRuntimeDatabaseUrl(),
-    max: 5,
-  }),
+  database: handleConnectionErrors(
+    new Pool({
+      connectionString: getRuntimeDatabaseUrl(),
+      max: 5,
+    }),
+    "auth/pool"
+  ),
   advanced: {
     database: {
       validateSchema: Boolean(getRuntimeDatabaseUrl()),
