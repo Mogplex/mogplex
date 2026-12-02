@@ -3,7 +3,7 @@ import {
   buildAutomationEditorHref,
   buildAutomationRunHref,
 } from "@/lib/automations-route";
-import { shouldIgnoreCanvasShortcut } from "@/lib/flows/canvas-shortcuts";
+import { flowEscapeOwner } from "@/lib/flows/canvas-shortcuts";
 import type { FlowCanvasEdge } from "@/lib/flows/editor";
 import {
   buildReplayLogs,
@@ -165,10 +165,14 @@ export function useRunReplay(params: UseRunReplayParams) {
     if (!active || detailsOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      const target = event.target instanceof Element ? event.target : null;
-      if (shouldIgnoreCanvasShortcut(document.activeElement, target, document))
-        return;
-      exitReplay();
+      const owner = flowEscapeOwner({
+        activeElement: document.activeElement,
+        eventElement: event.target instanceof Element ? event.target : null,
+        documentRoot: document,
+        versionDiffOpen: false,
+        replayActive: true,
+      });
+      if (owner === "replay") exitReplay();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);

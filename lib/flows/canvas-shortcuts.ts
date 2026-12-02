@@ -49,18 +49,21 @@ function isWithin(element: Element | null, selector: string) {
   return Boolean(element?.closest(selector));
 }
 
-export function shouldIgnoreCanvasShortcut(
+function isTextEntry(
+  activeElement: Element | null,
+  eventElement: Element | null
+) {
+  return (
+    isWithin(activeElement, TEXT_ENTRY_SELECTOR) ||
+    isWithin(eventElement, TEXT_ENTRY_SELECTOR)
+  );
+}
+
+function isKeyboardSurface(
   activeElement: Element | null,
   eventElement: Element | null,
   documentRoot: ParentNode | null
 ) {
-  if (
-    isWithin(activeElement, TEXT_ENTRY_SELECTOR) ||
-    isWithin(eventElement, TEXT_ENTRY_SELECTOR)
-  ) {
-    return true;
-  }
-
   if (
     isWithin(eventElement, KEYBOARD_SURFACE_SELECTOR) ||
     isWithin(activeElement, KEYBOARD_SURFACE_SELECTOR)
@@ -70,4 +73,46 @@ export function shouldIgnoreCanvasShortcut(
 
   // Modal surfaces win during mount-to-focus transitions; unrelated non-modal overlays do not.
   return Boolean(documentRoot?.querySelector(OPEN_MODAL_SURFACE_SELECTOR));
+}
+
+export function shouldIgnoreCanvasShortcut(
+  activeElement: Element | null,
+  eventElement: Element | null,
+  documentRoot: ParentNode | null
+) {
+  return (
+    isTextEntry(activeElement, eventElement) ||
+    isKeyboardSurface(activeElement, eventElement, documentRoot)
+  );
+}
+
+/** Who answers Escape in the automation editor. */
+export type FlowEscapeOwner =
+  | "surface"
+  | "version-diff"
+  | "field"
+  | "replay"
+  | "canvas";
+
+/**
+ * Escape's precedence in the automation editor, first match wins: an open
+ * menu or dialog closes itself; an open version diff closes (without
+ * restoring), even over the composer or another field being typed in; a
+ * field keeps the key (the composer clears its text, then closes); a replay
+ * ends; otherwise the canvas clears its selection or context menu.
+ */
+export function flowEscapeOwner(state: {
+  activeElement: Element | null;
+  eventElement: Element | null;
+  documentRoot: ParentNode | null;
+  versionDiffOpen: boolean;
+  replayActive: boolean;
+}): FlowEscapeOwner {
+  const { activeElement, eventElement, documentRoot } = state;
+  if (isKeyboardSurface(activeElement, eventElement, documentRoot)) {
+    return "surface";
+  }
+  if (state.versionDiffOpen) return "version-diff";
+  if (isTextEntry(activeElement, eventElement)) return "field";
+  return state.replayActive ? "replay" : "canvas";
 }

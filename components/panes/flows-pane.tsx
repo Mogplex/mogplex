@@ -50,6 +50,8 @@ import { useFlowGraphOverlayModel } from "./flows-pane/use-flow-graph-overlay"
 import { useFlowGraphOverlayActions } from "./flows-pane/use-flow-graph-overlay-actions"
 import { useFlowPatchSurfaces } from "./flows-pane/flow-patch-surfaces"
 import { LIFECYCLE_LABEL } from "./flows-pane/editor-header-status"
+import { useInspectorReveal } from "./flows-pane/use-inspector-reveal"
+import { inspectorRevealReason } from "@/lib/flows/inspector-reveal"
 
 const NO_FLOWS: Flow[] = []
 const NO_EDGES: FlowCanvasEdge[] = []
@@ -238,7 +240,11 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   if (selectedNode && automationSheetOpen) setAutomationSheetOpen(false)
   const inspectorOpen = Boolean(selectedFlow && (selectedNode || automationSheetOpen))
   const rightSheetOpen = inspectorOpen
-  const inspectorDockCollapsed = inspectorCollapsed && !rightSheetOpen
+  // A version diff, pending patch or replay holds its way out in the inspector,
+  // so it shows while one is open; the saved preference comes back after.
+  const inspectorReveal = useInspectorReveal({ preference: inspectorCollapsed, setPreference: setInspectorCollapsed,
+    reason: inspectorRevealReason({ overlayKind: overlayModel.overlay?.kind ?? null, replaying: draftReadOnly }) })
+  const inspectorDockCollapsed = inspectorReveal.collapsed && !rightSheetOpen
   const selectedRunDetail = selectedRunDetailResponse?.run ?? null
 
   // Handler hooks
@@ -385,7 +391,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
           <EditorToolbarLegacyBanner effectiveLegacyAgentNodes={effectiveLegacyAgentNodes} />
         </>
       ) : null}
-      {inspectorDockCollapsed && <button type="button" onClick={() => setInspectorCollapsed(false)} aria-label="Expand inspector" title="Expand inspector" className="flows-inspector-dock-toggle absolute right-3 top-[60px] z-30 size-8 place-items-center rounded-md border border-border bg-card/95 text-muted-foreground shadow-sm transition-colors hover:border-foreground/25 hover:text-foreground"><SidebarExpand className="size-4 rotate-180" /></button>}
+      {inspectorDockCollapsed && <button type="button" onClick={() => inspectorReveal.setCollapsed(false)} aria-label="Expand inspector" title="Expand inspector" className="flows-inspector-dock-toggle absolute right-3 top-[60px] z-30 size-8 place-items-center rounded-md border border-border bg-card/95 text-muted-foreground shadow-sm transition-colors hover:border-foreground/25 hover:text-foreground"><SidebarExpand className="size-4 rotate-180" /></button>}
       <div ref={paneGridRef} style={{ "--flows-panel-width": `${panelWidth}px` } as CSSProperties}
         className={cn("flows-pane-grid grid min-h-0 flex-1", inspectorOpen && "flows-pane-grid-inspector-open", paletteCollapsed && "flows-pane-grid-sidebar-collapsed", inspectorDockCollapsed && "flows-pane-grid-inspector-collapsed")}>
         <NodeLibrarySidebar sidebarCollapsed={paletteCollapsed} onCollapse={(collapsed) => { replay.setPaletteCollapsed(collapsed); setSidebarCollapsed(collapsed) }} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} addingDisabled={editsLocked} />
@@ -424,7 +430,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
         {rightSheetOpen && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { clearCanvasSelection(); setAutomationSheetOpen(false) }} />}
         <FlowInspectorPanel panelWidth={panelWidth} onPanelWidthChange={setPanelWidth} gridRef={paneGridRef} open={rightSheetOpen} animateOpen={rightSheetAnimateOpen}
           assistant={reviewPanel} selectedNodeProposed={overlayModel.selectedNodeProposed} onRemoveProposedNode={overlayActions.removeProposedNode}
-          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} latestFlowRun={latestFlowRun} scrollRef={inspectorScrollRef} onCollapse={() => setInspectorCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); setAutomationSheetOpen(true) }}
+          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} latestFlowRun={latestFlowRun} scrollRef={inspectorScrollRef} onCollapse={() => inspectorReveal.setCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); setAutomationSheetOpen(true) }}
           onDuplicateNode={duplicateContextMenuNode} onDeleteNode={deleteContextMenuNode} updateDraft={updateDraft} onFlowNameChange={handleFlowNameChange}
           readOnly={editsLocked} readOnlyNote={draftReadOnly ? undefined : "Read-only while a version is compared."} replayTabs={replayInspectorTabs(replay, { scope, selectedNodeId: selectedNode?.id ?? null, ...replayRetry })}
           triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={configureTrigger} onOpenAssistant={() => { if (!editsLocked) toggleAssistantPanel() }}

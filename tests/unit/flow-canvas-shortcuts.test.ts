@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { shouldIgnoreCanvasShortcut } from "../../lib/flows/canvas-shortcuts";
+import {
+  flowEscapeOwner,
+  shouldIgnoreCanvasShortcut,
+} from "../../lib/flows/canvas-shortcuts";
 
 test("canvas shortcuts conservatively ignore declared text entry but not a closed select trigger", () => {
   const dom = new JSDOM(`
@@ -146,4 +149,60 @@ test("an open modal surface owns shortcuts during focus transitions", () => {
     shouldIgnoreCanvasShortcut(document.body, document.body, document),
     false
   );
+});
+
+function escapeDom() {
+  const dom = new JSDOM(`
+    <div id="canvas" tabindex="-1"></div>
+    <div class="flows-assistant-composer"><input id="composer" /></div>
+    <div role="menu"><button id="menu-item"></button></div>
+  `);
+  const document = dom.window.document;
+  const at = (id: string) => document.querySelector(`#${id}`);
+  return { document, at };
+}
+
+test("Escape closes an open version diff before the composer field or the canvas", () => {
+  const { document, at } = escapeDom();
+  for (const id of ["canvas", "composer"]) {
+    assert.equal(
+      flowEscapeOwner({
+        activeElement: at(id),
+        eventElement: at(id),
+        documentRoot: document,
+        versionDiffOpen: true,
+        replayActive: false,
+      }),
+      "version-diff"
+    );
+  }
+});
+
+test("Escape stays with an open menu or dialog even while a version diff is open", () => {
+  const { document, at } = escapeDom();
+  assert.equal(
+    flowEscapeOwner({
+      activeElement: at("menu-item"),
+      eventElement: at("menu-item"),
+      documentRoot: document,
+      versionDiffOpen: true,
+      replayActive: false,
+    }),
+    "surface"
+  );
+});
+
+test("without a version diff, Escape goes to the field being typed in, then the replay, then the canvas", () => {
+  const { document, at } = escapeDom();
+  const owner = (id: string, replayActive: boolean) =>
+    flowEscapeOwner({
+      activeElement: at(id),
+      eventElement: at(id),
+      documentRoot: document,
+      versionDiffOpen: false,
+      replayActive,
+    });
+  assert.equal(owner("composer", true), "field");
+  assert.equal(owner("canvas", true), "replay");
+  assert.equal(owner("canvas", false), "canvas");
 });

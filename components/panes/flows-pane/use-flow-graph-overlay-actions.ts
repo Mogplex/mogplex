@@ -15,6 +15,7 @@ import {
   PATCH_EDGE_REMOVED_CLASS,
 } from "@/lib/flows/graph-patch-overlay";
 import type { FlowVersionDetail } from "@/lib/flows/version-summary";
+import { flowEscapeOwner } from "@/lib/flows/canvas-shortcuts";
 import { flowFitViewOptions } from "@/lib/flows/fit-view";
 import type { FlowGraph, FlowNode } from "@/lib/types";
 import type {
@@ -359,6 +360,31 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     setOverlay(null);
     setGhostSizes({});
   }, [overlay, setGhostSizes, setOverlay, suspended]);
+
+  // Escape closes a version diff without restoring, as it leaves a replay.
+  // It runs in the capture phase so it answers before the composer or any
+  // field being typed in; only an open menu or dialog keeps the key.
+  const versionDiffOpen = overlay?.kind === "version";
+  useEffect(() => {
+    if (!versionDiffOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const owner = flowEscapeOwner({
+        activeElement: document.activeElement,
+        eventElement: event.target instanceof Element ? event.target : null,
+        documentRoot: document,
+        versionDiffOpen,
+        // A replay drops the diff, so the two are never open together.
+        replayActive: false,
+      });
+      if (owner !== "version-diff") return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    };
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [close, versionDiffOpen]);
 
   // An overlay can also vanish without close(), when the editor switches to
   // another automation; the palette still comes back as it was.
