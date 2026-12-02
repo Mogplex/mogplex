@@ -374,7 +374,8 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
         eventElement: event.target instanceof Element ? event.target : null,
         documentRoot: document,
         versionDiffOpen,
-        replayActive: suspended,
+        // A replay drops the diff, so the two are never open together.
+        replayActive: false,
       });
       if (owner !== "version-diff") return;
       event.preventDefault();
@@ -383,7 +384,7 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [close, suspended, versionDiffOpen]);
+  }, [close, versionDiffOpen]);
 
   // An overlay can also vanish without close(), when the editor switches to
   // another automation; the palette still comes back as it was.

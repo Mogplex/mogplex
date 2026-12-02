@@ -197,4 +197,40 @@ test.describe("Inspector during a run replay", () => {
     await expectInspectorCollapsed(page);
     expect(await savedPreference(page)).toBe("true");
   });
+
+  test("should keep a minimize made during a replay to that replay only", async ({
+    page,
+  }) => {
+    await stubFlowsPage(page);
+    await stubReplayRuns(page, [
+      buildFailedRunDetail(),
+      buildSucceededRunDetail(),
+    ]);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/alex/automations/flow-1");
+    await expect(canvasNode(page, "agent-a")).toBeVisible();
+    await expectInspectorExpanded(page);
+
+    await page.getByRole("button", { name: "Expand runs" }).click();
+    await page.getByTestId("flow-runs-strip-run-job-ok").click();
+    await expect(page.getByTestId("flow-replay-banner")).toContainText(
+      "succeeded"
+    );
+    await collapseInspector(page);
+    expect(await savedPreference(page)).not.toBe("true");
+
+    // Leaving the replay brings back the saved (expanded) inspector...
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("flow-replay-banner")).toHaveCount(0);
+    await expectInspectorExpanded(page);
+
+    // ...and the next replay starts expanded rather than minimized.
+    await page.getByRole("button", { name: "Expand runs" }).click();
+    await page.getByTestId("flow-runs-strip-run-job-ok").click();
+    await expect(page.getByTestId("flow-replay-banner")).toContainText(
+      "succeeded"
+    );
+    await expectInspectorExpanded(page);
+    expect(await savedPreference(page)).not.toBe("true");
+  });
 });
