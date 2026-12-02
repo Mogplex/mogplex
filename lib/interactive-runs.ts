@@ -309,6 +309,36 @@ export async function safeUpdateAiCall(aiCallId: string, update: AiCallUpdate) {
   }
 }
 
+type AiCallUsageUpdate = Pick<
+  AiCallUpdate,
+  | "input_tokens"
+  | "output_tokens"
+  | "cache_read_input_tokens"
+  | "cache_creation_input_tokens"
+  | "reasoning_tokens"
+  | "gateway_generation_id"
+  | "gateway_generation_ids"
+  | "tool_calls_count"
+>;
+
+/**
+ * Writes a worker's usage onto a call that another path already finalized:
+ * cancelled by the run API or the call cancel route, or failed by the zombie
+ * reaper. Those paths cannot see usage a worker still holds in memory, and
+ * without it the cost reconciler never prices the generations the gateway
+ * billed. Only the worker itself writes `success`, so that status is excluded.
+ * The write replaces the usage columns; it does not merge with them. Callers
+ * must pass the complete usage for the call, never a partial view.
+ */
+export async function recordUsageOnFinalizedAiCall(
+  aiCallId: string,
+  update: AiCallUsageUpdate
+) {
+  return updateAiCallConditionally(aiCallId, update, {
+    expectedStatuses: ["cancelled", "failed"],
+  });
+}
+
 export function buildAiCallCompletionUpdate(input: {
   startedAt: string;
   status: Extract<AiCallStatus, "success" | "failed" | "cancelled">;
