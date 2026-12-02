@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/utils/type-guards";
 import { resolveApiKey } from "@/lib/auth/api-key";
 import type { resolveMogplexOAuthToken } from "@/lib/auth/mogplex-oauth";
 import { deleteMogplexApiAutomation } from "@/lib/mogplex-api/automation-delete";
@@ -88,6 +89,13 @@ export function createMogplexApiAutomationPutHandler(
     > | null;
     if (!body) {
       return mogplexApiError("BAD_REQUEST", "Invalid JSON body", 400);
+    }
+    if (!isRecord(body)) {
+      return mogplexApiError(
+        "BAD_REQUEST",
+        "Request body must be a JSON object.",
+        400
+      );
     }
     const parsedGraph = parseOptionalFlowGraph(body);
     if (!parsedGraph.ok) {

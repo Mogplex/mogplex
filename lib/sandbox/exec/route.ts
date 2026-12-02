@@ -149,7 +149,7 @@ export function createSandboxExecPostHandler(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const jsonBody = await parseJsonBody(request);
+    const jsonBody = await parseJsonBody(request, { requireObject: true });
     if (!jsonBody.ok) return jsonBody.response;
     const { command, args, cwd, captureFailures } = jsonBody.body;
     if (captureFailures !== undefined && typeof captureFailures !== "boolean")

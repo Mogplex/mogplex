@@ -116,7 +116,7 @@ export function createFlowTemplatesPostHandler(
       );
     }
 
-    const jsonBody = await parseJsonBody(request);
+    const jsonBody = await parseJsonBody(request, { requireObject: true });
     if (!jsonBody.ok) return jsonBody.response;
     const body = jsonBody.body;
     const flowId = optionalString(body.flow_id);

@@ -1,3 +1,4 @@
+import { parseJsonBody } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { resolveEffectiveSandboxTimeoutMs } from "@/lib/repo-settings";
@@ -59,7 +60,12 @@ export async function prepareSandboxLaunch(input: {
   productTeamId: string | null;
   toWorkspaceFn: typeof toWorkspace;
 }): Promise<SandboxLaunchPreparationResult> {
-  const requestBody = (await input.request.json()) as SandboxLaunchRequestInput;
+  const parsedBody = await parseJsonBody<SandboxLaunchRequestInput>(
+    input.request,
+    { requireObject: true }
+  );
+  if (!parsedBody.ok) return { response: parsedBody.response };
+  const requestBody = parsedBody.body;
   const repoId = resolveSandboxLaunchRepoIdOrResponse(requestBody);
   if ("response" in repoId) return repoId;
 

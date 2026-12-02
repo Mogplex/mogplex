@@ -26,7 +26,7 @@ export function createAgentReviewPostHandler(
     const authResponse = requireMachineApiAuth(request, "/api/agent/review");
     if (authResponse) return authResponse;
 
-    const jsonBody = await parseJsonBody(request);
+    const jsonBody = await parseJsonBody(request, { requireObject: true });
     if (!jsonBody.ok) return jsonBody.response;
     const { jobRunId } = jsonBody.body;
     if (!jobRunId) {

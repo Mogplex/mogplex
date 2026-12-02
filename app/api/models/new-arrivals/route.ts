@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/utils/type-guards";
+import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 
 import { defaultNewArrivalsDeps, type NewArrivalsDeps } from "./_lib/deps";
@@ -76,6 +78,7 @@ export function createNewArrivalsPostHandler(
     } catch {
       return jsonError("Invalid JSON body", 400);
     }
+    if (!isRecord(body)) return jsonObjectRequiredResponse();
 
     const action = body.action;
     if (action !== "dismiss" && action !== "disable") {
@@ -119,6 +122,7 @@ export function createNewArrivalsPatchHandler(
     } catch {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
+    if (!isRecord(body)) return jsonObjectRequiredResponse();
 
     if (typeof body.autoEnable !== "boolean") {
       return NextResponse.json(

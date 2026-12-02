@@ -83,7 +83,7 @@ export function createFlowsPostHandler(
     const userId = await deps.requireUserId();
     if (userId instanceof Response) return userId;
 
-    const jsonBody = await parseJsonBody(request);
+    const jsonBody = await parseJsonBody(request, { requireObject: true });
     if (!jsonBody.ok) return jsonBody.response;
     const body = jsonBody.body;
     const installationId = Number(body.installation_id);

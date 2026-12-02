@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/utils/type-guards";
 import { NextResponse } from "next/server";
 import { generateText, streamText } from "ai";
 import { requireUserId } from "@/lib/auth";
@@ -63,6 +64,9 @@ export async function postChatCompletions(request: Request) {
     body = (await request.json()) as OpenAiChatRequest;
   } catch {
     return errorResponse("Invalid JSON body");
+  }
+  if (!isRecord(body)) {
+    return errorResponse("Request body must be a JSON object.");
   }
 
   const messages = body.messages;

@@ -1,3 +1,4 @@
+import { parseOptionalJsonObjectBody } from "@/lib/api/parse-json-body";
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireUserId } from "@/lib/auth";
@@ -50,9 +51,9 @@ export function createFlowTestTriggerPostHandler(
       );
     }
 
-    const body = (await request.json().catch(() => ({}))) as {
-      payload?: unknown;
-    };
+    const parsedBody = await parseOptionalJsonObjectBody(request);
+    if (!parsedBody.ok) return parsedBody.response;
+    const body = parsedBody.body;
     const payload =
       body.payload &&
       typeof body.payload === "object" &&

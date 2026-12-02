@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/utils/type-guards";
+import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 import { getGithubAccessTokenForRepo } from "@/lib/github-access";
 import { buildRuntimeSandboxEnv } from "@/lib/repo-settings";
@@ -140,6 +142,9 @@ async function parseConnectRequest(request: Request) {
         { status: 400 }
       ),
     };
+  }
+  if (!isRecord(body)) {
+    return { ok: false as const, response: jsonObjectRequiredResponse() };
   }
 
   return {

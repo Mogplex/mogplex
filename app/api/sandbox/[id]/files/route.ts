@@ -65,7 +65,7 @@ export function createSandboxFilePutHandler(deps = defaultPutDeps) {
     { params }: { params: Promise<{ id: string }> }
   ) {
     const { id } = await params;
-    const jsonBody = await parseJsonBody(request);
+    const jsonBody = await parseJsonBody(request, { requireObject: true });
     if (!jsonBody.ok) return jsonBody.response;
     const { path, content } = jsonBody.body;
     if (!path || content === undefined) {
@@ -116,7 +116,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const jsonBody = await parseJsonBody(request);
+  const jsonBody = await parseJsonBody(request, { requireObject: true });
   if (!jsonBody.ok) return jsonBody.response;
   const { path = "." } = jsonBody.body;
 
