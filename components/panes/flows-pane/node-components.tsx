@@ -36,14 +36,6 @@ import { readNodeDisplay } from "./node-display"
 import { awaitEventDetail, actionDetail } from "./node-details"
 import { FlowHarnessIcon, FlowNodeShell } from "./node-shells"
 
-// Re-export from node-shells for backward compatibility
-export {
-  getRoleTheme,
-  FlowHarnessIcon,
-  FlowNodeShell,
-  FlowLibraryNodeButton,
-} from "./node-shells"
-
 type CardProps<T> = { id: string; data: T; selected?: boolean }
 
 const NEXT_PORT = [{ id: null, label: "next" }]

@@ -32,11 +32,12 @@ export function ClassifyNodeCard(props: {
   const display = readNodeDisplay(props.data)
   const updateNodeInternals = useUpdateNodeInternals()
   const handleKey = rows.map((row) => row.handleId ?? "default").join("|")
-  // Handles are added and removed as options change; React Flow caches their
-  // positions per node and must be told to measure again.
+  const vertical = display.direction === "vertical"
+  // Handles are added and removed as options change, and move when the graph
+  // turns vertical; React Flow caches their positions and must measure again.
   useEffect(() => {
     updateNodeInternals(props.id)
-  }, [handleKey, props.id, updateNodeInternals])
+  }, [handleKey, props.id, updateNodeInternals, vertical])
   const metrics = display.lastRun
     ? formatRunMetrics(display.lastRun.durationMs, display.lastRun.costUsd)
     : ""
@@ -49,7 +50,7 @@ export function ClassifyNodeCard(props: {
     >
       <Handle
         type="target"
-        position={Position.Left}
+        position={vertical ? Position.Top : Position.Left}
         className="flows-node-handle flows-node-handle-target"
       />
       {rows.map((row, index) => (
@@ -57,16 +58,21 @@ export function ClassifyNodeCard(props: {
           key={row.handleId ?? "default"}
           id={row.handleId ?? undefined}
           type="source"
-          position={Position.Right}
+          position={vertical ? Position.Bottom : Position.Right}
           aria-label={`${row.label} port`}
-          style={{
-            top: "auto",
-            bottom:
-              ROWS_PADDING_BOTTOM_PX +
-              (rows.length - 1 - index) * ROW_HEIGHT_PX +
-              ROW_HEIGHT_PX / 2 -
-              HANDLE_SIZE_PX,
-          }}
+          style={
+            vertical
+              ? // Spread along the bottom edge, in row order.
+                { left: `${((index + 1) / (rows.length + 1)) * 100}%` }
+              : {
+                  top: "auto",
+                  bottom:
+                    ROWS_PADDING_BOTTOM_PX +
+                    (rows.length - 1 - index) * ROW_HEIGHT_PX +
+                    ROW_HEIGHT_PX / 2 -
+                    HANDLE_SIZE_PX,
+                }
+          }
           className={cn(
             "flows-node-handle flows-node-handle-source",
             row.tone === "error" && "flows-node-handle-error",

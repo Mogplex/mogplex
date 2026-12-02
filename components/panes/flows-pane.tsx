@@ -184,13 +184,17 @@ export function FlowsPane({ flowId }: { flowId?: string } = {}) {
     selectedAgentModelOverride: derivedSelection.selectedAgentNode?.data.modelOverride,
   })
   const derivedRuns = useFlowDerivedRuns({ flowRunsResponse, selectedRunId })
+  // Stable, so the derived canvas memoises nodes and edges across renders.
   const openErrorHandlerMenu = useCallback((nodeId: string, x: number, y: number) => setContextMenu({
     kind: "append", x, y, flowPosition: null, nodeId, nodeType: null, edgeId: null, appendPort: "error",
+  }), [setContextMenu])
+  const openEdgeInsertMenu = useCallback((edgeId: string, x: number, y: number) => setContextMenu({
+    kind: "edge", x, y, flowPosition: null, nodeId: null, nodeType: null, edgeId,
   }), [setContextMenu])
   const derivedCanvas = useFlowDerivedCanvas({
     draft, triggerAccountLabel: derivedSelection.triggerAccountLabel,
     selectedStartConfig: derivedSelection.selectedStartConfig, repos, contextMenu,
-    openEdgeContextMenu: (edgeId, x, y) => setContextMenu({ kind: "edge", x, y, flowPosition: null, nodeId: null, nodeType: null, edgeId }),
+    openEdgeContextMenu: openEdgeInsertMenu,
     openErrorHandlerMenu, agents, latestFlowRun: derivedRuns.latestFlowRun,
   })
 
