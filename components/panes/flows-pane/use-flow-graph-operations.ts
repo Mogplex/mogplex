@@ -26,7 +26,7 @@ import type {
   FlowGraph,
   TriggerEvent,
 } from "@/lib/types";
-import { FLOW_FIT_VIEW_OPTIONS } from "./constants";
+import { FLOW_FIT_VIEW_OPTIONS } from "@/lib/flows/fit-view";
 
 export type FlowGraphOperationsDeps = {
   // Draft state and updater

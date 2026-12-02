@@ -15,8 +15,8 @@ import {
   PATCH_EDGE_REMOVED_CLASS,
 } from "@/lib/flows/graph-patch-overlay";
 import type { FlowVersionDetail } from "@/lib/flows/version-summary";
+import { flowFitViewOptions } from "@/lib/flows/fit-view";
 import type { FlowGraph, FlowNode } from "@/lib/types";
-import { FLOW_FIT_VIEW_OPTIONS } from "./constants";
 import type {
   FlowGraphOverlay,
   FlowGraphOverlayModel,
@@ -26,7 +26,6 @@ import type {
 
 /** The composer's root class, so a fit can keep the patch above it. */
 export const ASSISTANT_COMPOSER_CLASS = "flows-assistant-composer";
-const OVERLAY_FIT_MIN_ZOOM = 0.45;
 
 type UpdateDraft = (
   updater: (current: FlowDraftSnapshot) => FlowDraftSnapshot,
@@ -111,10 +110,7 @@ function afterLayout(task: () => void) {
   };
 }
 
-/**
- * Fit the whole graph above the composer at the foot of the canvas. A patch
- * is worth seeing whole, so this may zoom out past the editor's usual floor.
- */
+/** Fit the whole graph above the composer at the foot of the canvas. */
 function fitClearOfComposer(
   instance: ReactFlowInstance<FlowCanvasNode> | null
 ) {
@@ -122,16 +118,14 @@ function fitClearOfComposer(
     `.${ASSISTANT_COMPOSER_CLASS}`
   );
   const bottom = (composer?.offsetHeight ?? 0) + 40;
-  void instance?.fitView({
-    ...FLOW_FIT_VIEW_OPTIONS,
-    minZoom: OVERLAY_FIT_MIN_ZOOM,
-    padding: {
+  void instance?.fitView(
+    flowFitViewOptions({
       top: "40px",
       left: "40px",
       right: "40px",
       bottom: `${bottom}px`,
-    },
-  });
+    })
+  );
 }
 
 /**

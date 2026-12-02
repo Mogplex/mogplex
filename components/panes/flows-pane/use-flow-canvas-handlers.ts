@@ -15,17 +15,14 @@ import {
   type FlowDraftSnapshot,
 } from "@/lib/flows/editor";
 import { pruneClassifyEdges } from "@/lib/flows/classify-branches";
+import { FLOW_FIT_VIEW_OPTIONS } from "@/lib/flows/fit-view";
 import {
   buildTriggerFilter,
   pruneReposToInstallations,
 } from "@/lib/flows/trigger-accounts";
 import type { Flow, FlowClassifyNodeData, FlowStartFilter } from "@/lib/types";
 import type { Installation } from "./types";
-import {
-  FLOW_FIT_VIEW_OPTIONS,
-  HISTORY_LIMIT,
-  HISTORY_MERGE_WINDOW_MS,
-} from "./constants";
+import { HISTORY_LIMIT, HISTORY_MERGE_WINDOW_MS } from "./constants";
 import type { FlowDraftHistory } from "./use-flow-save-publish-state";
 
 export type FlowCanvasHandlersDeps = {

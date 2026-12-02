@@ -303,7 +303,7 @@ test.describe("Automation assistant patch", () => {
     await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
     await page.keyboard.press("ControlOrMeta+i");
     await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
-    await page.getByTestId("flow-run-test-button").click();
+    await expect(page.getByTestId("flow-run-test-button")).toBeDisabled();
     await expect(page.getByTestId("flows-inspector-node")).toHaveCount(0);
     await expect(page.getByTestId("flow-patch-review")).toBeVisible();
     const nameInput = page.getByTestId("flow-name-input");
