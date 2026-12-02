@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/utils/type-guards";
+import { jsonObjectRequiredResponse } from "@/lib/api/parse-json-body";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireUserId } from "@/lib/auth";
@@ -149,6 +151,7 @@ export async function POST(req: Request) {
     parallel_group_id?: unknown;
     control_mode?: unknown;
   };
+  if (!isRecord(body)) return jsonObjectRequiredResponse();
   const modelId = parseControlSessionModelId(body.model_id);
   if (!modelId.ok) {
     return NextResponse.json({ error: "Invalid model_id" }, { status: 400 });

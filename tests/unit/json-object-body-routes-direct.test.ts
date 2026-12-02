@@ -284,3 +284,21 @@ test("POST /api/sandbox should return 400 when the body is not valid JSON", asyn
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "Invalid JSON body." });
 });
+
+test("POST /api/flows/[id]/test-trigger should return 400 without dispatching when the body is not valid JSON", async () => {
+  setTestEnv();
+  const { createFlowTestTriggerPostHandler } =
+    await import("../../app/api/flows/[id]/test-trigger/route");
+  let dispatched = false;
+  const response = await createFlowTestTriggerPostHandler({
+    requireUserId,
+    loadOwnedFlow: async () => activeFlow,
+    dispatch: async () => {
+      dispatched = true;
+      throw new Error("dispatch should not run for malformed JSON");
+    },
+  })(jsonRequest('{"payload":'), idParams);
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Invalid JSON body." });
+  assert.equal(dispatched, false);
+});

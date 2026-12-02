@@ -10,6 +10,13 @@ export type ParseJsonBodyOptions = {
 };
 
 /**
+ * Builds the 400 response for a body that is not valid JSON.
+ */
+export function invalidJsonBodyResponse(): Response {
+  return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+}
+
+/**
  * Builds the 400 response for a body that parsed but is not a JSON object.
  */
 export function jsonObjectRequiredResponse(): Response {
@@ -33,10 +40,7 @@ export async function parseJsonBody<T = Awaited<ReturnType<Request["json"]>>>(
   try {
     body = await request.json();
   } catch {
-    return {
-      ok: false,
-      response: Response.json({ error: "Invalid JSON body." }, { status: 400 }),
-    };
+    return { ok: false, response: invalidJsonBodyResponse() };
   }
   if (options.requireObject && !isRecord(body)) {
     return { ok: false, response: jsonObjectRequiredResponse() };
