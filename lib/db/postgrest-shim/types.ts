@@ -55,6 +55,35 @@ export async function toShimError(
   };
 }
 
+/**
+ * PostgREST's single-object contract for `.single()` (exactly one row) and
+ * `.maybeSingle()` (zero or one row): PGRST116 with status 406 otherwise.
+ * Shared by table selects and rpc calls so the two cannot drift.
+ */
+export function narrowToOne(
+  rows: unknown[],
+  count: number | null,
+  status: number,
+  requireRow: boolean
+): ShimResult {
+  if (rows.length > 1 || (requireRow && rows.length === 0)) {
+    return {
+      data: null,
+      error: noRowsError(rows.length),
+      count,
+      status: 406,
+      statusText: "Not Acceptable",
+    };
+  }
+  return {
+    data: rows[0] ?? null,
+    error: null,
+    count,
+    status,
+    statusText: "OK",
+  };
+}
+
 export function noRowsError(rowCount: number): ShimError {
   // PostgREST's code for "requested a single JSON object, got N != 1 rows" --
   // call sites check for it explicitly.

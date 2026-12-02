@@ -3,7 +3,7 @@
 import { quoteIdent, SqlBuilder, type Queryable } from "../sql";
 import { serializeVectorValue } from "../vector";
 import type { ShimResult } from "./types";
-import { noRowsError, toShimError } from "./types";
+import { narrowToOne, toShimError } from "./types";
 import { DatabaseSchemaError, isSchemaDriftError } from "@/lib/schema-drift";
 
 export type FunctionShape = {
@@ -279,10 +279,13 @@ async function callRpc(
   }
 }
 
-/** An rpc result that also accepts PostgREST's single-object modifiers. */
+/**
+ * An rpc result that also accepts PostgREST's single-object modifiers. Like
+ * supabase-js, the modifiers take the row type; the shim does not check it.
+ */
 export type RpcRequest = Promise<ShimResult> & {
-  single: () => Promise<ShimResult>;
-  maybeSingle: () => Promise<ShimResult>;
+  single: <Row = unknown>() => Promise<ShimResult<Row | null>>;
+  maybeSingle: <Row = unknown>() => Promise<ShimResult<Row | null>>;
 };
 
 /**
@@ -298,17 +301,7 @@ export function narrowRpcResult(
   if (!returnsSet || result.error || !Array.isArray(result.data)) {
     return result;
   }
-  const rows: unknown[] = result.data;
-  if (rows.length > 1 || (requireRow && rows.length === 0)) {
-    return {
-      data: null,
-      error: noRowsError(rows.length),
-      count: result.count,
-      status: 406,
-      statusText: "Not Acceptable",
-    };
-  }
-  return { ...result, data: rows[0] ?? null };
+  return narrowToOne(result.data, result.count, result.status, requireRow);
 }
 
 /**
@@ -317,12 +310,18 @@ export function narrowRpcResult(
  * Neon backend. Awaiting the request directly still yields the raw result.
  */
 export function createRpcRequest(execution: Promise<RpcExecution>): RpcRequest {
-  return Object.assign(
-    execution.then(({ result }) => result),
-    {
-      single: () => execution.then((value) => narrowRpcResult(value, true)),
-      maybeSingle: () =>
-        execution.then((value) => narrowRpcResult(value, false)),
-    }
-  );
+  const base = execution.then(({ result }) => result);
+  // Callers that await only a modifier leave `base` unobserved; keep a
+  // rejection there from becoming unhandled. Awaiting `base` still rejects.
+  base.catch(() => undefined);
+  const narrow = <Row>(requireRow: boolean) =>
+    execution.then(
+      (value) =>
+        // The row type is the caller's claim, as in supabase-js.
+        narrowRpcResult(value, requireRow) as ShimResult<Row | null>
+    );
+  return Object.assign(base, {
+    single: <Row = unknown>() => narrow<Row>(true),
+    maybeSingle: <Row = unknown>() => narrow<Row>(false),
+  });
 }

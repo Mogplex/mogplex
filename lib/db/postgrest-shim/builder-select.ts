@@ -15,7 +15,7 @@ import {
   type Queryable,
 } from "../sql";
 import type { ShimResult } from "./types";
-import { noRowsError } from "./types";
+import { narrowToOne } from "./types";
 
 type Order = { path: string; ascending: boolean; nullsFirst?: boolean };
 
@@ -291,23 +291,6 @@ export function shapeRows(
   single: boolean,
   maybeSingle: boolean
 ): ShimResult {
-  if (single || maybeSingle) {
-    if (rows.length > 1 || (single && rows.length === 0)) {
-      return {
-        data: null,
-        error: noRowsError(rows.length),
-        count,
-        status: 406,
-        statusText: "Not Acceptable",
-      };
-    }
-    return {
-      data: rows[0] ?? null,
-      error: null,
-      count,
-      status,
-      statusText: "OK",
-    };
-  }
+  if (single || maybeSingle) return narrowToOne(rows, count, status, single);
   return { data: rows, error: null, count, status, statusText: "OK" };
 }

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it } from "vitest";
+import { createPostgrestShim, type Queryable } from "@/lib/db/postgrest-shim";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..");
 const MIGRATION_NAME = "20260830190000_atomic_invite_acceptance.sql";
@@ -157,6 +158,42 @@ describe("atomic invite acceptance migration", () => {
       `);
       expect(invite.rows[0]?.accepted_at).toBeNull();
     } finally {
+      await db.close();
+    }
+  });
+
+  // MOGPLEX-1Y: the invite route calls `.rpc("accept_team_invite", …)
+  // .maybeSingle()`, which threw "maybeSingle is not a function" on Neon.
+  it("should accept an invite through the Neon shim's rpc maybeSingle", async () => {
+    const db = await createSeededDb();
+    await insertInvite(db, {
+      id: "00000000-0000-4000-8000-000000000030",
+      token: "shim-token",
+    });
+    const queryable: Queryable = {
+      query: async (text, values) => ({
+        rows: (await db.query(text, values ?? [])).rows as Record<
+          string,
+          unknown
+        >[],
+      }),
+    };
+    const request = createPostgrestShim(queryable).rpc("accept_team_invite", {
+      p_token: "shim-token",
+      p_profile_id: FIRST_USER_ID,
+      p_confirm_mismatch: true,
+    });
+    try {
+      const { data, error } = await request.maybeSingle();
+
+      expect(error).toBeNull();
+      expect(data).toMatchObject({
+        team_id: TEAM_ID,
+        invite_role: "developer",
+      });
+    } finally {
+      // Closing PGlite under an in-flight query never returns.
+      await Promise.resolve(request).catch(() => undefined);
       await db.close();
     }
   });

@@ -196,6 +196,15 @@ describe("rpc", () => {
     const exact = await db.rpc("repo_summaries", { p_user: USER_B }).single();
     expect(exact.error).toBeNull();
     expect(exact.data).toEqual({ name: "gamma", stars: 0 });
+
+    // A setof-scalar function narrows to the bare value.
+    const name = await db.rpc("list_repo_names", { p_user: USER_B }).single();
+    expect(name.error).toBeNull();
+    expect(name.data).toBe("gamma");
+    const names = await db
+      .rpc("list_repo_names", { p_user: USER_A })
+      .maybeSingle();
+    expect(names.error?.code).toBe("PGRST116");
   });
 
   it("should pass scalar results and rpc errors through single unchanged", async () => {
