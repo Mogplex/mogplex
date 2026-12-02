@@ -28,7 +28,7 @@ test("switching Repeat preserves the schedule and timestamp and validates the of
   await page.route("**/api/flows/flow-1", (route) =>
     fulfillJson(route, payload)
   );
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.locator('.react-flow__node[data-id="start"]').click();
   const repeat = page.getByRole("combobox", { name: "Repeat", exact: true });
   await repeat.click();
@@ -82,15 +82,12 @@ test("one-time schedule survives editing, save and reload without a recurring cr
       graph = route.request().postDataJSON().draft_graph;
     await fulfillJson(route, payload());
   });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
   await page.locator('.react-flow__node[data-id="start"]').click();
   await expect(
     page.getByRole("combobox", { name: "Repeat", exact: true })
   ).toHaveText("Run once");
-  await expect(page.getByTestId("flow-library-current-trigger")).toContainText(
-    "One-time trigger"
-  );
   const timestamp = "2027-01-16T16:00:00-05:00";
   await page.getByTestId("flow-trigger-run-at").fill(timestamp);
   const saved = page.waitForResponse(

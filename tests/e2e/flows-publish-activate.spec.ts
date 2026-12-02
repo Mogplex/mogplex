@@ -202,7 +202,7 @@ test("publishing a flow makes it live without a separate activation step", async
     fulfillJson(route, { runs: [] })
   );
 
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   const publishButton = page.getByRole("button", {
@@ -227,6 +227,6 @@ test("publishing a flow makes it live without a separate activation step", async
   await expect(cleanPublishButton).toBeDisabled();
   expect(publishCalls).toBe(1);
 
-  await page.getByRole("button", { name: "Add agent" }).click();
+  await page.getByTestId("flow-library-add-agent").click();
   await expect(cleanPublishButton).toBeEnabled();
 });

@@ -10,7 +10,7 @@ test("node library filters and inserts real workflow nodes", async ({
 }) => {
   await setupWorkflowsPage(page, "dark");
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   const initialNodeCount = await page.locator(".react-flow__node").count();
@@ -56,7 +56,7 @@ test("action search exposes sandbox, Slack thread, and GitHub outcome inspectors
 }) => {
   await setupWorkflowsPage(page, "dark");
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   const nodeSearch = page.getByPlaceholder("Search nodes…");
@@ -187,7 +187,7 @@ test("Slack action selector loads channels beyond the first page", async ({
   );
 
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   await page.getByPlaceholder("Search nodes…").fill("slack");

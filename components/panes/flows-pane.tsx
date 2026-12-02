@@ -13,21 +13,21 @@ import { cn } from "@/lib/utils"
 import { getActiveTeamRequestHeaders, useActiveTeamId } from "@/components/active-scope-provider"
 import { flowAgentRoleLabel } from "@/lib/flows/graph"
 import { type FlowCanvasEdge, type FlowCanvasNode, type FlowDraftClipboard } from "@/lib/flows/editor"
-import type { PersonalFlowTemplate, PersonalFlowTemplatePage } from "@/lib/types"
+import type { Flow, PersonalFlowTemplatePage } from "@/lib/types"
 import { FlowRunDetailsDialog } from "./flow-run-details"
 import { FlowAssistantPanel } from "@/components/flows/flow-assistant-panel"
 import { useFlowAssistantPanel } from "@/hooks/use-flow-assistant-panel"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
-import { CursorPointer, Plus, Settings, SidebarCollapse, SidebarExpand, Xmark } from "iconoir-react"
+import { CursorPointer, Settings, SidebarCollapse, SidebarExpand, Xmark } from "iconoir-react"
 import {
   type AutomationHarnessesResponse,
   FLOW_FIT_VIEW_OPTIONS, FLOW_CANVAS_BACKGROUND, FLOW_CANVAS_VIGNETTE_BACKGROUND, FLOW_ACTION_OPTIONS, AUTOSAVE_DELAY_MS, PUBLISH_SUCCESS_STATE_MS,
   ResponsiveMiniMap, NODE_TYPES,
   CanvasContextMenu, SaveTemplateDialog, DeleteTemplateDialog, RunsTabContent, ExecutionBar,
   ConditionInspector, ClassifyInspector, ParallelInspector, JoinInspector, DelayInspector, EndInspector,
-  EditorToolbarHeader, EditorToolbarWrappedName, EditorToolbarLegacyBanner,
+  EditorHeader, EditorToolbarLegacyBanner,
   SetVariableInspector, TransformInspector, AwaitEventInspector, ActionInspector, NodeLibrarySidebar, AgentInspector, StartInspector,
   FlowPanelResizer, useFlowToolbarHeight,
   useFlowSelectionState, useFlowCreateBrowseState, useFlowTemplateState, useFlowChromeState, useFlowSavePublishState, useFlowSandboxTestState, useFlowRunActionsState,
@@ -37,15 +37,12 @@ import {
   useFlowDerivedRuns,
   useFlowDerivedCanvas,
 } from "./flows-pane/index"
-import {
-  AutomationsEmptyState,
-  AutomationsPageHeader,
-  type AutomationCreateState,
-} from "./flows-pane/automations-page-chrome"
-import { FlowTemplatePicker } from "./flows-pane/template-picker-popover"
-import { FlowBrowseFilters } from "./flows-pane/browse-filters"
 import { useFlowAutosave } from "./flows-pane/use-flow-autosave"
-import { scopedHref } from "@/lib/scoped-href"
+import { EditorLayoutMenuItems } from "./flows-pane/editor-layout-menu"
+import { useAutomationEditorRoute, useEditorHeaderModel } from "./flows-pane/use-automation-editor-route"
+import { buildAutomationsHref } from "@/lib/automations-route"
+
+const NO_FLOWS: Flow[] = []
 
 const fetcher = async (url: string) => {
   const response = await fetch(url)
@@ -56,7 +53,11 @@ const fetcher = async (url: string) => {
   return response.json()
 }
 
-export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automations" } = {}) {
+/**
+ * The automation editor. On the Automations route it edits the automation in
+ * the URL (`flowId`); as a workspace pane it keeps its own selection.
+ */
+export function FlowsPane({ flowId }: { flowId?: string } = {}) {
   const { scope } = useParams<{ scope: string }>()
   const { resolvedTheme } = useTheme()
   const canvasColorMode: ColorMode = resolvedTheme === "dark" ? "dark" : "light"
@@ -83,9 +84,6 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
   )
   const { data: flows, mutate: mutateFlows, isLoading } = useSWR<import("@/lib/types").Flow[]>("/api/flows", fetcher)
   const {
-    data: personalTemplatePages,
-    isValidating: personalTemplatesValidating,
-    size: personalTemplatePageCount,
     setSize: setPersonalTemplatePageCount,
     mutate: mutatePersonalTemplates,
   } = useSWRInfinite<PersonalFlowTemplatePage>(
@@ -99,8 +97,6 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
   )
   const {
     data: teamTemplatePages,
-    isValidating: teamTemplatesValidating,
-    size: teamTemplatePageCount,
     setSize: setTeamTemplatePageCount,
     mutate: mutateTeamTemplates,
   } = useSWRInfinite<PersonalFlowTemplatePage>(
@@ -122,14 +118,6 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
       return response.json()
     },
   )
-  const personalTemplates = (personalTemplatePages ?? []).flatMap((page) => page.templates)
-    .reduce<PersonalFlowTemplate[]>((acc, t) => acc.some((x) => x.id === t.id) ? acc : [...acc, t], [])
-  const personalTemplatesHaveMore = Boolean(personalTemplatePages?.at(-1)?.next_cursor)
-  const personalTemplatesLoadingMore = personalTemplatesValidating && Boolean(personalTemplatePages?.length)
-  const teamTemplates = (teamTemplatePages ?? []).flatMap((page) => page.templates)
-    .reduce<PersonalFlowTemplate[]>((acc, t) => acc.some((x) => x.id === t.id) ? acc : [...acc, t], [])
-  const teamTemplatesHaveMore = Boolean(teamTemplatePages?.at(-1)?.next_cursor)
-  const teamTemplatesLoadingMore = teamTemplatesValidating && Boolean(teamTemplatePages?.length)
   const teamTemplatesCanWrite = teamTemplatePages?.[0]?.can_write !== false
   const { data: installations } = useSWR<import("./flows-pane/types").Installation[]>("/api/github/installations", fetcher)
   const { data: slackInstallationsResponse } = useSWR<{
@@ -138,7 +126,6 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
   const { agents } = useAgents()
   const { repos } = useRepos()
   const { models, defaultModelId, hiddenModelIds, isLoading: modelsLoading } = useModels("automations")
-  const isAutomationsPage = surface === "automations"
 
   // State hooks
   const {
@@ -147,14 +134,11 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
     selectedRunDetailResponse, selectedRunDetailError, selectedRunDetailLoading,
     mutateSelectedRunDetail, activeFlowTab, setActiveFlowTab,
   } = useFlowSelectionState()
+  useAutomationEditorRoute({ flowId, scope, selectedFlowId, setSelectedFlowId, activeTab: activeFlowTab })
+  const { createInstallationId, createRepository, setIsCreating } = useFlowCreateBrowseState({ installations })
+  const visibleFlows = flows ?? NO_FLOWS
   const {
-    createInstallationId, setCreateInstallationId, createRepository, setCreateRepository,
-    createRepositoryOptions, isCreating, setIsCreating, browseInstallationId, setBrowseInstallationId,
-    browseRepositories, setBrowseRepositories, browseRepositoryOptions, browseAccountLabel,
-    flowSearch, setFlowSearch, visibleFlows,
-  } = useFlowCreateBrowseState({ installations, flows })
-  const {
-    templatePickerOpen, setTemplatePickerOpen, saveTemplateOpen, setSaveTemplateOpen,
+    setTemplatePickerOpen, saveTemplateOpen, setSaveTemplateOpen,
     saveTemplateName, setSaveTemplateName, saveTemplateScope, setSaveTemplateScope,
     savingTemplate, setSavingTemplate, templateDeleteTarget, setTemplateDeleteTarget,
     deletingTemplate, setDeletingTemplate,
@@ -212,12 +196,12 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
     selectedAwaitEventNode, selectedSetVariableNode, selectedTransformNode, selectedEndNode,
     selectedAgentDefinition, triggerInstallationIds, slackInstallations,
     slackConnectionsHref, apiKeysSettingsHref, selectedSlackTeamId } = derivedSelection
-  const { primaryModifierLabel, saveStatusLabel, saveStatusTitle, quietSaveStatus, saveStatusTone,
-    saveStatusAnnouncement, shouldPublishLatestDraft, primaryActionLabel, primaryActionClassName } = derivedStatus
+  const { primaryModifierLabel, saveStatusTitle, saveStatusAnnouncement, hasUnpublishedGraphChanges,
+    shouldPublishLatestDraft, primaryActionLabel, primaryActionClassName } = derivedStatus
   const { availableModelOptions, enabledModelIds, quickReplaceFlowModelId, quickReplaceFlowModelName,
     canQuickReplaceFlowModel, effectiveLegacyAgentNodes } = derivedOptions
-  const { flowRuns, latestFlowRun, latestFlowRunStatus, selectedRunSummary, flowSuccessRateLabel } = derivedRuns
-  const { renderedCanvasNodes, currentTriggerNode, currentTriggerLabel, currentTriggerProvider,
+  const { flowRuns, latestFlowRun, latestFlowRunStatus, selectedRunSummary } = derivedRuns
+  const { renderedCanvasNodes, currentTriggerNode,
     sandboxTestRepos, hasCanvasSelection, contextMenuPosition, edgeTypes, renderedEdges, draftGraph } = derivedCanvas
 
   const inspectorOpen = Boolean(selectedFlow && selectedNode)
@@ -232,9 +216,8 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
     autosaveAttemptSignatureRef, hydratedFlowIdRef, draftSignatureRef, historyMergeRef, selectedFlow, draft, dirty, publishing, saving,
     activeTeamId, mutateFlows, mutateSelectedFlow, publishSuccessStateMs: PUBLISH_SUCCESS_STATE_MS,
   })
-  const { createFlow, duplicateSelectedFlow, deleteSelectedFlow } = useFlowCrudHandlers({
-    createInstallationId, createRepository, setIsCreating, setBrowseInstallationId,
-    setBrowseRepositories, setSelectedFlowId, setTemplatePickerOpen, selectedFlow, activeTeamId, mutateFlows,
+  const { duplicateSelectedFlow, deleteSelectedFlow } = useFlowCrudHandlers({
+    createInstallationId, createRepository, setIsCreating, setSelectedFlowId, setTemplatePickerOpen, selectedFlow, activeTeamId, mutateFlows,
   })
   const { saveSelectedFlowAsTemplate, deleteSavedTemplate } = useFlowTemplateHandlers({
     saveTemplateName, saveTemplateScope, savingTemplate, setSavingTemplate, setSaveTemplateOpen,
@@ -285,9 +268,10 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
     inspectorScrollRef.current?.scrollTo({ top: 0 })
   }, [selectedFlow?.id, selectedNode?.id])
   useEffect(() => {
+    if (flowId) return
     if (selectedFlowId && visibleFlows.some((f) => f.id === selectedFlowId)) return
     setSelectedFlowId(visibleFlows[0]?.id ?? null)
-  }, [selectedFlowId, setSelectedFlowId, visibleFlows])
+  }, [flowId, selectedFlowId, setSelectedFlowId, visibleFlows])
 
   useEffect(() => {
     if (!rightSheetOpen) { setRightSheetAnimateOpen(false); return }
@@ -328,93 +312,35 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
     pasteCanvasItems, selectAllCanvasAgents, clearCanvasSelection, deleteSelectedCanvasItems,
   })
 
-  const createState: AutomationCreateState = installations === undefined ? "loading"
-    : installations.length > 0 ? "ready" : "needs-connection"
-  const connectionsHref = scope
-    ? scopedHref(scope, "/connections")
-    : "/connections"
-  const openCreateFlow = () => {
-    setSidebarCollapsed(false)
-    setTemplatePickerOpen(true)
-  }
-  const showFirstAutomationState = isAutomationsPage
-    && !isLoading
-    && flows?.length === 0
+  const { problems, estimate } = useEditorHeaderModel({ draftGraph, flowRuns })
+  const automationsHref = scope ? buildAutomationsHref(scope) : "/"
+  const routeFlowMissing = Boolean(flowId && flows && !flows.some((flow) => flow.id === flowId))
+  const configureTrigger = () => { if (currentTriggerNode) selectCanvasNode(currentTriggerNode.id) }
 
   return (
     <div className="flows-pane relative flex h-full min-h-0 flex-col bg-background">
-      {isAutomationsPage ? (
-        <AutomationsPageHeader totalCount={flows?.length ?? 0} activeCount={(flows ?? []).filter((flow) => flow.status === "active").length}
-          createState={createState} connectionsHref={connectionsHref} onCreate={openCreateFlow} />
+      {selectedFlow && draft ? (
+        <>
+          <EditorHeader headerRef={editorToolbarRef} backHref={automationsHref} newAutomationHref={automationsHref} flows={visibleFlows} selectedFlow={selectedFlow}
+            draftName={draft.name} onFlowNameChange={handleFlowNameChange} onSelectFlow={setSelectedFlowId} hasUnpublishedChanges={dirty || hasUnpublishedGraphChanges}
+            switcherActions={{ onConfigureTrigger: configureTrigger, onDuplicate: () => void duplicateSelectedFlow(), onDelete: () => void deleteSelectedFlow(),
+              onSaveAsTemplate: () => { setSaveTemplateName(selectedFlow.name); setSaveTemplateScope(activeTeamId && teamTemplatesCanWrite ? "team" : "personal"); setTemplatePickerOpen(false); setSaveTemplateOpen(true) } }}
+            saveStatus={saveStatus} dirty={dirty} saving={saving} saveStatusTitle={saveStatusTitle} saveStatusAnnouncement={saveStatusAnnouncement} primaryModifierLabel={primaryModifierLabel}
+            onPersist={() => void persistFlow({ reason: "manual" })} estimate={estimate} problems={problems} activeFlowTab={activeFlowTab} onTabChange={setActiveFlowTab} runsCount={flowRuns.length}
+            canUndo={canUndo} canRedo={canRedo} onUndo={undoDraft} onRedo={redoDraft} layoutMenu={<EditorLayoutMenuItems onTidy={() => tidyCanvasLayout()} onStraighten={() => straightenCanvasSelection()} />}
+            assistantOpen={assistantPanelOpen} onToggleAssistant={() => toggleAssistantPanel()} onRunTest={configureTrigger} publishing={publishing} shouldPublishLatestDraft={shouldPublishLatestDraft}
+            primaryActionLabel={primaryActionLabel} primaryActionClassName={primaryActionClassName} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()} />
+          <EditorToolbarLegacyBanner effectiveLegacyAgentNodes={effectiveLegacyAgentNodes} />
+        </>
       ) : null}
-      {showFirstAutomationState ? (
-        <AutomationsEmptyState createState={createState} connectionsHref={connectionsHref} onCreate={openCreateFlow} templatePicker={(
-            <FlowTemplatePicker
-              open={templatePickerOpen} onOpenChange={setTemplatePickerOpen} side="bottom" align="start"
-              isCreating={isCreating} installations={installations ?? []} createInstallationId={createInstallationId}
-              onCreateInstallationChange={setCreateInstallationId} createRepository={createRepository}
-              onCreateRepositoryChange={setCreateRepository} createRepositoryOptions={createRepositoryOptions}
-              personalTemplates={personalTemplates} personalTemplatesHaveMore={personalTemplatesHaveMore} personalTemplatesLoadingMore={personalTemplatesLoadingMore}
-              onLoadMorePersonalTemplates={() => void setPersonalTemplatePageCount(personalTemplatePageCount + 1)}
-              teamTemplates={teamTemplates} teamTemplatesHaveMore={teamTemplatesHaveMore} teamTemplatesLoadingMore={teamTemplatesLoadingMore}
-              onLoadMoreTeamTemplates={() => void setTeamTemplatePageCount(teamTemplatePageCount + 1)}
-              teamTemplatesCanWrite={teamTemplatesCanWrite} savingTemplate={savingTemplate} selectedFlow={selectedFlow ?? null} activeTeamId={activeTeamId}
-              onCreateFlow={(templateId, savedTemplate, savedTemplateScope) => void createFlow(templateId, savedTemplate, savedTemplateScope)}
-              onDeleteTemplate={(template, templateScope) => {
-                setTemplatePickerOpen(false); setTemplateDeleteTarget({ template, scope: templateScope })
-              }} onSaveAsTemplate={() => undefined} trigger={(
-                <Button type="button" data-testid="automations-empty-new">
-                  <Plus className="mr-2 size-3.5" />New automation
-                </Button>
-              )}
-            />
-          )} />
-      ) : (
-      <>
-      <FlowBrowseFilters browseInstallationId={browseInstallationId} onInstallationChange={(value) => { setBrowseInstallationId(value); setBrowseRepositories([]) }} browseAccountLabel={browseAccountLabel}
-        repositoryOptions={browseRepositoryOptions.map((repository) => repository.full_name)} repositories={browseRepositories} onRepositoriesChange={setBrowseRepositories}
-        installations={installations ?? []} visibleCount={visibleFlows.length} totalCount={(flows ?? []).length} />
-      {sidebarCollapsed && <button type="button" onClick={() => setSidebarCollapsed(false)} aria-label="Expand sidebar" title="Expand sidebar" className="absolute left-3 top-[60px] z-30 grid size-8 place-items-center rounded-md border border-border bg-card/95 text-muted-foreground shadow-sm transition-colors hover:border-foreground/25 hover:text-foreground"><SidebarExpand className="size-4" /></button>}
       {inspectorDockCollapsed && <button type="button" onClick={() => setInspectorCollapsed(false)} aria-label="Expand inspector" title="Expand inspector" className="flows-inspector-dock-toggle absolute right-3 top-[60px] z-30 size-8 place-items-center rounded-md border border-border bg-card/95 text-muted-foreground shadow-sm transition-colors hover:border-foreground/25 hover:text-foreground"><SidebarExpand className="size-4 rotate-180" /></button>}
       <div ref={paneGridRef} style={{ "--flows-panel-width": `${panelWidth}px` } as CSSProperties}
         className={cn("flows-pane-grid grid min-h-0 flex-1", inspectorOpen && "flows-pane-grid-inspector-open", assistantPanelOpen && "flows-pane-grid-assistant-open", sidebarCollapsed && "flows-pane-grid-sidebar-collapsed", inspectorDockCollapsed && "flows-pane-grid-inspector-collapsed")}>
-        <NodeLibrarySidebar sidebarCollapsed={sidebarCollapsed} onCollapse={setSidebarCollapsed} flowSearch={flowSearch} onSearchChange={setFlowSearch} draft={draft} visibleFlows={visibleFlows} selectedFlowId={selectedFlowId}
-          onSelectFlow={setSelectedFlowId} isLoading={isLoading} templatePickerOpen={templatePickerOpen} onTemplatePickerOpenChange={(open) => { if (open && browseInstallationId !== "all" && browseInstallationId !== createInstallationId) setCreateInstallationId(browseInstallationId); setTemplatePickerOpen(open) }}
-          isCreating={isCreating} installations={installations ?? []} createInstallationId={createInstallationId} onCreateInstallationChange={setCreateInstallationId} createRepository={createRepository} onCreateRepositoryChange={setCreateRepository}
-          createRepositoryOptions={createRepositoryOptions} personalTemplates={personalTemplates} personalTemplatesHaveMore={personalTemplatesHaveMore} personalTemplatesLoadingMore={personalTemplatesLoadingMore} personalTemplatePageCount={personalTemplatePageCount}
-          onLoadMorePersonalTemplates={() => void setPersonalTemplatePageCount(personalTemplatePageCount + 1)} teamTemplates={teamTemplates} teamTemplatesHaveMore={teamTemplatesHaveMore} teamTemplatesLoadingMore={teamTemplatesLoadingMore}
-          teamTemplatePageCount={teamTemplatePageCount} onLoadMoreTeamTemplates={() => void setTeamTemplatePageCount(teamTemplatePageCount + 1)} teamTemplatesCanWrite={teamTemplatesCanWrite} savingTemplate={savingTemplate}
-          selectedFlow={selectedFlow ?? null} activeTeamId={activeTeamId} browseInstallationId={browseInstallationId} currentTriggerNode={currentTriggerNode ?? null} currentTriggerLabel={currentTriggerLabel} currentTriggerProvider={currentTriggerProvider}
-          onCreateFlow={(tid, st, ss) => void createFlow(tid, st, ss)} onDeleteTemplate={(t, s) => { setTemplatePickerOpen(false); setTemplateDeleteTarget({ template: t, scope: s }) }}
-          onSaveAsTemplate={() => { if (!selectedFlow) return; setSaveTemplateName(selectedFlow.name); setSaveTemplateScope(activeTeamId && teamTemplatesCanWrite ? "team" : "personal"); setTemplatePickerOpen(false); setSaveTemplateOpen(true) }}
-          onSelectCanvasNode={selectCanvasNode} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} />
+        <NodeLibrarySidebar sidebarCollapsed={sidebarCollapsed} onCollapse={setSidebarCollapsed} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} />
         <section ref={editorRef} tabIndex={0} onMouseDownCapture={() => editorRef.current?.focus()} className="flows-editor-column min-w-0 min-h-0 flex flex-col bg-transparent outline-none">
-          {!selectedFlow || !draft ? <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Select or create a flow to begin.</div> : (
+          {!selectedFlow || !draft ? <div data-testid="flow-editor-placeholder" className="flex h-full flex-col items-center justify-center gap-2 font-sans text-sm text-muted-foreground">{routeFlowMissing ? <><span>This automation does not exist or you no longer have access to it.</span><a href={automationsHref} className="text-foreground underline underline-offset-4">Back to Automations</a></> : flowId || isLoading ? "Loading automation…" : "Select or create a flow to begin."}</div> : (
             <Tabs value={activeFlowTab} onValueChange={setActiveFlowTab} className="relative flex min-h-0 flex-1 flex-col gap-0">
-              <div ref={editorToolbarRef} className={cn("relative z-20 border-b border-border bg-card/92 py-2 pr-3", sidebarCollapsed ? "pl-14" : "pl-3")}>
-                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 @lg/flows-editor:flex @lg/flows-editor:h-9 @lg/flows-editor:justify-between">
-                  <EditorToolbarHeader draft={draft} selectedFlow={selectedFlow} flowRuns={flowRuns} flowSuccessRateLabel={flowSuccessRateLabel} dirty={dirty} saveStatus={saveStatus} saveStatusLabel={saveStatusLabel} saveStatusTitle={saveStatusTitle}
-                    quietSaveStatus={quietSaveStatus} saveStatusTone={saveStatusTone} saveStatusAnnouncement={saveStatusAnnouncement} saving={saving} publishing={publishing} primaryModifierLabel={primaryModifierLabel} primaryActionLabel={primaryActionLabel}
-                    primaryActionClassName={primaryActionClassName} shouldPublishLatestDraft={shouldPublishLatestDraft} canUndo={canUndo} canRedo={canRedo} onFlowNameChange={handleFlowNameChange} onAddAgent={() => addNode("agent")} onUndo={undoDraft}
-                    onRedo={redoDraft} onDuplicateFlow={() => void duplicateSelectedFlow()} onDeleteFlow={() => void deleteSelectedFlow()} onPersist={() => void persistFlow({ reason: "manual" })} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()}
-                    onConfigureTrigger={() => { if (currentTriggerNode) selectCanvasNode(currentTriggerNode.id) }} />
-                  <TabsList data-testid="flow-view-tabs" className="col-span-2 row-start-2 h-8 shrink-0 justify-self-start gap-1 border border-border bg-card/80 p-1 shadow-sm @lg/flows-editor:col-auto @lg/flows-editor:row-auto @lg/flows-editor:justify-self-auto">
-                    <TabsTrigger value="editor" className="h-6 rounded-sm px-2.5 py-1 text-[11px]">Canvas</TabsTrigger>
-                    <TabsTrigger value="runs" data-testid="flows-runs-tab" className="h-6 rounded-sm px-2.5 py-1 text-[11px]">Runs{flowRuns.length > 0 && <span className="ml-1.5 text-muted-foreground">({flowRuns.length})</span>}</TabsTrigger>
-                  </TabsList>
-                </div>
-                <EditorToolbarWrappedName draft={draft} selectedFlow={selectedFlow} onFlowNameChange={handleFlowNameChange} />
-                <EditorToolbarLegacyBanner effectiveLegacyAgentNodes={effectiveLegacyAgentNodes} />
-              </div>
               <TabsContent value="editor" forceMount className="flex-1 min-h-0 relative data-[state=inactive]:hidden">
-                <div data-testid="flow-insert-toolbar" className="absolute left-3 right-3 top-3 z-10 flex justify-center">
-                  <div className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-border bg-card/80 px-1.5 py-1.5 shadow-lg backdrop-blur-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    <button type="button" onClick={() => tidyCanvasLayout()} className="shrink-0 whitespace-nowrap rounded-sm px-2 py-1 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground">Tidy graph</button>
-                    <button type="button" onClick={() => straightenCanvasSelection()} className="shrink-0 whitespace-nowrap rounded-sm px-2 py-1 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground">Straighten</button>
-                    <div className="mx-1 h-4 w-px shrink-0 bg-border/60" />
-                    <button type="button" data-testid="flow-assistant-toggle" onClick={() => toggleAssistantPanel()} className={cn("shrink-0 whitespace-nowrap rounded-sm px-2 py-1 text-[10px] font-medium transition-colors hover:bg-foreground/[0.06] hover:text-foreground", assistantPanelOpen ? "bg-foreground/[0.08] text-foreground" : "text-muted-foreground")}>Assistant</button>
-                  </div>
-                </div>
                 <div ref={canvasRef} tabIndex={-1} onMouseDownCapture={() => canvasRef.current?.focus()} className="relative h-full outline-none">
                   <ReactFlow nodes={renderedCanvasNodes} edges={renderedEdges} nodeTypes={NODE_TYPES} edgeTypes={edgeTypes} colorMode={canvasColorMode} panOnDrag={spacePanActive ? [0, 1] : false} selectionOnDrag={!spacePanActive}
                     panActivationKeyCode={null} deleteKeyCode={null} onPaneContextMenu={handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
@@ -483,8 +409,6 @@ export function FlowsPane({ surface = "pane" }: { surface?: "pane" | "automation
       </div>
       <SaveTemplateDialog open={saveTemplateOpen} onOpenChange={setSaveTemplateOpen} saveTemplateName={saveTemplateName} onNameChange={setSaveTemplateName} saveTemplateScope={saveTemplateScope} onScopeChange={setSaveTemplateScope} savingTemplate={savingTemplate} onSave={() => void saveSelectedFlowAsTemplate()} activeTeamId={activeTeamId} teamTemplatesCanWrite={teamTemplatesCanWrite} />
       <DeleteTemplateDialog templateDeleteTarget={templateDeleteTarget} onOpenChange={setTemplateDeleteTarget} deletingTemplate={deletingTemplate} onDelete={() => void deleteSavedTemplate()} />
-      </>
-      )}
     </div>
   )
 }

@@ -9,12 +9,10 @@ import {
 import type { Flow, PersonalFlowTemplate } from "@/lib/types";
 
 export type FlowCrudHandlersDeps = {
-  // Create/browse state
+  // Create state
   createInstallationId: string;
   createRepository: string;
   setIsCreating: (creating: boolean) => void;
-  setBrowseInstallationId: (id: string) => void;
-  setBrowseRepositories: (repos: string[]) => void;
   setSelectedFlowId: React.Dispatch<React.SetStateAction<string | null>>;
   setTemplatePickerOpen: (open: boolean) => void;
   // Props
@@ -44,8 +42,6 @@ export function useFlowCrudHandlers(
     createInstallationId,
     createRepository,
     setIsCreating,
-    setBrowseInstallationId,
-    setBrowseRepositories,
     setSelectedFlowId,
     setTemplatePickerOpen,
     selectedFlow,
@@ -107,10 +103,6 @@ export function useFlowCrudHandlers(
         await mutateFlows((current) => [...(current ?? []), created], {
           revalidate: false,
         });
-        setBrowseInstallationId(createInstallationId);
-        setBrowseRepositories(
-          createRepository === "all" ? [] : [createRepository]
-        );
         setSelectedFlowId(created.id);
         setTemplatePickerOpen(false);
         const template =
@@ -137,8 +129,6 @@ export function useFlowCrudHandlers(
       createInstallationId,
       createRepository,
       mutateFlows,
-      setBrowseInstallationId,
-      setBrowseRepositories,
       setIsCreating,
       setSelectedFlowId,
       setTemplatePickerOpen,

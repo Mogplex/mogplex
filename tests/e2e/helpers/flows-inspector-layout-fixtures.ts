@@ -218,7 +218,7 @@ export function parseCssAlpha(color: string) {
 }
 
 export async function openAgentInspector(page: Page) {
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
   await page.locator('.react-flow__node[data-id="agent-1"]').click();
   await expect(page.getByTestId("flows-right-sheet")).toBeVisible();

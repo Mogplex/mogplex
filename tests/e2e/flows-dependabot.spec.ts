@@ -7,7 +7,7 @@ test("Dependabot lifecycle selections save and survive reload without re-enablin
 }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   const { getFlow } = await stubFlowsPage(page);
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page
     .locator(".react-flow__node")
     .filter({ hasText: "PR opened" })

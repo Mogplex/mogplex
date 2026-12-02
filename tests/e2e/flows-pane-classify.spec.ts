@@ -16,7 +16,7 @@ test("a Classify node exposes one branch per answer and can test its question", 
 }) => {
   await setupWorkflowsPage(page, "dark");
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   await page.getByPlaceholder("Search nodes…").fill("classify");

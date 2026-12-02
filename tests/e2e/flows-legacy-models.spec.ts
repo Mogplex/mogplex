@@ -235,7 +235,7 @@ test("flows inspector highlights legacy hidden model overrides and supports quic
     fulfillJson(route, { runs: [] })
   );
 
-  await page.goto(scopedPath("automations"));
+  await page.goto(scopedPath("automations/flow-1"));
   await page.waitForLoadState("networkidle");
 
   await expect(page.getByTestId("flows-legacy-model-banner")).toBeVisible();
@@ -455,7 +455,7 @@ test("workflows model override selector flags a disabled current override as leg
     fulfillJson(route, { runs: [] })
   );
 
-  await page.goto(scopedPath("automations"));
+  await page.goto(scopedPath("automations/flow-1"));
   await page.waitForLoadState("networkidle");
 
   const agentNode = page.getByTestId("rf__node-agent-a");

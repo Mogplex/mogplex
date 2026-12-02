@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { selectAppOption } from "./helpers/app-select";
 import {
   stubFlowsPage,
   fulfillJson,
@@ -7,7 +6,7 @@ import {
 } from "./helpers/flows-pane-keyboard-fixtures";
 import type { FlowNode } from "../../lib/types";
 
-test("workflow viewing filters stay outside the canvas and trigger scope binds account plus repository", async ({
+test("browsing stays on the list and trigger scope binds account plus repository", async ({
   page,
 }) => {
   let publishCount = 0;
@@ -95,38 +94,22 @@ test("workflow viewing filters stay outside the canvas and trigger scope binds a
   await page.goto("/alex/automations");
   await page.waitForLoadState("networkidle");
 
-  const filterBar = page.getByTestId("flow-browser-filters");
-  const canvas = page.locator(".react-flow");
-  await expect(filterBar).toBeVisible();
-  await expect(
-    page.getByLabel("Filter workflows by GitHub account")
-  ).toHaveAttribute("data-value", "all");
-  await expect(page.getByLabel("New workflow installation")).toHaveCount(0);
-  const filterBox = await filterBar.boundingBox();
-  const canvasBox = await canvas.boundingBox();
-  expect(filterBox).not.toBeNull();
-  expect(canvasBox).not.toBeNull();
-  expect(filterBox!.y + filterBox!.height).toBeLessThanOrEqual(canvasBox!.y);
+  // Browsing lives on the list, away from the canvas: search matches the
+  // repositories a trigger is scoped to.
+  const rows = page.locator('[data-testid^="automation-row-"]');
+  await expect(rows).toHaveCount(4);
+  await expect(page.locator(".react-flow")).toHaveCount(0);
+  const search = page.getByTestId("automations-search");
+  await search.fill("webrenew/blackbox");
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByTestId("automation-row-flow-blackbox")).toBeVisible();
+  await search.fill("webrenew/");
+  await expect(rows).toHaveCount(2);
+  await search.fill("");
+  await expect(rows).toHaveCount(4);
 
-  await selectAppOption(page.getByTestId("flow-browser-account"), "101");
-  await expect(filterBar).toContainText("3 of 4 workflows");
-  const repositoryFilter = page.getByTestId("flow-browser-repository");
-  await repositoryFilter.click();
-  await page
-    .getByTestId("flow-browser-repository-option-webrenew/blackbox")
-    .click();
-  await repositoryFilter.click();
-  await expect(filterBar).toContainText("2 of 4 workflows");
-  await repositoryFilter.click();
-  await page
-    .getByTestId("flow-browser-repository-option-webrenew/mogplex")
-    .click();
-  await repositoryFilter.click();
-  await expect(repositoryFilter).toContainText("2 repositories");
-  await expect(filterBar).toContainText("3 of 4 workflows");
-  await page.getByLabel("Select workflow").click();
-  await expect(page.getByRole("option")).toHaveCount(3);
-  await page.keyboard.press("Escape");
+  await page.goto("/alex/automations/flow-1");
+  await page.waitForLoadState("networkidle");
 
   const startNode = page
     .locator(".react-flow__node")

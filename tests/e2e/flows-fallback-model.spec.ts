@@ -175,7 +175,7 @@ test("flows inspector saves a fallback and restores inherited model defaults", a
     fulfillJson(route, { runs: [] })
   );
 
-  await page.goto(scopedPath("automations"));
+  await page.goto(scopedPath("automations/flow-1"));
   await page.waitForLoadState("networkidle");
 
   const agentNode = page.getByTestId("rf__node-agent-a");

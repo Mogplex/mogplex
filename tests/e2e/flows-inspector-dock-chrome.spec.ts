@@ -10,12 +10,12 @@ import {
  */
 const DOCKED_VIEWPORT = { width: 1600, height: 900 };
 
-/** Bottom edges of the canvas toolbar and the docked panel header. */
+/** The editor header's bottom edge and the docked panel's top edges. */
 async function headerEdges(page: import("@playwright/test").Page) {
   return page.evaluate(() => {
-    const toolbar = document
-      .querySelector('[data-testid="flow-view-tabs"]')
-      ?.closest("div.border-b") as HTMLElement | null;
+    const toolbar = document.querySelector<HTMLElement>(
+      '[data-testid="flow-editor-header"]'
+    );
     const panelHeader = document.querySelector<HTMLElement>(
       ".flows-inspector .flows-panel-header"
     );
@@ -29,7 +29,8 @@ async function headerEdges(page: import("@playwright/test").Page) {
     const sheetStyle = getComputedStyle(sheet);
     return {
       toolbarBottom: toolbar.getBoundingClientRect().bottom,
-      panelHeaderBottom: panelHeader.getBoundingClientRect().bottom,
+      sheetTop: sheet.getBoundingClientRect().top,
+      panelHeaderTop: panelHeader.getBoundingClientRect().top,
       // Content box, i.e. past the aside's own left divider border.
       sheetContentLeft: sheet.getBoundingClientRect().left + sheet.clientLeft,
       shellLeft: shell.getBoundingClientRect().left,
@@ -46,19 +47,18 @@ async function headerEdges(page: import("@playwright/test").Page) {
   });
 }
 
-test("docked panel header sits flush and lines up with the canvas toolbar", async ({
-  page,
-}) => {
+test("docked panel sits flush under the editor header", async ({ page }) => {
   await setupWorkflowsPage(page);
   await page.setViewportSize(DOCKED_VIEWPORT);
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   // Empty state: the panel is the column, so it carries no gutter and no
-  // rounding, and its header border continues the toolbar's border.
+  // rounding, and it starts right under the editor header.
   const empty = await headerEdges(page);
   expect(empty).not.toBeNull();
-  expect(empty!.panelHeaderBottom).toBeCloseTo(empty!.toolbarBottom, 0);
+  expect(empty!.sheetTop).toBeCloseTo(empty!.toolbarBottom, 0);
+  expect(empty!.panelHeaderTop).toBeCloseTo(empty!.toolbarBottom, 0);
   expect(empty!.sheetPadding).toBe("0px 0px 0px 0px");
   expect(empty!.shellRadius).toBe("0px");
   expect(empty!.shellLeft).toBeCloseTo(empty!.sheetContentLeft, 0);
@@ -69,14 +69,14 @@ test("docked panel header sits flush and lines up with the canvas toolbar", asyn
   await expect(page.getByTestId("flows-inspector-header")).toBeVisible();
   const selected = await headerEdges(page);
   expect(selected).not.toBeNull();
-  expect(selected!.panelHeaderBottom).toBeCloseTo(selected!.toolbarBottom, 0);
+  expect(selected!.panelHeaderTop).toBeCloseTo(selected!.toolbarBottom, 0);
 
   // Assistant panel: same shell, same alignment.
   await page.getByTestId("flow-assistant-toggle").click();
   await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
   const assistant = await headerEdges(page);
   expect(assistant).not.toBeNull();
-  expect(assistant!.panelHeaderBottom).toBeCloseTo(assistant!.toolbarBottom, 0);
+  expect(assistant!.panelHeaderTop).toBeCloseTo(assistant!.toolbarBottom, 0);
 });
 
 test("docked panel resizes by drag and keyboard, and remembers its width", async ({
@@ -111,9 +111,9 @@ test("docked panel resizes by drag and keyboard, and remembers its width", async
     "flows-panel-resizing"
   );
 
-  // The header must still line up after the column changes width.
+  // The panel must still sit under the header after the column changes width.
   const afterDrag = await headerEdges(page);
-  expect(afterDrag!.panelHeaderBottom).toBeCloseTo(afterDrag!.toolbarBottom, 0);
+  expect(afterDrag!.panelHeaderTop).toBeCloseTo(afterDrag!.toolbarBottom, 0);
 
   // Keyboard nudges the same separator.
   const draggedWidth = (await sheet.boundingBox())!.width;
@@ -169,7 +169,7 @@ test("workflows editor fits every width from tablet up without page scroll", asy
   page,
 }) => {
   await setupWorkflowsPage(page);
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   // 768px used to overflow because the pane carried a hard 760px min-width on

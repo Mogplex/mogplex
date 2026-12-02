@@ -13,7 +13,7 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   await setupWorkflowsPage(page, "dark");
 
   await page.setViewportSize({ width: 2048, height: 1152 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   await expect(page.locator(".react-flow.dark")).toBeVisible();
@@ -22,7 +22,7 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   ).toBeVisible();
   await expect(page.locator(".react-flow__minimap")).toBeVisible();
   await expect(page.getByTestId("flow-node-library")).toBeVisible();
-  await expect(page.getByTestId("flow-library-current-trigger")).toBeVisible();
+  await expect(page.getByTestId("flow-trigger-preset-schedule")).toBeVisible();
   await expect(page.getByTestId("flow-library-add-agent")).toBeVisible();
   await expect(page.getByTestId("flow-library-icon-mogplex")).toBeVisible();
   await expect(page.getByTestId("flow-execution-log")).toBeVisible();
@@ -31,17 +31,20 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   await page.locator(".react-flow__viewport").waitFor({ state: "attached" });
   await expect.poll(() => getCanvasScale(page)).toBeLessThanOrEqual(1);
   const canvasBox = await page.locator(".react-flow").boundingBox();
+  const headerBox = await page.getByTestId("flow-editor-header").boundingBox();
   const viewTabsBox = await page.getByTestId("flow-view-tabs").boundingBox();
-  const insertToolbarBox = await page
-    .getByTestId("flow-insert-toolbar")
-    .boundingBox();
   expect(canvasBox).not.toBeNull();
+  expect(headerBox).not.toBeNull();
   expect(viewTabsBox).not.toBeNull();
-  expect(insertToolbarBox).not.toBeNull();
+  // One 48px header row carries the view switch; nothing floats over the
+  // canvas and no second toolbar row sits between the header and the canvas.
+  expect(headerBox!.height).toBe(48);
   expect(viewTabsBox!.y + viewTabsBox!.height).toBeLessThanOrEqual(
-    canvasBox!.y
+    headerBox!.y + headerBox!.height
   );
-  expect(insertToolbarBox!.y - canvasBox!.y).toBeLessThanOrEqual(16);
+  expect(canvasBox!.y - (headerBox!.y + headerBox!.height)).toBeLessThanOrEqual(
+    1
+  );
 
   const controlsButtonBg = await page
     .locator(".react-flow__controls-button")
@@ -157,18 +160,16 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   });
 
   await page.setViewportSize({ width: 1180, height: 720 });
-  await expect(page.getByTestId("flow-name-input-desktop")).not.toBeVisible();
-  await expect(page.getByTestId("flow-name-input-compact")).toBeVisible();
-  await page.getByTestId("flow-name-input-compact").fill("Laptop rename");
-  await expect(page.getByTestId("flow-name-input-compact")).toHaveValue(
+  await page.getByTestId("flow-name-input").fill("Laptop rename");
+  await expect(page.getByTestId("flow-name-input")).toHaveValue(
     "Laptop rename"
   );
 
-  // Below the wrap point the inline name has no room, so the rename field falls
-  // back to its own full-width row rather than being squeezed to nothing.
+  // Phone widths still scroll the pane horizontally — the editor has a floor
+  // below which its controls cannot honestly coexist. The floor is 560px, not
+  // the old 760px, so tablets and half-width desktop windows now fit. The
+  // header shares that floor, so its actions stay reachable by scrolling.
   await page.setViewportSize({ width: 390, height: 720 });
-  await expect(page.getByTestId("flow-name-input-compact")).not.toBeVisible();
-  await expect(page.getByTestId("flow-name-input-wrapped")).toBeVisible();
   const scrollMetrics = await page.locator(".flows-pane").evaluate((pane) => {
     const scrollContainer = pane.parentElement?.parentElement;
     return {
@@ -176,36 +177,29 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
       scrollWidth: scrollContainer?.scrollWidth ?? 0,
     };
   });
-  const railBox = await page
-    .locator(".flows-pane-grid > aside:not(.flows-inspector)")
-    .boundingBox();
   const gridBox = await page.locator(".flows-pane-grid").boundingBox();
-  const compactRenameBox = await page
-    .getByTestId("flow-name-input-wrapped")
+  const narrowHeaderBox = await page
+    .getByTestId("flow-editor-header")
     .boundingBox();
   const publishButtonBox = await page
     .getByTestId("flow-publish-button")
     .boundingBox();
-  expect(railBox).not.toBeNull();
   expect(gridBox).not.toBeNull();
-  expect(compactRenameBox).not.toBeNull();
+  expect(narrowHeaderBox).not.toBeNull();
   expect(publishButtonBox).not.toBeNull();
-  const railRight = railBox!.x + railBox!.width;
-
-  // Phone widths still scroll the pane horizontally — the editor has a floor
-  // below which its controls cannot honestly coexist. The floor is 560px, not
-  // the old 760px, so tablets and half-width desktop windows now fit.
   expect(scrollMetrics.scrollWidth).toBeGreaterThan(scrollMetrics.clientWidth);
   expect(gridBox!.width).toBeGreaterThanOrEqual(560);
   expect(gridBox!.width).toBeLessThan(760);
-  expect(compactRenameBox!.x).toBeGreaterThanOrEqual(railRight);
-  expect(compactRenameBox!.width).toBeGreaterThan(120);
-  expect(publishButtonBox!.x).toBeGreaterThanOrEqual(railRight);
+  expect(narrowHeaderBox!.width).toBeGreaterThanOrEqual(560);
+  expect(narrowHeaderBox!.height).toBe(48);
+  expect(publishButtonBox!.x + publishButtonBox!.width).toBeLessThanOrEqual(
+    narrowHeaderBox!.x + narrowHeaderBox!.width
+  );
 
   // Navigate to Automations through the test scope — the page where the tablet overflow was reported —
   // and verify the top-bar no longer causes page-level horizontal scroll at 768px.
   await page.setViewportSize({ width: 768, height: 720 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
   const tabletPageMetrics = await page.evaluate(() => ({
     clientWidth: document.documentElement.clientWidth,
@@ -235,34 +229,31 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
     tabletActionsBox!.x < tabletTabsBox!.x + tabletTabsBox!.width;
   expect(tabsOverlapActions).toBe(false);
 
-  await page.getByRole("button", { name: "Collapse sidebar" }).click();
-  const expandSidebarButton = page.getByRole("button", {
-    name: "Expand sidebar",
-  });
-  const expandSidebarBox = await expandSidebarButton.boundingBox();
-  const saveStatusBox = await page
-    .getByTestId("flow-save-status")
+  // The palette collapses to a 44px icon strip instead of disappearing.
+  await page.getByRole("button", { name: "Collapse node palette" }).click();
+  const paletteStripBox = await page
+    .getByTestId("flow-node-library")
     .boundingBox();
-  expect(expandSidebarBox).not.toBeNull();
-  expect(saveStatusBox).not.toBeNull();
-  expect(expandSidebarBox!.x + expandSidebarBox!.width).toBeLessThanOrEqual(
-    saveStatusBox!.x
-  );
+  expect(paletteStripBox).not.toBeNull();
+  expect(paletteStripBox!.width).toBe(44);
+  await page.getByRole("button", { name: "Expand node palette" }).click();
+  await expect(page.getByPlaceholder("Search nodes…")).toBeVisible();
 
-  // The centred pill needs ~1024px of *editor column*, which the app-shell
-  // sidebar pushes well past a 1280px viewport.
+  // At desktop width the name and the view switch share the row without
+  // overlapping the actions.
   await page.setViewportSize({ width: 1760, height: 720 });
-  await expect(page.getByTestId("flow-name-input-desktop")).toBeVisible();
-
-  // The centered header pill must stay in flow with the action cluster —
-  // absolute centering let it overlap the Add agent button at xl widths.
-  const pillBox = await page.getByTestId("flow-header-pill").boundingBox();
+  const nameBox = await page.getByTestId("flow-name-input").boundingBox();
+  const desktopTabsBox = await page.getByTestId("flow-view-tabs").boundingBox();
   const desktopActionsBox = await page
     .getByTestId("flow-header-actions")
     .boundingBox();
-  expect(pillBox).not.toBeNull();
+  expect(nameBox).not.toBeNull();
+  expect(desktopTabsBox).not.toBeNull();
   expect(desktopActionsBox).not.toBeNull();
-  expect(pillBox!.x + pillBox!.width).toBeLessThanOrEqual(desktopActionsBox!.x);
+  expect(nameBox!.x + nameBox!.width).toBeLessThanOrEqual(desktopTabsBox!.x);
+  expect(desktopTabsBox!.x + desktopTabsBox!.width).toBeLessThanOrEqual(
+    desktopActionsBox!.x
+  );
 
   await page
     .locator(".react-flow__node")
@@ -339,7 +330,7 @@ test("persisted workflow nodes stay visible when the assistant sheet opens", asy
   );
 
   await page.setViewportSize({ width: 1280, height: 768 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
   await page.getByTestId("flow-assistant-toggle").click();
   await expect(page.getByTestId("flow-assistant-panel")).toBeVisible();
@@ -370,7 +361,7 @@ test("workflow assistant opens in the right sheet without covering the canvas", 
 }) => {
   await setupWorkflowsPage(page, "dark");
   await page.setViewportSize({ width: 2048, height: 1152 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   await page.getByTestId("flow-assistant-toggle").click();
@@ -411,7 +402,7 @@ test("agent harness choices stack vertically with visible labels and the Mogplex
 }) => {
   await setupWorkflowsPage(page, "dark");
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   await page

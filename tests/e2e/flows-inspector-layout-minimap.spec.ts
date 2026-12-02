@@ -4,7 +4,7 @@ import { setupWorkflowsPage } from "./helpers/flows-inspector-layout-fixtures";
 test("canvas minimap scales with the viewport", async ({ page }) => {
   await setupWorkflowsPage(page);
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   const minimap = page.locator(".react-flow__minimap");
@@ -29,7 +29,7 @@ test("canvas minimap scales with the viewport", async ({ page }) => {
 test("minimap pan scale matches its rendered size", async ({ page }) => {
   await setupWorkflowsPage(page);
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".react-flow__minimap")).toBeVisible();
 

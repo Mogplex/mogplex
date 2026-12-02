@@ -241,10 +241,9 @@ export { ExecutionBar, type ExecutionBarProps } from "./execution-bar";
 
 // Editor toolbar
 export {
-  EditorToolbarHeader,
-  EditorToolbarWrappedName,
+  EditorHeader,
   EditorToolbarLegacyBanner,
-  type EditorToolbarProps,
+  type EditorHeaderProps,
 } from "./editor-toolbar";
 
 // Node library sidebar

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildAutomationEditorHref,
   buildAutomationsHref,
+  isAutomationEditorPath,
   parseAutomationsView,
 } from "./automations-route";
 
@@ -57,5 +59,28 @@ describe("automations route", () => {
       "flows"
     );
     expect(back).toBe("/alex/automations?flow=flow-1&installation=42");
+  });
+
+  it("should build the editor URL for one automation, optionally on its runs", () => {
+    expect(buildAutomationEditorHref("alex", "flow-1")).toBe(
+      "/alex/automations/flow-1"
+    );
+    expect(buildAutomationEditorHref("acme", "a b", { tab: "runs" })).toBe(
+      "/acme/automations/a%20b?tab=runs"
+    );
+  });
+
+  it("should recognise pages inside one automation, not the list", () => {
+    expect(isAutomationEditorPath("/alex/automations/flow-1", "alex")).toBe(
+      true
+    );
+    expect(isAutomationEditorPath("/alex/automations", "alex")).toBe(false);
+    expect(isAutomationEditorPath("/alex/automations/", "alex")).toBe(false);
+    expect(
+      isAutomationEditorPath("/alex/automations/flow-1/runs/r1", "alex")
+    ).toBe(true);
+    expect(isAutomationEditorPath("/acme/automations/flow-1", "alex")).toBe(
+      false
+    );
   });
 });

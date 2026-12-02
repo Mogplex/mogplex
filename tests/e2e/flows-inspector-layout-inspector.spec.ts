@@ -144,11 +144,11 @@ test("inspector empty state stays reachable on a short viewport", async ({
   await setupWorkflowsPage(page);
   // Short enough that the icon, copy and node/connection counts cannot all fit.
   // Width must be >= 1520 so the flows container (minus ~240px sidebar) exceeds
-  // the 1280px dock-mode threshold. The Automations page header and section
-  // tabs take ~120px above the canvas, so this leaves the inspector the same
-  // short height the retired /workflows route gave it at 380px.
-  await page.setViewportSize({ width: 1600, height: 500 });
-  await page.goto("/alex/automations");
+  // the 1280px dock-mode threshold. Only the 48px editor header sits above
+  // the canvas, so 400px leaves the inspector about the same short height the
+  // retired /workflows route gave it at 380px.
+  await page.setViewportSize({ width: 1600, height: 400 });
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   const inspector = page.locator(".flows-inspector");
@@ -188,7 +188,7 @@ test("inspector empty panel minimizes and restores", async ({ page }) => {
   // Width must be >= 1520 so the flows container (minus ~240px sidebar) exceeds
   // the 1280px dock-mode threshold where minimize/expand controls appear.
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/alex/automations");
+  await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
 
   const inspector = page.locator(".flows-inspector");
