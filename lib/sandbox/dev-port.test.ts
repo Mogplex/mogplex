@@ -131,9 +131,9 @@ it("retains framework fallback when no static pin is present", async () => {
 it("distinguishes missing files from a GitHub access failure", async () => {
   const fetch = vi
     .spyOn(globalThis, "fetch")
-    .mockResolvedValue(new Response("missing", { status: 404 }));
+    .mockImplementation(async () => new Response("missing", { status: 404 }));
   expect(await detectGithubDevPort(repoInput)).toBeNull();
-  fetch.mockResolvedValue(new Response("denied", { status: 403 }));
+  fetch.mockImplementation(async () => new Response("denied", { status: 403 }));
   await expect(detectGithubDevPort(repoInput)).rejects.toThrow("GitHub 403");
 });
 

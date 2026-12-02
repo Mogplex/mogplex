@@ -126,3 +126,23 @@ it("reports directory-probe failures rather than returning an unrelated default"
     sandboxRepositoryFiles(sandbox).listDirectories("apps")
   ).rejects.toThrow("Could not inspect workspace directories");
 });
+
+it("should retry a probe whose earlier request failed", async () => {
+  let calls = 0;
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+    calls += 1;
+    if (calls === 1) throw new TypeError("fetch failed");
+    return new Response("name = 'app'", { status: 200 });
+  });
+  const files = githubRepositoryFiles({
+    repoFullName: "acme/repo",
+    githubToken: "fixture",
+    ref: "main",
+  });
+
+  await expect(files.readText("pyproject.toml")).rejects.toThrow(
+    "fetch failed"
+  );
+  await expect(files.readText("pyproject.toml")).resolves.toBe("name = 'app'");
+  expect(calls).toBe(2);
+});
