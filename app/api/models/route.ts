@@ -414,7 +414,8 @@ export function createModelsPatchHandler(
 
     const jsonBody = await parseJsonBody(request);
     if (!jsonBody.ok) return jsonBody.response;
-    const body = jsonBody.body as Record<string, unknown>;
+    // JSON `null` parses fine; treat it like any other body without fields.
+    const body = (jsonBody.body ?? {}) as Record<string, unknown>;
     const modelId = typeof body.model_id === "string" ? body.model_id : "";
     const isEnabled = body.is_enabled;
 
