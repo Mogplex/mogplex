@@ -354,6 +354,14 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     close();
   }, [close, model.layout, overlay, restoreGraph]);
 
+  // An overlay can also vanish without close(), when the editor switches to
+  // another automation; the palette still comes back as it was.
+  useEffect(() => {
+    if (overlay || paletteBeforeRef.current === null) return;
+    setSidebarCollapsed(paletteBeforeRef.current);
+    paletteBeforeRef.current = null;
+  }, [overlay, setSidebarCollapsed]);
+
   // Bring a new proposal or diff into view once its ghosts are measured, so
   // the fit sees the laid-out graph rather than the first guess at it.
   const overlayKey =

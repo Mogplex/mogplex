@@ -180,7 +180,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   } = useFlowSandboxTestState({ selectedFlowId })
 
   // An assistant patch or version diff drawn over the draft; the draft itself is untouched.
-  const overlayModel = useFlowGraphOverlayModel(draft)
+  const overlayModel = useFlowGraphOverlayModel(draft, selectedFlowId)
 
   // Derived value hooks
   const derivedSelection = useFlowDerivedSelection({

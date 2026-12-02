@@ -237,16 +237,37 @@ export async function stubAssistantTurns(page: Page, turns: AssistantTurn[]) {
   return requests;
 }
 
+/** A second automation to switch to, never published. */
+export const otherFlowPayload = {
+  ...flowPayload,
+  id: "flow-2",
+  name: "Nightly triage",
+  published_version_id: null,
+  published_version: null,
+  draft_graph: patchDraftGraph,
+};
+
 /**
  * The editor on a flow with a live v2 and an older v1, Slack connected.
- * Saves land in the stub, so `getFlow()` is what the server would hold.
+ * Saves land in the stub, so `getFlow()` is what the server would hold, and
+ * `getOtherFlow()` what it would hold for the second automation.
  */
 export async function setupPatchEditor(page: Page, theme: "light" | "dark") {
   await page.setViewportSize({ width: 1440, height: 900 });
   let currentFlow = structuredClone(patchFlowPayload);
+  let otherFlow = structuredClone(otherFlowPayload);
   await setupWorkflowsPage(page, theme, { flows: [patchFlowPayload] });
   await page.route("**/api/flows", (route) =>
-    fulfillJson(route, [currentFlow])
+    fulfillJson(route, [currentFlow, otherFlow])
+  );
+  await page.route("**/api/flows/flow-2", async (route) => {
+    if (route.request().method() === "PUT") {
+      otherFlow = { ...otherFlow, ...route.request().postDataJSON() };
+    }
+    await fulfillJson(route, otherFlow);
+  });
+  await page.route(/\/api\/flows\/flow-2\/runs\?/, (route) =>
+    fulfillJson(route, { runs: [] })
   );
   await page.route("**/api/flows/flow-1", async (route) => {
     if (route.request().method() === "PUT") {
@@ -288,7 +309,7 @@ export async function setupPatchEditor(page: Page, theme: "light" | "dark") {
       ? fulfillJson(route, { version })
       : fulfillJson(route, { error: "Version not found" }, 404);
   });
-  return { getFlow: () => currentFlow };
+  return { getFlow: () => currentFlow, getOtherFlow: () => otherFlow };
 }
 
 /** Node ids of a saved graph, sorted, for comparing what reached the server. */

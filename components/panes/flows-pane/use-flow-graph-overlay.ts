@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   draftToGraph,
   type FlowCanvasNode,
@@ -7,6 +7,7 @@ import {
 import {
   describeFlowGraphPatch,
   diffFlowGraphs,
+  flowGraphLayoutDiffers,
   type FlowPatchChange,
 } from "@/lib/flows/graph-patch";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@/lib/flows/graph-patch-layout";
 import {
   overlayFlowGraphPatch,
+  overlayForFlow,
   type GhostNodeFlags,
 } from "@/lib/flows/graph-patch-overlay";
 import type { FlowVersionDetail } from "@/lib/flows/version-summary";
@@ -48,9 +50,44 @@ export type GhostSizes = Record<string, GhostNodeFlags["measured"]>;
  * standing in for its node. Actions live in `useFlowGraphOverlayActions`,
  * which needs the draft's updaters.
  */
-export function useFlowGraphOverlayModel(draft: FlowDraftSnapshot | null) {
-  const [overlay, setOverlay] = useState<FlowGraphOverlay | null>(null);
+export function useFlowGraphOverlayModel(
+  draft: FlowDraftSnapshot | null,
+  /** The automation the draft belongs to; an overlay stays with its own. */
+  flowId: string | null
+) {
+  const [scoped, setScoped] = useState<{
+    flowId: string;
+    overlay: FlowGraphOverlay;
+  } | null>(null);
   const [ghostSizes, setGhostSizes] = useState<GhostSizes>({});
+  const overlay = overlayForFlow(scoped, flowId);
+  // Leaving the automation drops its overlay for good, so coming back to it
+  // later does not bring an old diff or patch back.
+  useEffect(() => {
+    setScoped((current) =>
+      current && current.flowId !== flowId ? null : current
+    );
+    setGhostSizes({});
+  }, [flowId]);
+
+  /** Sets (or updates) the overlay of the automation open now. */
+  const setOverlay = useCallback(
+    (
+      update:
+        | FlowGraphOverlay
+        | null
+        | ((current: FlowGraphOverlay | null) => FlowGraphOverlay | null)
+    ) => {
+      setScoped((current) => {
+        const resolved =
+          typeof update === "function"
+            ? update(overlayForFlow(current, flowId))
+            : update;
+        return resolved && flowId ? { flowId, overlay: resolved } : null;
+      });
+    },
+    [flowId]
+  );
 
   const draftGraph = useMemo(
     () => (draft ? draftToGraph(draft) : null),
@@ -71,6 +108,14 @@ export function useFlowGraphOverlayModel(draft: FlowDraftSnapshot | null) {
     () =>
       patch && comparison ? describeFlowGraphPatch(patch, comparison) : [],
     [comparison, patch]
+  );
+  // A version can differ from the draft in layout alone; Restore still applies.
+  const layoutDiffers = useMemo(
+    () =>
+      overlay?.kind === "version" && comparison
+        ? flowGraphLayoutDiffers(comparison.base, comparison.next)
+        : false,
+    [comparison, overlay?.kind]
   );
 
   const ghostIds = useMemo(
@@ -147,6 +192,7 @@ export function useFlowGraphOverlayModel(draft: FlowDraftSnapshot | null) {
     patch,
     layout,
     changes,
+    layoutDiffers,
     ghostIds,
     proposedIds,
     viewDraft,

@@ -4,6 +4,7 @@ import {
   applyFlowGraphPatch,
   describeFlowGraphPatch,
   diffFlowGraphs,
+  flowGraphLayoutDiffers,
   isEmptyFlowGraphPatch,
   summarizeFlowGraphPatch,
 } from "./graph-patch";
@@ -283,5 +284,20 @@ describe("summarizeFlowGraphPatch", () => {
       "−2 edges",
     ]);
     expect(summarizeFlowGraphPatch(diffFlowGraphs(base, base))).toEqual([]);
+  });
+});
+
+describe("flowGraphLayoutDiffers", () => {
+  it("should notice a node moved where the diff sees no change", () => {
+    const moved: FlowGraph = {
+      ...base,
+      nodes: base.nodes.map((n, index) =>
+        index === 0 ? { ...n, position: { x: 999, y: 40 } } : n
+      ),
+    };
+
+    expect(isEmptyFlowGraphPatch(diffFlowGraphs(base, moved))).toBe(true);
+    expect(flowGraphLayoutDiffers(base, moved)).toBe(true);
+    expect(flowGraphLayoutDiffers(base, base)).toBe(false);
   });
 });

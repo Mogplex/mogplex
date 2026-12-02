@@ -81,6 +81,7 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
     <FlowPatchReviewPanel
       overlay={overlay}
       changes={model.changes}
+      layoutDiffers={model.layoutDiffers}
       liveVersionId={selectedFlow?.published_version_id ?? null}
       onSelectChange={actions.selectChange}
       onRestore={actions.restoreVersion}

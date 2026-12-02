@@ -6,6 +6,7 @@ import {
   PATCH_EDGE_REMOVED_CLASS,
   isPatchEdgeId,
   overlayFlowGraphPatch,
+  overlayForFlow,
 } from "./graph-patch-overlay";
 
 function node(id: string, type: FlowNode["type"], label: string): FlowNode {
@@ -183,5 +184,17 @@ describe("overlayFlowGraphPatch", () => {
 
     expect(nodes.filter((n) => n.id === "notify")).toHaveLength(1);
     expect(nodes.find((n) => n.id === "notify")?.data.label).toBe("Mine");
+  });
+});
+
+describe("overlayForFlow", () => {
+  it("should hand an overlay only to the automation it was opened on", () => {
+    const scoped = { flowId: "flow-1", overlay: { kind: "version" } };
+
+    expect(overlayForFlow(scoped, "flow-1")).toBe(scoped.overlay);
+    // Switching automations in place must not carry a diff or patch across.
+    expect(overlayForFlow(scoped, "flow-2")).toBeNull();
+    expect(overlayForFlow(scoped, null)).toBeNull();
+    expect(overlayForFlow(null, "flow-1")).toBeNull();
   });
 });

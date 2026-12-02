@@ -113,6 +113,22 @@ export function diffFlowGraphs(
   return patch;
 }
 
+/**
+ * Whether a node both graphs share sits somewhere else in `next`. The diff
+ * ignores layout, so this is what tells a version that only rearranges the
+ * draft apart from one that matches it.
+ */
+export function flowGraphLayoutDiffers(base: FlowGraph, next: FlowGraph) {
+  const baseById = new Map(base.nodes.map((node) => [node.id, node.position]));
+  return next.nodes.some((node) => {
+    const before = baseById.get(node.id);
+    return (
+      before !== undefined &&
+      (before.x !== node.position.x || before.y !== node.position.y)
+    );
+  });
+}
+
 export function isEmptyFlowGraphPatch(patch: FlowGraphPatch) {
   return (
     patch.added.length === 0 &&

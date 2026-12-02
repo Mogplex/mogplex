@@ -304,4 +304,36 @@ test.describe("Automation assistant patch", () => {
       .poll(() => savedNodeIds(getFlow().draft_graph))
       .toEqual(["agent-1", "end", "post-summary", "start"]);
   });
+
+  test("should close a version diff when the editor switches to another automation", async ({
+    page,
+  }) => {
+    const { getOtherFlow } = await setupPatchEditor(page, "light");
+    await page.goto("/alex/automations/flow-1");
+    await page.getByTestId("flow-version-menu").click();
+    await page.getByTestId("flow-version-1").click();
+    await expect(page.getByTestId("flow-patch-review")).toContainText(
+      "v1 vs draft"
+    );
+
+    await page.getByTestId("flow-switcher").click();
+    await page.getByRole("menuitem", { name: "Nightly triage" }).click();
+    await expect(page.getByTestId("flow-name-input")).toHaveValue(
+      "Nightly triage"
+    );
+
+    // flow-1's v1 is not drawn over, or restorable into, another automation.
+    await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
+    await expect(page.getByTestId("flow-version-restore")).toHaveCount(0);
+    await expect(canvasNode(page, "label-pr")).toHaveAttribute(
+      "data-variant",
+      "default"
+    );
+    expect(savedNodeIds(getOtherFlow().draft_graph)).toEqual([
+      "agent-1",
+      "end",
+      "label-pr",
+      "start",
+    ]);
+  });
 });

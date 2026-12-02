@@ -40,6 +40,8 @@ function formatVersionDate(iso: string) {
 export interface FlowPatchReviewPanelProps {
   overlay: FlowGraphOverlay
   changes: FlowPatchChange[]
+  /** A version that only rearranges the draft's nodes. */
+  layoutDiffers: boolean
   liveVersionId: string | null
   onSelectChange: (nodeId: string) => void
   onRestore: () => void
@@ -51,7 +53,7 @@ export interface FlowPatchReviewPanelProps {
  * change, one line per node. For a patch, a line selects its node so it can be
  * tuned before accepting; for a version, Restore makes the draft that version.
  */
-export function FlowPatchReviewPanel({ overlay, changes, liveVersionId, onSelectChange, onRestore, onClose }: FlowPatchReviewPanelProps) {
+export function FlowPatchReviewPanel({ overlay, changes, layoutDiffers, liveVersionId, onSelectChange, onRestore, onClose }: FlowPatchReviewPanelProps) {
   const isPatch = overlay.kind === "patch"
   const kicker = isPatch
     ? `Patch · ${changes.length} change${changes.length === 1 ? "" : "s"}`
@@ -77,7 +79,11 @@ export function FlowPatchReviewPanel({ overlay, changes, liveVersionId, onSelect
         {published ? <p className="mb-3 text-xs text-muted-foreground">Published {published}. Outlined nodes show how it differs from your draft.</p> : null}
         {changes.length === 0 ? (
           <p data-testid="flow-patch-review-empty" className="text-sm text-muted-foreground">
-            {isPatch ? "The assistant left the graph as it is." : "This version matches your draft."}
+            {isPatch
+              ? "The assistant left the graph as it is."
+              : layoutDiffers
+                ? "Same steps as your draft, laid out differently. Restore brings back its layout."
+                : "This version matches your draft."}
           </p>
         ) : (
           <ul data-testid="flow-patch-review-changes" className="flex flex-col gap-1">
@@ -115,7 +121,7 @@ export function FlowPatchReviewPanel({ overlay, changes, liveVersionId, onSelect
       {isPatch ? null : (
         <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
           <Button type="button" variant="ghost" size="sm" className="h-8 text-[13px]" onClick={onClose}>Close</Button>
-          <Button type="button" size="sm" data-testid="flow-version-restore" className="h-8 text-[13px] font-semibold shadow-none" disabled={changes.length === 0} onClick={onRestore}>
+          <Button type="button" size="sm" data-testid="flow-version-restore" className="h-8 text-[13px] font-semibold shadow-none" disabled={changes.length === 0 && !layoutDiffers} onClick={onRestore}>
             Restore v{overlay.version.version_number}
           </Button>
         </div>

@@ -40,6 +40,20 @@ function withVariant(data: Record<string, unknown>, variant: FlowNodeVariant) {
   return { ...data, display: { ...display, variant } };
 }
 
+/**
+ * An overlay belongs to the automation it was opened on. When the editor
+ * switches automations in place, the other one sees no overlay, so a diff
+ * or patch can never be drawn over, accepted into or restored into it.
+ */
+export function overlayForFlow<T>(
+  scoped: { flowId: string; overlay: T } | null,
+  flowId: string | null
+): T | null {
+  return scoped && flowId !== null && scoped.flowId === flowId
+    ? scoped.overlay
+    : null;
+}
+
 export function isPatchEdgeId(id: string) {
   return id.startsWith(PATCH_EDGE_ID_PREFIX);
 }
