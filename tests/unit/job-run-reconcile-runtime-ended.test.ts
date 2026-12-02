@@ -295,9 +295,17 @@ for (const runtimeStatus of ["FAILED", "CANCELED"]) {
       {
         jobRuns: [runningTriggerJob("job-cancelling", "run_cancelling")],
         triggers,
+        flowNodeRuns: [
+          {
+            id: "node-open",
+            job_run_id: "job-cancelling",
+            status: "running",
+            started_at: startedAt,
+          },
+        ],
         cancelImpl: noCancel,
       },
-      async ({ jobRuns, dispatchEvents }) => {
+      async ({ jobRuns, flowNodeRuns, dispatchEvents }) => {
         const { reconcileAutomationJobRuns } = await loadJobRunCancelModule();
 
         const results = await reconcileAutomationJobRuns(10, {
@@ -321,6 +329,8 @@ for (const runtimeStatus of ["FAILED", "CANCELED"]) {
         assert.equal(jobRuns[0]?.status, "running");
         assert.equal(jobRuns[0]?.error, null);
         assert.equal(jobRuns[0]?.cancel_reason, "USER_REQUESTED");
+        // Closed here first; the user's cancel finds nothing left to close.
+        assert.equal(flowNodeRuns[0]?.status, "cancelled");
         assert.equal(dispatchEvents.length, 0);
       }
     );

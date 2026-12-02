@@ -49,15 +49,17 @@ export const defaultRuntimeReconcileDeps: RuntimeReconcileDeps = {
 };
 
 /**
- * Loads job runs the reconcile cron acts on: open cancel requests first, then
- * running Trigger jobs, oldest first so a full batch cannot starve old rows.
+ * Loads job runs the reconcile cron acts on: open cancel requests on rows
+ * that can still be cancelled, then running Trigger jobs, oldest first. The
+ * batch is shared; a cancel request on a row that already finished never
+ * clears, so it is excluded or it would hold a slot on every tick.
  */
 export async function loadJobRunReconcileCandidates(limit: number) {
   const { data, error } = await supabaseAdmin
     .from("job_runs")
     .select(JOB_RUN_CONTROL_SELECT)
     .or(
-      "and(cancel_requested_at.not.is.null,cancelled_at.is.null),and(status.eq.running,runtime_provider.eq.trigger,workflow_run_id.is.null)"
+      "and(cancel_requested_at.not.is.null,cancelled_at.is.null,status.neq.success,status.neq.failed,status.neq.cancelled),and(status.eq.running,runtime_provider.eq.trigger,workflow_run_id.is.null)"
     )
     .order("cancel_requested_at", { ascending: true, nullsFirst: false })
     .order("started_at", { ascending: true, nullsFirst: true })
@@ -202,8 +204,9 @@ async function finalizeAfterRuntimeEnded(
 
   // Children first, as cancelAutomationJobRun does: once the row is terminal
   // it leaves the candidate set, so a failed child update would never be
-  // retried. A task that finished on its own leaves no open children, so
-  // losing the race below closes nothing that was still in use.
+  // retried. If the write below loses, a task that finished on its own left
+  // no open children; a user cancel would close the same children itself,
+  // so they end closed either way, with this reason instead of the user's.
   await cancelPendingFlowWaits(candidate.id, endedAt);
   await cancelRunningFlowNodeRuns(candidate.id, reason, endedAt);
 

@@ -36,6 +36,8 @@ describe("loadJobRunReconcileCandidates", () => {
          now(), now() - interval '5 hours', null, null),
         ('cancel-requested', 'pending', 'trigger', null, null,
          now(), null, now() - interval '1 minute', null),
+        ('cancel-lost-to-success', 'success', 'trigger', 'run_h', null,
+         now(), now() - interval '5 hours', now() - interval '3 hours', null),
         ('cancel-done', 'cancelled', 'trigger', 'run_g', null,
          now(), now() - interval '5 hours', now() - interval '2 hours',
          now() - interval '2 hours');
