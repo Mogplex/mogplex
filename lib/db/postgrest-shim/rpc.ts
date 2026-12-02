@@ -186,11 +186,38 @@ export async function getFunctionShape(
   return shape;
 }
 
+/** An rpc result plus whether the function returns a set of rows. */
+export type RpcExecution = { result: ShimResult; returnsSet: boolean };
+
 export async function executeRpc(
   db: Queryable,
   functionShapes: Map<string, FunctionShape>,
   name: string,
   args: Record<string, unknown> = {}
+): Promise<ShimResult> {
+  return (await runRpc(db, functionShapes, name, args)).result;
+}
+
+/** Run an rpc and report its set-ness, which `.single()` narrowing needs. */
+export async function runRpc(
+  db: Queryable,
+  functionShapes: Map<string, FunctionShape>,
+  name: string,
+  args: Record<string, unknown> = {}
+): Promise<RpcExecution> {
+  let returnsSet = false;
+  const result = await callRpc(db, functionShapes, name, args, (shape) => {
+    returnsSet = shape.returnsSet;
+  });
+  return { result, returnsSet };
+}
+
+async function callRpc(
+  db: Queryable,
+  functionShapes: Map<string, FunctionShape>,
+  name: string,
+  args: Record<string, unknown>,
+  onShape: (shape: FunctionShape) => void
 ): Promise<ShimResult> {
   try {
     const shape = await getFunctionShape(
@@ -199,6 +226,7 @@ export async function executeRpc(
       name,
       Object.keys(args)
     );
+    onShape(shape);
     const sql = new SqlBuilder();
     const argList = Object.entries(args)
       .map(([key, value]) => {
@@ -260,13 +288,16 @@ export type RpcRequest = Promise<ShimResult> & {
 /**
  * Narrow a set-returning rpc result to one row, as PostgREST does for
  * `.single()` (exactly one row) and `.maybeSingle()` (zero or one row).
- * Scalar results and errors pass through unchanged.
+ * A non-set function already returns one value, even when that value is an
+ * array, so it passes through unchanged, as do errors.
  */
 export function narrowRpcResult(
-  result: ShimResult,
+  { result, returnsSet }: RpcExecution,
   requireRow: boolean
 ): ShimResult {
-  if (result.error || !Array.isArray(result.data)) return result;
+  if (!returnsSet || result.error || !Array.isArray(result.data)) {
+    return result;
+  }
   const rows: unknown[] = result.data;
   if (rows.length > 1 || (requireRow && rows.length === 0)) {
     return {
@@ -285,9 +316,13 @@ export function narrowRpcResult(
  * supabase-js call sites such as `.rpc(name, args).maybeSingle()` work on the
  * Neon backend. Awaiting the request directly still yields the raw result.
  */
-export function createRpcRequest(result: Promise<ShimResult>): RpcRequest {
-  return Object.assign(result, {
-    single: () => result.then((value) => narrowRpcResult(value, true)),
-    maybeSingle: () => result.then((value) => narrowRpcResult(value, false)),
-  });
+export function createRpcRequest(execution: Promise<RpcExecution>): RpcRequest {
+  return Object.assign(
+    execution.then(({ result }) => result),
+    {
+      single: () => execution.then((value) => narrowRpcResult(value, true)),
+      maybeSingle: () =>
+        execution.then((value) => narrowRpcResult(value, false)),
+    }
+  );
 }

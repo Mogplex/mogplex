@@ -203,6 +203,12 @@ describe("rpc", () => {
     expect(scalar.error).toBeNull();
     expect(scalar.data).toBe("answer:why");
 
+    // A non-set function returns one value even when that value is an array.
+    const payload = [{ slug: "first" }, { slug: "second" }];
+    const array = await db.rpc("echo_json", { p_payload: payload }).single();
+    expect(array.error).toBeNull();
+    expect(array.data).toEqual(payload);
+
     const failed = await db.rpc("raise_no_data").maybeSingle();
     expect(failed.error?.code).toBe("P0002");
   });

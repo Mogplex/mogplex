@@ -15,7 +15,7 @@ import type { Queryable } from "./sql";
 import { PostgrestShimBuilder } from "./postgrest-shim/builder";
 import {
   createRpcRequest,
-  executeRpc,
+  runRpc,
   type FunctionShape,
   type RpcRequest,
 } from "./postgrest-shim/rpc";
@@ -77,7 +77,7 @@ export function createPostgrestShim(db: Queryable): PostgrestShim {
     },
 
     rpc(name, args = {}) {
-      return createRpcRequest(executeRpc(db, functionShapes, name, args));
+      return createRpcRequest(runRpc(db, functionShapes, name, args));
     },
 
     auth: authShim,
