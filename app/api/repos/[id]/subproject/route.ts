@@ -12,7 +12,7 @@ export async function POST(
   if (userId instanceof Response) return userId;
   const { id } = await params;
 
-  const jsonBody = await parseJsonBody(req);
+  const jsonBody = await parseJsonBody(req, { requireObject: true });
   if (!jsonBody.ok) return jsonBody.response;
   const body = jsonBody.body;
   const rootDir = normalizeRootDirectory(body.root_directory);

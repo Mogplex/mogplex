@@ -46,7 +46,7 @@ export async function runAuthorizedControlChat(
     background?: import("@/lib/control/background-context").ControlBackgroundExecution;
   }
 ) {
-  const jsonBody = await parseJsonBody(req);
+  const jsonBody = await parseJsonBody(req, { requireObject: true });
   if (!jsonBody.ok) return jsonBody.response;
   const rawBody = jsonBody.body as Omit<
     ControlChatRequestBody,

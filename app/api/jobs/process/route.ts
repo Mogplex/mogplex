@@ -26,7 +26,7 @@ export function createJobsProcessPostHandler(
     const authResponse = requireMachineApiAuth(request, "/api/jobs/process");
     if (authResponse) return authResponse;
 
-    const jsonBody = await parseJsonBody(request);
+    const jsonBody = await parseJsonBody(request, { requireObject: true });
     if (!jsonBody.ok) return jsonBody.response;
     const { jobId } = jsonBody.body;
     if (!jobId) {

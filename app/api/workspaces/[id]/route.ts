@@ -139,7 +139,7 @@ export function createWorkspacePatchHandler(
       );
     }
 
-    const jsonBody = await parseJsonBody(req);
+    const jsonBody = await parseJsonBody(req, { requireObject: true });
     if (!jsonBody.ok) return jsonBody.response;
     const body = jsonBody.body;
     const settings = normalizeWorkspaceSettings(body);

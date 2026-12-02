@@ -80,7 +80,7 @@ export async function PUT(req: Request, ctx: RouteContext) {
   if (!token)
     return NextResponse.json({ error: "NO_GITHUB_TOKEN" }, { status: 400 });
 
-  const jsonBody = await parseJsonBody(req);
+  const jsonBody = await parseJsonBody(req, { requireObject: true });
   if (!jsonBody.ok) return jsonBody.response;
   const { name, value } = jsonBody.body as {
     name?: string;
@@ -153,7 +153,7 @@ export async function DELETE(req: Request, ctx: RouteContext) {
   if (!token)
     return NextResponse.json({ error: "NO_GITHUB_TOKEN" }, { status: 400 });
 
-  const jsonBody = await parseJsonBody(req);
+  const jsonBody = await parseJsonBody(req, { requireObject: true });
   if (!jsonBody.ok) return jsonBody.response;
   const { name } = jsonBody.body as { name?: string };
   if (!name)

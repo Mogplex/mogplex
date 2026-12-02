@@ -72,7 +72,7 @@ export function createFlowPutHandler(overrides: Partial<FlowRouteDeps> = {}) {
       return NextResponse.json({ error: "Flow not found" }, { status: 404 });
     }
 
-    const jsonBody = await parseJsonBody(request);
+    const jsonBody = await parseJsonBody(request, { requireObject: true });
     if (!jsonBody.ok) return jsonBody.response;
     const body = jsonBody.body;
 

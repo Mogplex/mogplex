@@ -47,4 +47,55 @@ describe("parseJsonBody", () => {
       });
     }
   });
+
+  describe("with requireObject", () => {
+    it.each(["null", "[]", "[1,2]", '"text"', "7", "true"])(
+      "should return a 400 when the body is the non-object JSON %s",
+      async (body) => {
+        const result = await parseJsonBody<unknown>(
+          new Request("http://localhost", { method: "POST", body }),
+          { requireObject: true }
+        );
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          expect(result.response.status).toBe(400);
+          expect(await result.response.json()).toEqual({
+            error: "Request body must be a JSON object.",
+          });
+        }
+      }
+    );
+
+    it("should return the parsed body when the body is a JSON object", async () => {
+      const result = await parseJsonBody<unknown>(
+        new Request("http://localhost", {
+          method: "POST",
+          body: '{"name":null}',
+        }),
+        { requireObject: true }
+      );
+      expect(result).toEqual({ ok: true, body: { name: null } });
+    });
+
+    it("should keep the invalid JSON error when the body is not JSON", async () => {
+      const result = await parseJsonBody<unknown>(
+        new Request("http://localhost", { method: "POST", body: "{" }),
+        { requireObject: true }
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(await result.response.json()).toEqual({
+          error: "Invalid JSON body.",
+        });
+      }
+    });
+  });
+
+  it("should accept a non-object body when requireObject is not set", async () => {
+    expect(
+      await parseJsonBody<unknown>(
+        new Request("http://localhost", { method: "POST", body: "null" })
+      )
+    ).toEqual({ ok: true, body: null });
+  });
 });
