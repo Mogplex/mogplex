@@ -149,8 +149,9 @@ export async function runAuthorizedControlChat(
 
   // Worker follow-ups and approvals continue a saved turn on the model it was
   // admitted with (read from server state, not the request), so only a new
-  // request is held to the user's enabled models. Checked before the limit
-  // claim, so a rejected model never holds a chat slot.
+  // request is held to the user's enabled models. For a saved session
+  // `body.model` is its saved model, the one the composer shows. Checked
+  // before the limit claim, so a rejected model never holds a chat slot.
   const newRequest = !options.background && !continuesSavedTurn;
   let resolvedModel: string;
   try {

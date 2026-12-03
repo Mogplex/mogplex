@@ -88,10 +88,7 @@ export function AgentPane({
   const storeDefaultModel = useConversationsStore(
     (state) => state.defaultModel
   );
-  // A saved model the user has since disabled is not sent; the default is.
-  const savedModel = conversation?.model ?? "";
-  const savedModelEnabled = savedModel.startsWith("harness:") || modelIds.length === 0 || modelIds.includes(savedModel);
-  const model = (savedModelEnabled && savedModel) || defaultModelId || storeDefaultModel;
+  const model = conversation?.model || defaultModelId || storeDefaultModel;
   const mode = conversation?.mode || "AUTO";
   const builtinCommands = useMemo(
     () => buildBuiltinCommands({ models: modelIds, selectedModel: model }),

@@ -88,7 +88,9 @@ export function createChatPostHandler(overrides: Partial<ChatPostDeps> = {}) {
     }
     const scope = getChatRunScope(body);
 
-    // Before the limit claim, so a rejected model never holds a chat slot.
+    // `body.model` is the conversation's saved model, the one the composer
+    // shows, so that is what the gate checks. Before the limit claim, so a
+    // rejected model never holds a chat slot.
     let resolvedModel: string;
     try {
       resolvedModel = await deps.resolveModelId(userId, body.model, "chat");

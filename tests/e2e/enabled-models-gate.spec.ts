@@ -37,7 +37,7 @@ async function rejectAsNotEnabled(route: Route, sentModels: unknown[] = []) {
 }
 
 test.describe("Requests for a model the user has not enabled", () => {
-  test("Control should send the enabled default instead of a disabled saved model, and show the rejection inline", async ({
+  test("Control should show the rejection inline, naming the saved model the composer shows", async ({
     page,
   }) => {
     await mockRecoveryChrome(page);
@@ -59,21 +59,34 @@ test.describe("Requests for a model the user has not enabled", () => {
       const id = new URL(route.request().url()).searchParams.get("id");
       return fulfillJson(route, id ? session : [session]);
     });
-    const sentModels: unknown[] = [];
-    await page.route("**/api/control/chat", (route) =>
-      rejectAsNotEnabled(route, sentModels)
-    );
+    let requests = 0;
+    await page.route("**/api/control/chat", async (route) => {
+      requests += 1;
+      // The real route gates the session's saved model, whatever the body says.
+      const response = modelNotEnabledResponse(
+        new ModelNotEnabledError(session.model_id)
+      );
+      await route.fulfill({
+        status: response.status,
+        contentType: "application/json",
+        body: await response.text(),
+      });
+    });
 
     await page.goto(`${scopedPath("control")}?mission=${session.id}`);
     const composer = page.getByPlaceholder(
       "Ask for follow-up changes or attach images"
     );
+    // The chip shows the saved model; it is never silently replaced.
+    await expect(
+      page.getByRole("button", { name: /gpt-5\.2/ }).first()
+    ).toBeVisible();
     await composer.fill("Continue the investigation");
     await page.getByRole("button", { name: "Send" }).click();
 
-    await expect.poll(() => sentModels).toEqual([enabledModelId]);
-    const alert = page.getByRole("alert").filter({ hasText: enabledModelId });
-    await expect(alert).toHaveText(modelNotEnabledMessage(enabledModelId));
+    const alert = page.getByRole("alert").filter({ hasText: DISABLED_MODEL });
+    await expect(alert).toHaveText(modelNotEnabledMessage(DISABLED_MODEL));
+    expect(requests).toBe(1);
     // The draft is kept so the user can pick another model and resend.
     await expect(composer).toHaveValue("Continue the investigation");
   });

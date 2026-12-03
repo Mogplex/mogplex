@@ -78,12 +78,9 @@ export function Composer({
     initialModelId
   );
   const [modelSaving, setModelSaving] = useState(false);
-  // The user's pick wins while it is one of their enabled models; otherwise
-  // follow their account default so the chip never shows a model the send path
-  // wouldn't actually use, or one the server would reject.
-  const pickedModel =
-    selectedModel && modelIds.includes(selectedModel) ? selectedModel : null;
-  const modelId = pickedModel ?? defaultModelId ?? modelIds[0] ?? null;
+  // The user's pick wins; until then follow their account default so the chip
+  // never shows a model the send path wouldn't actually use.
+  const modelId = selectedModel ?? defaultModelId ?? modelIds[0] ?? null;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const {

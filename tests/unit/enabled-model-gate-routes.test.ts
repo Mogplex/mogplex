@@ -347,3 +347,108 @@ test("each interactive surface should hold requests to the user's saved switches
     );
   });
 });
+
+// For a saved conversation or session the server owns the model: the context
+// resolver replaces the request's model with the saved one, which is what the
+// composer shows. The gate must judge that model, and the rejection must name
+// it, even when the request carried an enabled id.
+const ENABLED = "anthropic/claude-sonnet-4.6";
+
+test("POST /api/chat should judge a conversation's saved model, not the id the request carried", async () => {
+  const { createChatPostHandler } = await import("@/app/api/chat/route");
+  let limitChecks = 0;
+  const handler = createChatPostHandler({
+    requireUserId: async () => "user-1",
+    resolveChatSessionContext: async (_request, _userId, body) => ({
+      ...body,
+      model: DISABLED,
+    }),
+    resolveModelId: await gate(),
+    enforceChatLimits: async () => {
+      limitChecks += 1;
+      return { allowed: true, claimId: "claim-1" };
+    },
+  });
+
+  const response = await handler(
+    new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        conversationId: "conversation-1",
+        model: ENABLED,
+        messages: [{ role: "user", content: "hello" }],
+      }),
+    })
+  );
+
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), EXPECTED_BODY);
+  assert.equal(limitChecks, 0);
+});
+
+test("POST /api/control/chat should judge a session's saved model, not the id the request carried", async () => {
+  const { runAuthorizedControlChat } =
+    await import("@/lib/control/chat/authorized-request");
+  const { supabaseAdmin } = await import("@/lib/supabase/admin");
+  const originals = Object.fromEntries(
+    ["from", "rpc"].map((key) => [
+      key,
+      Object.getOwnPropertyDescriptor(supabaseAdmin, key),
+    ])
+  );
+  const touched: string[] = [];
+  Object.defineProperty(supabaseAdmin, "from", {
+    configurable: true,
+    value: (table: string) => {
+      touched.push(table);
+      if (table !== "control_sessions")
+        throw new Error(`Unexpected read: ${table}`);
+      const session = {
+        id: "session-1",
+        user_id: "user-1",
+        title: "Saved on a model later turned off",
+        repo_id: null,
+        model_id: DISABLED,
+        external_run_id: null,
+        control_mode: null,
+        plan: null,
+      };
+      const query = {
+        select: () => query,
+        eq: () => query,
+        maybeSingle: async () => ({ data: session, error: null }),
+      };
+      return query;
+    },
+  });
+  Object.defineProperty(supabaseAdmin, "rpc", {
+    configurable: true,
+    value: (name: string) => {
+      throw new Error(`Unexpected RPC: ${name}`);
+    },
+  });
+  try {
+    const response = await runAuthorizedControlChat(
+      new Request("http://localhost/api/control/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          conversationId: "session-1",
+          model: ENABLED,
+          messages: userMessages(),
+        }),
+      }),
+      "user-1",
+      { onCompletion: () => undefined, resolveModelId: await gate() }
+    );
+
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), EXPECTED_BODY);
+    assert.deepEqual(touched, ["control_sessions"]);
+  } finally {
+    for (const [key, descriptor] of Object.entries(originals)) {
+      if (descriptor) Object.defineProperty(supabaseAdmin, key, descriptor);
+      else Reflect.deleteProperty(supabaseAdmin, key);
+    }
+  }
+});
