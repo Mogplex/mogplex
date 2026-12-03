@@ -1,5 +1,9 @@
-import { resolveChatModelId } from "@/lib/agents/run-chat";
 import { requireUserId } from "@/lib/auth";
+import { resolveEnabledModelId } from "@/lib/models/enabled-model-gate";
+import {
+  isModelNotEnabledError,
+  modelNotEnabledResponse,
+} from "@/lib/models/model-not-enabled";
 import { buildLimitResponse, enforceChatLimits } from "@/lib/request-limits";
 import {
   ALLOWLIST_UNAVAILABLE_RETRY_AFTER_SECONDS,
@@ -34,6 +38,7 @@ const defaultChatPostDeps: ChatPostDeps = {
   requireUserId,
   enforceChatLimits,
   resolveChatSessionContext,
+  resolveModelId: resolveEnabledModelId,
 };
 
 export function createChatPostHandler(overrides: Partial<ChatPostDeps> = {}) {
@@ -83,6 +88,21 @@ export function createChatPostHandler(overrides: Partial<ChatPostDeps> = {}) {
     }
     const scope = getChatRunScope(body);
 
+    // `body.model` is the conversation's saved model, the one the composer
+    // shows, so that is what the gate checks. Before the limit claim, so a
+    // rejected model never holds a chat slot.
+    let resolvedModel: string;
+    try {
+      resolvedModel = await deps.resolveModelId(userId, body.model, "chat");
+    } catch (error) {
+      if (isModelNotEnabledError(error)) return modelNotEnabledResponse(error);
+      console.error("[chat] could not load model settings", error);
+      return Response.json(
+        { error: "Could not load your model settings. Try again." },
+        { status: 500 }
+      );
+    }
+
     const limitDecision = await deps.enforceChatLimits({
       userId,
       repoId: scope.repoId,
@@ -94,7 +114,6 @@ export function createChatPostHandler(overrides: Partial<ChatPostDeps> = {}) {
 
     const limitClaimId = limitDecision.claimId ?? null;
     const callStartedAt = new Date().toISOString();
-    const resolvedModel = await resolveChatModelId(userId, body.model);
 
     try {
       const result = await executeChatRequest({

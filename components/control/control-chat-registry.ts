@@ -7,6 +7,7 @@ import {
   CALL_NO_LONGER_ACTIVE_MESSAGE,
   CONTROL_TURN_RUNNING_MESSAGE,
 } from "@/lib/control/turn-conflict";
+import { throwIfModelNotEnabledResponse } from "@/lib/models/model-not-enabled";
 import { isUuid } from "@/lib/uuid";
 
 /**
@@ -81,6 +82,7 @@ export class ControlChatRegistry {
           throw new Error(CONTROL_TURN_RUNNING_MESSAGE);
         }
       }
+      await throwIfModelNotEnabledResponse(response);
       return response;
     },
   });

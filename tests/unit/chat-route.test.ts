@@ -22,6 +22,7 @@ test("POST /api/chat returns 429 before starting a chat run when limits are exce
   const handler = createChatPostHandler({
     requireUserId: async () => "user-123",
     resolveChatSessionContext: async (_request, _userId, body) => body,
+    resolveModelId: async () => "openai/gpt-5.2",
     enforceChatLimits: async () => ({
       allowed: false,
       status: 429,

@@ -151,7 +151,10 @@ test("concurrent authorized Control requests return 409 to the second conversati
         }),
       }),
       "owner",
-      { onCompletion: () => undefined }
+      {
+        onCompletion: () => undefined,
+        resolveModelId: async () => "fixture-model",
+      }
     );
   const first = request();
   try {
