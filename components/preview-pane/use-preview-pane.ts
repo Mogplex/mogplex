@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionDialog } from "@/components/action-dialog-provider";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -59,6 +60,7 @@ export function usePreviewPane(props: PreviewPaneProps) {
   const router = useRouter();
   const { scope } = useParams<{ scope: string }>();
   const activeFile = activeFilePath ?? null;
+  const { confirmAction } = useActionDialog();
   const [refreshKey, setRefreshKey] = useState(0);
   const [grabMode, setGrabMode] = useState(false);
   const [capturedRegion, setCapturedRegion] = useState<SelectionRect | null>(
@@ -124,7 +126,6 @@ export function usePreviewPane(props: PreviewPaneProps) {
     sandboxRecordIdRef.current = sandboxRecordId;
   }, [activeRepo, sandboxRecordId]);
 
-  // Reset file selection when sandbox changes
   useEffect(() => {
     const nextSelectionState = getPreviewFileSelectionResetState(
       trackedSandboxIdRef.current,
@@ -186,7 +187,6 @@ export function usePreviewPane(props: PreviewPaneProps) {
     };
   }, [overlayStatus]);
 
-  // Auto-refresh iframe on status transition to running
   const [prevEffectiveStatus, setPrevEffectiveStatus] =
     useState(effectiveStatus);
   if (prevEffectiveStatus !== effectiveStatus) {
@@ -203,13 +203,14 @@ export function usePreviewPane(props: PreviewPaneProps) {
 
   const handleStop = useCallback(async () => {
     if (!sandboxRecordId) return;
-    // eslint-disable-next-line no-alert -- intentional confirmation dialog
-    const confirmed = window.confirm(
-      "Stop this development environment? Running processes will end."
-    );
+    const confirmed = await confirmAction({
+      title: "Stop this development environment?",
+      description: "Running processes will end.",
+      actionLabel: "Stop environment",
+    });
     if (!confirmed) return;
     await stopSandbox(sandboxRecordId);
-  }, [sandboxRecordId, stopSandbox]);
+  }, [confirmAction, sandboxRecordId, stopSandbox]);
 
   const handleResume = useCallback(async () => {
     if (!sandboxRecordId) return;

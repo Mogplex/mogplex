@@ -54,6 +54,10 @@ export default defineConfig([
   ...sanitizedCore,
   ...next,
   {
+    files: ["{app,components,hooks,lib}/**/*.{js,jsx,ts,tsx}"],
+    rules: { "no-alert": "error" },
+  },
+  {
     files: ["**/*.{ts,tsx}"],
     languageOptions: {
       parser: tsParser,

@@ -1,4 +1,5 @@
 "use client";
+import { useActionDialog } from "@/components/action-dialog-provider";
 import {
   createTerminalSessionKey,
   getTerminalSessionKey,
@@ -6,6 +7,7 @@ import {
   type PaneType,
   type TerminalSessionSummary,
 } from "@/hooks/use-split-panes";
+import { toast } from "@/hooks/use-toast";
 import { useSandboxStore } from "@/hooks/use-sandbox";
 import { getActiveTeamRequestHeaders } from "@/components/active-scope-provider";
 import { useSessionsStore } from "@/hooks/use-sessions";
@@ -85,6 +87,7 @@ export function PaneContent({
   onClose,
   onPopOutIDE,
 }: Props) {
+  const { confirmAction, requestText } = useActionDialog();
   const [streaming, setStreaming] = useState(false);
   const borderClass = streaming || active ? "ring-1 ring-border" : "";
   const isMobile = useIsMobile();
@@ -162,18 +165,20 @@ export function PaneContent({
     [onSplit]
   );
 
-  const renameTerminalSession = useCallback(() => {
+  const renameTerminalSession = useCallback(async () => {
     if (!currentTerminalSession || !onUpdateTerminalSession) return;
-    const nextName = window.prompt(
-      "Rename terminal session",
-      currentTerminalSession.name
-    );
+    const nextName = await requestText({
+      title: "Rename terminal session",
+      description: "Enter the new session name.",
+      actionLabel: "Rename",
+      initialValue: currentTerminalSession.name,
+    });
     const trimmed = nextName?.trim();
     if (!trimmed || trimmed === currentTerminalSession.name) return;
     onUpdateTerminalSession(currentTerminalSession.terminalSessionKey, {
       name: trimmed.slice(0, 80),
     });
-  }, [currentTerminalSession, onUpdateTerminalSession]);
+  }, [currentTerminalSession, onUpdateTerminalSession, requestText]);
 
   const resetTerminalSession = useCallback(async () => {
     if (
@@ -182,9 +187,11 @@ export function PaneContent({
       !onUpdateTerminalSession
     )
       return;
-    const confirmed = window.confirm(
-      `Reset terminal session "${currentTerminalSession.name}"?`
-    );
+    const confirmed = await confirmAction({
+      title: "Reset terminal session?",
+      description: `End the current process in "${currentTerminalSession.name}" and start a new session.`,
+      actionLabel: "Reset session",
+    });
     if (!confirmed) return;
 
     const response = await fetch(
@@ -203,14 +210,23 @@ export function PaneContent({
 
     if (!response.ok) {
       const payload = await response.json().catch(() => null);
-      window.alert(payload?.error || "Failed to reset terminal session");
+      toast({
+        title: "Failed to reset terminal session",
+        description: payload?.error,
+        variant: "destructive",
+      });
       return;
     }
 
     onUpdateTerminalSession(currentTerminalSession.terminalSessionKey, {
       terminalSessionKey: createTerminalSessionKey(),
     });
-  }, [currentTerminalSession, onUpdateTerminalSession, resolvedSandboxId]);
+  }, [
+    confirmAction,
+    currentTerminalSession,
+    onUpdateTerminalSession,
+    resolvedSandboxId,
+  ]);
 
   return (
     <div

@@ -1,3 +1,4 @@
+import { useActionDialog } from "@/components/action-dialog-provider";
 import { useCallback } from "react";
 import type { KeyedMutator } from "swr";
 import { toast } from "@/hooks/use-toast";
@@ -49,6 +50,7 @@ export function useFlowCrudHandlers(
     mutateFlows,
   } = deps;
 
+  const { confirmAction } = useActionDialog();
   const createFlow = useCallback(
     async (
       templateId: FlowStarterTemplateId | null,
@@ -166,8 +168,14 @@ export function useFlowCrudHandlers(
 
   const deleteSelectedFlow = useCallback(async () => {
     if (!selectedFlow) return;
-    // eslint-disable-next-line no-alert -- intentional destructive action confirmation
-    if (!window.confirm(`Delete "${selectedFlow.name}"?`)) return;
+    if (
+      !(await confirmAction({
+        title: "Delete automation?",
+        description: `Permanently delete "${selectedFlow.name}".`,
+        actionLabel: "Delete automation",
+      }))
+    )
+      return;
 
     try {
       const response = await fetch(`/api/flows/${selectedFlow.id}`, {
@@ -202,7 +210,7 @@ export function useFlowCrudHandlers(
         variant: "destructive",
       });
     }
-  }, [mutateFlows, selectedFlow, setSelectedFlowId]);
+  }, [confirmAction, mutateFlows, selectedFlow, setSelectedFlowId]);
 
   return {
     createFlow,

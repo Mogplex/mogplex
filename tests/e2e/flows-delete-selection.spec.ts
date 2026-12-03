@@ -118,9 +118,12 @@ test("deleting the open automation returns to the list and does not reopen it wh
 
   await expect(page.getByTestId("flow-name-input")).toHaveValue("Live Review");
 
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.getByTestId("flow-switcher").click();
   await page.getByRole("menuitem", { name: "Delete automation" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete automation" })
+    .click();
 
   await expect(
     page
@@ -189,9 +192,12 @@ test("deleting the open automation returns to the list without it", async ({
 
   await expect(page.getByTestId("flow-name-input")).toHaveValue("Live Review");
 
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.getByTestId("flow-switcher").click();
   await page.getByRole("menuitem", { name: "Delete automation" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete automation" })
+    .click();
 
   await expect(
     page

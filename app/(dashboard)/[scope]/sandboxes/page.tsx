@@ -1,5 +1,7 @@
 "use client"
 
+import { useActionDialog } from "@/components/action-dialog-provider";
+import { toast } from "@/hooks/use-toast"
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
@@ -65,6 +67,7 @@ function compareRankedSandboxes(a: RankedSandbox, b: RankedSandbox) {
 }
 
 export default function SandboxManagementPage() {
+  const { confirmAction } = useActionDialog();
   const router = useRouter()
   const { scope } = useParams<{ scope: string }>()
   const { repos } = useRepos()
@@ -183,18 +186,26 @@ export default function SandboxManagementPage() {
     const sandboxLabel = path
       ? `${sandbox.working_branch} (${path})`
       : sandbox.working_branch
-    const confirmed = window.confirm(
-      `Delete sandbox ${sandboxLabel} for ${repo?.full_name || sandbox.repo_id}? This removes the sandbox record and best-effort tears down the remote sandbox.`,
-    )
+    const recordOnly = sandbox.sandbox_id === "pending" && sandbox.runtime_summary.status === "error"
+    const target = `${repo?.full_name || sandbox.repo_id} · ${sandboxLabel}`
+    const confirmed = await confirmAction({
+      title: recordOnly ? "Delete launch record?" : "Delete sandbox?",
+      description: recordOnly
+        ? `Remove the failed launch for ${target} from sandbox history.`
+        : `Delete ${target} and its history record. Files stored only in this sandbox will be lost.`,
+      actionLabel: recordOnly ? "Delete record" : "Delete sandbox",
+    })
     if (!confirmed) return
 
     setDeletingId(sandbox.id)
     try {
       await deleteSandbox(sandbox.id)
+    } catch (error) {
+      toast({ title: "Could not delete sandbox", description: error instanceof Error ? error.message : undefined, variant: "destructive" })
     } finally {
       setDeletingId(null)
     }
-  }, [deleteSandbox, repoMap])
+  }, [confirmAction, deleteSandbox, repoMap])
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">

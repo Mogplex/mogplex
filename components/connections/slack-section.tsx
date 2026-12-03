@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionDialog } from "@/components/action-dialog-provider";
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { toast } from "@/hooks/use-toast";
@@ -98,16 +99,17 @@ function SlackInstallationRow({
   installation: SlackInstallation;
   onChanged: () => void;
 }) {
+  const { confirmAction } = useActionDialog();
   const [expanded, setExpanded] = useState(false);
   const [removing, setRemoving] = useState(false);
 
   const handleRemove = async () => {
-    if (
-      !confirm(
-        `Disconnect Mogplex from ${installation.teamName ?? installation.teamId}? Channel links will be removed.`
-      )
-    )
-      return;
+    const confirmed = await confirmAction({
+      title: "Disconnect Slack workspace?",
+      description: `Disconnect Mogplex from ${installation.teamName ?? installation.teamId} and remove its channel links.`,
+      actionLabel: "Disconnect workspace",
+    });
+    if (!confirmed) return;
     setRemoving(true);
     try {
       const r = await fetch(

@@ -116,3 +116,46 @@ test("sandbox history shows recent activity and offers previews only for live sa
   ).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Open preview" })).toHaveCount(1);
 });
+
+test("deleting a failed launch requires confirmation inside the app", async ({
+  page,
+}) => {
+  await enableScopedE2EAuth(page);
+  const failed = {
+    ...buildSandboxFixture({
+      repoId: syncedRepo.id,
+      sandboxId: "pending",
+      sandboxRecordId: "failed-launch",
+      status: "error",
+    }),
+    working_branch: "dependabot/package-update",
+    base_branch: "main",
+  };
+  await mockProjectsDashboard(page, {
+    user: connectedUser,
+    repos: [syncedRepo],
+    sandboxes: [failed],
+  });
+  let deletes = 0;
+  await page.route("**/api/sandbox/failed-launch", async (route) => {
+    expect(route.request().method()).toBe("DELETE");
+    deletes++;
+    await fulfillJson(route, { ok: true });
+  });
+  await page.goto(scopedPath("sandboxes"));
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  const trigger = page.getByRole("button", { name: "Delete", exact: true });
+  await trigger.click();
+  const dialog = page.getByRole("alertdialog", {
+    name: "Delete launch record?",
+  });
+  await expect(dialog).toContainText("dependabot/package-update");
+  await expect(dialog).toContainText(syncedRepo.full_name);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(deletes).toBe(0);
+  await trigger.click();
+  await dialog.getByRole("button", { name: "Delete record" }).click();
+  await expect(page.getByText("Sandbox was never created")).toHaveCount(0);
+  expect(deletes).toBe(1);
+});
