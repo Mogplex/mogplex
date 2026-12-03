@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, type UIMessage } from "ai";
+import { DefaultChatTransport, type FileUIPart, type UIMessage } from "ai";
 import { getActiveTeamRequestHeaders } from "@/components/active-scope-provider";
 import {
   FLOW_ASSISTANT_GRAPH_STATE_TOOL,
@@ -26,20 +26,33 @@ function messageText(message: UIMessage) {
     .trim();
 }
 
+/** One request the user sent: its words and the files that went with it. */
+export type FlowAssistantRequest = { text: string; files: FileUIPart[] };
+
+function messageFiles(message: UIMessage): FileUIPart[] {
+  return message.parts.filter(
+    (part): part is FileUIPart => part.type === "file"
+  );
+}
+
 /**
  * The assistant conversation behind the composer. Each finished turn that
  * carries a graph becomes a proposal for the canvas; the model reads the
  * graph it is editing through the `getGraphState` client tool, which answers
  * with the pending proposal while one is open so a refinement builds on it.
+ * Every request names the model the composer picked, including the automatic
+ * continuations after a tool call, so a turn never changes model mid-way.
  */
 export function useFlowAssistantChat({
   flowId,
   graph,
   onPropose,
+  modelId,
 }: {
   flowId: string;
   graph: FlowGraph;
   onPropose: (proposal: FlowPatchProposal) => void;
+  modelId: string | null;
 }) {
   const graphRef = useRef(graph);
   useEffect(() => {
@@ -58,11 +71,14 @@ export function useFlowAssistantChat({
         prepareSendMessagesRequest: ({ messages, body }) => ({
           body: {
             ...body,
+            model: modelId,
             messages: sanitizeFlowAssistantMessagesForRequest(messages),
           },
         }),
       }),
-    [flowId]
+    // useChat sends through the latest transport, so a new pick applies to
+    // the next request, continuations included.
+    [flowId, modelId]
   );
 
   let addGraphStateToolResult: AddGraphStateToolResult | null = null;
@@ -89,12 +105,15 @@ export function useFlowAssistantChat({
 
   const { messages, status, setMessages, sendMessage } = chat;
   const busy = status === "submitted" || status === "streaming";
-  const requests = useMemo(
+  const requests = useMemo<FlowAssistantRequest[]>(
     () =>
       messages
         .filter((message) => message.role === "user")
-        .map(messageText)
-        .filter(Boolean),
+        .map((message) => ({
+          text: messageText(message),
+          files: messageFiles(message),
+        }))
+        .filter((request) => request.text || request.files.length > 0),
     [messages]
   );
   const lastAssistant = useMemo(
@@ -116,7 +135,7 @@ export function useFlowAssistantChat({
     if (!result?.graph) return;
     proposedMessageIdRef.current = lastAssistant.id;
     onProposeRef.current({
-      request: requests[0] ?? "",
+      request: requests[0]?.text ?? "",
       summary: result.summary,
       valid: result.valid,
       errors: result.errors,
@@ -125,14 +144,19 @@ export function useFlowAssistantChat({
   }, [busy, lastAssistant, requests]);
 
   const send = useCallback(
-    (text: string, options: { fresh: boolean }) => {
+    (text: string, options: { fresh: boolean; files?: FileUIPart[] }) => {
       const trimmed = text.trim();
-      if (!trimmed || busy) return false;
+      const files = options.files ?? [];
+      if ((!trimmed && files.length === 0) || busy || !modelId) {
+        return false;
+      }
       if (options.fresh) setMessages([]);
-      void sendMessage({ text: trimmed });
+      void sendMessage(
+        files.length > 0 ? { text: trimmed, files } : { text: trimmed }
+      );
       return true;
     },
-    [busy, sendMessage, setMessages]
+    [busy, modelId, sendMessage, setMessages]
   );
 
   const reset = useCallback(() => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useId, useState, type ReactElement } from "react"
 import { Check, NavArrowDown } from "iconoir-react"
 import {
   Command,
@@ -20,11 +20,14 @@ export function WorkflowModelSelect({
   options,
   onValueChange,
   ariaLabel,
+  trigger,
 }: {
   value: string
   options: WorkflowSelectOption[]
   onValueChange: (value: string) => void
   ariaLabel: string
+  /** A compact trigger (the assistant composer's model chip) in place of the field. */
+  trigger?: ReactElement
 }) {
   const [open, setOpen] = useState(false)
   const selectedLabelId = useId()
@@ -33,7 +36,7 @@ export function WorkflowModelSelect({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
+        {trigger ?? <button
           type="button"
           aria-label={ariaLabel}
           aria-describedby={selectedLabelId}
@@ -42,7 +45,7 @@ export function WorkflowModelSelect({
         >
           <span id={selectedLabelId} className="min-w-0 whitespace-normal break-words">{selected?.label ?? value}</span>
           <NavArrowDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        </button>
+        </button>}
       </PopoverTrigger>
       <PopoverContent aria-label={`${ariaLabel} options`} align="end" collisionPadding={16} className="w-[min(520px,calc(100vw-32px))] p-0">
         <Command

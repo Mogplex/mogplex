@@ -1,6 +1,6 @@
 "use client"
 import "@xyflow/react/dist/style.css"
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type RefObject } from "react"
 import { useParams } from "next/navigation"
 import { useTheme } from "next-themes"
 import useSWR from "swr"
@@ -63,6 +63,15 @@ const fetcher = async (url: string) => {
     throw new Error(data?.error || `API error: ${response.status}`)
   }
   return response.json()
+}
+
+/**
+ * Focus the editor on a mousedown inside it, but not on one from a portaled
+ * menu or popover (React routes those through here too): moving focus would
+ * dismiss the menu before its click lands.
+ */
+function focusOnOwnMouseDown(event: ReactMouseEvent<HTMLElement>, ref: RefObject<HTMLElement | null>) {
+  if (event.target instanceof Node && event.currentTarget.contains(event.target)) ref.current?.focus()
 }
 
 /**
@@ -395,11 +404,11 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
       <div ref={paneGridRef} style={{ "--flows-panel-width": `${panelWidth}px` } as CSSProperties}
         className={cn("flows-pane-grid grid min-h-0 flex-1", inspectorOpen && "flows-pane-grid-inspector-open", paletteCollapsed && "flows-pane-grid-sidebar-collapsed", inspectorDockCollapsed && "flows-pane-grid-inspector-collapsed")}>
         <NodeLibrarySidebar sidebarCollapsed={paletteCollapsed} onCollapse={(collapsed) => { replay.setPaletteCollapsed(collapsed); setSidebarCollapsed(collapsed) }} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} addingDisabled={editsLocked} />
-        <section ref={editorRef} tabIndex={0} onMouseDownCapture={() => editorRef.current?.focus()} className="flows-editor-column min-w-0 min-h-0 flex flex-col bg-transparent outline-none">
+        <section ref={editorRef} tabIndex={0} onMouseDownCapture={(event) => focusOnOwnMouseDown(event, editorRef)} className="flows-editor-column min-w-0 min-h-0 flex flex-col bg-transparent outline-none">
           {!selectedFlow || !draft ? <div data-testid="flow-editor-placeholder" className="flex h-full flex-col items-center justify-center gap-2 font-sans text-sm text-muted-foreground">{routeFlowMissing ? <><span>This automation does not exist or you no longer have access to it.</span><a href={automationsHref} className="text-foreground underline underline-offset-4">Back to Automations</a></> : flowId || isLoading ? "Loading automation…" : "Select or create a flow to begin."}</div> : (
             <Tabs value={replay.active ? "editor" : activeFlowTab} onValueChange={setActiveFlowTab} className="relative flex min-h-0 flex-1 flex-col gap-0">
               <TabsContent value="editor" forceMount className="flex-1 min-h-0 relative flex flex-col data-[state=inactive]:hidden">
-                <div ref={canvasRef} tabIndex={-1} onMouseDownCapture={() => canvasRef.current?.focus()} className="relative min-h-0 flex-1 outline-none">
+                <div ref={canvasRef} tabIndex={-1} onMouseDownCapture={(event) => focusOnOwnMouseDown(event, canvasRef)} className="relative min-h-0 flex-1 outline-none">
                   <ReactFlow nodes={replayCanvas.nodes} edges={replayCanvas.edges} nodeTypes={NODE_TYPES} edgeTypes={edgeTypes} colorMode={canvasColorMode} panOnDrag={spacePanActive ? [0, 1] : false} selectionOnDrag={!spacePanActive}
                     panActivationKeyCode={null} deleteKeyCode={null} nodesDraggable={!editsLocked} nodesConnectable={!editsLocked} onPaneContextMenu={editsLocked ? undefined : handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
                     onNodesChange={overlayActions.handleNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onSelectionChange={onSelectionChange} onMoveStart={(e) => { if (e) closeContextMenu() }}
