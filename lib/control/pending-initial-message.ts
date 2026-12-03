@@ -1,4 +1,5 @@
 import type { ComposerSendOptions } from "@/components/control/composer";
+import { isModelNotEnabledError } from "@/lib/models/model-not-enabled";
 import {
   browserPendingAttachmentStore,
   type PendingAttachmentStore,
@@ -16,6 +17,8 @@ export type PendingInitialMessage = {
   attachmentsMissing?: boolean;
   recovered?: boolean;
   recoveryUnavailable?: boolean;
+  /** The server's readable rejection, when it turned the model away. */
+  rejection?: string;
   queuedAt?: number;
 };
 export type PendingMessageStorage = Pick<
@@ -169,4 +172,37 @@ export function pendingInitialMessageWasAnswered(
     index !== -1 &&
     messages.slice(index + 1).some((message) => message.role === "assistant")
   );
+}
+
+/**
+ * The draft after a send that did not go through. A model-not-enabled
+ * rejection keeps the server's message, which names the model and the fix;
+ * anything else (a dropped connection, a timeout, an unknown error) is a
+ * generic failure.
+ */
+export function failPendingInitialMessage(
+  pending: PendingInitialMessage,
+  error?: unknown
+): PendingInitialMessage {
+  return {
+    ...pending,
+    failed: true,
+    rejection: isModelNotEnabledError(error) ? error.message : undefined,
+  };
+}
+
+/** The banner text for the selected session's failed first message, if any. */
+export function pendingInitialMessageError(
+  pending: PendingInitialMessage | null,
+  selectedMissionId: string
+): string | null {
+  if (pending?.missionId !== selectedMissionId || !pending.failed) return null;
+  if (pending.rejection) return pending.rejection;
+  if (pending.recoveryUnavailable)
+    return `${FIRST_MESSAGE_FAILURE}. We could not save this draft. Keep this tab open. Retry sends your text and files.`;
+  if (pending.attachmentsMissing)
+    return `${pending.recovered ? "We saved your first message" : FIRST_MESSAGE_FAILURE}. We could not load some files. Retry sends your saved text and available files.`;
+  return pending.recovered
+    ? "We saved your first message. Retry sends it again."
+    : FIRST_MESSAGE_FAILURE;
 }

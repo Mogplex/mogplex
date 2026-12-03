@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createPendingInitialMessageDeadline,
-  FIRST_MESSAGE_FAILURE,
+  failPendingInitialMessage,
   loadPendingInitialMessage,
+  pendingInitialMessageError,
   removePendingInitialMessage,
   savePendingInitialMessage,
   pendingInitialMessageRetryId,
@@ -63,6 +64,7 @@ export function usePendingInitialMessage({
       failed: false,
       recovered: false,
       recoveryUnavailable: false,
+      rejection: undefined,
       queuedAt: Date.now(),
     };
     pendingRef.current = queued;
@@ -117,13 +119,17 @@ export function usePendingInitialMessage({
         current?.missionId === pending.missionId ? null : current
       );
     };
-    const failed = () => {
+    const failed = (cause?: unknown) => {
       if (pendingInitialMessageWasAnswered(getChatMessages(), pending)) {
         void completed();
         return;
       }
-      const next = { ...pending, failed: true };
-      void saveStoredDraft(next).catch(() => undefined);
+      // A model-not-enabled rejection keeps the server's message; the stored
+      // copy does not, so a reload offers the saved draft as before.
+      const next = failPendingInitialMessage(pending, cause);
+      void saveStoredDraft({ ...next, rejection: undefined }).catch(
+        () => undefined
+      );
       setPending((current) =>
         current?.missionId === pending.missionId ? next : current
       );
@@ -158,8 +164,9 @@ export function usePendingInitialMessage({
       }
     )
       .then(async () => {
-        if (getChatError()) {
-          failed();
+        const error = getChatError();
+        if (error) {
+          failed(error);
           return;
         }
         await completed();
@@ -192,15 +199,6 @@ export function usePendingInitialMessage({
   return {
     queue,
     retry,
-    error:
-      pending?.missionId === selectedMissionId && pending.failed
-        ? pending.recoveryUnavailable
-          ? `${FIRST_MESSAGE_FAILURE}. We could not save this draft. Keep this tab open. Retry sends your text and files.`
-          : pending.attachmentsMissing
-            ? `${pending.recovered ? "We saved your first message" : FIRST_MESSAGE_FAILURE}. We could not load some files. Retry sends your saved text and available files.`
-            : pending.recovered
-              ? "We saved your first message. Retry sends it again."
-              : FIRST_MESSAGE_FAILURE
-        : null,
+    error: pendingInitialMessageError(pending, selectedMissionId),
   };
 }
