@@ -1,6 +1,11 @@
 import { requireUserId } from "@/lib/auth";
 import { streamFlowAssistantChat } from "@/lib/flows/api";
 import {
+  readFlowAssistantModelField,
+  validateFlowAssistantAttachments,
+} from "@/lib/flows/assistant-chat-request";
+import { isPlatformAiAccessError } from "@/lib/platform-access";
+import {
   getFlowServiceErrorStatus,
   isFlowServiceError,
 } from "@/lib/flows/errors";
@@ -137,6 +142,14 @@ export function createFlowAssistantChatPostHandler(
     if (!messages) {
       return Response.json({ error: "messages is required" }, { status: 400 });
     }
+    const model = readFlowAssistantModelField(record);
+    if (!model.ok) {
+      return Response.json({ error: model.error }, { status: 400 });
+    }
+    const attachments = validateFlowAssistantAttachments(messages);
+    if (!attachments.ok) {
+      return Response.json({ error: attachments.error }, { status: 400 });
+    }
 
     const activeTeam = await deps.resolveActiveTeamCapabilities(
       userId,
@@ -235,6 +248,7 @@ export function createFlowAssistantChatPostHandler(
         flowId: id,
         teamId: activeTeam.teamId,
         capabilities: activeTeam.capabilities,
+        model: model.value,
         messages: messages as Parameters<
           typeof streamFlowAssistantChat
         >[0]["messages"],
@@ -270,6 +284,14 @@ export function createFlowAssistantChatPostHandler(
         );
       }
       console.error("[flow-assistant-chat]", error);
+      // Mogplex's own balance check: the turn is never moved to another model
+      // or key, and this is the one failure the customer can act on.
+      if (isPlatformAiAccessError(error)) {
+        return Response.json(
+          { error: error.message, code: "billing_balance_required" },
+          { status: 402 }
+        );
+      }
       // See the assistant route: team-scoped, so the allowlist gate is
       // reachable, and this failure is transient rather than a bug.
       if (isModelAllowlistUnavailableError(error)) {

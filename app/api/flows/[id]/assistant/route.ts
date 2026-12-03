@@ -10,6 +10,7 @@ import {
   loadOwnedFlow,
 } from "@/lib/flows/api";
 import { coerceGraph, validateFlowGraph } from "@/lib/flows/graph";
+import { readFlowAssistantModelField } from "@/lib/flows/assistant-chat-request";
 import {
   ALLOWLIST_UNAVAILABLE_RETRY_AFTER_SECONDS,
   isModelAllowlistUnavailableError,
@@ -60,6 +61,10 @@ export function createFlowAssistantPostHandler(
         { status: 400 }
       );
     }
+    const model = readFlowAssistantModelField(body);
+    if (!model.ok) {
+      return NextResponse.json({ error: model.error }, { status: 400 });
+    }
 
     const activeTeam = await deps.resolveActiveTeamCapabilities(
       userId,
@@ -81,6 +86,7 @@ export function createFlowAssistantPostHandler(
         capabilities: activeTeam.capabilities,
         message,
         graph,
+        model: model.value,
       });
       const validation = validateFlowGraph(suggestion.graph, {
         requireRunnableConfig: true,

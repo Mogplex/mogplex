@@ -71,6 +71,22 @@ export const PLATFORM_ANTHROPIC_ACCESS_ERROR =
 export const PLATFORM_OPENROUTER_ACCESS_ERROR =
   "Hosted AI requires a positive billing balance. Add funds or choose a plan in Settings > Billing, or add your own OpenRouter or AI Gateway key in Settings > API Keys.";
 
+const PLATFORM_AI_ACCESS_ERRORS = new Set([
+  PLATFORM_AI_ACCESS_ERROR,
+  PLATFORM_OPENAI_ACCESS_ERROR,
+  PLATFORM_ANTHROPIC_ACCESS_ERROR,
+  PLATFORM_OPENROUTER_ACCESS_ERROR,
+]);
+
+/**
+ * True only for Mogplex's own balance check on hosted AI, the one failure a
+ * customer may be told to fix by funding their account. Upstream provider
+ * billing errors never match.
+ */
+export function isPlatformAiAccessError(error: unknown): error is Error {
+  return error instanceof Error && PLATFORM_AI_ACCESS_ERRORS.has(error.message);
+}
+
 export const PLATFORM_SANDBOX_ACCESS_ERROR =
   "Hosted sandbox compute requires a positive billing balance. Add funds or choose a plan in Settings > Billing.";
 

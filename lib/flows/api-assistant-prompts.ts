@@ -11,11 +11,6 @@ import {
 } from "@/lib/observability/usage";
 import type { LanguageModelUsage, ProviderMetadata } from "ai";
 
-// AI Gateway / ai_models catalog id — resolves to Anthropic Claude Sonnet 4.6
-// via resolveUserLanguageModel. Not the direct Anthropic API model slug.
-// See scripts/016_seed_ai_models.sql for the mapping.
-export const FLOW_ASSISTANT_MODEL_ID = "anthropic/claude-sonnet-4.6";
-
 export const FLOW_ASSISTANT_SYSTEM_PROMPT = [
   "You help users design deterministic repo automation workflows on a node canvas.",
   "Build the flow by calling tools that mutate a working graph. Do not emit prose — call tools only.",
