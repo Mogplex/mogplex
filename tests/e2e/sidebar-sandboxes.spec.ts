@@ -8,6 +8,8 @@ import {
   syncedRepo,
 } from "./helpers/activation-fixtures";
 
+import { buildSandboxFixture } from "./helpers/sandbox-fixtures";
+
 for (const compact of [false, true]) {
   test(`sandboxes have their own destination and old repositories URLs land in Command Center (${compact ? "compact" : "expanded"})`, async ({
     page,
@@ -52,3 +54,65 @@ for (const compact of [false, true]) {
     await expect(page).toHaveURL(scopedPath("sandboxes"));
   });
 }
+
+test("sandbox history shows recent activity and offers previews only for live sandboxes", async ({
+  page,
+}) => {
+  await enableScopedE2EAuth(page);
+  const sandboxes = [
+    ["stopped", "2026-12-03"],
+    ["error", "2026-11-01"],
+    ["running", "2026-10-01"],
+  ].map(([status, createdAt]) => ({
+    ...buildSandboxFixture({
+      repoId: syncedRepo.id,
+      sandboxId: status === "error" ? "pending" : status,
+      sandboxRecordId: status,
+      status,
+      createdAt,
+      healthStatus: status,
+    }),
+    working_branch: status === "error" ? "dependabot/update" : "main",
+    base_branch: "main",
+  }));
+  const failed = sandboxes.find((sandbox) => sandbox.status === "error")!;
+  failed.error_summary = {
+    current_error: "Sandbox request rejected: bad_request: git clone failed",
+    display_error: "Sandbox request rejected: bad_request: git clone failed",
+    last_preview_error: null,
+    last_boot_error: null,
+    has_errors: true,
+  };
+  await mockProjectsDashboard(page, {
+    user: connectedUser,
+    repos: [syncedRepo],
+    sandboxes,
+  });
+  await page.goto(scopedPath("sandboxes"));
+  await expect(
+    page.getByText("Sandbox running", { exact: true })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await expect(
+    page.getByText(/^(Sandbox (running|stopped)|Sandbox was never created)$/)
+  ).toHaveText([
+    "Sandbox running",
+    "Sandbox stopped",
+    "Sandbox was never created",
+  ]);
+  await expect(page.getByText("Sandbox pending", { exact: true })).toHaveCount(
+    0
+  );
+  await expect(page.getByText("Launch failed", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("The repository could not be cloned for this launch.")
+  ).toBeVisible();
+  await expect(page.getByText(/bad_request/)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Open Workspace", disabled: true })
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("button", { name: "Open health", disabled: true })
+  ).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Open preview" })).toHaveCount(1);
+});

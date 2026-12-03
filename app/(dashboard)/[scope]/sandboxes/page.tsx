@@ -15,6 +15,7 @@ import { buildRepoWorkspaceHref } from "@/lib/legacy-workspace"
 import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider"
 import { buildSandboxObservabilityHref } from "@/lib/sandbox/navigation"
 import {
+  getSandboxUiPreviewUrl,
   getSandboxUiRuntimeStatus,
   isSandboxUiBooting,
   isSandboxUiRuntimeRunning,
@@ -43,10 +44,8 @@ function rankRuntimeStatus(value: string | null) {
       return 1
     case "creating":
       return 2
-    case "error":
-      return 3
     default:
-      return 4
+      return 3
   }
 }
 
@@ -204,7 +203,7 @@ export default function SandboxManagementPage() {
           <div>
             <h1 className="text-sm font-medium text-foreground/85">Sandboxes</h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              Manual override for running and pending sandboxes. Open a workspace pinned to a specific sandbox or stop it directly.
+              Manage live sandboxes and review past launches.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -274,7 +273,12 @@ export default function SandboxManagementPage() {
                 record: sandbox,
               })
               const runtimeStatus = getSandboxUiRuntimeStatus(uiState)
-              const previewUrl = sandbox.runtime_summary.preview_url
+              const previewUrl = getSandboxUiPreviewUrl(uiState)
+              const launchFailed = runtimeStatus === "error" && sandbox.sandbox_id === "pending"
+              const currentError = sandbox.error_summary.current_error
+              const errorMessage = launchFailed && currentError?.toLowerCase().includes("git clone failed")
+                ? "The repository could not be cloned for this launch."
+                : currentError
               const canStop = ["running", "creating", "installing"].includes(runtimeStatus ?? "")
               const observabilityHref = buildSandboxObservabilityHref({
                 scope,
@@ -306,7 +310,7 @@ export default function SandboxManagementPage() {
                         </div>
                         <span className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] ${statusTone}`}>
                           <span className={`size-1.5 rounded-full ${isSandboxUiRuntimeRunning(uiState) ? "bg-accent-green" : isSandboxUiBooting(uiState) ? "bg-amber-300" : uiState.kind === "errored" ? "bg-red-400" : "bg-muted-foreground"}`} />
-                          {runtimeStatus}
+                          {launchFailed ? "Launch failed" : runtimeStatus}
                         </span>
                         <span className="inline-flex items-center rounded-sm border border-border bg-accent/70 px-2 py-0.5 text-[11px] text-muted-foreground">
                           {sandbox.working_branch}
@@ -330,7 +334,7 @@ export default function SandboxManagementPage() {
                         <span>Created {formatTimestamp(sandbox.created_at)}</span>
                         <span>Last active {formatTimestamp(sandbox.last_active_at)}</span>
                         {sandbox.billing_summary.project_id && <span>Billing {sandbox.billing_summary.project_id}</span>}
-                        <span>Sandbox {sandbox.sandbox_id}</span>
+                        <span>{launchFailed ? "Sandbox was never created" : `Sandbox ${sandbox.sandbox_id}`}</span>
                       </div>
 
                       {previewUrl ? (
@@ -342,13 +346,13 @@ export default function SandboxManagementPage() {
                         >
                           {previewUrl}
                         </a>
-                      ) : (
+                      ) : isSandboxUiBooting(uiState) ? (
                         <div className="text-xs text-muted-foreground">No preview URL yet</div>
-                      )}
+                      ) : null}
 
-                      {sandbox.error_summary.current_error && (
+                      {errorMessage && (
                         <div className="rounded-md border border-red-500/20 bg-red-500/[0.06] px-3 py-2 text-[11px] text-red-400">
-                          {sandbox.error_summary.current_error}
+                          {errorMessage}
                         </div>
                       )}
                     </div>
@@ -356,6 +360,7 @@ export default function SandboxManagementPage() {
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <Button
                         size="sm"
+                        disabled={launchFailed}
                         onClick={() => handleOpenWorkspace(sandbox)}
                         className="h-8 rounded-sm text-xs"
                       >
@@ -369,6 +374,7 @@ export default function SandboxManagementPage() {
                       <Button
                         variant="ghost"
                         size="sm"
+                        disabled={launchFailed}
                         onClick={() => handleOpenHealth(sandbox)}
                         className="h-8 rounded-sm text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
                       >
