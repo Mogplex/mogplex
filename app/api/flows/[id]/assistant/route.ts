@@ -12,6 +12,10 @@ import {
 import { coerceGraph, validateFlowGraph } from "@/lib/flows/graph";
 import { readFlowAssistantModelField } from "@/lib/flows/assistant-chat-request";
 import {
+  isModelNotEnabledError,
+  modelNotEnabledResponse,
+} from "@/lib/models/model-not-enabled";
+import {
   ALLOWLIST_UNAVAILABLE_RETRY_AFTER_SECONDS,
   isModelAllowlistUnavailableError,
   readActiveTeamIdHeader,
@@ -104,6 +108,7 @@ export function createFlowAssistantPostHandler(
 
       return NextResponse.json(suggestion);
     } catch (error) {
+      if (isModelNotEnabledError(error)) return modelNotEnabledResponse(error);
       console.error("[flow-assistant]", error);
       const message =
         error instanceof Error

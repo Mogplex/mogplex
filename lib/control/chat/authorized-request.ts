@@ -9,6 +9,11 @@ import {
   isModelAllowlistUnavailableError,
   readActiveTeamIdHeader,
 } from "@/lib/team-capabilities";
+import { resolveEnabledModelId } from "@/lib/models/enabled-model-gate";
+import {
+  isModelNotEnabledError,
+  modelNotEnabledResponse,
+} from "@/lib/models/model-not-enabled";
 import { restoreControlApprovalContext } from "./approval-context";
 import {
   ControlChatSessionContextError,
@@ -44,6 +49,8 @@ export async function runAuthorizedControlChat(
   options: {
     onCompletion: (completion: Promise<void>) => void;
     background?: import("@/lib/control/background-context").ControlBackgroundExecution;
+    /** Seam for tests; production uses the enabled-model gate. */
+    resolveModelId?: typeof resolveEnabledModelId;
   }
 ) {
   const jsonBody = await parseJsonBody(req, { requireObject: true });
@@ -93,6 +100,7 @@ export async function runAuthorizedControlChat(
     throw error;
   }
   let body: ControlChatRequestBody;
+  let continuesSavedTurn: boolean;
   try {
     const executionContext = await restoreControlApprovalContext(
       userId,
@@ -101,6 +109,7 @@ export async function runAuthorizedControlChat(
       readActiveTeamIdHeader(req)
     );
     body = await resolveControlChatSessionContext(userId, executionContext);
+    continuesSavedTurn = executionContext !== hintedBody;
     if (executionContext !== hintedBody) body.model = executionContext.model;
     if (
       executionContext !== hintedBody &&
@@ -138,6 +147,30 @@ export async function runAuthorizedControlChat(
     resolveInfrastructureDiagnosticScope(latestUserText);
   const scope = getControlChatRunScope(body);
 
+  // Worker follow-ups and approvals continue a saved turn on the model it was
+  // admitted with (read from server state, not the request), so only a new
+  // request is held to the user's enabled models. Checked before the limit
+  // claim, so a rejected model never holds a chat slot.
+  const newRequest = !options.background && !continuesSavedTurn;
+  let resolvedModel: string;
+  try {
+    resolvedModel = newRequest
+      ? await (options.resolveModelId ?? resolveEnabledModelId)(
+          userId,
+          body.model,
+          "control"
+        )
+      : await resolveControlChatModelId(userId, body.model);
+  } catch (error) {
+    if (isModelNotEnabledError(error)) return modelNotEnabledResponse(error);
+    if (!newRequest) throw error;
+    console.error("[control] could not load model settings", error);
+    return Response.json(
+      { error: "Could not load your model settings. Try again." },
+      { status: 500 }
+    );
+  }
+
   // Use same rate limiting as /api/chat
   const limitDecision = await enforceChatLimits({
     userId,
@@ -150,7 +183,6 @@ export async function runAuthorizedControlChat(
 
   const limitClaimId = limitDecision.claimId ?? null;
   const callStartedAt = new Date().toISOString();
-  const resolvedModel = await resolveControlChatModelId(userId, body.model);
 
   try {
     const execute = options.background

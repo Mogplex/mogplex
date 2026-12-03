@@ -16,6 +16,7 @@ import { useModels } from "@/hooks/use-models";
 import { useWorkspaceChat } from "./use-workspace-chat";
 import { useChatHistoryRecovery } from "./use-chat-history-recovery";
 import { CHAT_INTERRUPTED_MESSAGE } from "@/lib/agents/chat-stream";
+import { isModelNotEnabledError } from "@/lib/models/model-not-enabled";
 import { usePreviewFeedbackStore } from "@/hooks/use-preview-feedback";
 import { buildChatRequestBody } from "@/lib/agents/chat-request-body";
 import type { Repo } from "@/lib/types";
@@ -87,7 +88,10 @@ export function AgentPane({
   const storeDefaultModel = useConversationsStore(
     (state) => state.defaultModel
   );
-  const model = conversation?.model || defaultModelId || storeDefaultModel;
+  // A saved model the user has since disabled is not sent; the default is.
+  const savedModel = conversation?.model ?? "";
+  const savedModelEnabled = savedModel.startsWith("harness:") || modelIds.length === 0 || modelIds.includes(savedModel);
+  const model = (savedModelEnabled && savedModel) || defaultModelId || storeDefaultModel;
   const mode = conversation?.mode || "AUTO";
   const builtinCommands = useMemo(
     () => buildBuiltinCommands({ models: modelIds, selectedModel: model }),
@@ -460,7 +464,7 @@ export function AgentPane({
             refreshToken={changesRefreshToken}
             defaultCommitMessage={defaultCommitMessage}
           />
-          {error && <div role="alert" className="px-2 py-1 text-accent-red">{CHAT_INTERRUPTED_MESSAGE}</div>}
+          {error && <div role="alert" className="px-2 py-1 text-accent-red">{isModelNotEnabledError(error) ? error.message : CHAT_INTERRUPTED_MESSAGE}</div>}
           <CommandInput
             onSubmit={handleSubmit}
             isRunning={isAgentRunning}
