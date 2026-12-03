@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionDialog } from "@/components/action-dialog-provider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { getActiveTeamRequestHeaders } from "@/components/active-scope-provider";
@@ -16,6 +17,7 @@ import type { TeamRole } from "@/lib/team-capabilities";
 import type { Provider } from "@/lib/vault";
 
 export function useTeamSettingsActions(teamId: string) {
+  const { confirmAction } = useActionDialog();
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<
     "admin" | "developer" | "viewer"
@@ -167,8 +169,14 @@ export function useTeamSettingsActions(teamId: string) {
 
   const removeMember = useCallback(
     async (memberUserId: string) => {
-      // eslint-disable-next-line no-alert -- intentional confirmation dialog
-      if (!window.confirm("Remove this member from the team?")) return;
+      if (
+        !(await confirmAction({
+          title: "Remove team member?",
+          description: "This member will lose access to the team.",
+          actionLabel: "Remove member",
+        }))
+      )
+        return;
       setBusyKey(`remove:${memberUserId}`);
       setStatus(null);
       try {
@@ -188,7 +196,7 @@ export function useTeamSettingsActions(teamId: string) {
         setBusyKey(null);
       }
     },
-    [mutateMembers, teamId]
+    [confirmAction, mutateMembers, teamId]
   );
 
   const transferOwnership = useCallback(async () => {
@@ -201,8 +209,14 @@ export function useTeamSettingsActions(teamId: string) {
       nextOwner?.username ||
       nextOwner?.email ||
       "this admin";
-    // eslint-disable-next-line no-alert -- intentional confirmation dialog
-    if (!window.confirm(`Transfer team ownership to ${label}?`)) return;
+    if (
+      !(await confirmAction({
+        title: "Transfer team ownership?",
+        description: `${label} will become the owner of this team.`,
+        actionLabel: "Transfer ownership",
+      }))
+    )
+      return;
 
     setBusyKey("transfer-owner");
     setStatus(null);
@@ -229,7 +243,13 @@ export function useTeamSettingsActions(teamId: string) {
     } finally {
       setBusyKey(null);
     }
-  }, [mutateMembers, nextOwnerUserId, ownerTransferCandidates, teamId]);
+  }, [
+    confirmAction,
+    mutateMembers,
+    nextOwnerUserId,
+    ownerTransferCandidates,
+    teamId,
+  ]);
 
   const uploadTeamIcon = useCallback(
     async (file: File) => {
@@ -262,8 +282,14 @@ export function useTeamSettingsActions(teamId: string) {
   );
 
   const removeTeamIcon = useCallback(async () => {
-    // eslint-disable-next-line no-alert -- intentional confirmation dialog
-    if (!window.confirm("Remove the team icon?")) return;
+    if (
+      !(await confirmAction({
+        title: "Remove team icon?",
+        description: "The team will use its default icon.",
+        actionLabel: "Remove icon",
+      }))
+    )
+      return;
     setBusyKey("icon");
     setStatus(null);
     try {
@@ -282,7 +308,7 @@ export function useTeamSettingsActions(teamId: string) {
     } finally {
       setBusyKey(null);
     }
-  }, [mutateMembers, mutateMemberships, teamId]);
+  }, [confirmAction, mutateMembers, mutateMemberships, teamId]);
 
   const mutateInvite = useCallback(
     async (inviteId: string, action: "resend" | "revoke") => {

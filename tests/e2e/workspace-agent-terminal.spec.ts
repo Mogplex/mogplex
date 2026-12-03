@@ -102,3 +102,22 @@ for (const width of [1280, 390]) {
     });
   });
 }
+
+test("rename a terminal session using the in-app text field", async ({
+  page,
+}) => {
+  await initializeTrackedEvents(page);
+  await enableScopedE2EAuth(page);
+  await mockActivationFlow(page);
+  await page.goto(scopedPath("projects/workspace"));
+  await page.getByTestId("home-sync-repos").click();
+  await page.getByTestId("home-open-workspace-repo-1").click();
+  const pane = page.locator('[data-pane-type="terminal"]');
+  await pane.getByTitle("Pane and session actions").click();
+  await page.getByRole("menuitem", { name: "Rename Session" }).click();
+  const field = page.getByRole("textbox", { name: "Rename terminal session" });
+  await expect(field).toBeFocused();
+  await field.fill("Build shell");
+  await field.press("Enter");
+  await expect(pane.getByText("Build shell", { exact: true })).toBeVisible();
+});

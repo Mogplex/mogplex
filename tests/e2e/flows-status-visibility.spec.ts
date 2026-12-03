@@ -134,8 +134,11 @@ test("the list and switcher surface each automation's state and deletion shows a
 
   // Deleting the open automation confirms with an informational toast that
   // names it.
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("menuitem", { name: "Delete automation" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete automation" })
+    .click();
 
   await expect.poll(() => deleteCalls).toBe(1);
   const toast = page

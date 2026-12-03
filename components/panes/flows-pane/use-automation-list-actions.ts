@@ -1,3 +1,4 @@
+import { useActionDialog } from "@/components/action-dialog-provider";
 import { useCallback } from "react";
 import type { KeyedMutator } from "swr";
 import { getActiveTeamRequestHeaders } from "@/components/active-scope-provider";
@@ -21,6 +22,7 @@ export function useAutomationListActions({
   activeTeamId: string | null;
   mutateFlows: KeyedMutator<Flow[]>;
 }) {
+  const { confirmAction } = useActionDialog();
   const duplicateFlow = useCallback(
     async (flow: Flow) => {
       try {
@@ -52,8 +54,14 @@ export function useAutomationListActions({
 
   const deleteFlow = useCallback(
     async (flow: Flow) => {
-      // eslint-disable-next-line no-alert -- intentional destructive action confirmation
-      if (!window.confirm(`Delete "${flow.name}"?`)) return;
+      if (
+        !(await confirmAction({
+          title: "Delete automation?",
+          description: `Permanently delete "${flow.name}".`,
+          actionLabel: "Delete automation",
+        }))
+      )
+        return;
       try {
         const response = await fetch(`/api/flows/${flow.id}`, {
           method: "DELETE",
@@ -81,7 +89,7 @@ export function useAutomationListActions({
         });
       }
     },
-    [mutateFlows]
+    [confirmAction, mutateFlows]
   );
 
   return { duplicateFlow, deleteFlow };
