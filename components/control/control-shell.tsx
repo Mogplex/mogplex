@@ -4,8 +4,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import type { UIMessage } from "ai";
 import { type Mission, type ControlSeedData } from "@/lib/control/types";
 import { NewMissionView } from "./new-mission-view";
-import { usePendingInitialMessage } from "./use-pending-initial-message";
-import { useParallelSessionLaunch, type NewSessionSendOptions } from "./parallel/use-parallel-launch";
+import { useControlNewSession } from "./use-control-new-session";
 import { LaneChip } from "./parallel/lane-chip";
 import {
   CONTROL_VIEW_EVENT,
@@ -235,15 +234,21 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
   useEffect(() => {
     persistRef.current = persistSession;
   }, [persistSession]);
-  const initialMessage = usePendingInitialMessage({
-    selectedMissionId: sessionId ?? "",
+  const { initialMessage, createSessions: handleCreateSessions } = useControlNewSession({
+    sessionId,
     status,
     sendMessage,
     getChatError: getActiveChatError, getChatMessages: getActiveChatMessages, clearChatError: clearActiveChatError, messages,
     requestContext,
+    createSession,
+    mutateRepos,
+    setMissions,
+    setSelectedMissionId,
+    closeNewSession,
+    setChatError,
+    refreshList: retryList,
   });
 
-  const queueInitialMessage = initialMessage.queue;
   const handleSend = useControlSend({
     sendMessage,
     setChatError,
@@ -255,73 +260,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
   const handleToolApprovalResponse = useToolApprovalHandler(
     addToolApprovalResponse
   );
-  const handleCreateMission = useCallback(
-    async (
-      text: string,
-      project: string,
-      repoId: string | null,
-      options: NewSessionSendOptions,
-      createdRepo?: (typeof repos)[number]
-    ) => {
-      if (createdRepo)
-        await mutateRepos(
-          (current) => [createdRepo, ...(current ?? []).filter((repo) => repo.id !== createdRepo.id)],
-          { revalidate: false }
-        );
-      const missionTitle =
-        text.slice(0, 80) || options.files[0]?.filename || "New session";
-      const createdSessionId = await createSession(
-        missionTitle,
-        project,
-        repoId,
-        text,
-        options.model,
-        options.parallelGroupId,
-        options.mode
-      );
-      if (!createdSessionId) {
-        if (!createdRepo)
-          setChatError(
-            "Could not create the session. Try again."
-          );
-        return false;
-      }
-      const id = createdSessionId;
-      const newMissionObj: Mission = {
-        id,
-        title: missionTitle.slice(0, 80),
-        ws: "",
-        status: "active",
-        pinned: false,
-        age: "now",
-        cost: 0,
-        base: "main",
-        env: "-",
-        permissions: options.permissions,
-        approval: "Human merge",
-        sandbox: "container-med",
-        archived: false,
-        targets: [],
-        timeline: [],
-      };
-      setMissions((prev) => [newMissionObj, ...prev]);
-      setSelectedMissionId(id);
-      closeNewSession();
-      setChatError(null);
-      await queueInitialMessage({ missionId: id, text, options });
-      return true;
-    },
-    [
-      closeNewSession,
-      createSession,
-      mutateRepos,
-      queueInitialMessage,
-      repos,
-      setChatError,
-    ]
-  );
 
-  const handleCreateSessions = useParallelSessionLaunch({ create: handleCreateMission, refreshList: retryList });
   const contextUsage = latestControlContext(messages);
   const combinedTimeline = buildCombinedTimeline(mission?.timeline, messages);
 
