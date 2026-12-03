@@ -19,7 +19,11 @@ import {
   applyFlowGraphPatch,
   type FlowGraphPatch,
 } from "@/lib/flows/graph-patch";
-import { placeNodes, type NodePositions } from "@/lib/flows/graph-patch-layout";
+import {
+  layoutPatchedDraft,
+  placeNodes,
+  type NodePositions,
+} from "@/lib/flows/graph-patch-layout";
 import type {
   Agent,
   FlowActionOperation,
@@ -64,7 +68,7 @@ export type FlowGraphOperations = {
    */
   applyGraphPatch: (
     patch: FlowGraphPatch,
-    positions: NodePositions | null
+    positions?: NodePositions | null
   ) => void;
   /** Replaces the draft's graph, as Restore does with a published version. */
   restoreGraph: (graph: FlowGraph) => void;
@@ -170,19 +174,20 @@ export function useFlowGraphOperations(
   );
 
   const applyGraphPatch = useCallback(
-    (patch: FlowGraphPatch, positions: NodePositions | null) => {
-      updateDraft(
-        (current) => {
-          const applied = applyFlowGraphPatch(current, patch);
-          return {
-            ...current,
-            nodes: placeNodes(applied.nodes, positions),
-            edges: applied.edges,
-            selectedNodeId: null,
-          };
-        },
-        { mergeKey: "assistant-apply" }
-      );
+    (patch: FlowGraphPatch, positions?: NodePositions | null) => {
+      updateDraft((current) => {
+        const applied = applyFlowGraphPatch(current, patch);
+        const layout =
+          positions === undefined && patch.added.length > 0
+            ? layoutPatchedDraft(current, patch, {})
+            : (positions ?? null);
+        return {
+          ...current,
+          nodes: placeNodes(applied.nodes, layout),
+          edges: applied.edges,
+          selectedNodeId: null,
+        };
+      });
     },
     [updateDraft]
   );

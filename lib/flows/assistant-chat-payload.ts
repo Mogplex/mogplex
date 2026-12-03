@@ -6,6 +6,7 @@ export const FLOW_ASSISTANT_GRAPH_STATE_PART_TYPE = `tool-${FLOW_ASSISTANT_GRAPH
 export const FLOW_ASSISTANT_RESULT_DATA_TYPE = "data-flowAssistantResult";
 
 export type FlowAssistantResultData = {
+  action?: "apply";
   graph: FlowGraph | null;
   summary: string | null;
   finalized: boolean;

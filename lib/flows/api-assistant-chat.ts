@@ -11,6 +11,7 @@ import {
   FLOW_ASSISTANT_GRAPH_STATE_PART_TYPE,
   FLOW_ASSISTANT_RESULT_DATA_TYPE,
 } from "@/lib/flows/assistant-chat-payload";
+import { createDraftAction } from "./assistant-draft-action";
 import { createRecentRunsTool } from "./assistant-recent-runs";
 import { coerceGraph } from "@/lib/flows/graph";
 import { loadOwnedFlow } from "@/lib/flows/server";
@@ -187,6 +188,7 @@ export function createStreamFlowAssistantChat(
       includeGraphStateTool: true,
     });
 
+    const draftAction = createDraftAction(input.messages, graph, getResult);
     const startedAtMs = Date.now();
     const startedAt = new Date(startedAtMs).toISOString();
     const observedStepUsages: CapturedUsage[] = [];
@@ -202,9 +204,10 @@ export function createStreamFlowAssistantChat(
       allowSystemInMessages: true,
       tools: {
         ...tools,
+        applyToDraft: draftAction.tool,
         getRecentRuns: createRecentRunsTool(input.userId, input.flowId),
       },
-      stopWhen: () => false,
+      stopWhen: () => draftAction.decision() !== null,
       async onStepEnd(event) {
         observedStepUsages.push(
           captureUsage(event.usage, event.providerMetadata)
@@ -262,8 +265,13 @@ export function createStreamFlowAssistantChat(
           writer.write(part);
         }
         const finishReason = await result.finishReason;
-        const data = buildFlowAssistantResultData(getResult(), graph);
-        if (data.graph) {
+        const decision = draftAction.decision();
+        const data =
+          decision ?? buildFlowAssistantResultData(getResult(), graph);
+        if (
+          (data.graph || decision) &&
+          (finishReason === "stop" || finishReason === "tool-calls")
+        ) {
           writer.write({
             type: FLOW_ASSISTANT_RESULT_DATA_TYPE,
             data,

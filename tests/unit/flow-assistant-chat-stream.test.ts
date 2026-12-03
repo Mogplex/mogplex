@@ -247,3 +247,82 @@ test("reading the canvas streams the answer without a patch", async () => {
   assert.match(body, /Done\./);
   assert.doesNotMatch(body, /data-flowAssistantResult/);
 });
+
+test("an approved pending proposal streams one apply action without another graph or model turn", async () => {
+  const { createStreamFlowAssistantChat } = await loadModule();
+  const { createDefaultFlowGraph } = await import("@/lib/flows/graph");
+  const direction = "Go ahead with that change.";
+  let calls = 0;
+  const model = new MockLanguageModelV4({
+    doStream: async () => {
+      assert.equal(++calls, 1);
+      return {
+        stream: new ReadableStream({
+          start(controller) {
+            controller.enqueue({ type: "stream-start", warnings: [] });
+            controller.enqueue({
+              type: "tool-call",
+              toolName: "applyToDraft",
+              toolCallId: "apply",
+              input: JSON.stringify({
+                direction,
+                summary: "Use the reviewed trigger.",
+              }),
+            });
+            controller.enqueue({
+              type: "finish",
+              finishReason: { unified: "tool-calls", raw: "tool_calls" },
+              usage: {
+                inputTokens: {
+                  total: 12,
+                  noCache: 12,
+                  cacheRead: 0,
+                  cacheWrite: 0,
+                },
+                outputTokens: { total: 5, text: 5, reasoning: 0 },
+              },
+            });
+            controller.close();
+          },
+        }),
+      };
+    },
+  });
+  const graph = createDefaultFlowGraph({
+    event: "pr_opened",
+    agentId: "reviewer",
+  });
+  const { deps } = createDeps({
+    resolveUserLanguageModel: async () => ({ model }),
+  });
+  const response = await createStreamFlowAssistantChat(deps)(
+    input({
+      messages: [
+        { role: "user", parts: [{ type: "text", text: direction }] },
+        {
+          role: "assistant",
+          parts: [
+            {
+              type: "tool-getGraphState",
+              toolCallId: "inspect",
+              state: "output-available",
+              input: {},
+              output: { graph, source: "proposal" },
+            },
+          ],
+        },
+      ],
+    })
+  );
+  const payloads = (await response.text())
+    .split("\n")
+    .filter((line) => line.startsWith("data: {"))
+    .map((line) => JSON.parse(line.slice(6)));
+  const decisions = payloads.filter(
+    (chunk) => chunk.type === "data-flowAssistantResult"
+  );
+  assert.equal(decisions.length, 1);
+  assert.equal(decisions[0].data.action, "apply");
+  assert.equal(decisions[0].data.valid, true);
+  assert.equal(decisions[0].data.graph, null);
+});

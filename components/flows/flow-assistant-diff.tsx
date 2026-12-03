@@ -28,7 +28,7 @@ function SettingsDiff({ before, after }: { before?: FlowNode; after?: FlowNode }
   )
 }
 
-export function FlowAssistantDiff({ patch, base, next }: { patch: FlowGraphPatch; base: FlowGraph; next: FlowGraph }) {
+export function FlowAssistantDiff({ patch, base, next, label = "Proposed changes" }: { label?: string; patch: FlowGraphPatch; base: FlowGraph; next: FlowGraph }) {
   const nodes = [
     ...patch.added.map(after => ({ verb: "Add", node: after, before: undefined, after })),
     ...patch.changed.map(({ before, after }) => ({ verb: "Change", node: before, before, after })),
@@ -39,7 +39,7 @@ export function FlowAssistantDiff({ patch, base, next }: { patch: FlowGraphPatch
     { verb: "Connect", edges: patch.addedEdges, graph: next },
   ]
   return (
-    <ul aria-label="Proposed changes" className="max-h-36 space-y-1 overflow-y-auto overscroll-contain rounded-md border border-border px-2.5 py-2 text-xs">
+    <ul aria-label={label} className="max-h-36 space-y-1 overflow-y-auto overscroll-contain rounded-md border border-border px-2.5 py-2 text-xs">
       {nodes.map(({ verb, node, before, after }) => (
         <li key={node.id}>
           <details open={verb === "Change"}>

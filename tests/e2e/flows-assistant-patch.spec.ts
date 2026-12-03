@@ -117,7 +117,10 @@ test.describe("Automation assistant patch", () => {
     await expect(
       page.locator(".react-flow__edge.flows-edge-patch-added")
     ).toHaveCount(0);
-    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
+    await expect(composer).toBeVisible();
+    await expect(
+      composer.getByText("Applied to draft.", { exact: true })
+    ).toBeVisible();
     await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
     await expect(page.locator(".flows-pane-grid")).not.toHaveClass(
       /flows-pane-grid-sidebar-collapsed/
@@ -162,13 +165,14 @@ test.describe("Automation assistant patch", () => {
   test("shows the old and new settings and keeps the diff while answering a question", async ({
     page,
   }) => {
-    await setupPatchEditor(page, "dark");
+    const { getFlow } = await setupPatchEditor(page, "dark");
     await stubAssistantTurns(page, [
       {
         summary: "Replace the label step with a review comment.",
         graph: versionOneGraph,
       },
       { summary: "This posts the review summary as a comment.", graph: null },
+      { summary: "Use the reviewed changes.", action: "apply", graph: null },
     ]);
     await page.goto("/alex/automations/flow-1");
     await askAssistant(
@@ -193,6 +197,14 @@ test.describe("Automation assistant patch", () => {
     );
     await expect(diff).toBeVisible();
     await expect(page.getByTestId("flow-assistant-accept")).toBeEnabled();
+    const followUp = page.getByTestId("flow-assistant-refine");
+    await followUp.fill("Go ahead with the proposal.");
+    await followUp.press("Enter");
+    await expect(page.getByTestId("flow-assistant-accept")).toHaveCount(0);
+    await expect
+      .poll(() => savedNodeIds(getFlow().draft_graph))
+      .toContain("post-summary");
+    await expect(page.getByText("View applied changes")).toBeVisible();
   });
 
   test("should tune a proposed node in its inspector before accepting", async ({
@@ -283,11 +295,18 @@ test.describe("Automation assistant patch", () => {
     await expect(page.getByTestId("flow-assistant-cost-delta")).toHaveText(
       "~+$0.02 / run"
     );
-    // The refinement continues the same conversation.
+    // The discarded proposal and the next two turns stay in one conversation.
     expect(requests).toHaveLength(3);
     expect(
       requests[2]?.messages.filter((message) => message.role === "user")
-    ).toHaveLength(2);
+    ).toHaveLength(3);
+    expect(requests[2]?.messages).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          parts: [{ type: "text", text: "Proposal discarded." }],
+        }),
+      ])
+    );
   });
 
   test("should diff a published version against the draft with the same ghosts, and restore it", async ({

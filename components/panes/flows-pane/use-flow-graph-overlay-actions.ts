@@ -1,3 +1,8 @@
+import type {
+  CanvasSnapshot,
+  DraftOutcome,
+} from "@/components/flows/use-flow-assistant-chat";
+import type { FlowAssistantResultData } from "@/lib/flows/assistant-chat-payload";
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import type { NodeChange, ReactFlowInstance } from "@xyflow/react";
 import type {
@@ -51,7 +56,7 @@ export interface FlowGraphOverlayActionsDeps {
   onNodesChange: (changes: NodeChange<FlowCanvasNode>[]) => void;
   applyGraphPatch: (
     patch: FlowGraphPatch,
-    positions: NodePositions | null
+    positions?: NodePositions | null
   ) => void;
   restoreGraph: (graph: FlowGraph) => void;
   sidebarCollapsed: boolean;
@@ -335,6 +340,45 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     close();
   }, [applyGraphPatch, close, model.layout, overlay, patch]);
 
+  const applyDirected = (
+    result: FlowAssistantResultData,
+    snapshot: CanvasSnapshot
+  ): DraftOutcome => {
+    const draft = model.draftGraph;
+    const pending = overlay?.kind === "patch" ? overlay : null;
+    if (
+      !draft ||
+      suspended ||
+      overlay?.kind === "version" ||
+      snapshot.source !== (pending ? "proposal" : "draft") ||
+      !isEmptyFlowGraphPatch(
+        diffFlowGraphs(snapshot.graph, pending?.graph ?? draft)
+      ) ||
+      (pending && !isEmptyFlowGraphPatch(diffFlowGraphs(pending.base, draft)))
+    ) {
+      return {
+        text: "The canvas changed during this turn. Please ask me to check the current draft before applying the edit.",
+      };
+    }
+    const next = result.graph ?? pending?.graph ?? draft;
+    const changes = diffFlowGraphs(draft, next);
+    if (isEmptyFlowGraphPatch(changes)) {
+      if (pending) close();
+      return { text: "The draft already matches the requested change." };
+    }
+    applyGraphPatch(
+      changes,
+      pending && !result.graph ? model.layout : undefined
+    );
+    close();
+    return {
+      text: result.summary
+        ? `Applied to draft. ${result.summary}`
+        : "Applied to draft.",
+      diff: { base: draft, next, patch: changes },
+    };
+  };
+
   const showVersion = useCallback(
     (version: FlowVersionDetail) => {
       // Nothing stays selected (and editable) under a read-only diff.
@@ -423,6 +467,7 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     routeUpdateNodeData,
     removeProposedNode,
     propose,
+    applyDirected,
     accept,
     discard: close,
     showVersion,

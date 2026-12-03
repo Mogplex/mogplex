@@ -1,10 +1,10 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import type { UIMessage } from "ai"
+import type { FlowAssistantResultData } from "@/lib/flows/assistant-chat-payload"
 import { FlowAssistantDiff } from "./flow-assistant-diff"
 import type { FlowGraphPatch } from "@/lib/flows/graph-patch"
-import { ArrowUp, Attachment, Sparks, Square, User, Xmark } from "iconoir-react"
+import { ArrowUp, Attachment, Sparks, Square, Xmark } from "iconoir-react"
 import { MessageContent } from "@/components/message-content"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -18,7 +18,7 @@ import { FlowAssistantAttachmentList, useFlowAssistantAttachments } from "./flow
 import { FlowAssistantModelControl, useFlowAssistantModel } from "./flow-assistant-model-control"
 import { FlowAssistantStatus, friendlyAssistantError } from "./flow-assistant-status"
 import { useClearOfMinimap } from "./use-clear-of-minimap"
-import { useFlowAssistantChat, messageText } from "./use-flow-assistant-chat"
+import { useFlowAssistantChat, messageText, type CanvasSnapshot, type DraftOutcome, type FlowChatMessage } from "./use-flow-assistant-chat"
 
 const CHIP_CLASS =
   "inline-flex h-6 items-center gap-1.5 rounded-[3px] border border-border bg-secondary px-2 text-[12px] font-medium text-foreground"
@@ -45,6 +45,7 @@ export interface FlowAssistantComposerProps {
   /** Set while a patch from this conversation is on the canvas. */
   review: FlowAssistantPatchReview | null
   onPropose: (proposal: FlowPatchProposal) => void
+  onApply: (result: FlowAssistantResultData, snapshot: CanvasSnapshot) => DraftOutcome
   onAccept: () => void
   onDiscard: () => void
   onClose: () => void
@@ -64,35 +65,44 @@ function ConnectionChip({ check }: { check: PatchConnectionCheck }) {
   )
 }
 
-function Conversation({ messages, onClose }: { messages: UIMessage[]; onClose: () => void }) {
+function Conversation({ messages, onClose }: { messages: FlowChatMessage[]; onClose: () => void }) {
   return (
-    <div className="flex min-h-0 items-start gap-2 border-b border-border px-3.5 py-2">
-      <div data-testid="flow-assistant-request" role="log" aria-label="Conversation" className="flex max-h-52 min-w-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain">
-        <div className="space-y-2">
-          {messages.map(message => {
-            const text = messageText(message)
-            if (message.role === "assistant") {
-              if (!text) return null
-              return <div key={message.id} data-testid="flow-assistant-reply" className="break-words text-[13px] leading-5"><MessageContent message={{ ...message, parts: message.parts.filter(part => part.type === "text") }} /></div>
-            }
-            if (message.role !== "user") return null
-            const files = message.parts.filter(part => part.type === "file")
-            return (
-              <div key={message.id} className="flex items-start gap-2 text-[13px] leading-5">
-                <User aria-label="You" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 break-words">
-                  {text}
+    <>
+      <header className="flex items-center gap-2 border-b border-border px-3.5 py-2">
+        <Sparks aria-hidden="true" className="size-4 text-primary" />
+        <h2 className="flex-1 text-sm font-medium">Automation chat</h2>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label="Close assistant" onClick={onClose} className={ICON_BUTTON_CLASS}>
+          <Xmark className="size-3.5" />
+        </Button>
+      </header>
+      {messages.length > 0 && (
+        <div data-testid="flow-assistant-request" role="log" aria-label="Conversation" className="flex max-h-[min(40vh,24rem)] min-h-0 flex-col-reverse overflow-y-auto overscroll-contain px-3.5 py-3">
+          <div className="space-y-3">
+            {messages.map(message => {
+              const text = messageText(message)
+              if (message.role === "assistant") {
+                if (!text) return null
+                const diff = message.metadata?.draftDiff
+                return (
+                  <div key={message.id} aria-label="Assistant" className="mr-4 space-y-1.5">
+                    <div data-testid="flow-assistant-reply" className="break-words text-[13px] leading-5"><MessageContent message={{ ...message, parts: message.parts.filter(part => part.type === "text") }} /></div>
+                    {diff && <details><summary className="cursor-pointer text-xs text-muted-foreground">View applied changes</summary><FlowAssistantDiff {...diff} label="Applied changes" /></details>}
+                  </div>
+                )
+              }
+              if (message.role !== "user") return null
+              const files = message.parts.filter(part => part.type === "file")
+              return (
+                <div key={message.id} aria-label="You" className="ml-auto w-fit max-w-[90%] space-y-1.5 rounded-lg bg-secondary px-3 py-2 text-[13px] leading-5">
+                  <div className="whitespace-pre-wrap break-words">{text}</div>
                   {files.length > 0 && <FlowAssistantAttachmentList files={files.map((file, index) => ({ ...file, id: `${message.id}-${index}` }))} />}
                 </div>
-              </div>
-            )
-          })}
+              )
+            })}
+          </div>
         </div>
-      </div>
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="Close assistant" onClick={onClose} className={ICON_BUTTON_CLASS}>
-        <Xmark className="size-3.5" />
-      </Button>
-    </div>
+      )}
+    </>
   )
 }
 
@@ -119,15 +129,10 @@ function PatchReview({ review }: { review: FlowAssistantPatchReview }) {
   )
 }
 
-/**
- * The assistant, docked at the foot of the canvas. A request comes back as a
- * patch drawn on the canvas itself; this composer carries what it will cost,
- * which connections it needs, and Accept / Discard / Refine. Requests can
- * carry files (attached, dropped, or pasted) and run on the picked model.
- */
-export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAccept, onDiscard, onClose }: FlowAssistantComposerProps) {
+/** The chat stays open while users discuss, preview, and apply draft edits. */
+export function FlowAssistantComposer({ flowId, graph, review, onPropose, onApply, onAccept, onDiscard, onClose }: FlowAssistantComposerProps) {
   const model = useFlowAssistantModel()
-  const { busy, messages, error, stop, send, reset } = useFlowAssistantChat({ flowId, graph, onPropose, modelId: model.modelId })
+  const { busy, messages, error, stop, send, recordOutcome } = useFlowAssistantChat({ flowId, graph, pending: review !== null, onPropose, onApply, modelId: model.modelId })
   const attachments = useFlowAssistantAttachments(busy)
   const [input, setInput] = useState("")
   const pending = review !== null
@@ -163,7 +168,7 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAcce
         "nodrag nopan absolute bottom-5 left-1/2 z-20 ml-[var(--composer-shift,0px)] flex w-[640px] max-w-[max(min(480px,calc(100%-32px)),calc(100%-400px))] -translate-x-1/2 flex-col rounded-[10px] border border-border bg-card font-sans text-[13px] shadow-[var(--app-shadow-panel)]",
       )}
     >
-      {messages.length > 0 ? <Conversation messages={messages} onClose={onClose} /> : null}
+      <Conversation messages={messages} onClose={onClose} />
 
       <div className="flex flex-col gap-2.5 p-3">
         <FlowAssistantStatus busy={busy} error={statusError} onRetry={!error && !attachments.error && model.failed ? model.retry : undefined} />
@@ -213,7 +218,7 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAcce
                 attachments.clear()
               } else onClose()
             }}
-            placeholder={pending ? "Ask about these changes or refine them…" : "Ask about a run or describe a change…"}
+            placeholder={pending ? "Discuss these changes or tell me to apply them…" : "Ask a question or tell me what to change…"}
             className="max-h-40 min-h-9 resize-none rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-[13px] leading-5 shadow-none focus-visible:ring-0 disabled:opacity-60 md:text-[13px] dark:bg-transparent"
           />
           <div className="flex items-center gap-1 px-1.5 pb-1.5">
@@ -228,19 +233,15 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAcce
               {pending ? (
                 <>
                   <Button type="button" variant="ghost" size="sm" data-testid="flow-assistant-discard" className="h-7 px-2.5 text-[13px]" disabled={busy}
-                    onClick={() => { onDiscard(); reset() }}>
+                    onClick={() => { onDiscard(); recordOutcome({ text: "Proposal discarded." }) }}>
                     Discard
                   </Button>
                   <Button type="button" size="sm" data-testid="flow-assistant-accept" className="h-7 px-2.5 text-[13px] font-semibold shadow-none"
                     disabled={busy || !review.valid} title={review.valid ? undefined : "Fix the errors above before accepting"}
-                    onClick={onAccept}>
-                    Accept patch
+                    onClick={() => { onAccept(); recordOutcome({ text: "Applied to draft.", diff: { patch: review.patch, base: review.base, next: review.next } }) }}>
+                    Apply to draft
                   </Button>
                 </>
-              ) : messages.length === 0 ? (
-                <Button type="button" variant="ghost" size="icon-sm" aria-label="Close assistant" onClick={onClose} className={ICON_BUTTON_CLASS}>
-                  <Xmark className="size-4" />
-                </Button>
               ) : null}
               {busy ? (
                 <Button type="button" variant="outline" size="sm" data-testid="flow-assistant-stop" aria-label="Stop" onClick={() => stop()}
