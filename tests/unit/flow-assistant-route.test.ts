@@ -125,3 +125,47 @@ test("POST /api/flows/[id]/assistant rejects invalid active team", async () => {
   assert.deepEqual(await response.json(), { error: "Forbidden" });
   assert.equal(generateCalls, 0);
 });
+
+test("POST /api/flows/[id]/assistant honors the model the caller picked", async () => {
+  const { createFlowAssistantPostHandler } = await loadFlowAssistantRoute();
+  const graph = createDefaultFlowGraph({
+    agentId: "agent-1",
+    agentName: "Agent",
+  });
+  const models: Array<string | null | undefined> = [];
+  const handler = createFlowAssistantPostHandler({
+    requireUserId: async () => "user-1",
+    loadOwnedFlow: (async () => ({
+      id: "flow-1",
+      draft_graph: graph,
+    })) as never,
+    generateFlowAssistantSuggestion: (async (input: {
+      model?: string | null;
+    }) => {
+      models.push(input.model);
+      return { summary: "Kept the graph", graph };
+    }) as never,
+    resolveActiveTeamCapabilities: async () => ({
+      ok: true,
+      teamId: null,
+      capabilities: new Set(["models.*"]),
+    }),
+  });
+
+  const picked = await handler(
+    makeRequest({ message: "Keep it simple", model: "openai/gpt-5.2" }),
+    { params }
+  );
+  const unpicked = await handler(makeRequest({ message: "Keep it simple" }), {
+    params,
+  });
+  const malformed = await handler(
+    makeRequest({ message: "Keep it simple", model: 7 }),
+    { params }
+  );
+
+  assert.equal(picked.status, 200);
+  assert.equal(unpicked.status, 200);
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(models, ["openai/gpt-5.2", null]);
+});

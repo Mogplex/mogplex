@@ -38,5 +38,5 @@ export {
 export {
   extractLatestFlowAssistantGraphState,
   streamFlowAssistantChat,
-  generateFlowAssistantSuggestion,
-} from "@/lib/flows/api-assistant";
+} from "@/lib/flows/api-assistant-chat";
+export { generateFlowAssistantSuggestion } from "@/lib/flows/api-assistant";

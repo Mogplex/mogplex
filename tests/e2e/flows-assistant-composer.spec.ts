@@ -1,0 +1,171 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  notifyPatchGraph,
+  setupPatchEditor,
+  stubAssistantTurns,
+} from "./helpers/flows-assistant-patch-fixtures";
+import { fulfillJson } from "./helpers/flows-pane-theme-fixtures";
+
+// A 1x1 PNG, so the pasted thumbnail is a real image.
+const PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+const models = [
+  {
+    id: "minimax/minimax-m2.5",
+    provider: "minimax",
+    name: "MiniMax M2.5",
+    context_length: 200000,
+    capabilities: ["text"],
+    is_available: true,
+  },
+  {
+    id: "openai/gpt-5.2",
+    provider: "openai",
+    name: "GPT-5.2",
+    context_length: 400000,
+    capabilities: ["text", "vision"],
+    is_available: true,
+  },
+];
+
+type FilePart = {
+  type: "file";
+  mediaType: string;
+  filename?: string;
+  url: string;
+};
+type ChatBody = {
+  model?: string;
+  messages: Array<{ role: string; parts: Array<{ type: string }> }>;
+};
+
+/** Pastes an image the way a screenshot lands on the clipboard. */
+async function pasteImage(page: Page, testId: string) {
+  await page.getByTestId(testId).evaluate((element, base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const data = new DataTransfer();
+    data.items.add(new File([bytes], "pasted.png", { type: "image/png" }));
+    element.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  }, PNG_BASE64);
+}
+
+function fileParts(body: ChatBody | undefined): FilePart[] {
+  const user = body?.messages.find((message) => message.role === "user");
+  return (user?.parts ?? []).filter(
+    (part): part is FilePart => part.type === "file"
+  );
+}
+
+test.describe("Automation assistant composer", () => {
+  test("should send attached and pasted files with the picked model", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "light");
+    await page.route("**/api/models", (route) =>
+      fulfillJson(route, {
+        models,
+        catalog: models.map((model) => ({ ...model, is_enabled: true })),
+        default_model: "minimax/minimax-m2.5",
+      })
+    );
+    const requests = (await stubAssistantTurns(page, [
+      { summary: "Post to #ops on failure.", graph: notifyPatchGraph },
+    ])) as unknown as ChatBody[];
+    await page.goto("/alex/automations/flow-1");
+    await page.getByTestId("flow-assistant-toggle").click();
+
+    const composer = page.getByTestId("flow-assistant-composer");
+    const send = page.getByTestId("flow-assistant-send");
+    const modelChip = page.getByTestId("flow-assistant-model");
+    // Starts on the account default, with nothing to send yet.
+    await expect(modelChip).toHaveAttribute(
+      "data-value",
+      "minimax/minimax-m2.5"
+    );
+    await expect(send).toBeDisabled();
+
+    // Attach through the file input, then paste a screenshot.
+    await page.getByTestId("flow-assistant-file-input").setInputFiles([
+      {
+        name: "notes.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("Only alert on build errors."),
+      },
+      {
+        name: "extra.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("not needed"),
+      },
+    ]);
+    await pasteImage(page, "flow-assistant-input");
+    const chips = page.getByTestId("flow-assistant-attachment");
+    await expect(chips).toHaveCount(3);
+    await expect(
+      chips.filter({ hasText: "pasted.png" }).locator("img")
+    ).toBeVisible();
+
+    // A chip comes off before sending.
+    await page.getByRole("button", { name: "Remove extra.txt" }).click();
+    await expect(chips).toHaveCount(2);
+    await expect(chips.filter({ hasText: "extra.txt" })).toHaveCount(0);
+
+    // Pick a different model for this request.
+    await modelChip.click();
+    await page.getByRole("option", { name: /GPT-5\.2/ }).click();
+    await expect(modelChip).toHaveAttribute("data-value", "openai/gpt-5.2");
+
+    const input = page.getByTestId("flow-assistant-input");
+    await input.fill("Post the failure screenshot to #ops.");
+    await expect(send).toBeEnabled();
+    await input.press("Enter");
+    await expect(composer).toHaveAttribute("data-state", "pending");
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.model).toBe("openai/gpt-5.2");
+    const parts = fileParts(requests[0]);
+    expect(parts.map((part) => [part.mediaType, part.filename])).toEqual([
+      ["text/plain", "notes.txt"],
+      ["image/png", "pasted.png"],
+    ]);
+    expect(parts[0]?.url).toBe(
+      `data:text/plain;base64,${Buffer.from("Only alert on build errors.").toString("base64")}`
+    );
+    expect(parts[1]?.url).toBe(`data:image/png;base64,${PNG_BASE64}`);
+
+    // Sent files leave the composer and stay with the request they went with.
+    await expect(
+      page
+        .getByTestId("flow-assistant-input-box")
+        .getByTestId("flow-assistant-attachment")
+    ).toHaveCount(0);
+    await expect(page.getByTestId("flow-assistant-request")).toContainText(
+      "notes.txt"
+    );
+  });
+
+  test("should clear pending files with Escape before closing", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "dark");
+    await page.goto("/alex/automations/flow-1");
+    await page.getByTestId("flow-assistant-toggle").click();
+
+    await pasteImage(page, "flow-assistant-input");
+    await expect(page.getByTestId("flow-assistant-attachment")).toHaveCount(1);
+    await expect(page.getByTestId("flow-assistant-send")).toBeEnabled();
+
+    const input = page.getByTestId("flow-assistant-input");
+    await input.press("Escape");
+    await expect(page.getByTestId("flow-assistant-attachment")).toHaveCount(0);
+    await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
+    await input.press("Escape");
+    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
+  });
+});
