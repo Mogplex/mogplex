@@ -216,3 +216,34 @@ test("flow assistant chat fails when the user cannot pay instead of falling back
   assert.equal(harness.prompts.length, 0);
   assert.equal(harness.telemetry.length, 0);
 });
+
+test("reading the canvas streams the answer without a patch", async () => {
+  const { createStreamFlowAssistantChat } = await loadModule();
+  const harness = createDeps();
+  const graph = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
+  const response = await createStreamFlowAssistantChat(harness.deps)(
+    input({
+      messages: [
+        {
+          role: "user",
+          parts: [{ type: "text", text: "Why is this failing?" }],
+        },
+        {
+          role: "assistant",
+          parts: [
+            {
+              type: "tool-getGraphState",
+              toolCallId: "inspect",
+              state: "output-available",
+              input: {},
+              output: { graph },
+            },
+          ],
+        },
+      ],
+    })
+  );
+  const body = await response.text();
+  assert.match(body, /Done\./);
+  assert.doesNotMatch(body, /data-flowAssistantResult/);
+});

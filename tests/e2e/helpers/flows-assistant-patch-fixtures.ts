@@ -176,7 +176,7 @@ export const patchFlowPayload = {
 };
 
 /** One assistant turn as the chat route streams it: text, then the graph. */
-export type AssistantTurn = { summary: string; graph: FlowGraph };
+export type AssistantTurn = { summary: string; graph: FlowGraph | null };
 
 function uiMessageStream(turn: AssistantTurn, index: number) {
   const chunks = [

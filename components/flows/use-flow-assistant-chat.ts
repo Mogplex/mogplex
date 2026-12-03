@@ -19,20 +19,12 @@ type AddGraphStateToolResult = (input: {
   output: { graph: FlowGraph };
 }) => Promise<void>;
 
-function messageText(message: UIMessage) {
+export function messageText(message: UIMessage | undefined) {
+  if (!message) return "";
   return message.parts
     .map((part) => (part.type === "text" ? part.text : ""))
     .join("")
     .trim();
-}
-
-/** One request the user sent: its words and the files that went with it. */
-export type FlowAssistantRequest = { text: string; files: FileUIPart[] };
-
-function messageFiles(message: UIMessage): FileUIPart[] {
-  return message.parts.filter(
-    (part): part is FileUIPart => part.type === "file"
-  );
 }
 
 /**
@@ -105,24 +97,8 @@ export function useFlowAssistantChat({
 
   const { messages, status, setMessages, sendMessage } = chat;
   const busy = status === "submitted" || status === "streaming";
-  const requests = useMemo<FlowAssistantRequest[]>(
-    () =>
-      messages
-        .filter((message) => message.role === "user")
-        .map((message) => ({
-          text: messageText(message),
-          files: messageFiles(message),
-        }))
-        .filter((request) => request.text || request.files.length > 0),
-    [messages]
-  );
-  const lastAssistant = useMemo(
-    () =>
-      [...messages].reverse().find((message) => message.role === "assistant") ??
-      null,
-    [messages]
-  );
-
+  const latest = messages.at(-1);
+  const lastAssistant = latest?.role === "assistant" ? latest : null;
   const proposedMessageIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (
@@ -135,28 +111,28 @@ export function useFlowAssistantChat({
     if (!result?.graph) return;
     proposedMessageIdRef.current = lastAssistant.id;
     onProposeRef.current({
-      request: requests[0]?.text ?? "",
+      request: messageText(
+        messages.findLast((message) => message.role === "user")
+      ),
       summary: result.summary,
       valid: result.valid,
       errors: result.errors,
       graph: result.graph,
     });
-  }, [busy, lastAssistant, requests]);
+  }, [busy, lastAssistant, messages]);
 
   const send = useCallback(
-    (text: string, options: { fresh: boolean; files?: FileUIPart[] }) => {
+    (text: string, files: FileUIPart[]) => {
       const trimmed = text.trim();
-      const files = options.files ?? [];
       if ((!trimmed && files.length === 0) || busy || !modelId) {
         return false;
       }
-      if (options.fresh) setMessages([]);
       void sendMessage(
         files.length > 0 ? { text: trimmed, files } : { text: trimmed }
       );
       return true;
     },
-    [busy, modelId, sendMessage, setMessages]
+    [busy, modelId, sendMessage]
   );
 
   const reset = useCallback(() => {
@@ -164,16 +140,9 @@ export function useFlowAssistantChat({
     setMessages([]);
   }, [setMessages]);
 
-  // A turn that finished without a graph is an answer, not a patch.
-  const reply =
-    !busy && lastAssistant && !readFlowAssistantResult(lastAssistant)?.graph
-      ? lastAssistant
-      : null;
-
   return {
     busy,
-    requests,
-    reply,
+    messages,
     error: chat.error,
     stop: chat.stop,
     send,

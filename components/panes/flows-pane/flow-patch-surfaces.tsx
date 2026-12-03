@@ -47,6 +47,9 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
       summary: overlay.summary,
       valid: overlay.valid,
       errors: overlay.errors,
+      patch,
+      base: overlay.base,
+      next: overlay.graph,
       chips: summarizeFlowGraphPatch(patch),
       costDelta: formatPatchCostDelta(
         estimatePatchCostDelta({ patch, averageRunCostUsd: params.averageRunCostUsd, draftAgentCount }),

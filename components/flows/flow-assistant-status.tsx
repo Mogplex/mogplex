@@ -34,12 +34,10 @@ const ROW_CLASS = "flex min-h-7 items-center gap-2 text-[13px] leading-5"
 /** One status treatment for the composer: what it is doing, or what failed. */
 export function FlowAssistantStatus({
   busy,
-  pending,
   error,
   onRetry,
 }: {
   busy: boolean
-  pending: boolean
   error: string | null
   onRetry?: () => void
 }) {
@@ -47,7 +45,7 @@ export function FlowAssistantStatus({
     return (
       <div data-testid="flow-assistant-working" role="status" className={`${ROW_CLASS} text-muted-foreground`}>
         <MogplexFace mood="thinking" className="size-4 shrink-0 text-primary" />
-        <span>{pending ? "Refining the patch…" : "Drafting a patch…"}</span>
+        <span>Working…</span>
       </div>
     )
   }

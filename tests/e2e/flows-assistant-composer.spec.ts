@@ -150,6 +150,36 @@ test.describe("Automation assistant composer", () => {
     );
   });
 
+  test("answers questions and keeps the explanation available for follow-ups", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "dark");
+    const requests = await stubAssistantTurns(page, [
+      { summary: "The Apply step timed out.", graph: null },
+      { summary: "It also timed out yesterday.", graph: null },
+    ]);
+    await page.goto("/alex/automations/flow-1");
+    await page.getByTestId("flow-assistant-toggle").click();
+    const input = page.getByTestId("flow-assistant-input");
+    await input.fill("Why is this failing so much?");
+    await input.press("Enter");
+    await expect(page.getByTestId("flow-assistant-reply")).toHaveText(
+      "The Apply step timed out."
+    );
+    await expect(page.getByTestId("flow-assistant-accept")).toHaveCount(0);
+    await input.fill("When else did that happen?");
+    await input.press("Enter");
+    await expect(page.getByTestId("flow-assistant-reply")).toHaveText([
+      "The Apply step timed out.",
+      "It also timed out yesterday.",
+    ]);
+    expect(requests[1]?.messages.map((message) => message.role)).toEqual([
+      "user",
+      "assistant",
+      "user",
+    ]);
+  });
+
   test("should clear pending files with Escape before closing", async ({
     page,
   }) => {

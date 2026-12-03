@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   notifyPatchGraph,
+  versionOneGraph,
   refinedPatchGraph,
   savedNodeIds,
   savedXs,
@@ -87,6 +88,13 @@ test.describe("Automation assistant patch", () => {
       "no cost change"
     );
 
+    const diff = composer.getByRole("list", { name: "Proposed changes" });
+    await expect(diff).toContainText(
+      "Connect NEXTJS-REVIEWER (error) → Notify #ops"
+    );
+    await diff.getByText("Add Notify #ops", { exact: true }).click();
+    await expect(diff.getByText(/Review failed for/)).toBeVisible();
+
     // The inspector lists the changes, and the palette folds to its strip.
     await expect(page.getByTestId("flow-patch-review")).toContainText(
       "Patch · 2 changes"
@@ -149,6 +157,42 @@ test.describe("Automation assistant patch", () => {
       .poll(() => savedNodeIds(getFlow().draft_graph))
       .toEqual(["agent-1", "end", "label-pr", "start"]);
     await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
+  });
+
+  test("shows the old and new settings and keeps the diff while answering a question", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "dark");
+    await stubAssistantTurns(page, [
+      {
+        summary: "Replace the label step with a review comment.",
+        graph: versionOneGraph,
+      },
+      { summary: "This posts the review summary as a comment.", graph: null },
+    ]);
+    await page.goto("/alex/automations/flow-1");
+    await askAssistant(
+      page,
+      "Use the previous reviewer settings and post its summary."
+    );
+    const diff = page.getByRole("list", { name: "Proposed changes" });
+    await expect(
+      diff.getByText('− "NEXTJS-REVIEWER"', { exact: true })
+    ).toBeVisible();
+    await expect(
+      diff.getByText('+ "NEXTJS-REVIEWER (strict)"', { exact: true })
+    ).toBeVisible();
+    await expect(diff).toContainText("Remove Label reviewed PRs");
+    await expect(diff).toContainText("Disconnect Label reviewed PRs → Done");
+    await page
+      .getByTestId("flow-assistant-refine")
+      .fill("What does the new step do?");
+    await page.getByTestId("flow-assistant-refine").press("Enter");
+    await expect(page.getByTestId("flow-assistant-reply").last()).toHaveText(
+      "This posts the review summary as a comment."
+    );
+    await expect(diff).toBeVisible();
+    await expect(page.getByTestId("flow-assistant-accept")).toBeEnabled();
   });
 
   test("should tune a proposed node in its inspector before accepting", async ({
@@ -230,7 +274,7 @@ test.describe("Automation assistant patch", () => {
       "ghost"
     );
     await expect(page.getByTestId("flow-assistant-request")).toContainText(
-      "Refine: Summarize the failure before posting."
+      "Summarize the failure before posting."
     );
     await expect(page.getByTestId("flow-assistant-patch-chips")).toContainText(
       "+3 nodes"

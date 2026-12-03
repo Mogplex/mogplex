@@ -458,6 +458,7 @@ export type FlowNodeRun = {
 };
 
 export type FlowRunDispatchEvent = {
+  metadata?: Record<string, unknown> | null;
   outcome:
     | "queued"
     | "suppressed"

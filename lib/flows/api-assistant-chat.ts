@@ -11,6 +11,7 @@ import {
   FLOW_ASSISTANT_GRAPH_STATE_PART_TYPE,
   FLOW_ASSISTANT_RESULT_DATA_TYPE,
 } from "@/lib/flows/assistant-chat-payload";
+import { createRecentRunsTool } from "./assistant-recent-runs";
 import { coerceGraph } from "@/lib/flows/graph";
 import { loadOwnedFlow } from "@/lib/flows/server";
 import { isFlowsE2ETestMode } from "@/lib/flows/test-store";
@@ -199,7 +200,10 @@ export function createStreamFlowAssistantChat(
       ].join("\n\n"),
       messages: await convertToModelMessages(input.messages),
       allowSystemInMessages: true,
-      tools,
+      tools: {
+        ...tools,
+        getRecentRuns: createRecentRunsTool(input.userId, input.flowId),
+      },
       stopWhen: () => false,
       async onStepEnd(event) {
         observedStepUsages.push(
@@ -253,27 +257,12 @@ export function createStreamFlowAssistantChat(
 
     const stream = createUIMessageStream({
       execute: async ({ writer }) => {
-        const uiStream = result.toUIMessageStream({
-          sendFinish: false,
-          messageMetadata: ({ part }) => {
-            if (part.type !== "finish") return undefined;
-            if (part.finishReason === "tool-calls") return undefined;
-            const data = buildFlowAssistantResultData(getResult());
-            return {
-              flowAssistant: {
-                summary: data.summary,
-                finalized: data.finalized,
-                valid: data.valid,
-                errors: data.errors,
-              },
-            };
-          },
-        });
+        const uiStream = result.toUIMessageStream({ sendFinish: false });
         for await (const part of uiStream) {
           writer.write(part);
         }
         const finishReason = await result.finishReason;
-        const data = buildFlowAssistantResultData(getResult());
+        const data = buildFlowAssistantResultData(getResult(), graph);
         if (data.graph) {
           writer.write({
             type: FLOW_ASSISTANT_RESULT_DATA_TYPE,
@@ -281,7 +270,7 @@ export function createStreamFlowAssistantChat(
           });
         }
         const messageMetadata =
-          finishReason === "tool-calls"
+          !data.graph || finishReason === "tool-calls"
             ? undefined
             : {
                 flowAssistant: {

@@ -5,7 +5,11 @@ import type {
   FlowCanvasNode,
   FlowDraftSnapshot,
 } from "@/lib/flows/editor";
-import type { FlowGraphPatch } from "@/lib/flows/graph-patch";
+import {
+  diffFlowGraphs,
+  isEmptyFlowGraphPatch,
+  type FlowGraphPatch,
+} from "@/lib/flows/graph-patch";
 import {
   hasUsablePosition,
   type NodePositions,
@@ -310,14 +314,19 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
       if (!model.draftGraph) return;
       // A refinement keeps the draft the first proposal was made against.
       const refining = overlay?.kind === "patch";
+      const base = refining ? overlay.base : model.draftGraph;
+      if (isEmptyFlowGraphPatch(diffFlowGraphs(base, proposal.graph))) {
+        if (refining) close();
+        return;
+      }
       open({
         kind: "patch",
-        base: refining ? overlay.base : model.draftGraph,
+        base,
         revision: refining ? overlay.revision + 1 : 1,
         ...proposal,
       });
     },
-    [model.draftGraph, open, overlay]
+    [close, model.draftGraph, open, overlay]
   );
 
   const accept = useCallback(() => {
