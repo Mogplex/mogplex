@@ -207,6 +207,24 @@ test("Control keeps captured usage when the zombie reaper failed the call first"
   assert.deepEqual(row.gateway_generation_ids, ["gen_first", "gen_second"]);
 });
 
+test("Control records cache-only usage and keeps a higher stored tool count", async () => {
+  const row: Row = { ...finalizedRow("cancelled"), tool_calls_count: 3 };
+  storeRow(row);
+  const call = buildAiCall({ id: "control-call", status: "streaming" });
+  call.cache_read_input_tokens = 7;
+  await finalizeCancelledControlRun({
+    activeCall: call,
+    userId: call.user_id,
+    scope: { conversationId: null, repoId: null, missionId: null },
+    limitClaimId: null,
+    callStartedAt: call.started_at,
+    steps: [],
+  });
+
+  assert.equal(row.cache_read_input_tokens, 7);
+  assert.equal(row.tool_calls_count, 3);
+});
+
 test("Control leaves a succeeded call alone", async () => {
   const row: Row = { ...finalizedRow("cancelled"), status: "success" };
   const writes = storeRow(row);

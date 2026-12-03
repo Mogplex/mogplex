@@ -130,15 +130,6 @@ export function getControlStreamTerminalFailure(
 
 type ControlCompletionUpdate = ReturnType<typeof buildAiCallCompletionUpdate>;
 
-function hasUsageColumns(update: ControlCompletionUpdate) {
-  return (
-    (update.gateway_generation_ids?.length ?? 0) > 0 ||
-    update.gateway_generation_id !== null ||
-    update.input_tokens !== null ||
-    update.output_tokens !== null
-  );
-}
-
 /** The worker's non-empty usage columns; undefined ones stay out of the update. */
 function storedUsageColumns(
   update: ControlCompletionUpdate
@@ -154,8 +145,17 @@ function storedUsageColumns(
     gateway_generation_ids: update.gateway_generation_ids?.length
       ? update.gateway_generation_ids
       : undefined,
-    tool_calls_count: update.tool_calls_count,
+    tool_calls_count: update.tool_calls_count || undefined,
   };
+}
+
+type StoredUsageColumns = ReturnType<typeof storedUsageColumns>;
+
+/** True when the worker holds any token count or generation id to record. */
+function hasUsageColumns(columns: StoredUsageColumns) {
+  return Object.entries(columns).some(
+    ([column, value]) => column !== "tool_calls_count" && value != null
+  );
 }
 
 /**
@@ -169,15 +169,17 @@ function storedUsageColumns(
  * reconciliation prices from the `gateway_generation_ids` column.
  * Not covered: a stream that ends naturally while the row is still streaming
  * but already `cancel_requested`. Neither the worker's write nor this one
- * matches then, and the cancel route's own finalize keeps only stored usage.
+ * matches then. Writing onto that row would not help: the cancel route then
+ * finalizes from the snapshot it read when it requested the cancel.
  */
 async function recordUsageOnControlCallFinalizedElsewhere(
   aiCallId: string,
   update: ControlCompletionUpdate
 ) {
-  if (!hasUsageColumns(update)) return;
+  const columns = storedUsageColumns(update);
+  if (!hasUsageColumns(columns)) return;
   try {
-    await recordUsageOnFinalizedAiCall(aiCallId, storedUsageColumns(update));
+    await recordUsageOnFinalizedAiCall(aiCallId, columns);
   } catch (error) {
     console.error("[control/chat] failed to record usage on finalized call", {
       aiCallId,
