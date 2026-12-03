@@ -5,6 +5,7 @@ import {
   safeAppendAiCallEvent,
   updateAiCallIfActive,
   finalizeAiCallAsCancelledIfActive,
+  recordUsageOnFinalizedAiCall,
 } from "@/lib/interactive-runs";
 import { captureUsage } from "@/lib/observability/usage";
 import { releaseLimitClaimIfNeeded } from "./context";
@@ -127,6 +128,66 @@ export function getControlStreamTerminalFailure(
   return terminalFailure ?? "Control response stream failed.";
 }
 
+type ControlCompletionUpdate = ReturnType<typeof buildAiCallCompletionUpdate>;
+
+/** The worker's non-empty usage columns; undefined ones stay out of the update. */
+function storedUsageColumns(
+  update: ControlCompletionUpdate
+): Parameters<typeof recordUsageOnFinalizedAiCall>[1] {
+  return {
+    input_tokens: update.input_tokens ?? undefined,
+    output_tokens: update.output_tokens ?? undefined,
+    cache_read_input_tokens: update.cache_read_input_tokens ?? undefined,
+    cache_creation_input_tokens:
+      update.cache_creation_input_tokens ?? undefined,
+    reasoning_tokens: update.reasoning_tokens ?? undefined,
+    gateway_generation_id: update.gateway_generation_id ?? undefined,
+    gateway_generation_ids: update.gateway_generation_ids?.length
+      ? update.gateway_generation_ids
+      : undefined,
+    tool_calls_count: update.tool_calls_count || undefined,
+  };
+}
+
+type StoredUsageColumns = ReturnType<typeof storedUsageColumns>;
+
+/** True when the worker holds any token count or generation id to record. */
+function hasUsageColumns(columns: StoredUsageColumns) {
+  return Object.entries(columns).some(
+    ([column, value]) => column !== "tool_calls_count" && value != null
+  );
+}
+
+/**
+ * Writes this worker's usage onto a Control call that another path finalized
+ * first: the call cancel route closes Control calls at once, and the zombie
+ * reaper fails stale ones. Both copy only the usage already stored, so the
+ * generations the worker captured after that would stay unpriced. Best effort:
+ * a failed write is logged and changes nothing else. Only the usage columns
+ * are written, and only those the worker holds: an empty value never erases
+ * what the finalizing path stored. Metadata belongs to that path. Cost
+ * reconciliation prices from the `gateway_generation_ids` column.
+ * Not covered: a stream that ends naturally while the row is still streaming
+ * but already `cancel_requested`. Neither the worker's write nor this one
+ * matches then. Writing onto that row would not help: the cancel route then
+ * finalizes from the snapshot it read when it requested the cancel.
+ */
+async function recordUsageOnControlCallFinalizedElsewhere(
+  aiCallId: string,
+  update: ControlCompletionUpdate
+) {
+  const columns = storedUsageColumns(update);
+  if (!hasUsageColumns(columns)) return;
+  try {
+    await recordUsageOnFinalizedAiCall(aiCallId, columns);
+  } catch (error) {
+    console.error("[control/chat] failed to record usage on finalized call", {
+      aiCallId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
 /**
  * Finalize a Control run that was cancelled (aborted).
  */
@@ -144,23 +205,30 @@ export async function finalizeCancelledControlRun(input: {
   await releaseLimitClaimIfNeeded(input.userId, input.limitClaimId);
 
   const toolCalls = summarizeToolCalls(input.steps);
+  const update = buildAiCallCompletionUpdate({
+    startedAt: input.callStartedAt,
+    status: "cancelled",
+    inputTokens: input.activeCall.input_tokens,
+    outputTokens: input.activeCall.output_tokens,
+    cacheReadInputTokens: input.activeCall.cache_read_input_tokens,
+    cacheCreationInputTokens: input.activeCall.cache_creation_input_tokens,
+    reasoningTokens: input.activeCall.reasoning_tokens,
+    gatewayGenerationId: input.activeCall.gateway_generation_id,
+    gatewayGenerationIds: input.activeCall.gateway_generation_ids,
+    toolCalls,
+    metadata: input.activeCall.metadata,
+  });
   const cancelled = await finalizeAiCallAsCancelledIfActive(
     input.activeCall.id,
-    buildAiCallCompletionUpdate({
-      startedAt: input.callStartedAt,
-      status: "cancelled",
-      inputTokens: input.activeCall.input_tokens,
-      outputTokens: input.activeCall.output_tokens,
-      cacheReadInputTokens: input.activeCall.cache_read_input_tokens,
-      cacheCreationInputTokens: input.activeCall.cache_creation_input_tokens,
-      reasoningTokens: input.activeCall.reasoning_tokens,
-      gatewayGenerationId: input.activeCall.gateway_generation_id,
-      gatewayGenerationIds: input.activeCall.gateway_generation_ids,
-      toolCalls,
-      metadata: input.activeCall.metadata,
-    })
+    update
   );
-  if (!cancelled) return;
+  if (!cancelled) {
+    await recordUsageOnControlCallFinalizedElsewhere(
+      input.activeCall.id,
+      update
+    );
+    return;
+  }
   await safeAppendAiCallEvent({
     aiCallId: input.activeCall.id,
     userId: input.userId,
@@ -208,34 +276,37 @@ export async function finalizeFinishedControlRun(input: {
     input.providerMetadata
   );
 
-  const finished = await updateAiCallIfActive(
-    input.activeCall.id,
-    buildAiCallCompletionUpdate({
-      startedAt: input.callStartedAt,
-      status: completion.status,
-      inputTokens: usage.inputTokens ?? input.activeCall.input_tokens,
-      outputTokens: usage.outputTokens ?? input.activeCall.output_tokens,
-      cacheReadInputTokens:
-        usage.cacheReadInputTokens ?? input.activeCall.cache_read_input_tokens,
-      cacheCreationInputTokens:
-        usage.cacheCreationInputTokens ??
-        input.activeCall.cache_creation_input_tokens,
-      reasoningTokens:
-        usage.reasoningTokens ?? input.activeCall.reasoning_tokens,
-      gatewayGenerationId:
-        usage.generationId ?? input.activeCall.gateway_generation_id,
-      gatewayGenerationIds: [
-        ...new Set([
-          ...(input.activeCall.gateway_generation_ids ?? []),
-          ...usage.generationIds,
-        ]),
-      ],
-      error: completion.error,
-      toolCalls,
-      metadata: input.activeCall.metadata,
-    })
-  );
-  if (!finished) return;
+  const update = buildAiCallCompletionUpdate({
+    startedAt: input.callStartedAt,
+    status: completion.status,
+    inputTokens: usage.inputTokens ?? input.activeCall.input_tokens,
+    outputTokens: usage.outputTokens ?? input.activeCall.output_tokens,
+    cacheReadInputTokens:
+      usage.cacheReadInputTokens ?? input.activeCall.cache_read_input_tokens,
+    cacheCreationInputTokens:
+      usage.cacheCreationInputTokens ??
+      input.activeCall.cache_creation_input_tokens,
+    reasoningTokens: usage.reasoningTokens ?? input.activeCall.reasoning_tokens,
+    gatewayGenerationId:
+      usage.generationId ?? input.activeCall.gateway_generation_id,
+    gatewayGenerationIds: [
+      ...new Set([
+        ...(input.activeCall.gateway_generation_ids ?? []),
+        ...usage.generationIds,
+      ]),
+    ],
+    error: completion.error,
+    toolCalls,
+    metadata: input.activeCall.metadata,
+  });
+  const finished = await updateAiCallIfActive(input.activeCall.id, update);
+  if (!finished) {
+    await recordUsageOnControlCallFinalizedElsewhere(
+      input.activeCall.id,
+      update
+    );
+    return;
+  }
   await safeAppendAiCallEvent({
     aiCallId: input.activeCall.id,
     userId: input.userId,
