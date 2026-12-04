@@ -1,0 +1,132 @@
+import type { ComponentProps, ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+/** Row of filters and actions between the page head and the content. */
+export function Toolbar({ className, children, ...props }: ComponentProps<"div">) {
+  return (
+    <div className={cn("app-toolbar", className)} {...props}>
+      {children}
+    </div>
+  );
+}
+
+/** 36px label over a group of rows; `meta` sits at the end. */
+export function SectionLabel({
+  meta,
+  className,
+  children,
+  ...props
+}: ComponentProps<"div"> & { meta?: ReactNode }) {
+  return (
+    <div className={cn("app-section-label", className)} {...props}>
+      {children}
+      {meta !== undefined ? <span className="app-meta">{meta}</span> : null}
+    </div>
+  );
+}
+
+export function ChipRow({ className, children, ...props }: ComponentProps<"div">) {
+  return (
+    <div className={cn("app-chips", className)} {...props}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * 24px filter chip. A toggle (`pressed` defined) carries `aria-pressed`; a
+ * plain chip is a static label.
+ */
+export function Chip({
+  pressed,
+  count,
+  className,
+  children,
+  ...props
+}: ComponentProps<"button"> & { pressed?: boolean; count?: number }) {
+  const content = (
+    <>
+      {children}
+      {count !== undefined ? <span className="app-count">{count}</span> : null}
+    </>
+  );
+  if (pressed === undefined && !props.onClick) {
+    return (
+      <span className={cn("app-chip", className)}>{content}</span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      className={cn("app-chip", className)}
+      {...props}
+    >
+      {content}
+    </button>
+  );
+}
+
+export type SegmentedOption<T extends string> = {
+  value: T;
+  label: ReactNode;
+  icon?: ReactNode;
+};
+
+/** 28px segmented control; the selected segment lifts onto the main surface. */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  className,
+}: {
+  options: SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className={cn("app-segmented", className)}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className="app-seg"
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.icon}
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Label, control and help text stacked with 6px gaps. */
+export function Field({
+  label,
+  htmlFor,
+  help,
+  className,
+  children,
+}: {
+  label: ReactNode;
+  htmlFor?: string;
+  help?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn("app-field", className)}>
+      <label className="app-field-label" htmlFor={htmlFor}>
+        {label}
+      </label>
+      {children}
+      {help !== undefined ? <p className="app-field-help">{help}</p> : null}
+    </div>
+  );
+}
