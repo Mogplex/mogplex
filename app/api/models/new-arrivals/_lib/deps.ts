@@ -3,6 +3,7 @@ import type { ModelUsabilityScope } from "@/lib/models/new-arrival-scoping";
 import { buildUserProviderAccess } from "@/lib/models/provider-reachability";
 import { loadUserPlatformAccess } from "@/lib/platform-access";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { invalidateUserEnabledModelSettings } from "@/lib/models/enabled-model-settings-cache";
 import {
   loadTeamAllowlistState,
   logAllowlistDegradationOnce,
@@ -129,6 +130,7 @@ export const defaultNewArrivalsDeps: NewArrivalsDeps = {
       })),
       { onConflict: "user_id,model_id" }
     );
+    invalidateUserEnabledModelSettings(userId);
     return { error: error ? { message: error.message } : null };
   },
   async advanceModelsSeenAt(userId, seenAt) {
@@ -142,6 +144,7 @@ export const defaultNewArrivalsDeps: NewArrivalsDeps = {
       .update({ models_seen_at: seenAt })
       .eq("id", userId)
       .lt("models_seen_at", seenAt);
+    invalidateUserEnabledModelSettings(userId);
     return { error: error ? { message: error.message } : null };
   },
   async setAutoEnableNewModels(userId, value) {
@@ -149,6 +152,7 @@ export const defaultNewArrivalsDeps: NewArrivalsDeps = {
       .from("profiles")
       .update({ auto_enable_new_models: value })
       .eq("id", userId);
+    invalidateUserEnabledModelSettings(userId);
     return { error: error ? { message: error.message } : null };
   },
   async setAnnounceNewModels(userId, value) {

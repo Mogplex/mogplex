@@ -5,6 +5,7 @@ import {
   resolveEnabledModelId,
   selectEnabledModelId,
 } from "@/lib/models/enabled-model-gate";
+import { enabledModelSettingsCache } from "@/lib/models/enabled-model-settings-cache";
 import {
   isModelNotEnabledError,
   ModelNotEnabledError,
@@ -32,6 +33,8 @@ type Fixture = {
 
 const originalFrom = Object.getOwnPropertyDescriptor(supabaseAdmin, "from");
 afterEach(() => {
+  // Every case below reads its own fixture for the same user.
+  enabledModelSettingsCache.clear();
   if (originalFrom) Object.defineProperty(supabaseAdmin, "from", originalFrom);
   else Reflect.deleteProperty(supabaseAdmin, "from");
 });
@@ -213,5 +216,87 @@ describe("selectEnabledModelId", () => {
         defaultModelId: null,
       })
     ).toBe("openai/gpt-5.2");
+  });
+});
+
+describe("enabled-model gate over cached settings", () => {
+  const enabled = (...ids: string[]) => ({
+    enabledModelIds: new Set(ids),
+    defaultModelId: ids[0] ?? null,
+  });
+
+  it("should reread before rejecting, so a model just turned on elsewhere runs", async () => {
+    const loads: string[] = [];
+    const resolve = createResolveEnabledModelId({
+      loadSettings: async (_userId, _surface, options) => {
+        loads.push(options?.fresh ? "fresh" : "cached");
+        return options?.fresh
+          ? enabled("anthropic/claude", "openai/gpt-5.2")
+          : enabled("anthropic/claude");
+      },
+    });
+
+    await expect(resolve("user-1", "openai/gpt-5.2", "control")).resolves.toBe(
+      "openai/gpt-5.2"
+    );
+    expect(loads).toEqual(["cached", "fresh"]);
+  });
+
+  it("should reject when the fresh read agrees the model is off", async () => {
+    const loads: string[] = [];
+    const resolve = createResolveEnabledModelId({
+      loadSettings: async (_userId, _surface, options) => {
+        loads.push(options?.fresh ? "fresh" : "cached");
+        return enabled("anthropic/claude");
+      },
+    });
+
+    const error = await rejection(resolve("user-1", "openai/gpt-5.2", "chat"));
+    expect(error.modelId).toBe("openai/gpt-5.2");
+    expect(loads).toEqual(["cached", "fresh"]);
+  });
+
+  it("should reject without a second read when the settings were read for this request", async () => {
+    const loads: string[] = [];
+    const resolve = createResolveEnabledModelId({
+      loadSettings: async (_userId, _surface, options) => {
+        loads.push(options?.fresh ? "fresh" : "cached");
+        return { ...enabled("anthropic/claude"), cached: false };
+      },
+    });
+
+    await rejection(resolve("user-1", "openai/gpt-5.2", "control"));
+    expect(loads).toEqual(["cached"]);
+  });
+
+  it("should not reread for a model the cached settings allow", async () => {
+    const loads: string[] = [];
+    const resolve = createResolveEnabledModelId({
+      loadSettings: async (_userId, _surface, options) => {
+        loads.push(options?.fresh ? "fresh" : "cached");
+        return enabled("openai/gpt-5.2");
+      },
+    });
+
+    await resolve("user-1", "openai/gpt-5.2", "control");
+    expect(loads).toEqual(["cached"]);
+  });
+
+  it("should read the user's settings once for repeat requests by default", async () => {
+    const reads: string[] = [];
+    database({ catalog: [row("openai/gpt-5.2")] });
+    const from = supabaseAdmin.from.bind(supabaseAdmin);
+    Object.defineProperty(supabaseAdmin, "from", {
+      configurable: true,
+      value: (table: string) => {
+        reads.push(table);
+        return from(table);
+      },
+    });
+
+    for (let i = 0; i < 3; i += 1)
+      await resolveEnabledModelId("user-1", "openai/gpt-5.2", "control");
+
+    expect(reads.filter((table) => table === "ai_models")).toHaveLength(1);
   });
 });

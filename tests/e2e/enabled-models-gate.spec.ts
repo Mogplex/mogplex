@@ -8,7 +8,11 @@ import {
   fulfillJson,
   modelId as enabledModelId,
 } from "./helpers/automation-control-plane-fixtures";
-import { mockRecoveryChrome } from "./helpers/control-recovery-fixtures";
+import {
+  mockRecoveryChrome,
+  recoverySession,
+  recoveryStream,
+} from "./helpers/control-recovery-fixtures";
 import { setupPatchEditor } from "./helpers/flows-assistant-patch-fixtures";
 import {
   ModelNotEnabledError,
@@ -89,6 +93,105 @@ test.describe("Requests for a model the user has not enabled", () => {
     expect(requests).toBe(1);
     // The draft is kept so the user can pick another model and resend.
     await expect(composer).toHaveValue("Continue the investigation");
+  });
+
+  test("Control should show the rejection inline for a brand-new session's first message, and resend it once another model is picked", async ({
+    page,
+  }) => {
+    await mockRecoveryChrome(page);
+    const otherModel = "anthropic/claude-sonnet-5";
+    // Registered after the chrome so it wins: two enabled models to pick from.
+    await page.route("**/api/models", (route) =>
+      fulfillJson(route, {
+        models: [
+          { id: enabledModelId, context_length: 128000 },
+          { id: otherModel, context_length: 200000 },
+        ],
+        catalog: [
+          { id: enabledModelId, context_length: 128000, is_enabled: true },
+          { id: otherModel, context_length: 200000, is_enabled: true },
+        ],
+        default_model: enabledModelId,
+      })
+    );
+    let stored: Record<string, unknown> | null = null;
+    await page.route("**/api/control/sessions**", (route) => {
+      const request = route.request();
+      if (request.method() === "POST") {
+        const body = request.postDataJSON() as { model_id?: string | null };
+        stored = {
+          ...recoverySession,
+          id: "first-message-model",
+          model_id: body.model_id ?? null,
+          messages: [],
+        };
+        return fulfillJson(route, stored);
+      }
+      if (request.method() === "PUT" && stored) {
+        stored = { ...stored, ...request.postDataJSON() };
+        return fulfillJson(route, { ok: true, session: stored });
+      }
+      const id = new URL(request.url()).searchParams.get("id");
+      return fulfillJson(route, id ? stored : stored ? [stored] : []);
+    });
+    // The model the new-session composer offered was turned off in another
+    // tab before Start. The real route judges the session's saved model.
+    let requests = 0;
+    await page.route("**/api/control/chat", async (route) => {
+      requests += 1;
+      const saved = stored?.model_id;
+      if (saved === enabledModelId) {
+        const response = modelNotEnabledResponse(
+          new ModelNotEnabledError(saved)
+        );
+        return route.fulfill({
+          status: response.status,
+          contentType: "application/json",
+          body: await response.text(),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        headers: {
+          "content-type": "text/event-stream",
+          "x-vercel-ai-ui-message-stream": "v1",
+        },
+        body: recoveryStream(),
+      });
+    });
+
+    await page.goto(scopedPath("control"));
+    await page
+      .getByPlaceholder("Ask anything or run a command...")
+      .fill("Start the investigation");
+    await page.getByRole("button", { name: "Start session" }).click();
+
+    const alert = page.getByRole("alert").filter({ hasText: enabledModelId });
+    await expect(alert).toContainText(modelNotEnabledMessage(enabledModelId));
+    await expect(page.getByText("Your first message was not sent")).toHaveCount(
+      0
+    );
+    expect(requests).toBe(1);
+
+    // Recovery: pick another model, then resend the saved first message.
+    await page
+      .getByRole("button", {
+        name: enabledModelId.split("/").pop(),
+        exact: true,
+      })
+      .click();
+    await page.getByRole("button", { name: otherModel }).click();
+    await expect.poll(() => stored?.model_id).toBe(otherModel);
+    await alert.getByRole("button", { name: "Retry" }).click();
+
+    await expect(
+      page.getByText("Request recovered.", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("Start the investigation", { exact: true })
+    ).toHaveCount(1);
+    await expect(alert).toHaveCount(0);
+    expect(requests).toBe(2);
   });
 
   test("web chat should show the rejection inline instead of an interrupted response", async ({
