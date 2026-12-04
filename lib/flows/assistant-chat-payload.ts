@@ -96,6 +96,7 @@ export function shouldContinueFlowAssistantAfterToolCall({
 }): boolean {
   const message = messages[messages.length - 1];
   if (message?.role !== "assistant") return false;
+  if (readFlowAssistantResult(message)?.action === "apply") return false;
   const lastStepStartIndex = message.parts.reduce(
     (lastIndex, part, index) =>
       part.type === "step-start" ? index : lastIndex,
