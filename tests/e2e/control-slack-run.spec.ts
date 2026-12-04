@@ -124,7 +124,7 @@ for (const withGuidance of [false, true]) {
       "The mobile hero needs a smaller gutter.",
       { exact: true }
     );
-    await expect(response).toHaveCSS("font-size", "14px");
+    await expect(response).toHaveCSS("font-size", "13px");
     const transcriptContent = transcript.locator(":scope > div").first();
     expect((await transcriptContent.boundingBox())?.width).toBeLessThanOrEqual(
       1024

@@ -12,7 +12,8 @@
 
 @layer utilities {
   body:has(.app-shell) button.border:where(:not([data-slot], .rounded-full, [role="tab"], [role="radio"], [role="switch"])) {
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
+    border-color: var(--line);
   }
 
   /* Override legacy per-field corners and backgrounds, including dark utilities. */
@@ -26,8 +27,9 @@
       ),
       textarea
     ).border {
-    border-radius: var(--radius-md);
-    background-color: var(--secondary);
+    border-radius: var(--radius-lg);
+    border-color: var(--line);
+    background-color: var(--input);
 
     &:not([data-slot]) {
       @apply transition-[color,box-shadow] disabled:cursor-not-allowed disabled:opacity-50;
@@ -36,15 +38,12 @@
     }
   }
 
-  body:has(.app-shell) [data-slot="select-trigger"] {
-    background-color: var(--secondary);
-  }
-
   /* Include native controls in portaled dialogs while the app is mounted. */
   body:has(.app-shell) select.border:where(:not([multiple])):where(:not([size]), [size="1"]) {
     appearance: none;
-    border-radius: var(--radius-md);
-    background-color: var(--secondary);
+    border-radius: var(--radius-lg);
+    border-color: var(--line);
+    background-color: var(--input);
     padding-right: 2.25rem;
     background-image:
       linear-gradient(45deg, transparent 40%, var(--muted-foreground) 40% 60%, transparent 60%),
@@ -65,99 +64,166 @@
     }
   }
 }
+/* App palette from the approved design boards (2026-12): three surfaces, a four-step
+   text ladder, one line alpha, one wash alpha, an inverted primary. Scoped to the
+   document while the shell is mounted so portaled menus, dialogs and toasts share it.
+   Deliberately unlayered: it has to beat the unlayered :root/.dark blocks in
+   globals.css on the same element. Component CSS never writes a raw color; it reads
+   these tokens or the shadcn names mapped onto them below. */
+:root:has(.app-shell) {
+
+  /* surfaces */
+  --ground: #fff;
+  --panel: #f9fafb;
+  --raised: #f3f4f6;
+
+  /* text ladder */
+  --text-1: #121826;
+  --text-2: #363d4e;
+  --text-3: #646e87;
+  --text-4: #939db8;
+
+  /* one line alpha, one wash alpha */
+  --line: rgb(18 24 38 / 9%);
+  --wash: rgb(18 24 38 / 4%);
+  --float-bg: var(--ground);
+  --scrim: rgb(18 24 38 / 24%);
+
+  /* semantic: status icons and text only, never fills */
+  --ok: #16a34a;
+  --bad: #dc2626;
+  --warn: #ca8a04;
+  --info: #2563eb;
+  --ok-bg: rgb(39 166 68 / 8%);
+  --bad-bg: rgb(243 78 82 / 8%);
+
+  /* role mapping */
+  --app-sidebar: var(--panel);
+  --app-main: var(--ground);
+  --card-bg: var(--panel);
+  --card-wash: transparent;
+
+  /* two shadow recipes */
+  --shadow-btn:
+    0 0 1px rgb(0 0 0 / 8%), 0 1px 1px rgb(0 0 0 / 7%),
+    0 3px 2px rgb(0 0 0 / 4%), 0 5px 2px rgb(0 0 0 / 1%);
+  --shadow-float: 0 0 0 1px var(--line), 0 8px 32px rgb(18 24 38 / 8%);
+
+  /* controls */
+  --btn-primary-bg: #121826;
+  --btn-primary-fg: #fff;
+  --btn-secondary-bg: rgb(18 24 38 / 4%);
+  --btn-secondary-ring: rgb(18 24 38 / 9%);
+
+  /* rhythm: rows 28/36/44, chips 24, controls 28, buttons 32/40 */
+  --row-nav: 28px;
+  --row-group: 36px;
+  --row-list: 44px;
+  --chip-h: 24px;
+  --control-h: 28px;
+  --btn-sm: 32px;
+  --btn-md: 40px;
+  --ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --quick: 0.1s;
+  --regular: 0.16s;
+
+  /* type: 15 titles, 13 body, 12 meta; Tailwind's text-base/sm/xs read these */
+  --text-base: 15px;
+  --text-base--line-height: 1.6;
+  --text-sm: 13px;
+  --text-sm--line-height: 1.5;
+  --text-xs: 12px;
+  --text-xs--line-height: 1.4;
+  --text-lg: 17px;
+  --text-lg--line-height: 1.5;
+  --radius: 8px;
+
+
+  /* shadcn names mapped onto the palette */
+  --background: var(--app-main);
+  --foreground: var(--text-1);
+  --card: var(--card-bg);
+  --card-foreground: var(--text-1);
+  --popover: var(--float-bg);
+  --popover-foreground: var(--text-2);
+  --primary: var(--btn-primary-bg);
+  --primary-foreground: var(--btn-primary-fg);
+  --secondary: var(--btn-secondary-bg);
+  --secondary-foreground: var(--text-2);
+  --muted: var(--wash);
+  --muted-foreground: var(--text-3);
+  --skeleton: var(--raised);
+  --accent: var(--wash);
+  --accent-foreground: var(--text-1);
+  --destructive: var(--bad);
+  --destructive-foreground: #fff;
+  --border: var(--line);
+  --border-dim: var(--line);
+  --input: var(--app-main);
+  --ring: var(--brand-accent);
+  --overlay: var(--scrim);
+  --sidebar: var(--app-sidebar);
+  --sidebar-foreground: var(--text-1);
+  --sidebar-accent: var(--wash);
+  --sidebar-accent-foreground: var(--text-1);
+  --sidebar-border: var(--line);
+  --accent-green: var(--ok);
+  --accent-amber: var(--warn);
+  --accent-red: var(--bad);
+  --accent-blue: var(--info);
+  --switch-on: var(--text-1);
+  --switch-thumb-on: var(--ground);
+  --app-shadow-card: none;
+  --app-shadow-panel: var(--shadow-float);
+  --terminal-background: var(--text-1);
+  --terminal-foreground: var(--raised);
+  --terminal-muted: var(--text-4);
+  --app-blueprint-dot: color-mix(in srgb, var(--text-4) 40%, transparent);
+  color-scheme: light;
+}
+
+:root.dark:has(.app-shell) {
+  --ground: #08090a;
+  --panel: #0f1011;
+  --raised: #161718;
+  --text-1: #f7f8f8;
+  --text-2: #d0d6e0;
+  --text-3: #8a8f98;
+  --text-4: #62666d;
+  --line: rgb(255 255 255 / 8%);
+  --wash: rgb(255 255 255 / 4%);
+  --float-bg: var(--raised);
+  --scrim: rgb(0 0 0 / 56%);
+  --ok: #4cb782;
+  --bad: #eb5757;
+  --warn: #f0bf00;
+  --info: #6e9fff;
+  --ok-bg: rgb(39 166 68 / 7%);
+  --bad-bg: rgb(243 78 82 / 10%);
+  --app-sidebar: var(--ground);
+  --app-main: var(--panel);
+  --card-bg: var(--panel);
+  --card-wash: rgb(255 255 255 / 2%);
+  --shadow-float: 0 0 0 1px var(--line), 0 2px 32px rgb(0 0 0 / 25%);
+  --btn-primary-bg: #e5e5e6;
+  --btn-primary-fg: #08090a;
+  --btn-secondary-bg: rgb(255 255 255 / 5%);
+  --btn-secondary-ring: rgb(255 255 255 / 3%);
+  --skeleton: rgb(255 255 255 / 6%);
+  --destructive-foreground: #fff;
+  --terminal-background: var(--ground);
+  --terminal-foreground: var(--text-2);
+  --terminal-muted: var(--text-3);
+  color-scheme: dark;
+}
+
 @layer components {
   .app-shell {
-    --background: var(--neutral-1);
-    --foreground: var(--neutral-9);
-    --card: var(--neutral-0);
-    --card-foreground: var(--neutral-9);
-    --popover: var(--neutral-0);
-    --popover-foreground: var(--neutral-9);
-    --primary: var(--brand-accent);
-    --primary-foreground: var(--neutral-0);
-    --secondary: var(--neutral-2);
-    --secondary-foreground: var(--neutral-6);
-    --muted: var(--neutral-2);
-    --muted-foreground: var(--neutral-5);
-    --accent: var(--neutral-3);
-    --accent-foreground: var(--neutral-9);
-    --border: var(--neutral-3);
-    --input: var(--neutral-2);
-    --ring: color-mix(in srgb, var(--foreground) 34%, transparent);
-    --sidebar: var(--neutral-0);
-    --sidebar-foreground: var(--neutral-9);
-    --sidebar-accent: var(--neutral-2);
-    --sidebar-accent-foreground: var(--neutral-9);
-    --sidebar-border: var(--neutral-3);
-    --accent-green: oklch(79.23% 0.2091 151.71);
-    --accent-amber: var(--chart-3);
-    --accent-red: var(--destructive);
-    --accent-blue: oklch(76.52% 0.1399 166.53);
-    --border-dim: var(--neutral-2);
-    --terminal-background: var(--neutral-9);
-    --terminal-foreground: var(--neutral-2);
-    --terminal-muted: var(--neutral-5);
-    --app-blueprint-dot: color-mix(in srgb, var(--border) 62%, transparent);
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --color-card: var(--card);
-    --color-card-foreground: var(--card-foreground);
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-primary: var(--primary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-secondary: var(--secondary);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-muted: var(--muted);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-accent: var(--accent);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-border: var(--border);
-    --color-input: var(--input);
-    --color-ring: var(--ring);
-    --color-sidebar: var(--sidebar);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-border-dim: var(--border-dim);
+    font-feature-settings: "cv01", "ss03";
+    font-size: var(--text-sm);
+    letter-spacing: -0.01em;
+    line-height: var(--text-sm--line-height);
     isolation: isolate;
-    color-scheme: light;
-  }
-
-  .dark .app-shell {
-    --background: var(--neutral-11);
-    --foreground: var(--neutral-2);
-    --card: var(--neutral-10);
-    --card-foreground: var(--neutral-2);
-    --popover: var(--neutral-9);
-    --popover-foreground: var(--neutral-2);
-    --primary: var(--brand-accent);
-    --primary-foreground: var(--neutral-11);
-    --secondary: var(--neutral-9);
-    --secondary-foreground: var(--neutral-4);
-    --muted: var(--neutral-8);
-    --muted-foreground: var(--neutral-4);
-    --accent: var(--neutral-7);
-    --accent-foreground: var(--neutral-2);
-    --border: var(--neutral-7);
-    --input: var(--neutral-10);
-    --ring: color-mix(in srgb, var(--foreground) 34%, transparent);
-    --sidebar: var(--neutral-11);
-    --sidebar-foreground: var(--neutral-2);
-    --sidebar-accent: var(--neutral-9);
-    --sidebar-accent-foreground: var(--neutral-2);
-    --sidebar-border: var(--border);
-    --accent-green: oklch(79.23% 0.2091 151.71);
-    --accent-amber: var(--chart-3);
-    --accent-red: var(--destructive);
-    --accent-blue: oklch(76.52% 0.1399 166.53);
-    --border-dim: var(--neutral-8);
-    --terminal-background: var(--input);
-    --terminal-foreground: var(--foreground);
-    --terminal-muted: var(--muted-foreground);
-    --app-blueprint-dot: color-mix(in srgb, var(--border) 62%, transparent);
-    color-scheme: dark;
   }
 
   .app-shell-content {
@@ -169,7 +235,7 @@
   }
 
   .app-shell :is(input, select, textarea)::placeholder {
-    color: var(--muted-foreground) !important;
+    color: var(--text-4) !important;
   }
 
   .app-shell
@@ -227,7 +293,7 @@
       .bg-gray-900,
       .bg-neutral-900
     ) {
-    background-color: var(--secondary);
+    background-color: var(--raised);
   }
 
   .app-shell
@@ -600,11 +666,11 @@
 
   .mogplex-command-palette {
     width: min(720px, calc(100vw - 48px));
-    border-color: var(--border);
-    border-radius: 16px;
+    border: 0;
+    border-radius: var(--radius-2xl);
     background: var(--popover);
     color: var(--popover-foreground);
-    box-shadow: var(--app-shadow-panel);
+    box-shadow: var(--shadow-float);
     overflow: hidden;
   }
 
@@ -687,12 +753,12 @@
   }
 
   .mogplex-account-menu {
-    border-color: var(--border);
-    border-radius: 16px;
+    border: 0;
+    border-radius: 10px;
     background: var(--popover);
     color: var(--popover-foreground);
-    padding: 6px;
-    box-shadow: var(--app-shadow-panel);
+    padding: 4px;
+    box-shadow: var(--shadow-float);
     overflow: hidden;
   }
 
@@ -706,8 +772,8 @@
   }
 
   .mogplex-account-menu [data-slot="dropdown-menu-item"] {
-    min-height: 34px;
-    border-radius: 10px;
+    min-height: 28px;
+    border-radius: var(--radius-md);
     color: var(--foreground);
     font-size: 13px;
     line-height: 20px;
@@ -715,7 +781,7 @@
 
   .mogplex-account-menu [data-slot="dropdown-menu-item"]:focus,
   .mogplex-account-menu [data-slot="dropdown-menu-item"][data-highlighted] {
-    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    background: var(--wash);
     color: var(--foreground);
   }
 
@@ -729,7 +795,7 @@
   }
 
   .mogplex-account-menu [data-slot="dropdown-menu-separator"] {
-    margin: 6px -6px;
+    margin: 4px -4px;
     background: var(--border);
   }
 
@@ -739,7 +805,7 @@
   }
 
   .mogplex-account-menu [data-theme-toggle] > div[aria-hidden="true"] {
-    background: var(--accent);
+    background: var(--raised);
   }
 
   .app-statusbar {
@@ -807,7 +873,7 @@
   }
 
   .ui-page-title {
-    @apply text-foreground text-lg font-semibold tracking-tight sm:text-2xl;
+    @apply text-foreground text-base font-medium tracking-[-0.011em];
   }
 
   /* Observability uses the shared Foundry palette with readable semantic
@@ -817,7 +883,6 @@
     --accent-amber: oklch(43% 0.10 70.08);
     --accent-blue: oklch(44% 0.14 259.81);
     --accent-red: oklch(47% 0.17 25.33);
-    --primary-foreground: var(--neutral-11);
     --ring: var(--brand-accent);
   }
 

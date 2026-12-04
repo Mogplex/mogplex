@@ -42,6 +42,8 @@ async function switchAppearance(control: Locator) {
     const secondaryColor = getComputedStyle(secondarySurface).backgroundColor;
     secondarySurface.style.backgroundColor = "var(--switch-on)";
     const onColor = getComputedStyle(secondarySurface).backgroundColor;
+    secondarySurface.style.backgroundColor = "var(--switch-thumb-on)";
+    const thumbOnColor = getComputedStyle(secondarySurface).backgroundColor;
     secondarySurface.remove();
     const pageColor = getComputedStyle(document.body).backgroundColor;
     secondarySurface.style.backgroundColor = "var(--ring)";
@@ -53,6 +55,7 @@ async function switchAppearance(control: Locator) {
       background: style.backgroundColor,
       secondaryColor,
       onColor,
+      thumbOnColor,
       ringColor,
       thumbColor: getComputedStyle(thumb).backgroundColor,
       outlineContrast: contrast(style.borderColor, pageColor),
@@ -75,7 +78,7 @@ async function switchAppearance(control: Locator) {
 }
 
 for (const theme of ["light", "dark"] as const) {
-  test(`${theme} switches show a grey thumb on an outlined track when off and a white thumb on green when on`, async ({
+  test(`${theme} switches show a grey thumb on an outlined track when off and an inverted thumb on the foreground track when on`, async ({
     page,
   }) => {
     await mockTeamSettings(page);
@@ -127,7 +130,7 @@ for (const theme of ["light", "dark"] as const) {
     expect(on.thumbX).toBeGreaterThan(off.thumbX + 10);
     expect(on.onColor).not.toBe("rgba(0, 0, 0, 0)");
     expect(on.background).toBe(on.onColor);
-    expect(on.thumbColor).toBe("rgb(255, 255, 255)");
+    expect(on.thumbColor).toBe(on.thumbOnColor);
     expect(on.outlineContrast).toBeGreaterThanOrEqual(3);
     expect(on.thumbContrast).toBeGreaterThanOrEqual(3);
     await control.evaluate((element) => {
