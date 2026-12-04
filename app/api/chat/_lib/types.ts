@@ -1,6 +1,7 @@
 import type { requireUserId } from "@/lib/auth";
 import type { enforceChatLimits } from "@/lib/request-limits";
 import type { createAiCall } from "@/lib/interactive-runs";
+import type { ResolveEnabledModelId } from "@/lib/models/enabled-model-gate";
 import type { resolveChatSessionContext } from "./session-context";
 
 export const MEMORY_CONTEXT_TIMEOUT_MS = 3000;
@@ -68,6 +69,7 @@ export type ChatPostDeps = {
   requireUserId: typeof requireUserId;
   enforceChatLimits: typeof enforceChatLimits;
   resolveChatSessionContext: typeof resolveChatSessionContext;
+  resolveModelId: ResolveEnabledModelId;
 };
 
 export function getChatRunScope(body: ChatRequestBody): ChatRunScope {

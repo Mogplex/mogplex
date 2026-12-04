@@ -4,6 +4,7 @@ import { loadModelSettingsTargets } from "@/lib/models/settings-defaults";
 import { isModelSurface } from "@/lib/models/surface-defaults";
 import { canUserSetDefaultModel } from "@/lib/models/default-model";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { invalidateUserEnabledModelSettings } from "@/lib/models/enabled-model-settings-cache";
 
 const defaultDeps = { requireUserId, loadModelSettingsTargets };
 export function createModelTargetsGetHandler(deps = defaultDeps) {
@@ -55,6 +56,7 @@ export function createModelTargetsPatchHandler(
         p_surface: surface,
         p_model: model,
       });
+      invalidateUserEnabledModelSettings(userId);
       if (error || !data) throw new Error("Save failed");
       return NextResponse.json(data);
     } catch {

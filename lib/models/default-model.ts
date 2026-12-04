@@ -186,6 +186,52 @@ export async function resolveUserDefaultModelId(
   );
 }
 
+export type UserEnabledModelSettings = {
+  /** Visible models the user's switches leave on (Models → Catalog). */
+  enabledModelIds: ReadonlySet<string>;
+  /** The surface default, picked from enabled models; null when none is. */
+  defaultModelId: string | null;
+};
+
+/**
+ * The user's model switches as the interactive surfaces' enabled-model gate
+ * reads them (lib/models/enabled-model-gate.ts). `enabledModelIds` is the
+ * switch alone, the same `is_enabled` the catalog shows; availability, keys,
+ * and team policy are checked afterwards by resolveUserLanguageModel.
+ *
+ * `defaultModelId` follows pickUsableDefaultModelId over enabled, available
+ * models, the same chain /api/models uses for the default the composers show:
+ * the surface's stored model (`surface_models[surface]`, else the account
+ * `default_model`) when it is still enabled, then DEFAULT_NEW_AGENT_MODEL_ID
+ * when enabled, then the first enabled model in
+ * compareModelsForDefaultSelection order. Null when nothing is enabled.
+ */
+export async function loadUserEnabledModelSettings(
+  userId: string,
+  surface: ModelSurface
+): Promise<UserEnabledModelSettings> {
+  const { catalog, preferences, policy, storedDefaultModel, surfaceModels } =
+    await loadUserModelCatalogState(userId);
+  const preferenceMap = buildUserModelPreferenceMap(preferences);
+  const enabledModelIds = new Set(
+    filterVisibleModelCatalog(catalog)
+      .filter((model) =>
+        resolveUserModelEnabledState(model, preferenceMap, policy)
+      )
+      .map((model) => model.id)
+  );
+  return {
+    enabledModelIds,
+    defaultModelId: pickUsableDefaultModelId(
+      surfaceDefaultModel(
+        { default_model: storedDefaultModel, surface_models: surfaceModels },
+        surface
+      ),
+      listEnabledVisibleModelIds(catalog, preferences, policy)
+    ),
+  };
+}
+
 export type DefaultModelScope = {
   teamId?: string | null;
   surface?: ModelSurface;

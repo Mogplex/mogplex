@@ -20,7 +20,8 @@ export function useFlowAssistantModel() {
   const fallbackId = defaultModelId && modelIds.has(defaultModelId) ? defaultModelId : (models[0]?.id ?? null)
   return {
     models,
-    modelId: picked ?? fallbackId,
+    // A pick the user has since disabled is dropped, never sent.
+    modelId: picked && modelIds.has(picked) ? picked : fallbackId,
     setModelId: setPicked,
     loading: isLoading,
     failed: Boolean(error) && models.length === 0,

@@ -6,6 +6,10 @@ import {
 } from "@/lib/flows/assistant-chat-request";
 import { isPlatformAiAccessError } from "@/lib/platform-access";
 import {
+  isModelNotEnabledError,
+  modelNotEnabledResponse,
+} from "@/lib/models/model-not-enabled";
+import {
   getFlowServiceErrorStatus,
   isFlowServiceError,
 } from "@/lib/flows/errors";
@@ -273,6 +277,7 @@ export function createFlowAssistantChatPostHandler(
           releaseErr
         );
       }
+      if (isModelNotEnabledError(error)) return modelNotEnabledResponse(error);
       if (isFlowServiceError(error)) {
         return Response.json(
           {

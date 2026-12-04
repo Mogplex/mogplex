@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { invalidateUserEnabledModelSettings } from "@/lib/models/enabled-model-settings-cache";
 import {
   listUsableModelIdsForScope,
   resolveStoredUserDefaultModelId,
@@ -65,6 +66,7 @@ export async function saveFallbackModelPreference(
       p_fallbacks: modelIds,
       p_previous_resolved: primary,
     });
+    invalidateUserEnabledModelSettings(userId);
     if (error) throw new Error("Unable to save fallback models");
     return;
   }

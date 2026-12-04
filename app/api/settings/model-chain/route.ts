@@ -5,12 +5,22 @@ import {
   listUsableModelIdsForScope,
   resolveStoredUserDefaultModelId,
 } from "@/lib/models/default-model";
+import { invalidateUserEnabledModelSettings } from "@/lib/models/enabled-model-settings-cache";
 import { parseFallbackModelIds } from "@/lib/models/fallback-preferences";
 
 export function createModelChainHandlers(
-  overrides: { requireUserId?: typeof requireUserId } = {}
+  overrides: {
+    requireUserId?: typeof requireUserId;
+    listUsableModelIdsForScope?: typeof listUsableModelIdsForScope;
+    resolveStoredUserDefaultModelId?: typeof resolveStoredUserDefaultModelId;
+  } = {}
 ) {
   const authenticate = overrides.requireUserId ?? requireUserId;
+  const listUsable =
+    overrides.listUsableModelIdsForScope ?? listUsableModelIdsForScope;
+  const resolveStoredDefault =
+    overrides.resolveStoredUserDefaultModelId ??
+    resolveStoredUserDefaultModelId;
   return {
     async GET() {
       const userId = await authenticate();
@@ -24,9 +34,7 @@ export function createModelChainHandlers(
         if (error || !data) throw new Error("Missing profile");
         return NextResponse.json({
           primary:
-            data.default_model ??
-            (await resolveStoredUserDefaultModelId(userId)) ??
-            "",
+            data.default_model ?? (await resolveStoredDefault(userId)) ?? "",
           fallbacks: data.fallback_model_ids ?? [],
         });
       } catch {
@@ -58,19 +66,20 @@ export function createModelChainHandlers(
           { status: 400 }
         );
       try {
-        const usable = new Set(await listUsableModelIdsForScope(userId));
+        const usable = new Set(await listUsable(userId));
         if (![primary, ...ids].every((id) => usable.has(id)))
           return NextResponse.json(
             { error: "Chain models must be enabled and available" },
             { status: 400 }
           );
-        const previous = await resolveStoredUserDefaultModelId(userId);
+        const previous = await resolveStoredDefault(userId);
         const { error } = await supabaseAdmin.rpc("save_model_chain", {
           p_user_id: userId,
           p_primary: primary,
           p_fallbacks: ids,
           p_previous_resolved: previous ?? primary,
         });
+        invalidateUserEnabledModelSettings(userId);
         if (error) throw new Error("Save failed");
         return NextResponse.json({ primary, fallbacks: ids });
       } catch {
