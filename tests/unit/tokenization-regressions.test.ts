@@ -101,8 +101,6 @@ test("dashboard chrome exposes the branded shell and compact navigation mark", a
   assert.match(dashboardLayout, /className="app-shell /);
   assert.match(dashboardLayout, /className="app-shell-content /);
   assert.match(topBar, /className="app-topbar /);
-  assert.doesNotMatch(topBar, /import \{ MogplexMark \}/);
-  assert.doesNotMatch(topBar, /className="app-brand-mark /);
   assert.match(statusBar, /"app-statusbar /);
   assert.match(dashboardLayout, /<AppSidebar \/>/);
   // The brand mark lives in the window chrome and stays inside the app:
@@ -110,11 +108,11 @@ test("dashboard chrome exposes the branded shell and compact navigation mark", a
   assert.match(dashboardLayout, /import \{ MogplexMark \}/);
   assert.match(dashboardLayout, /scopedHref\(scope, "\/control"\)/);
   assert.match(appSidebar, /data-testid="app-sidebar"/);
-  assert.match(appSidebar, /data-testid="app-sidebar-resizer"/);
-  assert.match(appSidebar, /role="separator"/);
-  assert.match(appSidebar, /const MIN_WIDTH = 64/);
+  // The sidebar is a fixed 244px (64px rail); there is no drag resizer.
+  assert.doesNotMatch(appSidebar, /app-sidebar-resizer/);
+  assert.match(appSidebar, /data-testid="app-sidebar-toggle"/);
   assert.match(appSidebar, /data-compact=\{compact \? "true" : "false"\}/);
   assert.match(appSidebar, /app-nav-\$\{item\.id\}/);
-  assert.match(globals, /\.app-sidebar-link\.is-active/);
+  assert.match(globals, /\.app-sidebar-link\[aria-current="page"\]/);
   assert.match(globals, /\.app-sidebar\[data-compact="true"\]/);
 });

@@ -59,9 +59,12 @@ function SheetContent({
   children,
   side = 'right',
   style,
+  resizable = true,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: 'top' | 'right' | 'bottom' | 'left'
+  /** Fixed-width sheets pass false: no grip, no stored size. */
+  resizable?: boolean
 }) {
   const horizontal = side === 'left' || side === 'right'
   const storageKey = `${SHEET_SIZE_KEY_PREFIX}.${side}`
@@ -124,9 +127,11 @@ function SheetContent({
   }, [horizontal, resizing, side, storageKey])
 
   const sheetStyle = {
-    ...(horizontal
-      ? { width: size, maxWidth: 'calc(100vw - 48px)' }
-      : { height: size, maxHeight: 'calc(100vh - 48px)' }),
+    ...(resizable
+      ? horizontal
+        ? { width: size, maxWidth: 'calc(100vw - 48px)' }
+        : { height: size, maxHeight: 'calc(100vh - 48px)' }
+      : {}),
     ...style,
   } as React.CSSProperties
 
@@ -157,24 +162,26 @@ function SheetContent({
         style={sheetStyle}
         {...props}
       >
-        <div
-          role="separator"
-          aria-label="Resize sheet"
-          aria-orientation={horizontal ? 'vertical' : 'horizontal'}
-          tabIndex={0}
-          onDoubleClick={resetSize}
-          onPointerDown={(event) => {
-            activePointerId.current = event.pointerId
-            setResizing(true)
-          }}
-          className={cn(
-            'sheet-resizer absolute z-50 touch-none outline-none',
-            side === 'left' && 'inset-y-0 right-0 w-2 cursor-col-resize',
-            side === 'right' && 'inset-y-0 left-0 w-2 cursor-col-resize',
-            side === 'top' && 'inset-x-0 bottom-0 h-2 cursor-row-resize',
-            side === 'bottom' && 'inset-x-0 top-0 h-2 cursor-row-resize',
-          )}
-        />
+        {resizable ? (
+          <div
+            role="separator"
+            aria-label="Resize sheet"
+            aria-orientation={horizontal ? 'vertical' : 'horizontal'}
+            tabIndex={0}
+            onDoubleClick={resetSize}
+            onPointerDown={(event) => {
+              activePointerId.current = event.pointerId
+              setResizing(true)
+            }}
+            className={cn(
+              'sheet-resizer absolute z-50 touch-none outline-none',
+              side === 'left' && 'inset-y-0 right-0 w-2 cursor-col-resize',
+              side === 'right' && 'inset-y-0 left-0 w-2 cursor-col-resize',
+              side === 'top' && 'inset-x-0 bottom-0 h-2 cursor-row-resize',
+              side === 'bottom' && 'inset-x-0 top-0 h-2 cursor-row-resize',
+            )}
+          />
+        ) : null}
         {children}
         <SheetPrimitive.Close className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-full transition-colors outline-none focus-visible:outline-2 disabled:pointer-events-none max-sm:top-2.5 max-sm:right-2.5 max-sm:size-11">
           <Xmark className="size-4" />

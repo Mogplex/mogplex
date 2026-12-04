@@ -11,40 +11,37 @@ import { NewModelsDialog } from "@/components/new-models-dialog"
 import { GithubInstallToast } from "@/components/connections/github-install-toast"
 import { scopedHref } from "@/lib/scoped-href"
 
+/**
+ * App shell from the design boards: a 44px chrome row over the sidebar and an
+ * inset content pane with the status bar at its foot. Below 1024px the chrome
+ * grows to 56px, the sidebar moves into a sheet, and the pane fills the screen.
+ */
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { scope } = useParams<{ scope: string }>()
   return (
     <CommandPaletteProvider>
       <div
-        className="app-shell h-dvh bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-foreground"
+        className="app-shell pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
         data-testid="dashboard-shell"
       >
-        <div className="app-window-frame flex h-full min-h-0 flex-col">
-          <div className="app-window-chrome shrink-0 px-3">
-            <div className="flex items-center">
-              <Link
-                href={scopedHref(scope, "/control")}
-                aria-label="Mogplex home"
-                className="flex items-center gap-3 rounded-xl text-foreground outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
-              >
-                <MogplexMark className="size-8" />
-                <span className="text-[20px] font-semibold tracking-normal">
-                  mogplex
-                </span>
-              </Link>
-            </div>
-            <div aria-hidden="true" />
-            <TopBar />
+        {/* A div, not <header>: Control's task header is the page's one banner
+            landmark and the e2e suite addresses it by role. */}
+        <div className="app-chrome">
+          <Link
+            href={scopedHref(scope, "/control")}
+            aria-label="Mogplex home"
+            className="app-chrome-mark focus-visible:outline-ring outline-none focus-visible:outline-1"
+          >
+            <MogplexMark className="size-7" />
+          </Link>
+          <TopBar />
+        </div>
+        <AppSidebar />
+        <div className="app-pane">
+          <div className="app-shell-content min-h-0 flex-1 overflow-auto">
+            {children}
           </div>
-          <div className="flex min-h-0 flex-1">
-            <AppSidebar />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <div className="app-shell-content min-h-0 flex-1 overflow-auto">
-                {children}
-              </div>
-              <StatusBar />
-            </div>
-          </div>
+          <StatusBar />
         </div>
       </div>
       <NewModelsDialog />

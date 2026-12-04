@@ -16,7 +16,7 @@ import {
   PENDING_APPROVALS_KEY,
 } from "@/lib/flows/approvals-client"
 import { useUser } from "@/hooks/use-user"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { useIsCompactShell } from "@/hooks/use-mobile"
 import { useSessionsStore } from "@/hooks/use-sessions"
 import { useControlStatusStore } from "@/hooks/use-control-status"
 import { selectWorkspaceStatus } from "@/hooks/status-bar-workspace"
@@ -40,8 +40,7 @@ const DOT_CLASSES: Partial<Record<StatusTone, string>> = {
   error: "text-accent-red",
 }
 
-const BAR_CLASSES =
-  "app-statusbar flex min-h-8 items-center gap-4 overflow-x-auto border-t border-border bg-card px-3 pb-[env(safe-area-inset-bottom)] font-mono text-[11px] text-muted-foreground whitespace-nowrap"
+const BAR_CLASSES = "app-statusbar pb-[env(safe-area-inset-bottom)]"
 
 function SegmentLabel({ segment }: { segment: StatusSegment }) {
   const dot = DOT_CLASSES[segment.tone]
@@ -58,7 +57,7 @@ function SegmentLabel({ segment }: { segment: StatusSegment }) {
   )
 }
 
-const SEGMENT_CLASSES = "flex min-w-0 shrink-0 items-center gap-[5px]"
+const SEGMENT_CLASSES = "flex h-full min-w-0 shrink-0 items-center gap-1.5"
 
 /**
  * Opens Command Center's Sandboxes view. Pinned to the bar's right edge so it
@@ -69,7 +68,7 @@ function SandboxesButton() {
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(CONTROL_VIEW_EVENT))}
-      className={`${SEGMENT_CLASSES} sticky right-0 ml-auto self-stretch bg-card pl-3 hover:text-foreground`}
+      className={`${SEGMENT_CLASSES} sticky right-0 ml-auto self-stretch bg-background pr-2 pl-3 transition-colors hover:text-foreground`}
     >
       <Server className="size-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
       <span>Sandboxes</span>
@@ -83,7 +82,7 @@ function Segment({ segment, scope }: { segment: StatusSegment; scope: string }) 
     return (
       <Link
         href={`${scopedHref(scope, "/observability")}?view=attention`}
-        className={`${className} hover:text-foreground`}
+        className={`${className} transition-colors hover:text-foreground`}
         data-status-segment={segment.id}
       >
         <SegmentLabel segment={segment} />
@@ -188,7 +187,7 @@ function useStatusSegments(scope: string | undefined, pathname: string) {
 
 /** Operational state for the current route: context, sandbox, sessions, and waiting work. */
 export function StatusBar() {
-  const isMobile = useIsMobile()
+  const isMobile = useIsCompactShell()
   const pathname = usePathname() || ""
   const { scope } = useParams<{ scope: string }>()
   const { segments, isControlRoute } = useStatusSegments(scope, pathname)
@@ -201,7 +200,7 @@ export function StatusBar() {
           <button
             type="button"
             aria-label={summary ? `Show status: ${summary.label}` : "Show status"}
-            className={`${BAR_CLASSES} w-full justify-between text-left`}
+            className={`${BAR_CLASSES} app-statusbar-summary w-full justify-between text-left`}
           >
             {summary ? (
               <span className="flex min-w-0 items-center gap-[5px]">
@@ -209,13 +208,13 @@ export function StatusBar() {
               </span>
             ) : <span />}
             {segments.length > 1 ? (
-              <span className="shrink-0">+{segments.length - 1}</span>
+              <span className="text-muted-foreground shrink-0">+{segments.length - 1}</span>
             ) : null}
           </button>
         </SheetTrigger>
-        <SheetContent side="bottom" className="max-h-[50vh]">
+        <SheetContent side="bottom" className="max-h-[50vh] p-4">
           <SheetTitle className="text-sm">Status</SheetTitle>
-          <ul className="flex flex-col gap-3 pt-3 font-mono text-xs text-muted-foreground">
+          <ul className="text-muted-foreground flex flex-col gap-3 pt-3 font-mono text-xs">
             {segments.map((segment) => (
               <li key={segment.id} className="flex min-w-0 items-center gap-[5px]">
                 <Segment segment={segment} scope={scope} />
