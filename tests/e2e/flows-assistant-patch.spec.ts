@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   notifyPatchGraph,
+  patchDraftGraph,
   versionOneGraph,
   refinedPatchGraph,
   savedNodeIds,
@@ -160,6 +161,28 @@ test.describe("Automation assistant patch", () => {
       .poll(() => savedNodeIds(getFlow().draft_graph))
       .toEqual(["agent-1", "end", "label-pr", "start"]);
     await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
+  });
+
+  test("clears a preview when a refinement restores the original draft", async ({
+    page,
+  }) => {
+    const { getFlow } = await setupPatchEditor(page, "dark");
+    await stubAssistantTurns(page, [
+      { summary: "Add a failure notification.", graph: notifyPatchGraph },
+      { summary: "Removed the proposed changes.", graph: patchDraftGraph },
+    ]);
+    await page.goto("/alex/automations/flow-1");
+    await askAssistant(page, "Preview a failure notification.");
+    const refine = page.getByTestId("flow-assistant-refine");
+    await refine.fill("Remove all the proposed changes.");
+    await refine.press("Enter");
+    await expect(page.getByTestId("flow-assistant-reply").last()).toHaveText(
+      "Removed the proposed changes."
+    );
+    await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
+    await expect(page.getByTestId("flow-assistant-accept")).toHaveCount(0);
+    await expect(canvasNode(page, "notify-ops")).toHaveCount(0);
+    expect(getFlow().draft_graph).toEqual(patchDraftGraph);
   });
 
   test("shows the old and new settings and keeps the diff while answering a question", async ({

@@ -6,6 +6,10 @@ import type { FlowAssistantResult } from "./assistant-tools";
 import { buildFlowAssistantResultData } from "./api-assistant-prompts";
 import { validateFlowGraph } from "./graph";
 
+function normalizeDirection(text: string) {
+  return text.trim().replace(/\s+/g, " ");
+}
+
 /** Captures the validated draft edit. Only the open editor can apply it. */
 export function createDraftAction(
   messages: ReadonlyArray<Pick<UIMessage, "role" | "parts">>,
@@ -16,8 +20,8 @@ export function createDraftAction(
     .findLast((message) => message.role === "user")
     ?.parts.filter((part) => part.type === "text")
     .map((part) => part.text)
-    .join("")
-    .trim();
+    .join("");
+  const expectedDirection = normalizeDirection(direction ?? "");
   let decision: FlowAssistantResultData | null = null;
   return {
     decision: () => decision,
@@ -38,7 +42,10 @@ export function createDraftAction(
           .describe("A short description of the agreed edit."),
       }),
       execute: async ({ direction: quote, summary }) => {
-        if (!direction || direction !== quote.trim()) {
+        if (
+          !expectedDirection ||
+          expectedDirection !== normalizeDirection(quote)
+        ) {
           return {
             error: "The latest user message must direct or approve this edit.",
           };

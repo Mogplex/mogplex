@@ -6,9 +6,9 @@ const direction = "Yes, use the second option.";
 const base = coerceGraph(
   createDefaultFlowGraph({ event: "pr_opened", agentId: "reviewer" })
 );
-function setup(graph = base, hydrated = true) {
+function setup(graph = base, hydrated = true, message = direction) {
   const action = createDraftAction(
-    [{ role: "user", parts: [{ type: "text", text: direction }] }],
+    [{ role: "user", parts: [{ type: "text", text: message }] }],
     hydrated ? base : null,
     () => ({ graph, hydrated, done: false, summary: null })
   );
@@ -39,6 +39,14 @@ it("can apply the pending proposal without rebuilding it", async () => {
   const action = setup();
   await action.apply();
   expect(action.decision()).toMatchObject({ action: "apply", graph: null });
+});
+
+it("accepts the complete direction when the model reflows whitespace", async () => {
+  const action = setup(base, true, "Yes,\n use the\tsecond option.");
+  expect(await action.apply(" Yes, use  the second option. ")).toEqual({
+    ok: true,
+  });
+  expect(action.decision()?.action).toBe("apply");
 });
 
 it("rejects a partial quote, a missing snapshot, and an invalid graph", async () => {
