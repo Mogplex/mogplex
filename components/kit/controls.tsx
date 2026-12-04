@@ -59,7 +59,17 @@ export function Chip({
     </>
   );
   if (pressed === undefined && !props.onClick) {
-    const { type: _type, ...spanProps } = props;
+    // Button-only attributes have no meaning on the static span.
+    const {
+      type: _type,
+      disabled: _disabled,
+      form: _form,
+      formAction: _formAction,
+      name: _name,
+      value: _value,
+      autoFocus: _autoFocus,
+      ...spanProps
+    } = props;
     return (
       <span
         className={cn("app-chip", className)}
@@ -121,9 +131,10 @@ export function Segmented<T extends string>({
 
 /**
  * Label, control and help text stacked with 6px gaps. When the child is a
- * single element the help text is wired to it with `aria-describedby`
- * (merged with any value the child already has); a composite child should
- * reference `helpId` itself.
+ * single element it gets an id (its own, `htmlFor`, or a generated one) that
+ * the label points at, and the help text is wired to it with
+ * `aria-describedby` (merged with any value the child already has). A
+ * composite child should pass `htmlFor` and reference `helpId` itself.
  */
 export function Field({
   label,
@@ -142,18 +153,26 @@ export function Field({
   children?: ReactNode;
 }) {
   const generatedId = useId();
-  const describedBy = help !== undefined ? (helpId ?? `${generatedId}-help`) : undefined;
-  const control =
-    describedBy && isValidElement<{ "aria-describedby"?: string }>(children)
-      ? cloneElement(children as ReactElement<{ "aria-describedby"?: string }>, {
-          "aria-describedby": [children.props["aria-describedby"], describedBy]
+  const describedBy =
+    help !== undefined ? (helpId ?? `${generatedId}-help`) : undefined;
+  type ControlProps = { id?: string; "aria-describedby"?: string };
+  const single = isValidElement<ControlProps>(children)
+    ? (children as ReactElement<ControlProps>)
+    : null;
+  const controlId =
+    htmlFor ?? single?.props.id ?? (single ? `${generatedId}-control` : undefined);
+  const control = single
+    ? cloneElement(single, {
+        id: controlId,
+        "aria-describedby":
+          [single.props["aria-describedby"], describedBy]
             .filter(Boolean)
-            .join(" "),
-        })
-      : children;
+            .join(" ") || undefined,
+      })
+    : children;
   return (
     <div className={cn("app-field", className)}>
-      <label className="app-field-label" htmlFor={htmlFor}>
+      <label className="app-field-label" htmlFor={controlId}>
         {label}
       </label>
       {control}

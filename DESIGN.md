@@ -247,8 +247,9 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   sideways on phones. `Toolbar` (44px min, wraps), `ChipRow`/`Chip` (24px
   pill filters, `aria-pressed` on the wash), `SectionLabel` (36px, 12px
   `--text-3`, meta at the end), `Segmented` (28px, the selected segment lifts
-  onto the main surface with a ring) and `Field` (label, control, 12px help
-  wired to a single-element child with `aria-describedby`) are the controls
+  onto the main surface with a ring) and `Field` (label, control, 12px help;
+  a single-element child gets an id the label points at and
+  `aria-describedby` for the help) are the controls
   between head and content.
   `DataTable` is a CSS grid with 32px `--text-4` headers and 44px rows that
   hover on the wash and ring when selected; below 1024 the head hides and each

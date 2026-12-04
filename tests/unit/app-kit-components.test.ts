@@ -253,6 +253,14 @@ test("Chip is a toggle only when it has a pressed state or a click handler, and 
     /^<button type="button" aria-pressed="true" class="app-chip" data-testid="mine-chip">Mine<\/button>$/
   );
 
+  const strippedStatic = renderToStaticMarkup(
+    createElement(Chip, { disabled: true, title: "Read only" }, "Locked")
+  );
+  assert.match(
+    strippedStatic,
+    /^<span class="app-chip" title="Read only">Locked<\/span>$/
+  );
+
   const clickable = renderToStaticMarkup(
     createElement(Chip, { onClick: () => undefined }, "Clear")
   );
@@ -347,11 +355,26 @@ test("Field describes its control with the help text", async () => {
     new RegExp(`<p id="${helpId}" class="app-field-help">`)
   );
 
-  const bare = renderToStaticMarkup(
-    createElement(Field, { label: "Name" }, createElement("input", null))
+  // The label points at the control even when the caller gave no ids.
+  const controlId = /<input id="([^"]+)"/.exec(generated)?.[1];
+  assert.ok(controlId, "control received a generated id");
+  assert.match(
+    generated,
+    new RegExp(`<label class="app-field-label" for="${controlId}">`)
   );
-  assert.match(bare, /<input\/>/);
-  assert.doesNotMatch(bare, /app-field-help|aria-describedby/);
+
+  const ownId = renderToStaticMarkup(
+    createElement(
+      Field,
+      { label: "Name" },
+      createElement("input", { id: "name" })
+    )
+  );
+  assert.match(
+    ownId,
+    /<label class="app-field-label" for="name">Name<\/label><input id="name"\/>/
+  );
+  assert.doesNotMatch(ownId, /app-field-help|aria-describedby/);
 });
 
 test("EmptyState renders icon, title, text and actions in order", async () => {
