@@ -375,6 +375,34 @@ test("Field describes its control with the help text", async () => {
     /<label class="app-field-label" for="name">Name<\/label><input id="name"\/>/
   );
   assert.doesNotMatch(ownId, /app-field-help|aria-describedby/);
+
+  const { Fragment } = await import("react");
+  const composite = renderToStaticMarkup(
+    createElement(
+      Field,
+      {
+        label: "Range",
+        htmlFor: "from",
+        help: "Inclusive.",
+        helpId: "range-help",
+      },
+      createElement(
+        Fragment,
+        null,
+        createElement("input", { id: "from" }),
+        createElement("input", { id: "to" })
+      )
+    )
+  );
+  // A Fragment child is left alone: the caller owns the wiring.
+  assert.match(
+    composite,
+    /<label class="app-field-label" for="from">Range<\/label><input id="from"\/><input id="to"\/>/
+  );
+  assert.match(
+    composite,
+    /<p id="range-help" class="app-field-help">Inclusive.<\/p>/
+  );
 });
 
 test("EmptyState renders icon, title, text and actions in order", async () => {

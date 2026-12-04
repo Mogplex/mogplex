@@ -1,5 +1,6 @@
 import {
   cloneElement,
+  Fragment,
   isValidElement,
   useId,
   type ComponentProps,
@@ -156,9 +157,11 @@ export function Field({
   const describedBy =
     help !== undefined ? (helpId ?? `${generatedId}-help`) : undefined;
   type ControlProps = { id?: string; "aria-describedby"?: string };
-  const single = isValidElement<ControlProps>(children)
-    ? (children as ReactElement<ControlProps>)
-    : null;
+  // A Fragment is not a control: ids and descriptions would be dropped.
+  const single =
+    isValidElement<ControlProps>(children) && children.type !== Fragment
+      ? (children as ReactElement<ControlProps>)
+      : null;
   const controlId =
     htmlFor ?? single?.props.id ?? (single ? `${generatedId}-control` : undefined);
   const control = single
