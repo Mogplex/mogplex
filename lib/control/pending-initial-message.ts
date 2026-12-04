@@ -191,13 +191,25 @@ export function failPendingInitialMessage(
   };
 }
 
+/**
+ * The rejection names the fix. A draft that exists only in this tab, or files
+ * that could not be loaded, still need saying before the user goes to fix it.
+ */
+function rejectionError(pending: PendingInitialMessage, rejection: string) {
+  if (pending.recoveryUnavailable)
+    return `${rejection} We could not save this draft. Keep this tab open. Retry sends your text and files.`;
+  if (pending.attachmentsMissing)
+    return `${rejection} We could not load some files. Retry sends your saved text and available files.`;
+  return rejection;
+}
+
 /** The banner text for the selected session's failed first message, if any. */
 export function pendingInitialMessageError(
   pending: PendingInitialMessage | null,
   selectedMissionId: string
 ): string | null {
   if (pending?.missionId !== selectedMissionId || !pending.failed) return null;
-  if (pending.rejection) return pending.rejection;
+  if (pending.rejection) return rejectionError(pending, pending.rejection);
   if (pending.recoveryUnavailable)
     return `${FIRST_MESSAGE_FAILURE}. We could not save this draft. Keep this tab open. Retry sends your text and files.`;
   if (pending.attachmentsMissing)

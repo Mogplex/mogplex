@@ -83,6 +83,25 @@ describe("first message failures", () => {
     ).toBe(FIRST_MESSAGE_FAILURE);
   });
 
+  it("should keep the keep-tab-open and missing-files warnings beside a model rejection", () => {
+    const rejection = new ModelNotEnabledError(DISABLED);
+    const unsaved = failPendingInitialMessage(
+      draft({ recoveryUnavailable: true }),
+      rejection
+    );
+    const missingFiles = failPendingInitialMessage(
+      draft({ attachmentsMissing: true }),
+      rejection
+    );
+
+    expect(pendingInitialMessageError(unsaved, "session-1")).toBe(
+      `${modelNotEnabledMessage(DISABLED)} We could not save this draft. Keep this tab open. Retry sends your text and files.`
+    );
+    expect(pendingInitialMessageError(missingFiles, "session-1")).toBe(
+      `${modelNotEnabledMessage(DISABLED)} We could not load some files. Retry sends your saved text and available files.`
+    );
+  });
+
   it("should show nothing for a draft that has not failed or belongs to another session", () => {
     const rejected = failPendingInitialMessage(
       draft(),
