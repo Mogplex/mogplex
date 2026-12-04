@@ -7,14 +7,14 @@ import { cn } from '@/lib/utils'
 const badgeVariants = cva(
   // 24px chip: pill, hairline border, 12px meta text. Status variants color the
   // text only; semantic color never fills a surface.
-  'inline-flex h-6 items-center justify-center rounded-full border border-border px-2 text-xs leading-none font-normal w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1.25 [&>svg]:pointer-events-none focus-visible:outline-1 focus-visible:outline-ring transition-[color,background-color] overflow-hidden',
+  'inline-flex h-6 items-center justify-center rounded-full border border-border px-2 text-xs leading-none font-normal w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1.25 [&>svg]:pointer-events-none focus-visible:outline-2 focus-visible:outline-ring transition-[color,background-color] overflow-hidden',
   {
     variants: {
       variant: {
         default:
           'border-transparent bg-primary text-primary-foreground [a&]:hover:opacity-90',
         secondary:
-          'border-transparent bg-muted text-foreground [a&]:hover:bg-secondary',
+          'border-transparent bg-muted text-foreground [a&]:hover:bg-border',
         destructive: 'border-border text-destructive [a&]:hover:bg-muted',
         outline:
           'text-muted-foreground [a&]:hover:bg-muted [a&]:hover:text-foreground',

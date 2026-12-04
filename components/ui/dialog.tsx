@@ -60,9 +60,10 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          // Floating surface with the float shadow (ring included). Under 1024 the
-          // dialog is a full-screen sheet.
-          'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 grid h-dvh w-full content-start gap-4 overflow-y-auto p-5 duration-200 lg:inset-auto lg:top-[50%] lg:left-[50%] lg:h-auto lg:max-h-[calc(100dvh-3rem)] lg:max-w-[440px] lg:translate-x-[-50%] lg:translate-y-[-50%] lg:rounded-xl lg:shadow-[var(--shadow-float)] lg:data-[state=closed]:zoom-out-95 lg:data-[state=open]:zoom-in-95',
+          // Floating surface with the float shadow (ring included); 440px wide by
+          // default, widened per call site with sm:max-w-*. Below sm the dialog is
+          // a full-screen sheet.
+          'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 grid h-dvh w-full content-start gap-4 overflow-y-auto p-5 duration-200 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[440px] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:shadow-[var(--shadow-float)] sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95',
           className,
         )}
         {...props}
@@ -71,7 +72,7 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-full transition-colors outline-none focus-visible:outline-1 disabled:pointer-events-none max-lg:top-2.5 max-lg:right-2.5 max-lg:size-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-full transition-colors outline-none focus-visible:outline-2 disabled:pointer-events-none max-sm:top-2.5 max-sm:right-2.5 max-sm:size-11 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <Xmark />
             <span className="sr-only">Close</span>

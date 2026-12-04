@@ -141,6 +141,8 @@ test("workflows builder and portalled surfaces follow the light app theme", asyn
     dialogStyles.backgroundColor,
     dialogStyles.color,
   ]);
-  expect(dialogBackground).toBe(expectedLightBackground);
+  // Dialogs are floating surfaces and take the theme's popover color, which
+  // `.flows-theme` maps to the same neutral as its cards.
+  expect(dialogBackground).toBe(expectedLightCard);
   expect(dialogForeground).toBe(expectedLightForeground);
 });

@@ -38,10 +38,6 @@
     }
   }
 
-  body:has(.app-shell) [data-slot="select-trigger"] {
-    background-color: var(--input);
-  }
-
   /* Include native controls in portaled dialogs while the app is mounted. */
   body:has(.app-shell) select.border:where(:not([multiple])):where(:not([size]), [size="1"]) {
     appearance: none;
@@ -156,6 +152,7 @@
   --secondary-foreground: var(--text-2);
   --muted: var(--wash);
   --muted-foreground: var(--text-3);
+  --skeleton: var(--raised);
   --accent: var(--wash);
   --accent-foreground: var(--text-1);
   --destructive: var(--bad);
@@ -212,6 +209,7 @@
   --btn-primary-fg: #08090a;
   --btn-secondary-bg: rgb(255 255 255 / 5%);
   --btn-secondary-ring: rgb(255 255 255 / 3%);
+  --skeleton: rgb(255 255 255 / 6%);
   --destructive-foreground: #fff;
   --terminal-background: var(--ground);
   --terminal-foreground: var(--text-2);
@@ -237,7 +235,7 @@
   }
 
   .app-shell :is(input, select, textarea)::placeholder {
-    color: var(--muted-foreground) !important;
+    color: var(--text-4) !important;
   }
 
   .app-shell
@@ -295,7 +293,7 @@
       .bg-gray-900,
       .bg-neutral-900
     ) {
-    background-color: var(--secondary);
+    background-color: var(--raised);
   }
 
   .app-shell
@@ -807,7 +805,7 @@
   }
 
   .mogplex-account-menu [data-theme-toggle] > div[aria-hidden="true"] {
-    background: var(--accent);
+    background: var(--raised);
   }
 
   .app-statusbar {
@@ -885,7 +883,6 @@
     --accent-amber: oklch(43% 0.10 70.08);
     --accent-blue: oklch(44% 0.14 259.81);
     --accent-red: oklch(47% 0.17 25.33);
-    --primary-foreground: var(--neutral-11);
     --ring: var(--brand-accent);
   }
 

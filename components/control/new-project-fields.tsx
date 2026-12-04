@@ -53,7 +53,6 @@ export function NewProjectFields({
         disabled={ownersLoading || ownerTargets.length === 0}
       >
         <SelectTrigger
-          size="sm"
           aria-label="GitHub owner"
           className="border-border bg-secondary text-secondary-foreground h-8 w-44 max-w-full px-2 text-xs font-medium shadow-none"
         >

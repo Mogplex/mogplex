@@ -176,7 +176,7 @@ function SheetContent({
           )}
         />
         {children}
-        <SheetPrimitive.Close className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-full transition-colors outline-none focus-visible:outline-1 disabled:pointer-events-none max-lg:top-2.5 max-lg:right-2.5 max-lg:size-11">
+        <SheetPrimitive.Close className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-full transition-colors outline-none focus-visible:outline-2 disabled:pointer-events-none max-sm:top-2.5 max-sm:right-2.5 max-sm:size-11">
           <Xmark className="size-4" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
