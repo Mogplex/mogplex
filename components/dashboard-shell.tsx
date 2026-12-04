@@ -24,7 +24,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         className="app-shell pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
         data-testid="dashboard-shell"
       >
-        <header className="app-chrome">
+        {/* A div, not <header>: Control's task header is the page's one banner
+            landmark and the e2e suite addresses it by role. */}
+        <div className="app-chrome">
           <Link
             href={scopedHref(scope, "/control")}
             aria-label="Mogplex home"
@@ -33,7 +35,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <MogplexMark className="size-7" />
           </Link>
           <TopBar />
-        </header>
+        </div>
         <AppSidebar />
         <div className="app-pane">
           <div className="app-shell-content min-h-0 flex-1 overflow-auto">
