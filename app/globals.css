@@ -62,6 +62,7 @@
   --accent-green: oklch(72.25% 0.192 149.58);
   --accent-amber: oklch(76.86% 0.1647 70.08);
   --switch-on: oklch(57% 0.13 147);
+  --switch-thumb-on: #fff;
   --accent-red: var(--destructive);
   --accent-violet: oklch(60.62% 0.2184 292.72);
   --accent-fuchsia: oklch(74.01% 0.1732 327.29);
@@ -133,6 +134,7 @@
   --accent-amber: oklch(76.86% 0.1647 70.08);
   /* White thumb sits at ~3.1:1 on this track: the floor, so don't lighten it. */
   --switch-on: oklch(64.5% 0.135 147);
+  --switch-thumb-on: #fff;
   --accent-red: var(--destructive);
   --accent-violet: oklch(60.62% 0.2184 292.72);
   --accent-fuchsia: oklch(74.01% 0.1732 327.29);

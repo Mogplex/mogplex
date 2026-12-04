@@ -4,29 +4,31 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+// Pills at 32 (default), 28 (sm) and 40 (lg). The primary is the inverted pill,
+// one per view; secondary is a wash with a hairline ring; ghost is text only.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] active:transition-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full text-sm leading-none font-medium whitespace-nowrap transition-[background-color,color,opacity,box-shadow] duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 outline-none focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-ring aria-invalid:outline-1 aria-invalid:outline-destructive",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 hover:shadow-sm active:bg-primary/85 active:shadow-inner",
+          "bg-primary text-primary-foreground shadow-[var(--shadow-btn)] hover:opacity-90 active:opacity-80",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90 hover:shadow-sm active:bg-destructive/85 active:shadow-inner focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "bg-destructive text-destructive-foreground shadow-[var(--shadow-btn)] hover:opacity-90 active:opacity-80",
         outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground hover:border-foreground/20 hover:shadow-sm active:bg-accent/70 active:shadow-inner dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
+          "bg-transparent text-foreground shadow-[inset_0_0_0_1px_var(--line)] hover:bg-muted active:bg-muted",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 hover:shadow-sm active:bg-secondary/70 active:shadow-inner",
+          "bg-secondary text-foreground shadow-[inset_0_0_0_1px_var(--btn-secondary-ring)] hover:bg-muted active:bg-muted",
         ghost:
-          "hover:bg-accent hover:text-accent-foreground active:bg-accent/70 dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline active:text-primary/80",
+          "text-muted-foreground hover:bg-muted hover:text-foreground active:bg-muted",
+        link: "text-foreground underline-offset-4 hover:underline active:opacity-80",
       },
       size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-        icon: "size-9",
-        "icon-sm": "size-8",
+        default: "h-8 px-3 has-[>svg]:px-2.5",
+        sm: "h-7 px-2.5 text-sm has-[>svg]:px-2",
+        lg: "h-10 px-4.5 text-base has-[>svg]:px-4",
+        icon: "size-8",
+        "icon-sm": "size-7",
         "icon-lg": "size-10",
       },
     },
