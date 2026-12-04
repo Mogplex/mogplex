@@ -176,7 +176,11 @@ export const patchFlowPayload = {
 };
 
 /** One assistant turn as the chat route streams it: text, then the graph. */
-export type AssistantTurn = { summary: string; graph: FlowGraph };
+export type AssistantTurn = {
+  action?: "apply";
+  summary: string;
+  graph: FlowGraph | null;
+};
 
 function uiMessageStream(turn: AssistantTurn, index: number) {
   const chunks = [
@@ -186,16 +190,21 @@ function uiMessageStream(turn: AssistantTurn, index: number) {
     { type: "text-delta", id: `text-${index}`, delta: turn.summary },
     { type: "text-end", id: `text-${index}` },
     { type: "finish-step" },
-    {
-      type: "data-flowAssistantResult",
-      data: {
-        graph: turn.graph,
-        summary: turn.summary,
-        finalized: true,
-        valid: true,
-        errors: null,
-      },
-    },
+    ...(turn.graph || turn.action
+      ? [
+          {
+            type: "data-flowAssistantResult",
+            data: {
+              action: turn.action,
+              graph: turn.graph,
+              summary: turn.summary,
+              finalized: true,
+              valid: true,
+              errors: null,
+            },
+          },
+        ]
+      : []),
     {
       type: "finish",
       finishReason: "stop",

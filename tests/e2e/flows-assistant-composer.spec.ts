@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   notifyPatchGraph,
+  savedNodeIds,
   setupPatchEditor,
   stubAssistantTurns,
 } from "./helpers/flows-assistant-patch-fixtures";
@@ -148,6 +149,128 @@ test.describe("Automation assistant composer", () => {
     await expect(page.getByTestId("flow-assistant-request")).toContainText(
       "notes.txt"
     );
+  });
+
+  test("answers questions and keeps the explanation available for follow-ups", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "dark");
+    const requests = await stubAssistantTurns(page, [
+      { summary: "The Apply step timed out.", graph: null },
+      { summary: "It also timed out yesterday.", graph: null },
+    ]);
+    await page.goto("/alex/automations/flow-1");
+    await page.getByTestId("flow-assistant-toggle").click();
+    const input = page.getByTestId("flow-assistant-input");
+    await input.fill("Why is this failing so much?");
+    await input.press("Enter");
+    await expect(page.getByTestId("flow-assistant-reply")).toHaveText(
+      "The Apply step timed out."
+    );
+    await expect(page.getByTestId("flow-assistant-accept")).toHaveCount(0);
+    await input.fill("When else did that happen?");
+    await input.press("Enter");
+    await expect(page.getByTestId("flow-assistant-reply")).toHaveText([
+      "The Apply step timed out.",
+      "It also timed out yesterday.",
+    ]);
+    expect(requests[1]?.messages.map((message) => message.role)).toEqual([
+      "user",
+      "assistant",
+      "user",
+    ]);
+  });
+
+  for (const direct of [false, true]) {
+    test(
+      direct
+        ? "acts on a direct instruction in chat"
+        : "discusses a change and acts when the user agrees",
+      async ({ page }) => {
+        const { getFlow } = await setupPatchEditor(page, "dark");
+        const discussion = {
+          summary: "I can notify #ops when review fails. Should I add that?",
+          graph: null,
+        };
+        const edit = {
+          summary: "Added the failure notification.",
+          graph: notifyPatchGraph,
+          action: "apply" as const,
+        };
+        await stubAssistantTurns(page, direct ? [edit] : [discussion, edit]);
+        await page.goto("/alex/automations/flow-1");
+        await page.getByTestId("flow-assistant-toggle").click();
+        const input = page.getByTestId("flow-assistant-input");
+        if (!direct) {
+          await input.fill("What could we do about missed failures?");
+          await input.press("Enter");
+          await expect(page.getByTestId("flow-assistant-reply")).toHaveText(
+            discussion.summary
+          );
+          await expect(page.getByTestId("flow-assistant-accept")).toHaveCount(
+            0
+          );
+          expect(savedNodeIds(getFlow().draft_graph)).not.toContain(
+            "notify-ops"
+          );
+        }
+        await input.fill(
+          direct ? "Add the failure notification." : "Yes, go ahead."
+        );
+        await input.press("Enter");
+        await expect
+          .poll(() => savedNodeIds(getFlow().draft_graph))
+          .toContain("notify-ops");
+        await expect(page.getByTestId("flow-assistant-accept")).toHaveCount(0);
+        await page.getByText("View applied changes").click();
+        await expect(
+          page.getByRole("list", { name: "Applied changes" })
+        ).toContainText("Add Notify #ops");
+        await expect(input).toBeEnabled();
+        await page.getByRole("button", { name: "Undo" }).click();
+        await expect
+          .poll(() => savedNodeIds(getFlow().draft_graph))
+          .not.toContain("notify-ops");
+      }
+    );
+  }
+
+  test("preserves a manual edit made while the assistant was working", async ({
+    page,
+  }) => {
+    const { getFlow } = await setupPatchEditor(page, "dark");
+    await stubAssistantTurns(page, [
+      { action: "apply", graph: notifyPatchGraph, summary: "Add the alert." },
+    ]);
+    const gate = Promise.withResolvers<void>();
+    await page.route("**/api/flows/flow-1/chat", async (route) => {
+      await gate.promise;
+      await route.fallback();
+    });
+    await page.goto("/alex/automations/flow-1");
+    await page.getByRole("button", { name: "Collapse node palette" }).click();
+    await page.getByTestId("flow-assistant-toggle").click();
+    const input = page.getByTestId("flow-assistant-input");
+    await input.fill("Add a notification.");
+    await input.press("Enter");
+    try {
+      await expect(page.getByTestId("flow-assistant-stop")).toBeVisible();
+      await page
+        .getByTestId("flow-node-library")
+        .getByRole("button", { name: "Add Wait" })
+        .click();
+    } finally {
+      gate.resolve();
+    }
+    await expect(page.getByTestId("flow-assistant-reply").last()).toContainText(
+      "The canvas changed"
+    );
+    await expect
+      .poll(() =>
+        getFlow().draft_graph.nodes.some((node) => node.type === "delay")
+      )
+      .toBe(true);
+    expect(savedNodeIds(getFlow().draft_graph)).not.toContain("notify-ops");
   });
 
   test("should clear pending files with Escape before closing", async ({

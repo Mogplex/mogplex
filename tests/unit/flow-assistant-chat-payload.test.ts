@@ -146,3 +146,26 @@ test("shouldContinueFlowAssistantAfterToolCall only resumes getGraphState calls"
     false
   );
 });
+
+test("an applied draft decision ends a turn that also read the graph", () => {
+  const parts: UIMessage["parts"] = [
+    { type: "step-start" },
+    {
+      type: FLOW_ASSISTANT_GRAPH_STATE_PART_TYPE,
+      toolCallId: "read",
+      state: "output-available",
+      input: {},
+      output: { graph: { nodes: [], edges: [] } },
+    },
+    {
+      type: FLOW_ASSISTANT_RESULT_DATA_TYPE,
+      data: { action: "apply", valid: true, graph: null },
+    },
+  ];
+  assert.equal(
+    shouldContinueFlowAssistantAfterToolCall({
+      messages: [message({ parts })],
+    }),
+    false
+  );
+});

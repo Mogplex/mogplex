@@ -157,7 +157,10 @@ export function createGetGraphStateTool() {
     description:
       "Request the live canvas graph from the client. Call this before inspecting or editing the graph in chat.",
     inputSchema: getGraphParams,
-    outputSchema: z.object({ graph: z.unknown() }),
+    outputSchema: z.object({
+      graph: z.unknown(),
+      source: z.enum(["draft", "proposal"]).optional(),
+    }),
   });
 }
 

@@ -47,6 +47,9 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
       summary: overlay.summary,
       valid: overlay.valid,
       errors: overlay.errors,
+      patch,
+      base: overlay.base,
+      next: overlay.graph,
       chips: summarizeFlowGraphPatch(patch),
       costDelta: formatPatchCostDelta(
         estimatePatchCostDelta({ patch, averageRunCostUsd: params.averageRunCostUsd, draftAgentCount }),
@@ -70,10 +73,8 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
       graph={overlay?.kind === "patch" ? overlay.graph : draftGraph}
       review={review}
       onPropose={actions.propose}
-      onAccept={() => {
-        actions.accept()
-        setAssistantOpen(false)
-      }}
+      onApply={actions.applyDirected}
+      onAccept={actions.accept}
       onDiscard={actions.discard}
       onClose={closeAssistant}
     />
@@ -100,7 +101,7 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
         params.replaying
           ? "Leave the run replay to compare versions."
           : overlay?.kind === "patch"
-            ? "Accept or discard the patch to compare versions."
+            ? "Apply or discard the proposal to compare versions."
             : null
       }
       activeVersionId={overlay?.kind === "version" ? overlay.version.id : null}

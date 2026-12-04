@@ -114,7 +114,7 @@ export function FlowPatchReviewPanel({ overlay, changes, layoutDiffers, liveVers
         )}
         {isPatch && changes.some((change) => change.kind !== "removed") ? (
           <p className="mt-4 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
-            Select a proposed node to tune it before you accept. Accept, Discard and Refine are in the assistant at the foot of the canvas.
+            Select a node to adjust its settings. In chat, you can discuss the proposal, apply it to the draft, or discard it.
           </p>
         ) : null}
       </div>

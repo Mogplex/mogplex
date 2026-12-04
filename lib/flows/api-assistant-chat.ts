@@ -11,6 +11,8 @@ import {
   FLOW_ASSISTANT_GRAPH_STATE_PART_TYPE,
   FLOW_ASSISTANT_RESULT_DATA_TYPE,
 } from "@/lib/flows/assistant-chat-payload";
+import { createDraftAction } from "./assistant-draft-action";
+import { createRecentRunsTool } from "./assistant-recent-runs";
 import { coerceGraph } from "@/lib/flows/graph";
 import { loadOwnedFlow } from "@/lib/flows/server";
 import { isFlowsE2ETestMode } from "@/lib/flows/test-store";
@@ -186,6 +188,7 @@ export function createStreamFlowAssistantChat(
       includeGraphStateTool: true,
     });
 
+    const draftAction = createDraftAction(input.messages, graph, getResult);
     const startedAtMs = Date.now();
     const startedAt = new Date(startedAtMs).toISOString();
     const observedStepUsages: CapturedUsage[] = [];
@@ -199,8 +202,12 @@ export function createStreamFlowAssistantChat(
       ].join("\n\n"),
       messages: await convertToModelMessages(input.messages),
       allowSystemInMessages: true,
-      tools,
-      stopWhen: () => false,
+      tools: {
+        ...tools,
+        applyToDraft: draftAction.tool,
+        getRecentRuns: createRecentRunsTool(input.userId, input.flowId),
+      },
+      stopWhen: () => draftAction.decision() !== null,
       async onStepEnd(event) {
         observedStepUsages.push(
           captureUsage(event.usage, event.providerMetadata)
@@ -253,35 +260,25 @@ export function createStreamFlowAssistantChat(
 
     const stream = createUIMessageStream({
       execute: async ({ writer }) => {
-        const uiStream = result.toUIMessageStream({
-          sendFinish: false,
-          messageMetadata: ({ part }) => {
-            if (part.type !== "finish") return undefined;
-            if (part.finishReason === "tool-calls") return undefined;
-            const data = buildFlowAssistantResultData(getResult());
-            return {
-              flowAssistant: {
-                summary: data.summary,
-                finalized: data.finalized,
-                valid: data.valid,
-                errors: data.errors,
-              },
-            };
-          },
-        });
+        const uiStream = result.toUIMessageStream({ sendFinish: false });
         for await (const part of uiStream) {
           writer.write(part);
         }
         const finishReason = await result.finishReason;
-        const data = buildFlowAssistantResultData(getResult());
-        if (data.graph) {
+        const decision = draftAction.decision();
+        const data =
+          decision ?? buildFlowAssistantResultData(getResult(), graph);
+        if (
+          (data.graph || decision) &&
+          (finishReason === "stop" || finishReason === "tool-calls")
+        ) {
           writer.write({
             type: FLOW_ASSISTANT_RESULT_DATA_TYPE,
             data,
           });
         }
         const messageMetadata =
-          finishReason === "tool-calls"
+          !data.graph || finishReason === "tool-calls"
             ? undefined
             : {
                 flowAssistant: {

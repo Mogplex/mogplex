@@ -1,3 +1,8 @@
+import type {
+  CanvasSnapshot,
+  DraftOutcome,
+} from "@/components/flows/use-flow-assistant-chat";
+import type { FlowAssistantResultData } from "@/lib/flows/assistant-chat-payload";
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import type { NodeChange, ReactFlowInstance } from "@xyflow/react";
 import type {
@@ -5,7 +10,11 @@ import type {
   FlowCanvasNode,
   FlowDraftSnapshot,
 } from "@/lib/flows/editor";
-import type { FlowGraphPatch } from "@/lib/flows/graph-patch";
+import {
+  diffFlowGraphs,
+  isEmptyFlowGraphPatch,
+  type FlowGraphPatch,
+} from "@/lib/flows/graph-patch";
 import {
   hasUsablePosition,
   type NodePositions,
@@ -47,7 +56,7 @@ export interface FlowGraphOverlayActionsDeps {
   onNodesChange: (changes: NodeChange<FlowCanvasNode>[]) => void;
   applyGraphPatch: (
     patch: FlowGraphPatch,
-    positions: NodePositions | null
+    positions?: NodePositions | null
   ) => void;
   restoreGraph: (graph: FlowGraph) => void;
   sidebarCollapsed: boolean;
@@ -310,14 +319,19 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
       if (!model.draftGraph) return;
       // A refinement keeps the draft the first proposal was made against.
       const refining = overlay?.kind === "patch";
+      const base = refining ? overlay.base : model.draftGraph;
+      if (isEmptyFlowGraphPatch(diffFlowGraphs(base, proposal.graph))) {
+        if (refining) close();
+        return;
+      }
       open({
         kind: "patch",
-        base: refining ? overlay.base : model.draftGraph,
+        base,
         revision: refining ? overlay.revision + 1 : 1,
         ...proposal,
       });
     },
-    [model.draftGraph, open, overlay]
+    [close, model.draftGraph, open, overlay]
   );
 
   const accept = useCallback(() => {
@@ -325,6 +339,45 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     applyGraphPatch(patch, model.layout);
     close();
   }, [applyGraphPatch, close, model.layout, overlay, patch]);
+
+  const applyDirected = (
+    result: FlowAssistantResultData,
+    snapshot: CanvasSnapshot
+  ): DraftOutcome => {
+    const draft = model.draftGraph;
+    const pending = overlay?.kind === "patch" ? overlay : null;
+    if (
+      !draft ||
+      suspended ||
+      overlay?.kind === "version" ||
+      snapshot.source !== (pending ? "proposal" : "draft") ||
+      !isEmptyFlowGraphPatch(
+        diffFlowGraphs(snapshot.graph, pending?.graph ?? draft)
+      ) ||
+      (pending && !isEmptyFlowGraphPatch(diffFlowGraphs(pending.base, draft)))
+    ) {
+      return {
+        text: "The canvas changed during this turn. Please ask me to check the current draft before applying the edit.",
+      };
+    }
+    const next = result.graph ?? pending?.graph ?? draft;
+    const changes = diffFlowGraphs(draft, next);
+    if (isEmptyFlowGraphPatch(changes)) {
+      if (pending) close();
+      return { text: "The draft already matches the requested change." };
+    }
+    applyGraphPatch(
+      changes,
+      pending && !result.graph ? model.layout : undefined
+    );
+    close();
+    return {
+      text: result.summary
+        ? `Applied to draft. ${result.summary}`
+        : "Applied to draft.",
+      diff: { base: draft, next, patch: changes },
+    };
+  };
 
   const showVersion = useCallback(
     (version: FlowVersionDetail) => {
@@ -414,6 +467,7 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     routeUpdateNodeData,
     removeProposedNode,
     propose,
+    applyDirected,
     accept,
     discard: close,
     showVersion,

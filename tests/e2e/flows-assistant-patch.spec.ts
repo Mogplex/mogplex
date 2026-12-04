@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   notifyPatchGraph,
+  patchDraftGraph,
+  versionOneGraph,
   refinedPatchGraph,
   savedNodeIds,
   savedXs,
@@ -87,6 +89,13 @@ test.describe("Automation assistant patch", () => {
       "no cost change"
     );
 
+    const diff = composer.getByRole("list", { name: "Proposed changes" });
+    await expect(diff).toContainText(
+      "Connect NEXTJS-REVIEWER (error) → Notify #ops"
+    );
+    await diff.getByText("Add Notify #ops", { exact: true }).click();
+    await expect(diff.getByText(/Review failed for/)).toBeVisible();
+
     // The inspector lists the changes, and the palette folds to its strip.
     await expect(page.getByTestId("flow-patch-review")).toContainText(
       "Patch · 2 changes"
@@ -109,7 +118,10 @@ test.describe("Automation assistant patch", () => {
     await expect(
       page.locator(".react-flow__edge.flows-edge-patch-added")
     ).toHaveCount(0);
-    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
+    await expect(composer).toBeVisible();
+    await expect(
+      composer.getByText("Applied to draft.", { exact: true })
+    ).toBeVisible();
     await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
     await expect(page.locator(".flows-pane-grid")).not.toHaveClass(
       /flows-pane-grid-sidebar-collapsed/
@@ -149,6 +161,73 @@ test.describe("Automation assistant patch", () => {
       .poll(() => savedNodeIds(getFlow().draft_graph))
       .toEqual(["agent-1", "end", "label-pr", "start"]);
     await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
+  });
+
+  test("clears a preview when a refinement restores the original draft", async ({
+    page,
+  }) => {
+    const { getFlow } = await setupPatchEditor(page, "dark");
+    await stubAssistantTurns(page, [
+      { summary: "Add a failure notification.", graph: notifyPatchGraph },
+      { summary: "Removed the proposed changes.", graph: patchDraftGraph },
+    ]);
+    await page.goto("/alex/automations/flow-1");
+    await askAssistant(page, "Preview a failure notification.");
+    const refine = page.getByTestId("flow-assistant-refine");
+    await refine.fill("Remove all the proposed changes.");
+    await refine.press("Enter");
+    await expect(page.getByTestId("flow-assistant-reply").last()).toHaveText(
+      "Removed the proposed changes."
+    );
+    await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
+    await expect(page.getByTestId("flow-assistant-accept")).toHaveCount(0);
+    await expect(canvasNode(page, "notify-ops")).toHaveCount(0);
+    expect(getFlow().draft_graph).toEqual(patchDraftGraph);
+  });
+
+  test("shows the old and new settings and keeps the diff while answering a question", async ({
+    page,
+  }) => {
+    const { getFlow } = await setupPatchEditor(page, "dark");
+    await stubAssistantTurns(page, [
+      {
+        summary: "Replace the label step with a review comment.",
+        graph: versionOneGraph,
+      },
+      { summary: "This posts the review summary as a comment.", graph: null },
+      { summary: "Use the reviewed changes.", action: "apply", graph: null },
+    ]);
+    await page.goto("/alex/automations/flow-1");
+    await askAssistant(
+      page,
+      "Use the previous reviewer settings and post its summary."
+    );
+    const diff = page.getByRole("list", { name: "Proposed changes" });
+    await expect(
+      diff.getByText('− "NEXTJS-REVIEWER"', { exact: true })
+    ).toBeVisible();
+    await expect(
+      diff.getByText('+ "NEXTJS-REVIEWER (strict)"', { exact: true })
+    ).toBeVisible();
+    await expect(diff).toContainText("Remove Label reviewed PRs");
+    await expect(diff).toContainText("Disconnect Label reviewed PRs → Done");
+    await page
+      .getByTestId("flow-assistant-refine")
+      .fill("What does the new step do?");
+    await page.getByTestId("flow-assistant-refine").press("Enter");
+    await expect(page.getByTestId("flow-assistant-reply").last()).toHaveText(
+      "This posts the review summary as a comment."
+    );
+    await expect(diff).toBeVisible();
+    await expect(page.getByTestId("flow-assistant-accept")).toBeEnabled();
+    const followUp = page.getByTestId("flow-assistant-refine");
+    await followUp.fill("Go ahead with the proposal.");
+    await followUp.press("Enter");
+    await expect(page.getByTestId("flow-assistant-accept")).toHaveCount(0);
+    await expect
+      .poll(() => savedNodeIds(getFlow().draft_graph))
+      .toContain("post-summary");
+    await expect(page.getByText("View applied changes")).toBeVisible();
   });
 
   test("should tune a proposed node in its inspector before accepting", async ({
@@ -230,7 +309,7 @@ test.describe("Automation assistant patch", () => {
       "ghost"
     );
     await expect(page.getByTestId("flow-assistant-request")).toContainText(
-      "Refine: Summarize the failure before posting."
+      "Summarize the failure before posting."
     );
     await expect(page.getByTestId("flow-assistant-patch-chips")).toContainText(
       "+3 nodes"
@@ -239,11 +318,18 @@ test.describe("Automation assistant patch", () => {
     await expect(page.getByTestId("flow-assistant-cost-delta")).toHaveText(
       "~+$0.02 / run"
     );
-    // The refinement continues the same conversation.
+    // The discarded proposal and the next two turns stay in one conversation.
     expect(requests).toHaveLength(3);
     expect(
       requests[2]?.messages.filter((message) => message.role === "user")
-    ).toHaveLength(2);
+    ).toHaveLength(3);
+    expect(requests[2]?.messages).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          parts: [{ type: "text", text: "Proposal discarded." }],
+        }),
+      ])
+    );
   });
 
   test("should diff a published version against the draft with the same ghosts, and restore it", async ({

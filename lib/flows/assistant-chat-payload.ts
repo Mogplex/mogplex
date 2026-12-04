@@ -6,6 +6,7 @@ export const FLOW_ASSISTANT_GRAPH_STATE_PART_TYPE = `tool-${FLOW_ASSISTANT_GRAPH
 export const FLOW_ASSISTANT_RESULT_DATA_TYPE = "data-flowAssistantResult";
 
 export type FlowAssistantResultData = {
+  action?: "apply";
   graph: FlowGraph | null;
   summary: string | null;
   finalized: boolean;
@@ -95,6 +96,7 @@ export function shouldContinueFlowAssistantAfterToolCall({
 }): boolean {
   const message = messages[messages.length - 1];
   if (message?.role !== "assistant") return false;
+  if (readFlowAssistantResult(message)?.action === "apply") return false;
   const lastStepStartIndex = message.parts.reduce(
     (lastIndex, part, index) =>
       part.type === "step-start" ? index : lastIndex,
