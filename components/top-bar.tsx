@@ -1,18 +1,19 @@
 "use client";
 import React from "react";
 import { useMemo, useState } from "react";
-import { Menu } from "iconoir-react";
+import { Menu, Search } from "iconoir-react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { scopedHref } from "@/lib/scoped-href";
 import useSWR from "swr";
 import { useUser } from "@/hooks/use-user";
-import { ScopeMenuItems } from "@/components/scope-switcher";
-import { ScopeIcon } from "@/components/scope-icon";
+import { ScopeButton, ScopeMenuItems } from "@/components/scope-switcher";
 import { useMemberships } from "@/hooks/use-memberships";
 import { SlackFill } from "@/components/settings/icons";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import { MogplexMark } from "@/components/brand/mogplex-mark";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -27,10 +28,11 @@ import { ShortcutKeys } from "@/components/keyboard-shortcut-keys";
 import {
   buildAppNavItems,
   isAppNavItemActive,
-  type AppNavItem,
 } from "@/lib/app-navigation";
-import { SettingsNavigation } from "@/components/settings/settings-navigation";
-import { useSettingsNavigation } from "@/hooks/use-settings-navigation";
+import { PERSONAL_SETTINGS, TEAM_SETTINGS } from "@/lib/settings-navigation";
+import { MobileSheetNav, SidebarBilling } from "@/components/app-sidebar";
+
+export { MobileSheetNav } from "@/components/app-sidebar";
 
 const DOCS_URL = "https://docs.mogplex.com/";
 
@@ -45,79 +47,52 @@ const fetchSlackInstallations = async (url: string) => {
   return response.json() as Promise<SlackInstallationsResponse>;
 };
 
-function MobileNavLink({
-  item,
-  pathname,
-  onClick,
-  linkRef,
-}: {
-  item: AppNavItem;
-  pathname: string;
-  onClick?: () => void;
-  linkRef?: React.Ref<HTMLAnchorElement>;
-}) {
-  const isActive = isAppNavItemActive(pathname, item.match);
-  return (
-    <Link
-      href={item.href}
-      ref={linkRef}
-      onClick={onClick}
-      aria-current={isActive ? "page" : undefined}
-      className={`border-border border-b px-4 py-3 text-sm transition-colors ${
-        isActive
-          ? "bg-primary/10 text-primary font-medium"
-          : "text-muted-foreground hover:bg-accent/70 hover:text-foreground"
-      }`}
-    >
-      {item.label}
-    </Link>
+/** The page name shown in the phone chrome, from the navigation that owns the route. */
+function shellTitle(pathname: string, scope: string) {
+  const settingsPath = scopedHref(scope, "/settings");
+  if (pathname === settingsPath || pathname.startsWith(`${settingsPath}/`)) {
+    const section = pathname.slice(settingsPath.length + 1).split("/")[0];
+    const item = [...PERSONAL_SETTINGS, ...TEAM_SETTINGS].find(
+      (entry) => entry.id === section
+    );
+    return item?.label ?? "Settings";
+  }
+  const item = buildAppNavItems(scope).find((entry) =>
+    isAppNavItemActive(pathname, entry.match)
   );
+  return item?.label ?? "Mogplex";
 }
 
-export function MobileSheetNav({
-  primaryItems,
-  adminItems,
-  pathname,
-  onNavigate,
-  scope,
-}: {
-  primaryItems: AppNavItem[];
-  adminItems: AppNavItem[];
-  pathname: string;
-  onNavigate?: () => void;
-  scope: string;
-}) {
-  const { showSettings, backToMain, openSettings, settingsLinkRef } = useSettingsNavigation(scope, pathname);
-  if (showSettings) {
-    return <SettingsNavigation onBack={backToMain} onNavigate={onNavigate} />;
-  }
-  return (
-    <nav className="flex flex-col" aria-label="Main navigation">
-      {primaryItems.map((item) => (
-        <MobileNavLink key={item.id} item={item} pathname={pathname} onClick={onNavigate} />
-      ))}
-      {adminItems.length > 0 && (
-        <>
-          <div className="border-border mt-6 border-t" aria-hidden="true" />
-          {adminItems.map((item) => (
-            <MobileNavLink
-              key={item.id}
-              item={item}
-              pathname={pathname}
-              onClick={item.id === "settings" ? openSettings : onNavigate}
-              linkRef={item.id === "settings" ? settingsLinkRef : undefined}
-            />
-          ))}
-        </>
-      )}
-    </nav>
+function initials(user: { github_username?: string | null; email?: string | null }) {
+  const source = user.github_username || user.email || "";
+  return source.slice(0, 2).toUpperCase() || "ME";
+}
+
+function useSlackMenu(enabled: boolean) {
+  const { data, error, isLoading } = useSWR<SlackInstallationsResponse>(
+    enabled ? "/api/integrations/slack/installations" : null,
+    fetchSlackInstallations
   );
+  const installation = data?.installations[0] ?? null;
+  const teamLabel = installation?.teamName || installation?.teamId;
+  return {
+    connected: Boolean(installation),
+    disabled: isLoading || Boolean(error),
+    label: isLoading
+      ? "Slack"
+      : error
+        ? "Slack unavailable"
+        : teamLabel
+          ? `Connected: ${teamLabel}`
+          : "Connect Slack",
+  };
 }
 
 export function TopBar() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [navigationOpen, setNavigationOpen] = useState(false);
   const { user, logout, isLoading } = useUser();
-  const pathname = usePathname();
+  const pathname = usePathname() || "";
   const router = useRouter();
   const { scope } = useParams<{ scope: string }>();
   const navItems = useMemo(() => buildAppNavItems(scope), [scope]);
@@ -130,27 +105,7 @@ export function TopBar() {
     scope && scope !== memberships.personal.slug
       ? memberships.teams.find((team) => team.slug === scope)
       : undefined;
-  const {
-    data: slackInstallationsData,
-    error: slackInstallationsError,
-    isLoading: slackInstallationsLoading,
-  } = useSWR<SlackInstallationsResponse>(
-    user ? "/api/integrations/slack/installations" : null,
-    fetchSlackInstallations
-  );
-  const slackInstallation = slackInstallationsData?.installations[0] ?? null;
-  const slackConnected = Boolean(slackInstallation);
-  const slackMenuDisabled =
-    slackInstallationsLoading || Boolean(slackInstallationsError);
-  const slackTeamLabel =
-    slackInstallation?.teamName || slackInstallation?.teamId;
-  const slackMenuLabel = slackInstallationsLoading
-    ? "Slack"
-    : slackInstallationsError
-      ? "Slack unavailable"
-      : slackTeamLabel
-        ? `Connected: ${slackTeamLabel}`
-        : "Connect Slack";
+  const slack = useSlackMenu(Boolean(user));
   const githubPrimaryAction =
     user?.github_primary_action ||
     (!user?.github_connected
@@ -161,202 +116,200 @@ export function TopBar() {
           href: "/api/auth/github",
         }
       : null);
-
-  const [navigationOpen, setNavigationOpen] = useState(false);
+  const closeNavigation = () => setNavigationOpen(false);
 
   return (
-    <div className="app-topbar flex items-center justify-end gap-2 bg-transparent">
+    <div className="app-topbar contents">
       <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
         <SheetTrigger asChild>
-          <Button
+          <button
             type="button"
             aria-label="Open navigation"
-            variant="outline"
-            size="icon"
-            className="size-11 lg:hidden"
+            className="app-chrome-menu text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring items-center justify-center rounded-full outline-none focus-visible:outline-1"
           >
             <Menu className="size-5" aria-hidden="true" />
-          </Button>
+          </button>
         </SheetTrigger>
-        <SheetContent side="left" className="w-64 overflow-y-auto p-0 pt-12">
+        <SheetContent side="left" className="app-nav-sheet" style={{ width: 288 }}>
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <MobileSheetNav
             scope={scope}
             primaryItems={primaryItems}
             adminItems={adminItems}
             pathname={pathname}
-            onNavigate={() => setNavigationOpen(false)}
+            onNavigate={closeNavigation}
+            header={
+              <>
+                <div className="app-sidebar-head">
+                  <Link
+                    href={scopedHref(scope, "/control")}
+                    aria-label="Mogplex home"
+                    onClick={closeNavigation}
+                    className="app-chrome-mark"
+                  >
+                    <MogplexMark className="size-7" />
+                  </Link>
+                  <ScopeButton onScopeSelected={closeNavigation} />
+                </div>
+                <button
+                  type="button"
+                  className="app-search-pill app-sidebar-search"
+                  onClick={() => {
+                    closeNavigation();
+                    openCommandPalette();
+                  }}
+                >
+                  <Search aria-hidden="true" />
+                  <span>Search</span>
+                  <Kbd>⌘K</Kbd>
+                </button>
+              </>
+            }
+            footer={
+              <div className="app-sidebar-foot">
+                <SidebarBilling scope={scope} />
+              </div>
+            }
           />
         </SheetContent>
       </Sheet>
 
-      <div className="flex h-9 items-center gap-2 lg:gap-3">
-        <button
-          onClick={openCommandPalette}
-          className="app-command-search border-border bg-input text-muted-foreground hover:border-border-dim hover:bg-accent hover:text-foreground hidden h-7 w-[140px] cursor-pointer items-center justify-between rounded-lg border pr-1.5 pl-3 text-[12px] sm:inline-flex lg:w-[180px]"
-        >
-          Search
-          <kbd className="bg-accent text-muted-foreground inline-flex h-5 items-center gap-0.5 rounded-md px-1.5 text-[11px]">
-            <span>⌘</span>
-            <span>K</span>
-          </kbd>
-        </button>
+      <ScopeButton />
+      <span className="app-chrome-title">{shellTitle(pathname, scope)}</span>
+      <span className="app-chrome-spacer" />
 
-        {user &&
-          githubPrimaryAction &&
-          githubPrimaryAction.href === "/api/auth/github" && (
+      <button
+        type="button"
+        onClick={openCommandPalette}
+        className="app-search-pill focus-visible:outline-ring outline-none focus-visible:outline-1"
+      >
+        <Search aria-hidden="true" />
+        <span>Search</span>
+        <Kbd>⌘K</Kbd>
+      </button>
+
+      {user &&
+        githubPrimaryAction &&
+        githubPrimaryAction.href === "/api/auth/github" && (
+          <Button variant="secondary" size="sm" asChild className="max-lg:hidden">
             <a
               href={githubPrimaryAction.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="border-border bg-card text-foreground/72 hover:border-border-dim hover:bg-accent hover:text-foreground hidden h-7 items-center rounded-lg border px-3 font-mono text-[10px] tracking-[0.06em] uppercase sm:inline-flex"
             >
               {githubPrimaryAction.label}
             </a>
-          )}
+          </Button>
+        )}
 
-        {isLoading ? (
-          <div className="bg-accent h-7 w-20 animate-pulse rounded-lg" />
-        ) : user ? (
-          <DropdownMenu open={userMenuOpen} onOpenChange={setUserMenuOpen}>
-            <DropdownMenuTrigger asChild>
-              <button
-                aria-label={
-                  activeTeam ? `User menu, ${activeTeam.name} team` : "User menu"
-                }
-                className="focus:ring-ring flex items-center gap-2 rounded-lg outline-none focus:ring-2"
-              >
-                {activeTeam && (
-                  <span
-                    data-testid="top-bar-active-team"
-                    className="border-border bg-card text-foreground/80 flex h-7 items-center gap-1.5 rounded-lg border pr-2.5 pl-1"
-                  >
-                    <ScopeIcon
-                      name={activeTeam.name}
-                      iconUrl={activeTeam.iconUrl}
-                      className="size-5 text-[9px]"
-                    />
-                    <span className="hidden max-w-32 truncate text-[12px] sm:inline">
-                      {activeTeam.name}
-                    </span>
-                  </span>
-                )}
-                {user.avatar_url ? (
-                  <img
-                    src={user.avatar_url}
-                    alt=""
-                    className="ring-border hover:ring-border-dim size-7 rounded-lg ring-1 transition-shadow"
-                  />
-                ) : (
-                  <div className="border-border bg-accent size-7 rounded-lg border" />
-                )}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="mogplex-account-menu w-60"
+      {isLoading ? (
+        <span className="app-avatar animate-pulse" aria-hidden="true" />
+      ) : user ? (
+        <DropdownMenu open={userMenuOpen} onOpenChange={setUserMenuOpen}>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={
+                activeTeam ? `User menu, ${activeTeam.name} team` : "User menu"
+              }
+              className="app-avatar focus-visible:outline-ring outline-none focus-visible:outline-1"
             >
-              <DropdownMenuLabel className="font-normal">
-                <div className="text-sm font-medium">
-                  {user.github_username || "User"}
-                </div>
-                <div className="text-muted-foreground truncate text-xs">
-                  {user.email || ""}
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <ScopeMenuItems onScopeSelected={() => setUserMenuOpen(false)} />
-              <DropdownMenuSeparator />
-              {slackMenuDisabled ? (
-                <DropdownMenuItem disabled>
-                  <SlackFill
-                    size={16}
-                    aria-hidden="true"
-                    className="shrink-0"
-                  />
-                  <span className="truncate">{slackMenuLabel}</span>
-                </DropdownMenuItem>
-              ) : slackConnected ? (
-                <DropdownMenuItem
-                  onSelect={() =>
-                    router.push(scopedHref(scope, "/connections"))
-                  }
-                >
-                  <SlackFill
-                    size={16}
-                    aria-hidden="true"
-                    className="shrink-0"
-                  />
-                  <span className="truncate">{slackMenuLabel}</span>
-                </DropdownMenuItem>
+              {user.avatar_url ? (
+                <img src={user.avatar_url} alt="" />
               ) : (
-                <DropdownMenuItem asChild>
-                  {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth start endpoint, needs full-page navigation */}
-                  <a href="/api/integrations/slack/install">
-                    <SlackFill
-                      size={16}
-                      aria-hidden="true"
-                      className="shrink-0"
-                    />
-                    <span className="truncate">{slackMenuLabel}</span>
-                  </a>
-                </DropdownMenuItem>
+                <span aria-hidden="true">{initials(user)}</span>
               )}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="mogplex-account-menu w-60"
+          >
+            <DropdownMenuLabel className="font-normal">
+              <div className="text-foreground text-sm font-medium">
+                {user.github_username || "User"}
+              </div>
+              <div className="text-muted-foreground truncate text-xs">
+                {user.email || ""}
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <ScopeMenuItems onScopeSelected={() => setUserMenuOpen(false)} />
+            <DropdownMenuSeparator />
+            {slack.disabled ? (
+              <DropdownMenuItem disabled>
+                <SlackFill size={16} aria-hidden="true" className="shrink-0" />
+                <span className="truncate">{slack.label}</span>
+              </DropdownMenuItem>
+            ) : slack.connected ? (
               <DropdownMenuItem
-                onSelect={() => router.push(scopedHref(scope, "/settings"))}
+                onSelect={() => router.push(scopedHref(scope, "/connections"))}
               >
-                Settings
+                <SlackFill size={16} aria-hidden="true" className="shrink-0" />
+                <span className="truncate">{slack.label}</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={openCommandPalette}>
-                Command Palette
-                <span className="text-muted-foreground ml-auto text-xs">
-                  ⌘K
-                </span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={openShortcuts}>Keyboard Shortcuts<ShortcutKeys id="keyboard-shortcuts" className="ml-auto" /></DropdownMenuItem>
+            ) : (
               <DropdownMenuItem asChild>
-                <a
-                  href={DOCS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="user-menu-docs"
-                >
-                  Docs
-                  <span className="text-muted-foreground ml-auto text-xs">
-                    ↗
-                  </span>
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth start endpoint, needs full-page navigation */}
+                <a href="/api/integrations/slack/install">
+                  <SlackFill size={16} aria-hidden="true" className="shrink-0" />
+                  <span className="truncate">{slack.label}</span>
                 </a>
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <div
-                className="flex items-center justify-center px-2 py-1.5"
-                onClick={(event) => event.stopPropagation()}
-                onKeyDown={(event) => {
-                  // Only swallow keys that would otherwise close the dropdown
-                  // when the user activates a switcher button. Tab, arrow keys,
-                  // and Escape continue to bubble so Radix can manage focus
-                  // and dismissal.
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.stopPropagation();
-                  }
-                }}
+            )}
+            <DropdownMenuItem
+              onSelect={() => router.push(scopedHref(scope, "/settings"))}
+            >
+              Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={openCommandPalette}>
+              Command Palette
+              <span className="text-muted-foreground ml-auto text-xs">⌘K</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={openShortcuts}>
+              Keyboard Shortcuts
+              <ShortcutKeys id="keyboard-shortcuts" className="ml-auto" />
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <a
+                href={DOCS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="user-menu-docs"
               >
-                <ThemeSwitcher />
-              </div>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={logout}>Logout</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          // eslint-disable-next-line @next/next/no-html-link-for-pages -- hard nav so logged-out cookies clear
-          <a
-            href="/login"
-            className="text-muted-foreground hover:text-foreground text-[13px]"
-          >
-            Reconnect
-          </a>
-        )}
-      </div>
+                Docs
+                <span className="text-muted-foreground ml-auto text-xs">↗</span>
+              </a>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <div
+              className="flex items-center justify-center px-2 py-1.5"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => {
+                // Only swallow keys that would otherwise close the dropdown
+                // when the user activates a switcher button. Tab, arrow keys,
+                // and Escape continue to bubble so Radix can manage focus
+                // and dismissal.
+                if (event.key === "Enter" || event.key === " ") {
+                  event.stopPropagation();
+                }
+              }}
+            >
+              <ThemeSwitcher />
+            </div>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={logout}>Logout</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        // eslint-disable-next-line @next/next/no-html-link-for-pages -- hard nav so logged-out cookies clear
+        <a
+          href="/login"
+          className="text-muted-foreground hover:text-foreground text-sm"
+        >
+          Reconnect
+        </a>
+      )}
     </div>
   );
 }

@@ -20,7 +20,7 @@ test("mobile sheet nav renders admin items after a divider and marks the active 
     })
   );
 
-  const dividerIndex = html.indexOf("border-t");
+  const dividerIndex = html.indexOf("app-sidebar-sep");
   const settingsIndex = html.indexOf("/acme/settings");
   const settingsAnchor = findAnchor(html, "/acme/settings");
 
@@ -46,7 +46,7 @@ test("mobile sheet nav omits the divider when the admin group is empty", async (
   );
 
   assert.ok(
-    !html.includes("border-t"),
+    !html.includes("app-sidebar-sep"),
     "no dangling divider without admin items"
   );
   assert.ok(!html.includes("/acme/projects/repositories"));

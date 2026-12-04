@@ -22,20 +22,21 @@ export function SettingsNavigation({ onBack, onNavigate }: {
     : [];
 
   return (
-    <nav aria-label="Settings" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-4">
+    <nav aria-label="Settings" className="app-sidebar-group" data-grow="true">
       <button type="button" onClick={onBack} aria-label="Back to main navigation from Settings"
-        className="mb-3 flex h-10 shrink-0 items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring">
-        <NavArrowLeft className="size-5 shrink-0" aria-hidden="true" />
-        Settings
+        className="app-sidebar-link app-sidebar-back focus-visible:outline-ring w-full text-left outline-none focus-visible:outline-1">
+        <NavArrowLeft aria-hidden="true" />
+        <span className="app-sidebar-link-label">Settings</span>
       </button>
-      {isLoading && <p className="px-3 text-sm text-muted-foreground" role="status">Loading settings…</p>}
-      {!isLoading && items.length === 0 && <p className="px-3 text-sm text-muted-foreground" role="status">Settings navigation is unavailable.</p>}
+      <div className="app-sidebar-label">{team ? team.name : "Personal"}</div>
+      {isLoading && <p className="text-muted-foreground px-2 text-xs" role="status">Loading settings…</p>}
+      {!isLoading && items.length === 0 && <p className="text-muted-foreground px-2 text-xs" role="status">Settings navigation is unavailable.</p>}
       {items.map((item) => (
         <Link key={item.id} href={item.href} onClick={onNavigate}
           data-testid={`settings-nav-${item.id}`}
           aria-current={pathname === item.href ? "page" : undefined}
-          className={`app-sidebar-link flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${pathname === item.href ? "is-active bg-sidebar-accent text-sidebar-foreground" : "text-secondary-foreground hover:bg-muted hover:text-sidebar-foreground"}`}>
-          {item.label}
+          className="app-sidebar-link focus-visible:outline-ring pl-2.5 outline-none focus-visible:outline-1">
+          <span className="app-sidebar-link-label truncate">{item.label}</span>
         </Link>
       ))}
     </nav>

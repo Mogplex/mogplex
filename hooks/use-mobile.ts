@@ -17,3 +17,24 @@ export function useIsMobile() {
 
   return Boolean(isMobile);
 }
+
+/** Below 1024px the app shell collapses to its phone layout (menu sheet, summary status row). */
+const COMPACT_SHELL_BREAKPOINT = 1024;
+
+export function useIsCompactShell() {
+  const [compact, setCompact] = React.useState<boolean | undefined>();
+
+  React.useEffect(() => {
+    const mql = window.matchMedia(
+      `(max-width: ${COMPACT_SHELL_BREAKPOINT - 1}px)`
+    );
+    const onChange = () => {
+      setCompact(window.innerWidth < COMPACT_SHELL_BREAKPOINT);
+    };
+    mql.addEventListener("change", onChange);
+    setCompact(window.innerWidth < COMPACT_SHELL_BREAKPOINT);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
+  return Boolean(compact);
+}

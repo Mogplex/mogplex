@@ -330,15 +330,13 @@ test("generated files open as task artifacts and can be reopened", async ({
   ).toBeVisible();
 });
 
-test("compact navigation expands consistently after keyboard resizing", async ({
+test("compact navigation expands and collapses from its toggle", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await mockControlWorkspace(page);
   const navigation = page.getByTestId("app-sidebar");
   await expect(navigation).toHaveAttribute("data-compact", "true");
-  await page.getByRole("separator", { name: "Resize app navigation" }).focus();
-  await page.keyboard.press("ArrowRight");
   expect((await navigation.boundingBox())!.width).toBeLessThan(100);
   await page
     .getByRole("button", { name: "Expand navigation", exact: true })

@@ -233,10 +233,14 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
 - **[Badge](./components/ui/badge.tsx):** a 24px pill chip with the line border,
   12px regular text and 8px horizontal padding. `live`, `warn`, and `error`
   color the text only, never the fill; include a readable label.
-- **[App shell](./components/dashboard-shell.tsx):** edge-to-edge. The shell
-  fills the viewport with no outer padding, frame border, or rounded corners;
-  only safe-area insets are kept. The logo and top bar sit in one header row
-  above the sidebar and content.
+- **[App shell](./components/dashboard-shell.tsx):** a 44px chrome row (mark,
+  scope switcher, 240px search pill with ⌘K, avatar menu) over a 244px sidebar
+  and the content pane. The pane is inset on the sidebar surface with 8px
+  margins, 8px corners and a hairline ring; the status bar is its foot. Between
+  1024px and 1279px the sidebar is the 64px icon rail. Below 1024px the chrome
+  grows to 56px with a 44px menu button, the page title and the avatar, the
+  sidebar moves into a 288px sheet opened from that menu, and the pane fills
+  the screen. Only safe-area insets are kept outside the grid.
 - **[Status bar](./components/status-bar.tsx):** operational state only, built
   by `buildStatusSegments` in [lib/status-bar.ts](./lib/status-bar.ts). In
   Command Center and the repository workspace it shows the selected session's
@@ -250,10 +254,17 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   route shows pending approvals
   (linking to Observability's Needs attention view). Unknown values are
   omitted rather than shown as zero. No clock or version string. A setup hint
-  appears only when no repository is available. On narrow screens outside
-  Command Center the bar opens a bottom sheet with the same segments.
-- **[App navigation](./components/app-sidebar.tsx):** app links use 40px rows,
-  6px corners, Iconoir icons, and `aria-current` on the active destination.
+  appears only when no repository is available. The bar is 28px, mono 12px in
+  `--text-3`. Below 1024px outside Command Center it is a 36px summary row
+  that opens a bottom sheet with the same segments.
+- **[App navigation](./components/app-sidebar.tsx):** app links use 28px rows
+  (40px in the phone sheet), 8px corners, 16px Iconoir icons, 13px medium
+  labels in `--text-3`, the wash and `--text-1` on the `aria-current`
+  destination. Settings follows the primary group after a hairline. The foot
+  holds the plan and inference balance (a link to billing) and the collapse
+  toggle; ⌘B also toggles. The width is fixed: 244px, 64px when collapsed or
+  on Command Center and the automation editor, 240px for the Settings menu.
+  There is no drag resizer.
   Icons are restrained console glyphs: Terminal (Command Center), Repeat
   (Automations), Server (Sandboxes), GitPullRequest (Delivery), Activity
   (Observe), Group (Agents), Cpu (Models), Link (Connections), Settings.

@@ -4,7 +4,7 @@ import {
   setupWorkflowsPage,
 } from "./helpers/flows-pane-theme-fixtures";
 
-test("app sidebar owns primary navigation and supports drag and keyboard resize", async ({
+test("app sidebar owns primary navigation and collapses to the icon rail", async ({
   page,
 }) => {
   await setupWorkflowsPage(page, "light");
@@ -54,30 +54,20 @@ test("app sidebar owns primary navigation and supports drag and keyboard resize"
     "page"
   );
 
+  // Fixed 244px sidebar; the toggle (and ⌘B) collapse it to the 64px rail.
   const initialBox = await sidebar.boundingBox();
   expect(initialBox).not.toBeNull();
-  expect(initialBox!.width).toBeGreaterThan(120);
-  await expect(page.getByTestId("app-sidebar-toggle")).toHaveCount(0);
-
-  const resizer = page.getByTestId("app-sidebar-resizer");
-  await expect(resizer).toBeVisible();
-  const widthBeforeKeyboardResize = (await sidebar.boundingBox())!.width;
-  await resizer.press("ArrowRight");
-  const widthAfterKeyboardResize = (await sidebar.boundingBox())!.width;
-  expect(widthAfterKeyboardResize).toBe(widthBeforeKeyboardResize + 8);
-
-  const resizerBox = await resizer.boundingBox();
-  expect(resizerBox).not.toBeNull();
-  await page.mouse.move(
-    resizerBox!.x + resizerBox!.width / 2,
-    resizerBox!.y + 80
-  );
-  await page.mouse.down();
-  await page.mouse.move(56, resizerBox!.y + 80, { steps: 8 });
-  await page.mouse.up();
-  const widthAfterDrag = (await sidebar.boundingBox())!.width;
-  expect(widthAfterDrag).toBe(64);
+  expect(initialBox!.width).toBe(244);
+  await expect(page.getByTestId("app-sidebar-resizer")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Collapse navigation", exact: true })
+    .click();
+  const widthAfterCollapse = (await sidebar.boundingBox())!.width;
+  expect(widthAfterCollapse).toBe(64);
   await expect(sidebar).toHaveAttribute("data-compact", "true");
+  await expect(
+    page.getByRole("button", { name: "Expand navigation", exact: true })
+  ).toBeVisible();
   await expect(page.getByTestId("app-nav-automations")).toHaveAttribute(
     "aria-label",
     "Automations"
@@ -92,9 +82,7 @@ test("app sidebar owns primary navigation and supports drag and keyboard resize"
   // The brand mark lives in the window chrome above the sidebar and stays
   // visible there when the sidebar is compact.
   const compactSidebarBox = await sidebar.boundingBox();
-  const brandLink = page.locator(
-    '.app-window-chrome a[aria-label="Mogplex home"]'
-  );
+  const brandLink = page.locator('.app-chrome a[aria-label="Mogplex home"]');
   await expect(brandLink).toBeVisible();
   const brandLinkBox = await brandLink.boundingBox();
   expect(compactSidebarBox).not.toBeNull();
