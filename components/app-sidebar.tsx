@@ -315,7 +315,7 @@ export function AppSidebar() {
             data-testid="app-sidebar-toggle"
             aria-label={compact ? "Expand navigation" : "Collapse navigation"}
             onClick={toggle}
-            className="app-sidebar-toggle text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring inline-flex size-7 shrink-0 items-center justify-center rounded-full outline-none focus-visible:outline-1"
+            className="app-sidebar-toggle text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring size-7 shrink-0 items-center justify-center rounded-full outline-none focus-visible:outline-2"
           >
             <SidebarCollapse className="size-4" aria-hidden="true" />
           </button>

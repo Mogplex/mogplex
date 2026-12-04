@@ -32,8 +32,6 @@ import {
 import { PERSONAL_SETTINGS, TEAM_SETTINGS } from "@/lib/settings-navigation";
 import { MobileSheetNav, SidebarBilling } from "@/components/app-sidebar";
 
-export { MobileSheetNav } from "@/components/app-sidebar";
-
 const DOCS_URL = "https://docs.mogplex.com/";
 
 type SlackInstallationsResponse = {
@@ -130,7 +128,12 @@ export function TopBar() {
             <Menu className="size-5" aria-hidden="true" />
           </button>
         </SheetTrigger>
-        <SheetContent side="left" className="app-nav-sheet" style={{ width: 288 }}>
+        <SheetContent
+          side="left"
+          resizable={false}
+          className="app-nav-sheet"
+          style={{ width: 288 }}
+        >
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <MobileSheetNav
             scope={scope}
@@ -149,7 +152,10 @@ export function TopBar() {
                   >
                     <MogplexMark className="size-7" />
                   </Link>
-                  <ScopeButton onScopeSelected={closeNavigation} />
+                  <ScopeButton
+                    onScopeSelected={closeNavigation}
+                    testIdPrefix="nav-sheet"
+                  />
                 </div>
                 <button
                   type="button"

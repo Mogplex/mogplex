@@ -193,7 +193,14 @@ export function ScopeMenuItems({
 }
 
 /** The scope switcher in the app chrome: avatar, name, chevron. */
-export function ScopeButton({ onScopeSelected }: { onScopeSelected?: () => void }) {
+export function ScopeButton({
+  onScopeSelected,
+  testIdPrefix = "top-bar",
+}: {
+  onScopeSelected?: () => void;
+  /** Distinguishes a second instance (the phone nav sheet) from the chrome. */
+  testIdPrefix?: string;
+}) {
   const { scope, personalLabel, activeTeam } = useActiveScope();
   const [open, setOpen] = useState(false);
   if (!scope) return null;
@@ -205,7 +212,7 @@ export function ScopeButton({ onScopeSelected }: { onScopeSelected?: () => void 
           type="button"
           className="app-scope focus-visible:outline-ring outline-none focus-visible:outline-1"
           aria-label={`Switch project, ${label}${activeTeam ? " team" : ""}`}
-          data-testid={activeTeam ? "top-bar-active-team" : "top-bar-personal-scope"}
+          data-testid={`${testIdPrefix}-${activeTeam ? "active-team" : "personal-scope"}`}
         >
           <ScopeIcon
             name={label}

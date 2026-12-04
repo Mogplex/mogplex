@@ -8,7 +8,7 @@ const findAnchor = (html: string, href: string) =>
   null;
 
 test("mobile sheet nav renders admin items after a divider and marks the active link", async () => {
-  const { MobileSheetNav } = await import("../../components/top-bar");
+  const { MobileSheetNav } = await import("../../components/app-sidebar");
   const { buildAppNavItems } = await import("../../lib/app-navigation");
   const items = buildAppNavItems("acme");
   const html = renderToStaticMarkup(
@@ -33,7 +33,7 @@ test("mobile sheet nav renders admin items after a divider and marks the active 
 });
 
 test("mobile sheet nav omits the divider when the admin group is empty", async () => {
-  const { MobileSheetNav } = await import("../../components/top-bar");
+  const { MobileSheetNav } = await import("../../components/app-sidebar");
   const { buildAppNavItems } = await import("../../lib/app-navigation");
   const items = buildAppNavItems("acme");
   const html = renderToStaticMarkup(

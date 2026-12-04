@@ -838,6 +838,11 @@
     color: var(--text-1);
   }
 
+  /* Display lives here, not in a utility, so the rail query can hide it. */
+  .app-sidebar-toggle {
+    display: inline-flex;
+  }
+
   .app-sidebar-toggle svg {
     transition: transform var(--regular) var(--ease);
   }
@@ -961,6 +966,12 @@
     .app-shell > .app-sidebar:not([data-settings="true"]) .app-sidebar-foot {
       padding: 10px 0 0;
       border-top: 0;
+    }
+
+    /* The rail is forced here, so the collapse toggle would be inert; the
+       stored choice still applies from 1280 up. */
+    .app-shell > .app-sidebar:not([data-settings="true"]) .app-sidebar-toggle {
+      display: none;
     }
 
     .app-search-pill {
