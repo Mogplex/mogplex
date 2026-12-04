@@ -277,11 +277,28 @@
   }
 
   .app-table-row {
+    position: relative;
     height: var(--row-list);
     border-radius: 8px;
-    color: inherit;
-    text-decoration: none;
     transition: background-color var(--regular) var(--ease);
+  }
+
+  /* The row's destination: a link stretched over the row. Interactive cell
+     content stacks above it. */
+  .app-table-row-link {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .app-table-row-link:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .app-cell :is(a, button, input, select, textarea, [role="button"]) {
+    position: relative;
+    z-index: 1;
   }
 
   .app-table-row:hover {
@@ -291,11 +308,6 @@
   .app-table-row[aria-selected="true"] {
     background: var(--wash);
     box-shadow: inset 0 0 0 1px var(--line);
-  }
-
-  .app-table-row:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: -2px;
   }
 
   .app-cell {
@@ -530,7 +542,19 @@
       padding-top: 12px;
     }
 
-    .app-page-head .app-page-title,
+    /* The chrome shows the section name, so the h1 is hidden visually but
+       stays the page heading for assistive technology. */
+    .app-page-head .app-page-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
     .app-page-head .app-page-actions {
       display: none;
     }

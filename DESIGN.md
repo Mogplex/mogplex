@@ -239,20 +239,24 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   components layer so Tailwind utilities on a call site still win.
   `Page` gives 24px gutters (16px below 1024) and `narrow` centers reading
   pages at 928px. `PageHead` is the 15px medium title with an optional 13px
-  `--text-3` description and the actions on the right; below 1024 the title
-  and actions hide because the chrome names the section, so keep the primary
-  action reachable in a toolbar or footer there. `SubNav` renders 28px tabs
+  `--text-3` description and the actions on the right; it is a plain div, not
+  a landmark. Below 1024 the h1 stays in the accessibility tree but is
+  visually hidden because the chrome names the section, and the actions hide,
+  so keep the primary action reachable in a toolbar or footer there. `SubNav` renders 28px tabs
   under the head, the current one on the wash with a hairline ring; it scrolls
   sideways on phones. `Toolbar` (44px min, wraps), `ChipRow`/`Chip` (24px
   pill filters, `aria-pressed` on the wash), `SectionLabel` (36px, 12px
   `--text-3`, meta at the end), `Segmented` (28px, the selected segment lifts
-  onto the main surface with a ring) and `Field` (label, control, 12px help)
-  are the controls between head and content.
+  onto the main surface with a ring) and `Field` (label, control, 12px help
+  wired to a single-element child with `aria-describedby`) are the controls
+  between head and content.
   `DataTable` is a CSS grid with 32px `--text-4` headers and 44px rows that
   hover on the wash and ring when selected; below 1024 the head hides and each
   row becomes a card: `lead` cells pin top-left, `main` and `end` share the
   first line, the rest wrap underneath, and `cardOnly`/`deskOnly` swap content
-  between layouts. `Panel` is the grouping surface (10px corners, hairline
+  between layouts; a row with a destination keeps `role="row"` and adds a
+  stretched link named by `linkLabel`, with interactive cell content above
+  it. `Panel` is the grouping surface (10px corners, hairline
   ring, no drop shadow, 16px padding or `flush` with `PanelHead` 40px and
   `PanelBody`). `StatTiles` are four across (two on phones) with a 12px label,
   15px tabular value and optional meta; semantic color goes on the meta text

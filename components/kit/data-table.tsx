@@ -58,45 +58,40 @@ export function DataTableHeadCell({
   );
 }
 
-type RowProps = {
-  selected?: boolean;
-  className?: string;
-  children?: ReactNode;
+type RowLink = {
+  /** Destination of the row. Rendered as a link stretched over the row. */
+  href: string;
+  /** Accessible name of that link, usually the row's main text. */
+  linkLabel: string;
 };
 
+/**
+ * A row stays a `role="row"` div so the table semantics hold; a row with a
+ * destination adds a link stretched across it (named by `linkLabel`) so it is
+ * announced as a link, and interactive cell content sits above that link.
+ */
 export function DataTableRow({
-  href,
+  link,
   selected,
   className,
   children,
   ...props
-}: RowProps &
-  (
-    | ({ href: string } & Omit<ComponentProps<typeof Link>, "href" | "className" | "children">)
-    | ({ href?: undefined } & Omit<ComponentProps<"div">, "className" | "children">)
-  )) {
-  const classes = cn("app-table-row", className);
-  if (href !== undefined) {
-    return (
-      <Link
-        role="row"
-        href={href}
-        className={classes}
-        aria-selected={selected}
-        {...(props as Omit<ComponentProps<typeof Link>, "href">)}
-      >
-        {children}
-      </Link>
-    );
-  }
+}: ComponentProps<"div"> & { link?: RowLink; selected?: boolean }) {
   return (
     <div
       role="row"
-      className={classes}
+      className={cn("app-table-row", className)}
       aria-selected={selected}
-      {...(props as ComponentProps<"div">)}
+      {...props}
     >
       {children}
+      {link ? (
+        <Link
+          href={link.href}
+          aria-label={link.linkLabel}
+          className="app-table-row-link"
+        />
+      ) : null}
     </div>
   );
 }

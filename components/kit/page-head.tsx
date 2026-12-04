@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -10,24 +10,26 @@ export function Page({
   narrow = false,
   className,
   children,
-}: {
-  narrow?: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
+  ...props
+}: ComponentProps<"div"> & { narrow?: boolean }) {
   return (
-    <div className={cn("app-page", narrow && "app-page--narrow", className)}>
+    <div
+      className={cn("app-page", narrow && "app-page--narrow", className)}
+      {...props}
+    >
       {children}
     </div>
   );
 }
 
 /**
- * Title row of a screen. Below 1024 the title and actions hide because the
- * chrome shows the section name; keep the primary action reachable elsewhere
- * on small screens (a toolbar or a sticky footer). Children render under the
- * title row for a sub-navigation or a toolbar; `plain` pads the bottom when
- * there are none.
+ * Title row of a screen: a plain div, not a landmark, because the shell's
+ * chrome and Control's task header already own the banner role. Below 1024
+ * the h1 stays in the accessibility tree but is visually hidden (the chrome
+ * shows the section name) and the actions hide; keep the primary action
+ * reachable elsewhere on small screens (a toolbar or a sticky footer).
+ * Children render under the title row for a sub-navigation or a toolbar;
+ * the head pads its own bottom when there are none.
  */
 export function PageHead({
   title,
@@ -35,20 +37,20 @@ export function PageHead({
   actions,
   children,
   className,
-}: {
+  ...props
+}: Omit<ComponentProps<"div">, "title"> & {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
-  children?: ReactNode;
-  className?: string;
 }) {
   return (
-    <header
+    <div
       className={cn(
         "app-page-head",
         !children && "app-page-head--plain",
         className
       )}
+      {...props}
     >
       <div className="app-page-head-row">
         <div className="app-page-head-text">
@@ -58,6 +60,6 @@ export function PageHead({
         {actions ? <div className="app-page-actions">{actions}</div> : null}
       </div>
       {children}
-    </header>
+    </div>
   );
 }

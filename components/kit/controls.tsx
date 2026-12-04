@@ -1,4 +1,11 @@
-import type { ComponentProps, ReactNode } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  useId,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -52,8 +59,14 @@ export function Chip({
     </>
   );
   if (pressed === undefined && !props.onClick) {
+    const { type: _type, ...spanProps } = props;
     return (
-      <span className={cn("app-chip", className)}>{content}</span>
+      <span
+        className={cn("app-chip", className)}
+        {...(spanProps as ComponentProps<"span">)}
+      >
+        {content}
+      </span>
     );
   }
   return (
@@ -106,27 +119,49 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Label, control and help text stacked with 6px gaps. */
+/**
+ * Label, control and help text stacked with 6px gaps. When the child is a
+ * single element the help text is wired to it with `aria-describedby`
+ * (merged with any value the child already has); a composite child should
+ * reference `helpId` itself.
+ */
 export function Field({
   label,
   htmlFor,
   help,
+  helpId,
   className,
   children,
 }: {
   label: ReactNode;
   htmlFor?: string;
   help?: ReactNode;
+  /** Id for the help paragraph; defaults to a generated one. */
+  helpId?: string;
   className?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
+  const generatedId = useId();
+  const describedBy = help !== undefined ? (helpId ?? `${generatedId}-help`) : undefined;
+  const control =
+    describedBy && isValidElement<{ "aria-describedby"?: string }>(children)
+      ? cloneElement(children as ReactElement<{ "aria-describedby"?: string }>, {
+          "aria-describedby": [children.props["aria-describedby"], describedBy]
+            .filter(Boolean)
+            .join(" "),
+        })
+      : children;
   return (
     <div className={cn("app-field", className)}>
       <label className="app-field-label" htmlFor={htmlFor}>
         {label}
       </label>
-      {children}
-      {help !== undefined ? <p className="app-field-help">{help}</p> : null}
+      {control}
+      {help !== undefined ? (
+        <p id={describedBy} className="app-field-help">
+          {help}
+        </p>
+      ) : null}
     </div>
   );
 }
