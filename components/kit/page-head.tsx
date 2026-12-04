@@ -1,0 +1,65 @@
+import type { ComponentProps, ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+/**
+ * Page container: 24px gutters on desktop, 16px below 1024. `narrow` centers
+ * reading-width pages (settings, forms) at 928px.
+ */
+export function Page({
+  narrow = false,
+  className,
+  children,
+  ...props
+}: ComponentProps<"div"> & { narrow?: boolean }) {
+  return (
+    <div
+      className={cn("app-page", narrow && "app-page--narrow", className)}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Title row of a screen: a plain div, not a landmark, because the shell's
+ * chrome and Control's task header already own the banner role. Below 1024
+ * the h1 stays in the accessibility tree but is visually hidden (the chrome
+ * shows the section name) and the actions hide; keep the primary action
+ * reachable elsewhere on small screens (a toolbar or a sticky footer).
+ * Children render under the title row for a sub-navigation or a toolbar;
+ * the head pads its own bottom when there are none.
+ */
+export function PageHead({
+  title,
+  description,
+  actions,
+  children,
+  className,
+  ...props
+}: Omit<ComponentProps<"div">, "title"> & {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "app-page-head",
+        !children && "app-page-head--plain",
+        className
+      )}
+      {...props}
+    >
+      <div className="app-page-head-row">
+        <div className="app-page-head-text">
+          <h1 className="app-page-title">{title}</h1>
+          {description ? <p className="app-page-sub">{description}</p> : null}
+        </div>
+        {actions ? <div className="app-page-actions">{actions}</div> : null}
+      </div>
+      {children}
+    </div>
+  );
+}

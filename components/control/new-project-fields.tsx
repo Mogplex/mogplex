@@ -54,7 +54,7 @@ export function NewProjectFields({
       >
         <SelectTrigger
           aria-label="GitHub owner"
-          className="border-border bg-secondary text-secondary-foreground h-8 w-44 max-w-full px-2 text-xs font-medium shadow-none"
+          className="border-border bg-secondary text-secondary-foreground w-44 max-w-full px-2 text-xs font-medium shadow-none"
         >
           <SelectValue
             placeholder={ownersLoading ? "Loading accounts…" : "GitHub owner"}
@@ -74,7 +74,7 @@ export function NewProjectFields({
         placeholder={namePlaceholder}
         aria-label="New project name"
         aria-invalid={availability === "invalid" || availability === "taken"}
-        className="border-border bg-secondary text-secondary-foreground placeholder:text-muted-foreground focus-visible:ring-ring/50 h-8 w-56 max-w-full min-w-0 flex-1 rounded-md border px-2 text-xs outline-none focus-visible:ring-2"
+        className="border-border bg-secondary text-secondary-foreground placeholder:text-muted-foreground focus-visible:ring-ring/50 h-10 w-56 max-w-full min-w-0 flex-1 rounded-md border px-2 text-xs outline-none focus-visible:ring-2 lg:h-8"
       />
     </>
   );

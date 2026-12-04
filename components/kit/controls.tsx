@@ -1,0 +1,189 @@
+import {
+  cloneElement,
+  Fragment,
+  isValidElement,
+  useId,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+
+import { cn } from "@/lib/utils";
+
+/** Row of filters and actions between the page head and the content. */
+export function Toolbar({ className, children, ...props }: ComponentProps<"div">) {
+  return (
+    <div className={cn("app-toolbar", className)} {...props}>
+      {children}
+    </div>
+  );
+}
+
+/** 36px label over a group of rows; `meta` sits at the end. */
+export function SectionLabel({
+  meta,
+  className,
+  children,
+  ...props
+}: ComponentProps<"div"> & { meta?: ReactNode }) {
+  return (
+    <div className={cn("app-section-label", className)} {...props}>
+      {children}
+      {meta !== undefined ? <span className="app-meta">{meta}</span> : null}
+    </div>
+  );
+}
+
+export function ChipRow({ className, children, ...props }: ComponentProps<"div">) {
+  return (
+    <div className={cn("app-chips", className)} {...props}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * 24px filter chip. A toggle (`pressed` defined) carries `aria-pressed`; a
+ * plain chip is a static label.
+ */
+export function Chip({
+  pressed,
+  count,
+  className,
+  children,
+  ...props
+}: ComponentProps<"button"> & { pressed?: boolean; count?: number }) {
+  const content = (
+    <>
+      {children}
+      {count !== undefined ? <span className="app-count">{count}</span> : null}
+    </>
+  );
+  if (pressed === undefined && !props.onClick) {
+    // Button-only attributes have no meaning on the static span.
+    const {
+      type: _type,
+      disabled: _disabled,
+      form: _form,
+      formAction: _formAction,
+      name: _name,
+      value: _value,
+      autoFocus: _autoFocus,
+      ...spanProps
+    } = props;
+    return (
+      <span
+        className={cn("app-chip", className)}
+        {...(spanProps as ComponentProps<"span">)}
+      >
+        {content}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      className={cn("app-chip", className)}
+      {...props}
+    >
+      {content}
+    </button>
+  );
+}
+
+export type SegmentedOption<T extends string> = {
+  value: T;
+  label: ReactNode;
+  icon?: ReactNode;
+};
+
+/** 28px segmented control; the selected segment lifts onto the main surface. */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  className,
+}: {
+  options: SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className={cn("app-segmented", className)}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className="app-seg"
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.icon}
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Label, control and help text stacked with 6px gaps. When the child is a
+ * single element it gets an id (its own, `htmlFor`, or a generated one) that
+ * the label points at, and the help text is wired to it with
+ * `aria-describedby` (merged with any value the child already has). A
+ * composite child should pass `htmlFor` and reference `helpId` itself.
+ */
+export function Field({
+  label,
+  htmlFor,
+  help,
+  helpId,
+  className,
+  children,
+}: {
+  label: ReactNode;
+  htmlFor?: string;
+  help?: ReactNode;
+  /** Id for the help paragraph; defaults to a generated one. */
+  helpId?: string;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const generatedId = useId();
+  const describedBy =
+    help !== undefined ? (helpId ?? `${generatedId}-help`) : undefined;
+  type ControlProps = { id?: string; "aria-describedby"?: string };
+  // A Fragment is not a control: ids and descriptions would be dropped.
+  const single =
+    isValidElement<ControlProps>(children) && children.type !== Fragment
+      ? (children as ReactElement<ControlProps>)
+      : null;
+  const controlId =
+    htmlFor ?? single?.props.id ?? (single ? `${generatedId}-control` : undefined);
+  const control = single
+    ? cloneElement(single, {
+        id: controlId,
+        "aria-describedby":
+          [single.props["aria-describedby"], describedBy]
+            .filter(Boolean)
+            .join(" ") || undefined,
+      })
+    : children;
+  return (
+    <div className={cn("app-field", className)}>
+      <label className="app-field-label" htmlFor={controlId}>
+        {label}
+      </label>
+      {control}
+      {help !== undefined ? (
+        <p id={describedBy} className="app-field-help">
+          {help}
+        </p>
+      ) : null}
+    </div>
+  );
+}

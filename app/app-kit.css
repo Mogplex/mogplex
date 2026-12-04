@@ -1,0 +1,632 @@
+/* App kit: the page furniture every authenticated screen is built from.
+   Page head, sub-navigation, toolbars, chips, section labels, segmented
+   controls, fields, the responsive data table, panels, stat tiles, list rows
+   and empty states. Tokens come from the shell palette in dashboard.css.
+   Rules live in the components layer so Tailwind utilities on a call site
+   still win. Below 1024px tables stack into cards and page titles move into
+   the chrome. */
+
+@layer components {
+  /* ───────────── page ───────────── */
+  .app-page {
+    padding: 0 24px 32px;
+  }
+
+  .app-page--narrow {
+    max-width: 928px;
+    margin: 0 auto;
+  }
+
+  .app-page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .app-page-head--plain {
+    padding-bottom: 16px;
+  }
+
+  .app-page-head-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .app-page-head-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .app-page-title {
+    margin: 0;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    letter-spacing: -0.011em;
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  .app-page-sub {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--text-3);
+  }
+
+  .app-page-actions {
+    margin-left: auto;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ───────────── sub-navigation: 28px tabs ───────────── */
+  .app-subnav {
+    display: flex;
+    gap: 2px;
+    padding-bottom: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app-tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: var(--row-nav);
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-3);
+    white-space: nowrap;
+    transition:
+      color var(--quick) var(--ease),
+      background-color var(--regular) var(--ease);
+  }
+
+  .app-tab:hover {
+    color: var(--text-1);
+  }
+
+  .app-tab[aria-current="page"],
+  .app-tab[aria-selected="true"] {
+    color: var(--text-1);
+    background: var(--wash);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .app-tab:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .app-count {
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+    color: var(--text-4);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ───────────── toolbar, chips, section label ───────────── */
+  .app-toolbar {
+    display: flex;
+    min-height: 44px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+  }
+
+  .app-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0 8px;
+  }
+
+  .app-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: var(--chip-h);
+    padding: 0 8px;
+    border-radius: 9999px;
+    border: 1px solid var(--line);
+    font-size: var(--text-xs);
+    font-weight: 450;
+    letter-spacing: 0;
+    line-height: 1;
+    color: var(--text-3);
+    white-space: nowrap;
+    transition:
+      color var(--quick) var(--ease),
+      background-color var(--regular) var(--ease);
+  }
+
+  .app-chip:hover {
+    color: var(--text-1);
+  }
+
+  .app-chip[aria-pressed="true"] {
+    color: var(--text-1);
+    background: var(--wash);
+  }
+
+  .app-chip:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .app-section-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--row-group);
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+    color: var(--text-3);
+  }
+
+  .app-section-label > .app-meta {
+    margin-left: auto;
+  }
+
+  .app-meta {
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+    font-weight: 450;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ───────────── segmented control: 28px ───────────── */
+  .app-segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: var(--control-h);
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--wash);
+  }
+
+  .app-seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-3);
+    white-space: nowrap;
+    transition:
+      color var(--quick) var(--ease),
+      background-color var(--regular) var(--ease);
+  }
+
+  .app-seg:hover {
+    color: var(--text-1);
+  }
+
+  .app-seg[aria-pressed="true"] {
+    color: var(--text-1);
+    background: var(--app-main);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .app-seg:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  /* ───────────── field ───────────── */
+  .app-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .app-field-label {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  .app-field-help {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    letter-spacing: 0;
+    color: var(--text-3);
+  }
+
+  /* ───────────── table: 44px rows, stacked cards below 1024 ───────────── */
+  .app-table {
+    --cols: 14px minmax(0, 1fr) 96px;
+
+    display: flex;
+    flex-direction: column;
+  }
+
+  .app-table-head,
+  .app-table-row {
+    display: grid;
+    grid-template-columns: var(--cols);
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+  }
+
+  .app-table-head {
+    height: 32px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+    color: var(--text-4);
+  }
+
+  .app-table-row {
+    position: relative;
+    height: var(--row-list);
+    border-radius: 8px;
+    transition: background-color var(--regular) var(--ease);
+  }
+
+  /* The row's destination: a link stretched over the row. Interactive cell
+     content stacks above it. */
+  .app-table-row-link {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .app-table-row-link:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .app-cell :is(a, button, input, select, textarea, [role="button"]) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .app-table-row:hover {
+    background: var(--wash);
+  }
+
+  .app-table-row[aria-selected="true"] {
+    background: var(--wash);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .app-cell {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .app-cell--main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--text-sm);
+    letter-spacing: -0.01em;
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  .app-cell--main > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-cell--lead {
+    display: flex;
+  }
+
+  .app-cell--end,
+  .app-cell--num {
+    text-align: right;
+    justify-self: end;
+  }
+
+  .app-cell--card {
+    display: none;
+  }
+
+  /* ───────────── panel: ring, no drop shadow ───────────── */
+  .app-panel {
+    position: relative;
+    min-width: 0;
+    padding: 16px;
+    border-radius: 10px;
+    background: linear-gradient(var(--card-wash), var(--card-wash)), var(--card-bg);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .app-panel--flush {
+    padding: 0;
+  }
+
+  .app-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 8px 0 16px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  .app-panel-head > .app-meta {
+    margin-left: auto;
+  }
+
+  .app-panel-body {
+    padding: 4px;
+  }
+
+  /* ───────────── stat tiles ───────────── */
+  .app-stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .app-stat-tile {
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: linear-gradient(var(--card-wash), var(--card-wash)), var(--card-bg);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .app-stat-label {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    letter-spacing: 0;
+    color: var(--text-3);
+  }
+
+  .app-stat-value {
+    margin-top: 4px;
+    font-size: var(--text-base);
+    line-height: 1.4;
+    letter-spacing: -0.011em;
+    font-weight: 500;
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .app-stat-meta {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    letter-spacing: 0;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ───────────── list rows: 36px, 44px tall ───────────── */
+  .app-list-row {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    height: var(--row-group);
+    padding: 0 12px;
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--regular) var(--ease);
+  }
+
+  .app-list-row--tall {
+    height: var(--row-list);
+  }
+
+  .app-list-row:hover {
+    background: var(--wash);
+  }
+
+  .app-list-row:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .app-list-row-lead {
+    display: flex;
+    flex: none;
+    align-items: center;
+    color: var(--text-3);
+  }
+
+  .app-list-row-main {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .app-list-row-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  .app-list-row-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    letter-spacing: 0;
+    color: var(--text-3);
+  }
+
+  .app-list-row-meta {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ───────────── empty and error states ───────────── */
+  .app-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 32px 20px;
+    text-align: center;
+  }
+
+  .app-empty > svg {
+    width: 16px;
+    height: 16px;
+    margin-bottom: 4px;
+    color: var(--text-3);
+  }
+
+  .app-empty-title {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  .app-empty-text {
+    margin: 0;
+    max-width: 320px;
+    color: var(--text-3);
+  }
+
+  .app-empty-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  /* ───────────── below 1024: cards and chrome titles ───────────── */
+  @media (width <= 1023px) {
+    .app-page {
+      padding: 0 16px 24px;
+    }
+
+    .app-page-head {
+      gap: 8px;
+      padding-top: 12px;
+    }
+
+    /* The chrome shows the section name, so the h1 is hidden visually but
+       stays the page heading for assistive technology. */
+    .app-page-head .app-page-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .app-page-head .app-page-actions {
+      display: none;
+    }
+
+    .app-subnav,
+    .app-chips {
+      flex-wrap: nowrap;
+      margin-inline: -16px;
+      padding-inline: 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .app-stat-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .app-table {
+      gap: 8px;
+    }
+
+    .app-table-head {
+      display: none;
+    }
+
+    .app-table-row {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 12px;
+      row-gap: 2px;
+      height: auto;
+      min-height: var(--row-list);
+      padding: 11px 12px 11px 36px;
+      border-radius: 10px;
+      background: linear-gradient(var(--card-wash), var(--card-wash)), var(--card-bg);
+      box-shadow: 0 0 0 1px var(--line);
+    }
+
+    .app-table-row::after {
+      content: "";
+      order: 2;
+      flex-basis: 100%;
+      height: 0;
+    }
+
+    .app-table-row .app-cell {
+      order: 3;
+    }
+
+    .app-table-row .app-cell--main {
+      order: 0;
+      flex: 1 1 0;
+    }
+
+    .app-table-row .app-cell--end {
+      order: 1;
+    }
+
+    .app-table-row .app-cell--lead {
+      position: absolute;
+      top: 14px;
+      left: 12px;
+    }
+
+    .app-table-row .app-cell--card {
+      display: block;
+    }
+
+    .app-table-row .app-cell--desk {
+      display: none;
+    }
+  }
+}

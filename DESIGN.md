@@ -188,7 +188,7 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   pill with `--shadow-btn`, one per view. Secondary is the wash with a hairline
   ring, outline a transparent pill with the line ring, ghost text only. Hover
   dims the primary to 90% and washes the others; there is no press scale.
-  Focus is a 1px outline in the brand accent. Keep loading labels stable in
+  Focus is a 2px outline in the brand accent. Keep loading labels stable in
   width where practical and explain unavailable actions nearby.
   Native bordered app action buttons use 8px corners and the line color.
   Shared primitives marked with `data-slot` retain their own radius variants;
@@ -197,7 +197,8 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
 - **[Input](./components/ui/input.tsx):** 32px height from the `lg` breakpoint
   and 40px below it, 8px corners, horizontal padding of 10px, 13px text. Fields
   sit on the main surface with an inset hairline instead of a border; focus
-  swaps the hairline for the accent, `aria-invalid` for the destructive color.
+  adds the 2px accent outline, `aria-invalid` swaps the hairline for the
+  destructive color.
   Placeholders are `--text-4`. Hand-authored fields and textareas use the same
   treatment. A placeholder is not a label.
 - **[Password input](./components/ui/password-input.tsx):** password and secret
@@ -233,6 +234,38 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
 - **[Badge](./components/ui/badge.tsx):** a 24px pill chip with the line border,
   12px regular text and 8px horizontal padding. `live`, `warn`, and `error`
   color the text only, never the fill; include a readable label.
+- **[App kit](./components/kit):** the page furniture every authenticated
+  screen is built from, styled in [app/app-kit.css](./app/app-kit.css) in the
+  components layer so Tailwind utilities on a call site still win.
+  `Page` gives 24px gutters (16px below 1024) and `narrow` centers reading
+  pages at 928px. `PageHead` is the 15px medium title with an optional 13px
+  `--text-3` description and the actions on the right; it is a plain div, not
+  a landmark. Below 1024 the h1 stays in the accessibility tree but is
+  visually hidden because the chrome names the section, and the actions hide,
+  so keep the primary action reachable in a toolbar or footer there. `SubNav` renders 28px tabs
+  under the head, the current one on the wash with a hairline ring; it scrolls
+  sideways on phones. `Toolbar` (44px min, wraps), `ChipRow`/`Chip` (24px
+  pill filters, `aria-pressed` on the wash), `SectionLabel` (36px, 12px
+  `--text-3`, meta at the end), `Segmented` (28px, the selected segment lifts
+  onto the main surface with a ring) and `Field` (label, control, 12px help;
+  a single-element child gets an id the label points at and
+  `aria-describedby` for the help) are the controls
+  between head and content.
+  `DataTable` is a CSS grid with 32px `--text-4` headers and 44px rows that
+  hover on the wash and ring when selected; below 1024 the head hides and each
+  row becomes a card: `lead` cells pin top-left, `main` and `end` share the
+  first line, the rest wrap underneath, and `cardOnly`/`deskOnly` swap content
+  between layouts; a row with a destination keeps `role="row"` and adds a
+  stretched link named by `linkLabel`, with interactive cell content above
+  it. `Panel` is the grouping surface (10px corners, hairline
+  ring, no drop shadow, 16px padding or `flush` with `PanelHead` 40px and
+  `PanelBody`). `StatTiles` are four across (two on phones) with a 12px label,
+  15px tabular value and optional meta; semantic color goes on the meta text
+  only. `ListRow` is a 36px row (44px with a description) with leading glyph,
+  title, description and tabular meta, a link when given `href`. `EmptyState`
+  centers a 16px icon, a one-line title, one sentence and the actions.
+  Prefer these over hand-built Tailwind stacks; extend the kit when a screen
+  needs a pattern twice.
 - **[App shell](./components/dashboard-shell.tsx):** a 44px chrome row (mark,
   scope switcher, 240px search pill with ⌘K, avatar menu) over a 244px sidebar
   and the content pane. The pane is inset on the sidebar surface with 8px
@@ -324,10 +357,11 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   through the normal archive action and leaves their worktrees untouched. The
   session list folds a group's lanes under one parent row.
 - **[Dialog](./components/ui/dialog.tsx):** reuse the Radix-backed focus and
-  dismissal behavior. On the `lg` breakpoint and up it is a 440px floating
-  surface with 12px corners, `--shadow-float` and 20px padding; below it fills
-  the screen as a sheet with a 44px close target. Sheets, menus, popovers and
-  tooltips share the floating surface.
+  dismissal behavior. On the `sm` breakpoint and up it is a 440px floating
+  surface with 12px corners, `--shadow-float` and 20px padding; a call site
+  widens it with `sm:max-w-*` (the command palette is 720px). Below `sm` it
+  fills the screen as a sheet with a 44px close target. Alert dialogs, sheets,
+  menus, popovers and tooltips share the floating surface.
   Provide a title and description. Use inline disclosure when it can complete
   the task without interrupting the surrounding work.
 
