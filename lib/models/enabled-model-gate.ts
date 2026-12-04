@@ -1,8 +1,9 @@
+import type { UserEnabledModelSettings } from "@/lib/models/default-model";
+import { enabledModelSettingsCache } from "@/lib/models/enabled-model-settings-cache";
 import {
-  loadUserEnabledModelSettings,
-  type UserEnabledModelSettings,
-} from "@/lib/models/default-model";
-import { ModelNotEnabledError } from "@/lib/models/model-not-enabled";
+  isModelNotEnabledError,
+  ModelNotEnabledError,
+} from "@/lib/models/model-not-enabled";
 import type { ModelSurface } from "@/lib/models/surface-defaults";
 
 /**
@@ -48,17 +49,33 @@ export function selectEnabledModelId(
 }
 
 export type EnabledModelGateDeps = {
+  /**
+   * `fresh` asks for a read that skips any cached copy. A result with
+   * `cached: false` was read for this request, so a rejection needs no
+   * second read; anything else is confirmed on a fresh read first.
+   */
   loadSettings: (
     userId: string,
-    surface: ModelSurface
-  ) => Promise<UserEnabledModelSettings>;
+    surface: ModelSurface,
+    options?: { fresh?: boolean }
+  ) => Promise<UserEnabledModelSettings & { cached?: boolean }>;
 };
+
+/** Production settings: a short per-user cache (enabled-model-settings-cache). */
+const loadCachedSettings: EnabledModelGateDeps["loadSettings"] = (
+  userId,
+  surface,
+  options
+) =>
+  options?.fresh
+    ? enabledModelSettingsCache.refresh(userId, surface)
+    : enabledModelSettingsCache.get(userId, surface);
 
 export function createResolveEnabledModelId(
   overrides: Partial<EnabledModelGateDeps> = {}
 ) {
   const deps: EnabledModelGateDeps = {
-    loadSettings: loadUserEnabledModelSettings,
+    loadSettings: loadCachedSettings,
     ...overrides,
   };
   return async function resolveEnabledModelId(
@@ -66,10 +83,20 @@ export function createResolveEnabledModelId(
     requestedModel: string | null | undefined,
     surface: Extract<ModelSurface, "chat" | "control">
   ): Promise<string> {
-    return selectEnabledModelId(
-      requestedModel,
-      await deps.loadSettings(userId, surface)
-    );
+    const settings = await deps.loadSettings(userId, surface);
+    try {
+      return selectEnabledModelId(requestedModel, settings);
+    } catch (error) {
+      if (!isModelNotEnabledError(error) || settings.cached === false)
+        throw error;
+      // A rejection is never decided on a cached copy: reread first, so a
+      // model the user just turned on (perhaps through another instance) is
+      // not refused.
+      return selectEnabledModelId(
+        requestedModel,
+        await deps.loadSettings(userId, surface, { fresh: true })
+      );
+    }
   };
 }
 

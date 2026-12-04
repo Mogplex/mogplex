@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { invalidateUserEnabledModelSettings } from "@/lib/models/enabled-model-settings-cache";
 import {
   listUsableModelIdsForScope,
   resolveUserDefaultModelId,
@@ -105,6 +106,7 @@ export async function applyModelDefaults(input: ApplyModelDefaultsInput) {
     p_flow_ids: input.flowIds,
     p_theme: input.theme ?? null,
   });
+  invalidateUserEnabledModelSettings(input.userId);
   if (result.error) {
     if (result.error.code === "40001")
       throw new ModelSettingsError(

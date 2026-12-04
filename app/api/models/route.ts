@@ -21,6 +21,7 @@ import {
   resolveUserModelEnabledState,
 } from "@/lib/models/user-preferences";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { invalidateUserEnabledModelSettings } from "@/lib/models/enabled-model-settings-cache";
 import {
   teamAllowlistMatcher,
   hasCapability,
@@ -201,6 +202,7 @@ const defaultModelsPatchDeps: ModelsPatchDeps = {
       },
       { onConflict: "user_id,model_id" }
     );
+    invalidateUserEnabledModelSettings(input.userId);
 
     return {
       error: error ? { message: error.message } : null,
