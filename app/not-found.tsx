@@ -3,10 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AuthNotice } from "@/components/auth/auth-notice";
+import { MarketingNotFound } from "@/components/marketing/marketing-not-found";
 import { Button } from "@/components/ui/button";
+import { isMarketingPath } from "@/lib/marketing-routes";
 
 export default function NotFound() {
   const pathname = usePathname() || "/";
+
+  // Anonymous visitors only reach unknown paths under the public subtrees;
+  // under the marketing ones they stay on the marketing site.
+  if (isMarketingPath(pathname)) {
+    return <MarketingNotFound pathname={pathname} />;
+  }
 
   return (
     <AuthNotice

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthNotice } from "@/components/auth/auth-notice";
+import { SlackLinkedNotice } from "@/components/auth/slack-linked-notice";
 import { Button } from "@/components/ui/button";
 import { getProfileId } from "@/lib/auth";
 import { loadSignedInEmail } from "@/lib/auth/signed-in-email";
@@ -98,6 +99,6 @@ export default async function SlackLinkPage({
     );
   }
 
-  // The proxy resolves this route to the authenticated personal scope.
-  redirect("/connections?slack=linked");
+  return <SlackLinkedNotice signedInEmail={await loadSignedInEmail(userId)} />;
 }
+

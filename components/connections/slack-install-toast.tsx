@@ -18,11 +18,6 @@ const MESSAGES: Record<
     description: "The Mogplex bot can now reply in DMs and linked channels.",
     variant: "success",
   },
-  linked: {
-    title: "Slack account linked",
-    description: "Mogplex can now act on Slack requests from your account.",
-    variant: "success",
-  },
   denied: {
     title: "Slack install cancelled",
     description: "No workspace was connected.",
@@ -65,7 +60,7 @@ export function SlackInstallToast() {
     const msg = MESSAGES[status];
     if (msg) toast(msg);
 
-    if (status === "connected" || status === "linked") {
+    if (status === "connected") {
       mutate("/api/integrations/slack/installations").catch((err) => {
         console.error(
           "[SlackInstallToast] failed to revalidate installations:",

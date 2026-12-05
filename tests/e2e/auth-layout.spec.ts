@@ -140,9 +140,9 @@ test.describe("auth shell on desktop", () => {
   test("an unknown path lands on the notice template with the path and two ways out", async ({
     page,
   }) => {
-    // Signed out, a non-public unknown path redirects to /login (public
-    // subtrees such as /pricing/anything render this page too); this is what
-    // a signed-in person sees for a path that matches no route.
+    // Signed out, a non-public unknown path redirects to /login and the
+    // marketing subtrees keep their own 404 (below); this is what a signed-in
+    // person sees for a path that matches no route.
     await enableScopedE2EAuth(page);
     const path = scopedPath("this/path/does/not/exist");
     const response = await page.goto(path);
@@ -158,6 +158,27 @@ test.describe("auth shell on desktop", () => {
     await expect(alert.getByRole("link", { name: "Sign in" })).toBeVisible();
     expect(await width(alert)).toBe(400);
     await expect(page.locator(".mpx-landing")).toHaveCount(0);
+  });
+
+  test("an unknown path under a marketing subtree stays on the marketing site", async ({
+    page,
+  }) => {
+    const response = await page.goto("/pricing/does-not-exist");
+    expect(response?.status()).toBe(404);
+    const landing = page.locator(".mpx-landing");
+    await expect(
+      landing.getByRole("heading", {
+        level: 1,
+        name: "This path is not in the foundry.",
+      })
+    ).toBeVisible();
+    await expect(
+      landing.getByText("missing path · /pricing/does-not-exist")
+    ).toBeVisible();
+    await expect(
+      landing.getByRole("link", { name: "Return to Mogplex" })
+    ).toBeVisible();
+    await expect(page.locator(".auth-panel")).toHaveCount(0);
   });
 
   test("notFound() inside the shell keeps the shell and shows the kit empty state", async ({
