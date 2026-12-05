@@ -6,7 +6,8 @@ import { enableScopedE2EAuth } from "./helpers/auth";
 
 async function px(locator: Locator, property: string): Promise<number> {
   return locator.evaluate(
-    (element, name) => Number.parseFloat(getComputedStyle(element).getPropertyValue(name)),
+    (element, name) =>
+      Number.parseFloat(getComputedStyle(element).getPropertyValue(name)),
     property
   );
 }
@@ -34,27 +35,39 @@ test.describe("auth shell on desktop", () => {
     expect(await px(header, "height")).toBe(64);
     await expect(header.getByRole("link", { name: "Log in" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Sign up" })).toBeVisible();
-    await expect(header.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await expect(
+      header.getByRole("navigation", { name: "Main" })
+    ).toBeVisible();
 
     expect(await width(panel(page))).toBe(400);
     expect(await px(panel(page), "padding-left")).toBe(32);
-    const title = page.getByRole("heading", { level: 1, name: "Sign in to Mogplex" });
+    const title = page.getByRole("heading", {
+      level: 1,
+      name: "Sign in to Mogplex",
+    });
     expect(await px(title, "font-size")).toBe(24);
     expect(await px(title, "font-weight")).toBe(500);
 
-    expect(await px(page.locator(".auth-input-wrap").first(), "height")).toBe(40);
+    expect(await px(page.locator(".auth-input-wrap").first(), "height")).toBe(
+      40
+    );
     expect(await px(page.getByTestId("signin-submit"), "height")).toBe(40);
     expect(await px(page.getByTestId("auth-social-github"), "height")).toBe(40);
     expect(await width(page.getByTestId("auth-social-github"))).toBe(
       await width(page.getByTestId("auth-social-google"))
     );
-    await expect(page.getByTestId("login-legal")).toHaveCSS("text-align", "center");
-    await expect(page.getByRole("main").getByRole("link", { name: "Create an account" })).toBeVisible();
+    await expect(page.getByTestId("login-legal")).toHaveCSS(
+      "text-align",
+      "center"
+    );
+    await expect(
+      page.getByRole("main").getByRole("link", { name: "Create an account" })
+    ).toBeVisible();
     // No orange anywhere on the page.
     const accent = await page.evaluate(() =>
       [...document.querySelectorAll(".auth-shell *")].some((el) => {
         const { color, backgroundColor } = getComputedStyle(el);
-        return /rgb\(255, 75, 0\)/.test(color + backgroundColor);
+        return (color + backgroundColor).includes("rgb(255, 75, 0)");
       })
     );
     expect(accent).toBe(false);
@@ -68,7 +81,9 @@ test.describe("auth shell on desktop", () => {
     await expect(github).toBeVisible();
     const [primaryBg, secondaryBg] = await Promise.all([
       github.evaluate((el) => getComputedStyle(el).backgroundColor),
-      page.getByTestId("auth-social-google").evaluate((el) => getComputedStyle(el).backgroundColor),
+      page
+        .getByTestId("auth-social-google")
+        .evaluate((el) => getComputedStyle(el).backgroundColor),
     ]);
     expect(primaryBg).not.toBe(secondaryBg);
     const chip = page.getByTestId("plan-chip");
@@ -95,7 +110,9 @@ test.describe("auth shell on desktop", () => {
     await page.goto("/auth/error?code=invalid_state");
     const alert = page.locator(".auth-panel[role='alert']");
     await expect(alert).toBeVisible();
-    await expect(alert.getByRole("heading", { level: 1, name: "Authentication error" })).toBeVisible();
+    await expect(
+      alert.getByRole("heading", { level: 1, name: "Authentication error" })
+    ).toBeVisible();
     await expect(alert.getByText("code · invalid_state")).toBeVisible();
     const action = alert.getByRole("link", { name: "Sign in again" });
     expect(await px(action, "height")).toBe(40);
@@ -103,11 +120,21 @@ test.describe("auth shell on desktop", () => {
     expect(await width(alert)).toBe(400);
 
     await page.goto("/cli-auth");
-    await expect(page.locator(".auth-panel[role='alert']").getByRole("heading", { name: "Update Mogplex to sign in" })).toBeVisible();
-    await expect(page.getByText("mogplex --update", { exact: true })).toBeVisible();
+    await expect(
+      page
+        .locator(".auth-panel[role='alert']")
+        .getByRole("heading", { name: "Update Mogplex to sign in" })
+    ).toBeVisible();
+    await expect(
+      page.getByText("mogplex --update", { exact: true })
+    ).toBeVisible();
 
     await page.goto("/slack/connections?request=invalid");
-    await expect(page.locator(".auth-panel[role='alert']").getByRole("heading", { name: "Connection request unavailable" })).toBeVisible();
+    await expect(
+      page
+        .locator(".auth-panel[role='alert']")
+        .getByRole("heading", { name: "Connection request unavailable" })
+    ).toBeVisible();
   });
 
   test("the create-team form keeps its labels and slug help inside the panel", async ({
@@ -115,25 +142,38 @@ test.describe("auth shell on desktop", () => {
   }) => {
     await enableScopedE2EAuth(page);
     await page.route("**/api/github/installations", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: "[]" })
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "[]",
+      })
     );
     await page.goto("/new/team");
-    await expect(page.getByRole("heading", { level: 1, name: "Create a team" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Create a team" })
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "← Back" })).toBeVisible();
     const name = page.getByLabel("Team name", { exact: true });
     const slug = page.getByLabel("URL slug", { exact: true });
     await expect(name).toBeVisible();
-    expect(await px(page.locator(".auth-input-wrap").first(), "height")).toBe(40);
+    expect(await px(page.locator(".auth-input-wrap").first(), "height")).toBe(
+      40
+    );
     await expect(page.locator(".auth-input-prefix")).toHaveText("mogplex.com/");
     await name.fill("Acme Research");
     await expect(slug).toHaveValue("acme-research");
     await expect(page.locator(".auth-help").first()).toBeVisible();
-    const submit = page.getByRole("button", { name: "Create team", exact: true });
+    const submit = page.getByRole("button", {
+      name: "Create team",
+      exact: true,
+    });
     expect(await px(submit, "height")).toBe(40);
     expect(await width(submit)).toBe(400 - 64);
   });
 
-  test("checkout confirms the plan with interval choices in the panel", async ({ page }) => {
+  test("checkout confirms the plan with interval choices in the panel", async ({
+    page,
+  }) => {
     await enableScopedE2EAuth(page);
     await page.goto("/checkout?plan=pro");
     await expect(page.getByTestId("checkout-confirm")).toBeVisible();
@@ -141,7 +181,9 @@ test.describe("auth shell on desktop", () => {
     await page.getByRole("radio", { name: /Annual/ }).check();
     await expect(page.getByRole("radio", { name: /Annual/ })).toBeChecked();
     expect(await px(page.getByTestId("checkout-continue"), "height")).toBe(40);
-    await expect(page.getByText("Payments run on Stripe. Mogplex never sees your card.")).toBeVisible();
+    await expect(
+      page.getByText("Payments run on Stripe. Mogplex never sees your card.")
+    ).toBeVisible();
   });
 });
 
@@ -162,9 +204,13 @@ test.describe("auth shell on a phone", () => {
     const box = await panel(page).boundingBox();
     expect(box!.y).toBe(64 + 24);
     expect(await px(page.getByTestId("auth-social-github"), "height")).toBe(40);
-    expect(await width(page.getByTestId("auth-social-github"))).toBe(390 - 32 - 48);
+    expect(await width(page.getByTestId("auth-social-github"))).toBe(
+      390 - 32 - 48
+    );
     const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth
     );
     expect(overflow).toBe(false);
   });

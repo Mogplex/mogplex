@@ -40,7 +40,7 @@ export function UnsubscribeConfirmForm({
       <AuthNotice
         title={
           <>
-            <b>{state.email}</b> is unsubscribed
+            <b>{state.email}</b> has been unsubscribed.
           </>
         }
         text="You won't receive further email from Mogplex, including new access codes. If you change your mind, reply to a past message and we'll re-add you."
@@ -58,7 +58,7 @@ export function UnsubscribeConfirmForm({
     <AuthNotice
       title={
         <>
-          Unsubscribe <b>{email}</b>?
+          Unsubscribe <b>{email}</b> from all Mogplex email?
         </>
       }
       text="This stops every message from Mogplex, including new sign-in and access codes. You won't be able to use email-based sign-in for this address until we re-add you."

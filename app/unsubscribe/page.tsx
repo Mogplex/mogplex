@@ -36,8 +36,8 @@ export default async function UnsubscribePage({
   if (!verified.ok) {
     return (
       <AuthNotice
-        title="This unsubscribe link isn't valid"
-        text="The link may have been copied incorrectly, or it was generated under a previous signing key. If you keep getting Mogplex email you didn't ask for, reply to that message and we'll remove you manually."
+        title="Unsubscribe"
+        text="This unsubscribe link isn't valid. It may have been copied incorrectly, or it was generated under a previous signing key. If you keep getting Mogplex email you didn't ask for, reply to that message and we'll remove you manually."
         signedInEmail={null}
         action={
           <Button asChild size="lg">

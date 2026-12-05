@@ -76,7 +76,9 @@ test.describe("marketing header on mobile", () => {
     page,
   }) => {
     await page.goto("/login/new-code");
-    const form = page.getByRole("textbox", { name: /email/i }).locator("xpath=ancestor::form");
+    const form = page
+      .getByRole("textbox", { name: /email/i })
+      .locator("xpath=ancestor::form");
     const submit = page.getByRole("button", { name: /Email me a new code/ });
     await expect(submit).toBeVisible();
 
