@@ -253,4 +253,50 @@ test.describe("Connections on the kit", () => {
     await expect(page.getByTestId(`mcp-server-${server.id}`)).toBeVisible();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
+
+  test("the enable switch sends a partial PATCH and holds the stored value on failure", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await enableScopedE2EAuth(page);
+    await mockSettingsShell(page);
+    await page.route("**/api/connections", (route) =>
+      fulfillJson(route, { connections: [] })
+    );
+    let stored = server;
+    const bodies: unknown[] = [];
+    let failNext = false;
+    await page.route("**/api/mcp-servers", (route) =>
+      fulfillJson(route, { servers: [stored] })
+    );
+    await page.route(`**/api/mcp-servers/${server.id}`, (route) => {
+      bodies.push(route.request().postDataJSON());
+      if (failNext) {
+        return fulfillJson(
+          route,
+          { error: "Could not update the server." },
+          500
+        );
+      }
+      stored = { ...stored, enabled: !stored.enabled };
+      return fulfillJson(route, { server: stored });
+    });
+    await page.goto(scopedPath("connections?tab=mcp"));
+
+    const card = page.getByTestId(`mcp-server-${server.id}`);
+    const toggle = card.getByRole("switch", { name: "Documentation enabled" });
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    await expect(card).toContainText("Disabled");
+    expect(bodies).toEqual([{ enabled: false }]);
+
+    failNext = true;
+    await toggle.click();
+    await expect(page.getByTestId("mcp-servers").getByRole("alert")).toHaveText(
+      "Could not update the server."
+    );
+    await expect(toggle).not.toBeChecked();
+    expect(bodies).toEqual([{ enabled: false }, { enabled: true }]);
+  });
 });

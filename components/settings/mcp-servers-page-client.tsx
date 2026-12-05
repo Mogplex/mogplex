@@ -195,7 +195,7 @@ export function McpServersPageClient() {
               server={server}
               onEdit={openEditDialog}
               onDelete={setDeleteTarget}
-              onToggle={(enabled) => void handleToggle(server, enabled)}
+              onToggle={(enabled) => handleToggle(server, enabled)}
               onTestResult={(result) => setTestResults((current) => ({ ...current, [server.id]: result }))}
             />
           ))}
