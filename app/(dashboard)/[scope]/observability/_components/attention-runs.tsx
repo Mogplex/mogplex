@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { ListRow } from "@/components/kit/list-row"
 import { Panel, PanelBody, PanelHead } from "@/components/kit/panel"
 import { presentWork } from "@/lib/observability/work-presentation"
+import { countLabel } from "./observability-attention-section"
 
 export function AttentionRuns({ status = "pending" }: { status?: "pending" | "awaiting_input" }) {
   const { scope } = useParams<{ scope: string }>()
@@ -16,7 +17,7 @@ export function AttentionRuns({ status = "pending" }: { status?: "pending" | "aw
   const needsInput = status === "awaiting_input"
   return (
     <Panel flush data-testid={needsInput ? "observe-agent-requests" : "observe-waiting"}>
-      <PanelHead meta={data ? data.total : undefined}>
+      <PanelHead meta={data ? countLabel(data.total, needsInput ? "request" : "waiting run") : undefined}>
         <h2 className="m-0 text-sm font-medium">{needsInput ? "Agent requests" : "Waiting to start"}</h2>
       </PanelHead>
       <PanelBody>

@@ -225,13 +225,35 @@ export function SkillsSection({ compact }: Props) {
     if (tab === "browse") void fetchRegistry(search);
     if (tab === "vercel") void fetchVercelDocs(search);
   };
+  const sourceTabs: TabType[] = ["browse", "vercel", "installed"];
+  const panelId = (value: TabType) => `skill-source-panel-${value}`;
+  const tabId = (value: TabType) => `skill-source-tab-${value}`;
+  // Arrow keys move between the source tabs the way Radix tabs do.
+  const onTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const index = sourceTabs.indexOf(tab);
+    const next =
+      event.key === "ArrowRight" ? sourceTabs[(index + 1) % sourceTabs.length]
+      : event.key === "ArrowLeft" ? sourceTabs[(index - 1 + sourceTabs.length) % sourceTabs.length]
+      : event.key === "Home" ? sourceTabs[0]
+      : event.key === "End" ? sourceTabs[sourceTabs.length - 1]
+      : null;
+    if (!next) return;
+    event.preventDefault();
+    setSearch("");
+    setTab(next);
+    document.getElementById(tabId(next))?.focus();
+  };
   const sourceTab = (value: TabType, label: React.ReactNode) => (
     <button
       type="button"
       role="tab"
+      id={tabId(value)}
       aria-selected={tab === value}
+      aria-controls={panelId(value)}
+      tabIndex={tab === value ? 0 : -1}
       className="app-tab"
       onClick={() => { setSearch(""); setTab(value); }}
+      onKeyDown={onTabKeyDown}
     >
       {label}
     </button>
@@ -265,7 +287,7 @@ export function SkillsSection({ compact }: Props) {
           className="w-full max-w-[360px]"
           inputProps={{ onKeyDown: (event) => { if (event.key === "Enter") submitSearch(); } }}
         />
-        <Button asChild variant="ghost" size="sm" className="ml-auto hidden lg:inline-flex">
+        <Button asChild variant="ghost" size="sm" className="ml-auto">
           <a href="https://skills.sh" target="_blank" rel="noopener noreferrer">
             Browse more at skills.sh
             <OpenNewWindow aria-hidden="true" />
@@ -278,9 +300,11 @@ export function SkillsSection({ compact }: Props) {
         {allSkillsLoading ? "" : `${allSkills.length} installed skills. `}Project-specific skills are managed in each space&apos;s settings.
       </p>
 
-      {tab === "browse" && <BrowseTab search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} />}
-      {tab === "vercel" && <VercelTab search={search} setSearch={setSearch} fetchVercelDocs={fetchVercelDocs} loading={loading} vercelDocs={vercelDocs} vercelPreview={vercelPreview} vercelMarkdown={vercelMarkdown} previewVercelDoc={previewVercelDoc} installingVercelPath={installingVercelPath} installVercelDoc={installVercelDoc} />}
-      {tab === "installed" && <InstalledTab search={search} setSearch={setSearch} setCreating={setCreating} skills={skills} loading={skillsLoading} setEditing={setEditing} deleteSkill={deleteSkill} />}
+      <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
+        {tab === "browse" && <BrowseTab search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} />}
+        {tab === "vercel" && <VercelTab search={search} setSearch={setSearch} fetchVercelDocs={fetchVercelDocs} loading={loading} vercelDocs={vercelDocs} vercelPreview={vercelPreview} vercelMarkdown={vercelMarkdown} previewVercelDoc={previewVercelDoc} installingVercelPath={installingVercelPath} installVercelDoc={installVercelDoc} />}
+        {tab === "installed" && <InstalledTab search={search} setSearch={setSearch} setCreating={setCreating} skills={skills} loading={skillsLoading} setEditing={setEditing} deleteSkill={deleteSkill} />}
+      </div>
     </Page>
   );
 }
