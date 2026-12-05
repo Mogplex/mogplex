@@ -5,9 +5,12 @@ import { AuthFoot, AuthShell } from "./auth-shell";
  * The notice template: a title, one paragraph, an optional `code · value`
  * line and one action in the auth panel, with the support line under it.
  * Used by every route that only has something to say (auth errors, expired
- * links, retired flows, confirmations).
+ * links, retired flows, confirmations). The panel is a polite `status` by
+ * default; failures pass `role="alert"` so assistive technology announces
+ * them at once.
  */
 export function AuthNotice({
+  role = "status",
   title,
   text,
   code,
@@ -18,6 +21,7 @@ export function AuthNotice({
   titleId,
   testId,
 }: {
+  role?: "alert" | "status";
   title: ReactNode;
   text: ReactNode;
   code?: string;
@@ -30,7 +34,7 @@ export function AuthNotice({
 }) {
   return (
     <AuthShell
-      role="alert"
+      role={role}
       title={title}
       subtitle={text}
       signedInEmail={signedInEmail}

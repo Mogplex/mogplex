@@ -15,6 +15,7 @@ export default async function SlackConnectionsPage({ searchParams }: { searchPar
   if (!params.request || !isUuid(params.request)) {
     return (
       <AuthNotice
+        role="alert"
         title="Connection request unavailable"
         text="Open the connector card in Slack to start authorization."
       />
@@ -26,6 +27,7 @@ export default async function SlackConnectionsPage({ searchParams }: { searchPar
   if (!resolved) {
     return (
       <AuthNotice
+        role="alert"
         title="Connection request unavailable"
         text="This request is no longer available to your linked account. Reopen the connector in Slack to check your account and access."
       />

@@ -122,7 +122,7 @@ test.describe("auth shell on desktop", () => {
     await page.goto("/cli-auth");
     await expect(
       page
-        .locator(".auth-panel[role='alert']")
+        .locator(".auth-panel[role='status']")
         .getByRole("heading", { name: "Update Mogplex to sign in" })
     ).toBeVisible();
     await expect(

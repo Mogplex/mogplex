@@ -79,6 +79,7 @@ export default async function InviteAcceptPage({
   if (!invite) {
     return (
       <AuthNotice
+        role="alert"
         title="Invitation not found"
         text="This invitation link is invalid. Ask whoever sent it to send a fresh one."
         action={homeAction}
@@ -115,6 +116,7 @@ export default async function InviteAcceptPage({
   if (expired || alreadyAccepted) {
     return (
       <AuthNotice
+        role="alert"
         title={
           alreadyAccepted ? "Invitation already accepted" : "Invitation expired"
         }

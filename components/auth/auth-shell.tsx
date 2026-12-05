@@ -23,7 +23,7 @@ type AuthShellProps = {
   foot?: ReactNode;
   /** Header state; see `AuthHeader`. */
   signedInEmail?: string | null;
-  role?: "alert";
+  role?: "alert" | "status";
   titleId?: string;
   /** 20px panel gap for the sign-in form. */
   tight?: boolean;

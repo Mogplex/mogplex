@@ -35,6 +35,7 @@ function SlackLinkNotice({
 }) {
   return (
     <AuthNotice
+      role="alert"
       title={title}
       text={description}
       action={

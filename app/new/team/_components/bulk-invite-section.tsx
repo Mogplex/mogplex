@@ -53,7 +53,7 @@ export function BulkInviteSection({
         <div className="auth-stack pl-[26px]">
           <div className="auth-row">
             <span className="auth-help">Invite as</span>
-            <div className="auth-input-wrap auth-select h-8 w-36">
+            <div className="auth-input-wrap auth-select w-36">
               <select
                 aria-label="Role for org invites"
                 value={bulkInviteRole}

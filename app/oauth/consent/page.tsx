@@ -42,6 +42,7 @@ export default async function OAuthConsentPage({ searchParams }: {
   if (!consent) {
     return (
       <AuthNotice
+        role="alert"
         title="This connection request has expired."
         text="Return to the app and start connecting to Mogplex again."
         action={

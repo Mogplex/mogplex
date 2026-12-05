@@ -19,13 +19,19 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 function ErrorContent() {
   const params = useSearchParams();
-  const code = params.get("code") || params.get("error") || "unknown";
-
+  const requested = params.get("code") || params.get("error");
+  // Only known codes are echoed; anything else reads as "unknown" so the
+  // query string cannot put arbitrary text on a trusted page.
+  const code =
+    requested && Object.hasOwn(ERROR_MESSAGES, requested)
+      ? requested
+      : "unknown";
   const message =
-    ERROR_MESSAGES[code] || "Something went wrong during authentication.";
+    ERROR_MESSAGES[code] ?? "Something went wrong during authentication.";
 
   return (
     <AuthNotice
+      role="alert"
       title="Authentication error"
       text={message}
       code={code}
