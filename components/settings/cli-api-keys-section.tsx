@@ -80,6 +80,10 @@ export function CliApiKeysSection() {
         setActionError(result.error || "Unable to revoke this key");
       }
       await mutate();
+    } catch (cause) {
+      setActionError(
+        cause instanceof Error ? cause.message : "Unable to revoke this key",
+      );
     } finally {
       setRevoking(null);
     }

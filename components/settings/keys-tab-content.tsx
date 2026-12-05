@@ -22,7 +22,8 @@ type KeysTabContentProps = {
   configuredProviders: Set<Provider>;
   keyInputs: Record<string, string>;
   setKeyInputs: (fn: (current: Record<string, string>) => Record<string, string>) => void;
-  saveProviderKey: (provider: Provider) => void;
+  /** Resolves true when the key was stored. */
+  saveProviderKey: (provider: Provider) => Promise<boolean>;
   deleteProviderKey: (provider: Provider) => void;
 };
 
@@ -37,6 +38,10 @@ export function KeysTabContent({
   deleteProviderKey,
 }: KeysTabContentProps) {
   const [editing, setEditing] = useState<Provider | null>(null);
+  // Keep the form and the typed value in view until the server accepts the key.
+  async function saveKey(provider: Provider) {
+    if (await saveProviderKey(provider)) setEditing(null);
+  }
   const configuredCount = PROVIDERS.filter((provider) =>
     configuredProviders.has(provider.id)
   ).length;
@@ -120,8 +125,7 @@ export function KeysTabContent({
                     }
                     onKeyDown={(event) => {
                       if (event.key === "Enter" && keyInputs[provider.id]?.trim()) {
-                        void saveProviderKey(provider.id);
-                        setEditing(null);
+                        void saveKey(provider.id);
                       }
                     }}
                     placeholder={provider.placeholder}
@@ -136,10 +140,7 @@ export function KeysTabContent({
                       size="sm"
                       className="h-8"
                       disabled={busy || !keyInputs[provider.id]?.trim()}
-                      onClick={() => {
-                        void saveProviderKey(provider.id);
-                        setEditing(null);
-                      }}
+                      onClick={() => void saveKey(provider.id)}
                     >
                       {busy ? "Saving…" : "Save key"}
                     </Button>

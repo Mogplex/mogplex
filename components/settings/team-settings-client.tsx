@@ -224,6 +224,7 @@ export function TeamSettingsClient({
       {section === "audit" &&
         (canManageMembers ? (
           <AuditTabContent
+            key={teamId}
             teamId={teamId}
             auditData={auditData}
             auditError={auditError}

@@ -51,7 +51,14 @@ export function AuditTabContent({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState<string | null>(null);
 
-  const events = [...(auditData?.events ?? []), ...(older?.events ?? [])];
+  // The first page revalidates on its own; an event that slid onto it from
+  // an older page must not show twice.
+  const firstPage = auditData?.events ?? [];
+  const firstPageIds = new Set(firstPage.map((event) => event.id));
+  const events = [
+    ...firstPage,
+    ...(older?.events ?? []).filter((event) => !firstPageIds.has(event.id)),
+  ];
   const nextCursor = older ? older.nextCursor : auditData?.nextCursor ?? null;
   const actorsById = new Map(members.map((member) => [member.userId, member]));
 

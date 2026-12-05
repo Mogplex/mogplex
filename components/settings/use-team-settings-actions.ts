@@ -343,7 +343,7 @@ export function useTeamSettingsActions(teamId: string) {
   const saveProviderKey = useCallback(
     async (provider: Provider) => {
       const key = keyInputs[provider]?.trim();
-      if (!key) return;
+      if (!key) return false;
       setBusyKey(`key:${provider}`);
       setStatus(null);
       try {
@@ -360,8 +360,10 @@ export function useTeamSettingsActions(teamId: string) {
         setKeyInputs((current) => ({ ...current, [provider]: "" }));
         await mutateKeys();
         await mutateModels();
+        return true;
       } catch (error) {
         setStatus(error instanceof Error ? error.message : "Key save failed");
+        return false;
       } finally {
         setBusyKey(null);
       }
