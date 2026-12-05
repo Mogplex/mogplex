@@ -1,8 +1,8 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { Plus } from "iconoir-react"
 import { cn } from "@/lib/utils"
+import { SectionLabel } from "@/components/kit/controls"
 import type { FlowStarterTemplateId } from "@/lib/flows/templates"
 
 /**
@@ -24,24 +24,27 @@ const LIST_TEMPLATES: ReadonlyArray<{
 ]
 
 /** Trigger, agent, finish: the shape every starter begins with. */
-function MiniGraph() {
+function MiniGraph({ nodes = 3 }: { nodes?: 2 | 3 }) {
   return (
-    <span aria-hidden="true" className="flex items-center gap-1">
-      <span className="h-2 w-[18px] rounded-[2px] bg-muted-foreground/35" />
-      <span className="h-px w-2.5 bg-border" />
-      <span className="h-2 w-[26px] rounded-[2px] bg-primary" />
-      <span className="h-px w-2.5 bg-border" />
-      <span className="h-2 w-3.5 rounded-[2px] bg-muted-foreground/35" />
-    </span>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 56 12"
+      className="mb-2 h-3 w-14 fill-none stroke-[var(--text-4)] [stroke-width:1]"
+    >
+      <rect x=".5" y="2.5" width="11" height="7" rx="2" />
+      <rect x="22.5" y="2.5" width="11" height="7" rx="2" />
+      {nodes === 3 ? <rect x="44.5" y="2.5" width="11" height="7" rx="2" /> : null}
+      <path d={nodes === 3 ? "M12 6h10M34 6h10" : "M12 6h10"} />
+    </svg>
   )
 }
 
 const CARD_CLASS =
-  "flex min-h-[116px] flex-col gap-2 rounded-lg border border-border bg-card p-3.5 text-left transition-colors hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
+  "flex min-w-0 flex-col gap-0.5 rounded-[10px] bg-[var(--card-bg)] p-3 text-left shadow-[0_0_0_1px_var(--line)] transition-colors hover:bg-[var(--wash)] focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
 
 /**
  * "Start from a template": one click creates a draft from the starter and
- * opens it in the editor.
+ * opens it in the editor. Four cards across, two on a phone.
  */
 export function AutomationsTemplateRow({
   disabled,
@@ -58,17 +61,16 @@ export function AutomationsTemplateRow({
   allTemplates: ReactNode
 }) {
   return (
-    <section aria-labelledby="automation-templates-heading" className="flex flex-col gap-2.5">
-      <div className="flex items-center justify-between">
-        <h2 id="automation-templates-heading" className="ui-kicker">
+    <section aria-labelledby="automation-templates-heading" className="pt-2">
+      <SectionLabel meta={allTemplates}>
+        <h2 id="automation-templates-heading" className="m-0 text-xs font-normal">
           Start from a template
         </h2>
-        {allTemplates}
-      </div>
-      {disabledReason ? <p className="text-xs text-muted-foreground">{disabledReason}</p> : null}
+      </SectionLabel>
+      {disabledReason ? <p className="app-meta mb-2">{disabledReason}</p> : null}
       <div
         data-testid="automations-templates"
-        className="grid grid-cols-2 gap-2.5 md:grid-cols-4"
+        className="grid grid-cols-2 gap-2 lg:grid-cols-4"
       >
         {LIST_TEMPLATES.map((template) => (
           <button
@@ -80,8 +82,8 @@ export function AutomationsTemplateRow({
             className={CARD_CLASS}
           >
             <MiniGraph />
-            <span className="text-[13.5px] font-semibold text-foreground">{template.title}</span>
-            <span className="text-xs leading-[1.45] text-muted-foreground">
+            <span className="font-medium text-[var(--text-1)]">{template.title}</span>
+            <span className="text-xs text-[var(--text-3)]">
               {creatingTemplateId === template.id ? "Creating draft…" : template.description}
             </span>
           </button>
@@ -91,11 +93,14 @@ export function AutomationsTemplateRow({
           data-testid="automations-template-blank"
           disabled={disabled || creatingTemplateId !== null}
           onClick={() => onCreate("blank")}
-          className={cn(CARD_CLASS, "items-center justify-center border-dashed text-center")}
+          className={cn(
+            CARD_CLASS,
+            "bg-transparent shadow-none outline-1 outline-dashed -outline-offset-1 outline-[var(--line)] focus-visible:outline-solid"
+          )}
         >
-          <Plus aria-hidden="true" className="size-5 text-muted-foreground" />
-          <span className="text-[13.5px] font-semibold text-foreground">Blank canvas</span>
-          <span className="text-xs text-muted-foreground">
+          <MiniGraph nodes={2} />
+          <span className="font-medium text-[var(--text-1)]">Blank canvas</span>
+          <span className="text-xs text-[var(--text-3)]">
             {creatingTemplateId === "blank" ? "Creating draft…" : "A trigger and one agent to build on."}
           </span>
         </button>

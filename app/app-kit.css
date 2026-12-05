@@ -66,6 +66,102 @@
     gap: 8px;
   }
 
+  /* ───────────── search field: 28px on the wash ───────────── */
+  .app-search {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    height: var(--control-h);
+    padding: 0 10px;
+    border-radius: 8px;
+    background: var(--wash);
+    color: var(--text-3);
+    transition: color var(--quick) var(--ease);
+  }
+
+  .app-search > svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+
+  .app-search:hover,
+  .app-search:focus-within {
+    color: var(--text-1);
+  }
+
+  .app-search:focus-within {
+    box-shadow: inset 0 0 0 1px var(--text-4);
+  }
+
+  .app-search > input {
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font-size: var(--text-sm);
+    color: var(--text-1);
+    outline: none;
+  }
+
+  .app-search > input::placeholder {
+    color: var(--text-3);
+  }
+
+  .app-search > input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  /* ───────────── status dot: 8px, semantic color only here ───────────── */
+  .app-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 9999px;
+    background: var(--text-4);
+  }
+
+  .app-dot[data-tone="ok"] {
+    background: var(--ok);
+  }
+
+  .app-dot[data-tone="bad"] {
+    background: var(--bad);
+  }
+
+  .app-dot[data-tone="warn"] {
+    background: var(--warn);
+  }
+
+  .app-dot[data-tone="info"] {
+    background: var(--info);
+  }
+
+  /* An outline: not started, a draft. */
+  .app-dot[data-tone="empty"] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--text-4);
+  }
+
+  .app-dot[data-pulse="true"] {
+    animation: app-dot-pulse 1.6s var(--ease) infinite;
+  }
+
+  @keyframes app-dot-pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-dot[data-pulse="true"] {
+      animation: none;
+    }
+  }
+
   /* ───────────── sub-navigation: 28px tabs ───────────── */
   .app-subnav {
     display: flex;
@@ -308,6 +404,21 @@
   .app-table-row[aria-selected="true"] {
     background: var(--wash);
     box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  /* A group label between rows, aligned with the row padding. */
+  .app-table > .app-section-label {
+    padding: 0 12px;
+    color: var(--text-2);
+    font-weight: 500;
+  }
+
+  .app-table > .app-section-label > .app-count {
+    font-weight: 400;
+  }
+
+  .app-table > .app-table-row + .app-section-label {
+    margin-top: 4px;
   }
 
   .app-cell {
@@ -557,6 +668,20 @@
 
     .app-page-head .app-page-actions {
       display: none;
+    }
+
+    /* A head that keeps its one primary action beside the description. */
+    .app-page-head--keep-actions .app-page-actions {
+      display: flex;
+    }
+
+    .app-search {
+      flex: 1;
+    }
+
+    .app-table > .app-section-label {
+      padding: 0 2px;
+      height: var(--row-nav);
     }
 
     .app-subnav,

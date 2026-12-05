@@ -111,9 +111,16 @@ test("sandbox history shows recent activity and offers previews only for live sa
   await expect(
     page.getByRole("button", { name: "Open Workspace", disabled: true })
   ).toHaveCount(1);
+  // Health, observability and stop live behind the row menu; a failed launch
+  // has no sandbox to open.
+  await page
+    .getByTestId("sandbox-row-error")
+    .getByRole("button", { name: /^Sandbox actions/ })
+    .click();
   await expect(
-    page.getByRole("button", { name: "Open health", disabled: true })
-  ).toHaveCount(1);
+    page.getByRole("menuitem", { name: "Open health" })
+  ).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("link", { name: "Open preview" })).toHaveCount(1);
 });
 

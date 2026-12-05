@@ -1,12 +1,14 @@
 "use client"
 
-import { useCallback, useMemo, useState, type SetStateAction } from "react"
+import { useCallback, useMemo, useState, type ReactNode, type SetStateAction } from "react"
 import { useParams, useRouter } from "next/navigation"
 import useSWR from "swr"
 import { useActiveTeamId } from "@/components/active-scope-provider"
+import { Page, PageHead } from "@/components/kit/page-head"
 import {
   automationListCounts,
   filterAutomations,
+  formatRunCostUsd,
   type AutomationListFilter,
 } from "@/lib/flows/automation-list"
 import type { FlowStarterTemplateId } from "@/lib/flows/templates"
@@ -15,7 +17,7 @@ import { scopedHref } from "@/lib/scoped-href"
 import type { Flow } from "@/lib/types"
 import {
   AutomationPrimaryAction,
-  AutomationsPageHeader,
+  AutomationsFilterBar,
   type AutomationCreateState,
 } from "./automations-page-chrome"
 import { AutomationsTemplateRow } from "./automations-list-templates"
@@ -48,8 +50,9 @@ const CREATE_DISABLED_REASON: Record<Exclude<AutomationCreateState, "ready">, st
 /**
  * The Automations list: counts, search and filter, one-click templates, and
  * the table of automations. Creating or opening one goes to its editor.
+ * `sectionTabs` is the Flows / Triggers / Assignments row for the page head.
  */
-export function AutomationsList() {
+export function AutomationsList({ sectionTabs }: { sectionTabs: ReactNode }) {
   const router = useRouter()
   const { scope } = useParams<{ scope: string }>()
   const activeTeamId = useActiveTeamId()
@@ -63,14 +66,13 @@ export function AutomationsList() {
     (flowId: string, tab?: "runs") => buildAutomationEditorHref(scope, flowId, { tab }),
     [scope],
   )
-  const openEditor = useCallback((flowId: string) => router.push(editorHref(flowId)), [editorHref, router])
   // Creating selects the new automation; on this page that means opening it.
   const selectCreatedFlow = useCallback(
     (action: SetStateAction<string | null>) => {
       const flowId = typeof action === "function" ? action(null) : action
-      if (flowId) openEditor(flowId)
+      if (flowId) router.push(editorHref(flowId))
     },
-    [openEditor],
+    [editorHref, router],
   )
 
   const browse = useFlowCreateBrowseState({ installations })
@@ -181,55 +183,62 @@ export function AutomationsList() {
       : "No automations match this filter."
 
   return (
-    <div data-testid="automations-list" className="flex h-full min-h-0 flex-col overflow-y-auto bg-background font-sans">
-      <div className="flex flex-col gap-[18px] px-6 pt-5">
-        <AutomationsPageHeader
-          counts={counts}
-          costLast7dUsd={costLast7dUsd}
-          search={search}
-          onSearchChange={setSearch}
-          filter={filter}
-          onFilterChange={setFilter}
-          primaryAction={primaryAction}
-        />
-        <AutomationsTemplateRow
-          disabled={createState !== "ready"}
-          disabledReason={createState === "ready" ? null : CREATE_DISABLED_REASON[createState]}
-          creatingTemplateId={creatingTemplateId}
-          onCreate={(templateId) => void createFromTemplate(templateId)}
-          allTemplates={
-            createState === "ready" ? (
-              <button
-                type="button"
-                data-testid="automations-all-templates"
-                onClick={() => templateState.setTemplatePickerOpen(true)}
-                className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                All templates →
-              </button>
-            ) : null
-          }
-        />
-      </div>
-      <div className="px-6 pt-[18px] pb-6">
-        <AutomationsTable
-          flows={visibleFlows}
-          accountLabels={accountLabels}
-          actions={{
-            editorHref,
-            onOpen: openEditor,
-            onDuplicate: (flow) => void duplicateFlow(flow),
-            onDelete: (flow) => void deleteFlow(flow),
-          }}
-          emptyMessage={emptyMessage}
-        />
-      </div>
+    <Page data-testid="automations-list">
+      <PageHead
+        data-testid="automations-page-header"
+        title="Automations"
+        description={
+          <span data-testid="automations-summary">
+            {counts.live} live · {counts.draft} draft{counts.draft === 1 ? "" : "s"} ·{" "}
+            <span className="font-mono">{formatRunCostUsd(costLast7dUsd)}</span> last 7 days
+          </span>
+        }
+        actions={primaryAction}
+        keepActions
+      >
+        {sectionTabs}
+      </PageHead>
+      <AutomationsTemplateRow
+        disabled={createState !== "ready"}
+        disabledReason={createState === "ready" ? null : CREATE_DISABLED_REASON[createState]}
+        creatingTemplateId={creatingTemplateId}
+        onCreate={(templateId) => void createFromTemplate(templateId)}
+        allTemplates={
+          createState === "ready" ? (
+            <button
+              type="button"
+              data-testid="automations-all-templates"
+              onClick={() => templateState.setTemplatePickerOpen(true)}
+              className="app-meta transition-colors hover:text-[var(--text-1)]"
+            >
+              All templates →
+            </button>
+          ) : null
+        }
+      />
+      <AutomationsFilterBar
+        counts={counts}
+        search={search}
+        onSearchChange={setSearch}
+        filter={filter}
+        onFilterChange={setFilter}
+      />
+      <AutomationsTable
+        flows={visibleFlows}
+        accountLabels={accountLabels}
+        actions={{
+          editorHref,
+          onDuplicate: (flow) => void duplicateFlow(flow),
+          onDelete: (flow) => void deleteFlow(flow),
+        }}
+        emptyMessage={emptyMessage}
+      />
       <DeleteTemplateDialog
         templateDeleteTarget={templateState.templateDeleteTarget}
         onOpenChange={templateState.setTemplateDeleteTarget}
         deletingTemplate={templateState.deletingTemplate}
         onDelete={() => void deleteSavedTemplate()}
       />
-    </div>
+    </Page>
   )
 }

@@ -264,6 +264,14 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   only. `ListRow` is a 36px row (44px with a description) with leading glyph,
   title, description and tabular meta, a link when given `href`. `EmptyState`
   centers a 16px icon, a one-line title, one sentence and the actions.
+  `SearchField` is the 28px search on the wash (icon, placeholder, a ring on
+  focus); `StatusDot` is the 8px dot that carries a row's state in color
+  (`ok`, `bad`, `warn`, `info`, neutral, or an outline for not started) with
+  an optional hidden label, and is the only place semantic color appears on a
+  row. A `SectionLabel` placed directly inside a `DataTable` becomes a group
+  label between rows (12px medium `--text-2`, count in `--text-4`).
+  `PageHead` `keepActions` keeps the one primary action beside the
+  description below 1024 when it has no other home.
   Prefer these over hand-built Tailwind stacks; extend the kit when a screen
   needs a pattern twice.
 - **[Command Center](./components/control):** the Control surface composed
@@ -281,6 +289,24 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   `control-chip` controls (permissions, model, mode), a 32px inverted send
   pill. Timeline messages use a 24px avatar, 13px medium name and 12px time;
   plan, command, changed-files and approval blocks are flush panels.
+- **[Automations, Sandboxes, Delivery](./components/panes/flows-pane/automations-list.tsx):**
+  the three list pages are kit pages. Automations: the page head carries the
+  counts and spend as its description, New automation as its action (kept on
+  phones), and the Flows / Triggers / Assignments row as 28px tabs; the
+  template row is four ring cards (two on phones) with a dashed Blank canvas;
+  a 28px search and a 24px chip row (All / Live / Draft / Paused / Needs
+  attention, each with its count) filter a 44px table grouped by state, needs
+  attention first; the row is a link to the editor, the trailing menu holds
+  View runs, Duplicate and Delete. Triggers and Assignments are 44px list
+  rows under the same head with kit empty states. Sandboxes: a 28px search
+  and a Live + pending / All segmented control over 44px rows (status dot,
+  repository with the branch as a chip over the sandbox id, status, preview
+  URL, last active); Open workspace, Open preview and Delete stay in the row,
+  health, observability and stop sit in its menu. Delivery: three environment
+  cards in the head above Queue / Pull requests / Deployments / Releases tabs
+  (`?tab=`); pull requests are 44px rows with the number, title over
+  repository and file count, author with an agent or human chip, +/− changes
+  and a GitHub link. Below 1024 every table stacks into cards.
 - **[App shell](./components/dashboard-shell.tsx):** a 44px chrome row (mark,
   scope switcher, 240px search pill with ⌘K, avatar menu) over a 244px sidebar
   and the content pane. The pane is inset on the sidebar surface with 8px
