@@ -56,11 +56,13 @@ test("tmux status color stays on its row through output and resize", async ({
     expect(colors.grid).toBe(colors.base);
     expect(colors.status).not.toBe(colors.base);
   };
-  await assertColors();
+  // The status row repaints after the terminal applies a new size, so the
+  // lookup retries until that row is in the DOM again.
+  await expect(assertColors).toPass();
   await page.setViewportSize({ width: 1100, height: 800 });
   paint();
   await expect(terminal).toContainText("shell-ready>");
-  await assertColors();
+  await expect(assertColors).toPass();
   await terminal.screenshot({
     path: testInfo.outputPath("terminal-colors.png"),
   });
