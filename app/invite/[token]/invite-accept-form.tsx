@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AcceptInviteResponse } from "@/app/api/invites/[token]/route";
+import { AuthFormError, AuthNote } from "@/components/auth/auth-field";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   token: string;
@@ -58,42 +61,43 @@ export function InviteAcceptForm({
   const canAccept = emailMatch || confirmMismatch;
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="auth-form">
       {!emailMatch && (
-        <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-foreground">
-          <p>
-            This invitation was sent to{" "}
-            <strong>{inviteEmail}</strong>, but you&apos;re signed in as{" "}
-            <strong>{currentEmail}</strong>.
-          </p>
-          <label className="flex cursor-pointer items-start gap-2">
+        <AuthNote tone="bad" role="status">
+          This invitation was sent to <b>{inviteEmail}</b>, but you&apos;re
+          signed in as <b>{currentEmail}</b>.
+          <label className="auth-choice mt-2">
             <input
               type="checkbox"
               checked={confirmMismatch}
               onChange={(e) => setConfirmMismatch(e.target.checked)}
-              className="mt-0.5"
             />
-            <span>
-              I want to join with my current account ({currentEmail}) instead.
+            <span className="auth-choice-text">
+              <span className="auth-choice-sub">
+                I want to join with my current account ({currentEmail})
+                instead.
+              </span>
             </span>
           </label>
-        </div>
+        </AuthNote>
       )}
 
-      {error && (
-        <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {error}
-        </div>
-      )}
+      <AuthFormError message={error} testId="invite-accept-error" />
 
-      <button
-        type="button"
-        onClick={handleAccept}
-        disabled={submitting || !canAccept}
-        className="w-full rounded-md bg-foreground px-3 py-2 text-sm font-medium text-background hover:bg-foreground/90 disabled:opacity-50"
-      >
-        {submitting ? "Joining…" : "Accept invitation"}
-      </button>
+      <div className="auth-stack">
+        <Button
+          type="button"
+          size="lg"
+          className="w-full"
+          onClick={handleAccept}
+          disabled={submitting || !canAccept}
+        >
+          {submitting ? "Joining…" : "Accept invitation"}
+        </Button>
+        <Link href="/" className="auth-minor auth-minor--center">
+          ← Home
+        </Link>
+      </div>
     </div>
   );
 }

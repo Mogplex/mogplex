@@ -3,6 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  AuthField,
+  AuthFormError,
+  AuthHelp,
+  AuthNote,
+} from "@/components/auth/auth-field";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { useMemberships } from "@/hooks/use-memberships";
 import { toast } from "@/hooks/use-toast";
@@ -27,7 +35,7 @@ import { InstallationSection } from "./_components/installation-section";
 export default function NewTeamPage() {
   const router = useRouter();
   const { mutate: mutateMemberships } = useMemberships();
-  const { isLoading: userLoading, user } = useUser();
+  const { user } = useUser();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugDirty, setSlugDirty] = useState(false);
@@ -325,127 +333,99 @@ export default function NewTeamPage() {
   const submitLabel = getSubmitLabel(progress);
 
   return (
-    <main className="bg-background flex min-h-dvh items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md">
-        <div className="text-muted-foreground mb-6 flex items-center justify-between text-xs">
-          <Link href="/" className="hover:text-foreground">
-            ← Back
-          </Link>
-          {userLoading ? null : user?.username ? (
-            <span>{user.email}</span>
-          ) : null}
-        </div>
-        <h1 className="text-foreground text-2xl font-medium">Create a team</h1>
-        <p className="text-muted-foreground mt-2 text-sm">
-          Teams share provider keys, projects, and agent rosters.
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-          <div>
-            <label
-              htmlFor="team-name"
-              className="text-foreground block text-xs font-medium"
-            >
-              Team name
-            </label>
-            <input
-              id="team-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={80}
-              required
-              className="border-border bg-card focus-visible:ring-ring mt-1 w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2"
-              placeholder="Acme Inc"
-              autoFocus
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="team-slug"
-              className="text-foreground block text-xs font-medium"
-            >
-              URL slug
-            </label>
-            <div className="border-border bg-card focus-within:ring-ring mt-1 flex items-center gap-1 rounded-md border px-3 focus-within:ring-2">
-              <span className="text-muted-foreground text-xs">
-                mogplex.com/
-              </span>
-              <input
-                id="team-slug"
-                type="text"
-                value={slug}
-                onChange={(e) => {
-                  setSlugDirty(true);
-                  setSlug(e.target.value.toLowerCase());
-                }}
-                maxLength={39}
-                required
-                className="flex-1 bg-transparent py-2 text-sm outline-none"
-                placeholder="acme"
-              />
-            </div>
-            <p
-              className={`mt-1 text-xs ${
+    <AuthShell
+      title="Create a team"
+      subtitle="Teams share provider keys, projects, and agent rosters."
+      signedInEmail={user?.email}
+      lead={
+        <Link href="/" className="auth-minor mb-3 self-start">
+          ← Back
+        </Link>
+      }
+    >
+      <form onSubmit={handleSubmit} className="auth-form">
+        <AuthField
+          id="team-name"
+          label="Team name"
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={80}
+          required
+          placeholder="Acme Inc"
+          autoFocus
+        />
+        <AuthField
+          id="team-slug"
+          label="URL slug"
+          type="text"
+          prefix="mogplex.com/"
+          value={slug}
+          onChange={(e) => {
+            setSlugDirty(true);
+            setSlug(e.target.value.toLowerCase());
+          }}
+          maxLength={39}
+          required
+          placeholder="acme"
+          help={
+            <AuthHelp
+              tone={
                 slugStatus.state === "unavailable"
-                  ? "text-destructive"
+                  ? "bad"
                   : slugStatus.state === "available"
-                    ? "text-emerald-500"
-                    : "text-muted-foreground"
-              }`}
+                    ? "ok"
+                    : undefined
+              }
             >
               {slugHelp}
-            </p>
-          </div>
+            </AuthHelp>
+          }
+        />
 
-          {installations !== null && installations.length > 0 && (
-            <InstallationSection
-              installations={installations}
-              attachInstallation={attachInstallation}
-              onAttachInstallationChange={setAttachInstallation}
-              selectedInstallationId={selectedInstallationId}
-              onSelectedInstallationIdChange={setSelectedInstallationId}
-              selectedIsOrg={selectedIsOrg}
-              bulkInvite={bulkInvite}
-              onBulkInviteChange={setBulkInvite}
-              bulkInviteRole={bulkInviteRole}
-              onBulkInviteRoleChange={setBulkInviteRole}
-              orgMembers={orgMembers}
-              orgMembersLoading={orgMembersLoading}
-              orgMembersError={orgMembersError}
-              onLoadOrgMembers={loadOrgMembers}
-              bulkInviteNeedsPreview={bulkInviteNeedsPreview}
-            />
-          )}
+        {installations !== null && installations.length > 0 && (
+          <InstallationSection
+            installations={installations}
+            attachInstallation={attachInstallation}
+            onAttachInstallationChange={setAttachInstallation}
+            selectedInstallationId={selectedInstallationId}
+            onSelectedInstallationIdChange={setSelectedInstallationId}
+            selectedIsOrg={selectedIsOrg}
+            bulkInvite={bulkInvite}
+            onBulkInviteChange={setBulkInvite}
+            bulkInviteRole={bulkInviteRole}
+            onBulkInviteRoleChange={setBulkInviteRole}
+            orgMembers={orgMembers}
+            orgMembersLoading={orgMembersLoading}
+            orgMembersError={orgMembersError}
+            onLoadOrgMembers={loadOrgMembers}
+            bulkInviteNeedsPreview={bulkInviteNeedsPreview}
+          />
+        )}
 
-          {installationsError && (
-            <p className="text-muted-foreground text-[11px]">
-              Could not load GitHub installations ({installationsError}). You
-              can attach one later from Settings.
-            </p>
-          )}
+        {installationsError && (
+          <AuthNote>
+            Could not load GitHub installations ({installationsError}). You can
+            attach one later from Settings.
+          </AuthNote>
+        )}
 
-          {error && (
-            <div className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border px-3 py-2 text-xs">
-              {error}
-            </div>
-          )}
+        <AuthFormError message={error} testId="create-team-error" />
 
-          <button
-            type="submit"
-            disabled={
-              submitting ||
-              slugStatus.state === "checking" ||
-              slugStatus.state === "unavailable" ||
-              bulkInviteNeedsPreview
-            }
-            className="bg-foreground text-background hover:bg-foreground/90 w-full rounded-md px-3 py-2 text-sm font-medium disabled:opacity-50"
-          >
-            {submitLabel}
-          </button>
-        </form>
-      </div>
-    </main>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={
+            submitting ||
+            slugStatus.state === "checking" ||
+            slugStatus.state === "unavailable" ||
+            bulkInviteNeedsPreview
+          }
+        >
+          {submitLabel}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }

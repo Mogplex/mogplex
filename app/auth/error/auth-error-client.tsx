@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { AuthNotice } from "@/components/auth/auth-notice";
+import { AuthShellFallback } from "@/components/auth/auth-shell";
+import { Button } from "@/components/ui/button";
 
 const ERROR_MESSAGES: Record<string, string> = {
   expired: "Your session has expired. Please sign in again.",
@@ -22,30 +25,23 @@ function ErrorContent() {
     ERROR_MESSAGES[code] || "Something went wrong during authentication.";
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-6">
-      <div className="flex flex-col items-center gap-5 max-w-sm w-full text-center">
-        <div className="text-xl font-mono text-foreground">
-          Authentication Error
-        </div>
-        <div className="text-sm text-muted-foreground font-mono">
-          {message}
-        </div>
-        <div className="flex gap-3">
-          <Link
-            href="/login"
-            className="px-4 py-2 text-xs font-mono border border-border rounded hover:bg-secondary transition-colors"
-          >
-            Sign in again
-          </Link>
-        </div>
-      </div>
-    </div>
+    <AuthNotice
+      title="Authentication error"
+      text={message}
+      code={code}
+      signedInEmail={null}
+      action={
+        <Button asChild size="lg">
+          <Link href="/login">Sign in again</Link>
+        </Button>
+      }
+    />
   );
 }
 
 export function AuthErrorClient() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+    <Suspense fallback={<AuthShellFallback />}>
       <ErrorContent />
     </Suspense>
   );

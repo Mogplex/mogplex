@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { Check, Link as LinkIcon } from "iconoir-react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { AuthShell } from "@/components/marketing/auth-shell";
+import { AuthNotice } from "@/components/auth/auth-notice";
+import { AuthMark, AuthShell } from "@/components/auth/auth-shell";
+import { Button } from "@/components/ui/button";
 import { auth } from "@/lib/better-auth/server";
 import { readOAuthConsent } from "@/lib/better-auth/oauth-consent";
+import { scopeInitials } from "@/lib/scope-initials";
 import { PRIVATE_NO_INDEX_ROBOTS } from "@/lib/seo";
 import { submitOAuthConsent } from "./actions";
 
@@ -37,12 +41,15 @@ export default async function OAuthConsentPage({ searchParams }: {
   const consent = await readOAuthConsent(query, context.secret);
   if (!consent) {
     return (
-      <AuthShell eyebrow="Connect an app" title="This connection request has expired.">
-        <div className="mpx-auth-card">
-          <p>Return to the app and start connecting to Mogplex again.</p>
-          <Link href="/login" className="mpx-auth-minor">Sign in to Mogplex →</Link>
-        </div>
-      </AuthShell>
+      <AuthNotice
+        title="This connection request has expired."
+        text="Return to the app and start connecting to Mogplex again."
+        action={
+          <Button asChild size="lg">
+            <Link href="/login">Sign in to Mogplex</Link>
+          </Button>
+        }
+      />
     );
   }
   const session = await auth.api.getSession({ headers: await headers() });
@@ -52,17 +59,43 @@ export default async function OAuthConsentPage({ searchParams }: {
     where: [{ field: "clientId", value: consent.clientId }],
   });
   if (!client || client.disabled) redirect("/oauth/consent");
+  const clientName = client.name || "this app";
   return (
-    <AuthShell eyebrow="Connect an app" title={<>Connect {client.name || "this app"}?</>}
-      subtitle={`Signed in as ${session.user.email}`}>
-      <form action={submitOAuthConsent.bind(null, query)} className="mpx-auth-card">
-        <p>This app is requesting permission to:</p>
-        <ul className="list-disc space-y-2 pl-5">
-          {consent.scopes.map((scope) => <li key={scope}>{SCOPE_LABELS[scope] ?? scope}</li>)}
+    <AuthShell
+      title={<>Connect {clientName}?</>}
+      subtitle={
+        <>
+          Signed in as <b>{session.user.email}</b>
+        </>
+      }
+      signedInEmail={session.user.email}
+      lead={
+        <div className="auth-pair" aria-hidden="true">
+          <AuthMark />
+          <LinkIcon width={16} height={16} />
+          <span className="auth-app">{scopeInitials(clientName)}</span>
+        </div>
+      }
+    >
+      <form action={submitOAuthConsent.bind(null, query)} className="auth-form">
+        <p className="auth-text">This app is requesting permission to:</p>
+        <ul className="auth-scopes">
+          {consent.scopes.map((scope) => (
+            <li key={scope}>
+              <Check aria-hidden width={16} height={16} />
+              {SCOPE_LABELS[scope] ?? scope}
+            </li>
+          ))}
         </ul>
-        <p className="mpx-auth-muted">You will return to {consent.destination}.</p>
-        <button type="submit" name="decision" value="allow" className="mpx-button is-primary is-small">Allow access</button>
-        <button type="submit" name="decision" value="deny" className="mpx-auth-minor">Cancel</button>
+        <p className="auth-help">You will return to {consent.destination}.</p>
+        <div className="auth-actions">
+          <Button type="submit" size="lg" name="decision" value="allow">
+            Allow access
+          </Button>
+          <Button type="submit" size="lg" variant="ghost" name="decision" value="deny">
+            Cancel
+          </Button>
+        </div>
       </form>
     </AuthShell>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
 import { trackActivation } from "@/lib/activation-tracking";
 import { authClient } from "@/lib/better-auth/client";
 import { AuthField, AuthFormError } from "./auth-field";
@@ -40,11 +41,7 @@ export function SsoForm({ next }: { next: string }) {
   }
 
   return (
-    <form
-      onSubmit={submit}
-      data-testid="sso-form"
-      className="flex flex-col gap-3.5"
-    >
+    <form onSubmit={submit} data-testid="sso-form" className="auth-form">
       <AuthField
         id="sso-email"
         label="Work email"
@@ -59,15 +56,10 @@ export function SsoForm({ next }: { next: string }) {
         maxLength={254}
         data-testid="sso-email"
       />
-      <div>
-        <button
-          type="submit"
-          disabled={isPending}
-          data-testid="sso-submit"
-          className="mpx-button is-primary is-small"
-        >
+      <div className="auth-row">
+        <Button type="submit" size="lg" disabled={isPending} data-testid="sso-submit">
           {isPending ? "Looking up your provider…" : "Continue with SSO"}
-        </button>
+        </Button>
       </div>
       <AuthFormError message={error} testId="sso-error" />
     </form>

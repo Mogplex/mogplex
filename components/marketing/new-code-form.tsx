@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { Icon } from "@/components/marketing/icons";
+import { AuthField, AuthFormError, AuthFormNotice } from "@/components/auth/auth-field";
+import { Button } from "@/components/ui/button";
 
 const ERROR_MESSAGES: Record<string, string> = {
   invalid_email: "Enter a valid email address.",
@@ -59,51 +60,33 @@ export function NewCodeForm() {
 
   if (sent) {
     return (
-      <div className="flex flex-col items-center gap-3">
-        <div className="mpx-auth-alert is-success">
-          check your inbox
-        </div>
-        <p className="mpx-auth-muted max-w-[36ch] text-center">
-          If that email matches a Mogplex account, we sent a single-use code
-          that expires in 24 hours.
-        </p>
-      </div>
+      <AuthFormNotice testId="new-code-sent">
+        <b>Check your inbox.</b> If that email matches a Mogplex account, we
+        sent a single-use code that expires in 24 hours.
+      </AuthFormNotice>
     );
   }
 
-  const disabled = isPending;
-
   return (
-    <form onSubmit={submit} className="mpx-auth-card gap-3">
-      <label className="mpx-auth-label">
-        Email
-        <input
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@example.com"
-          className="mpx-auth-input mt-2 normal-case tracking-normal"
-          disabled={disabled}
-        />
-      </label>
-
-      {error ? (
-        <div className="mpx-auth-alert is-error">
-          {error}
-        </div>
-      ) : null}
-
-      <button
-        type="submit"
-        disabled={disabled}
-        className="mpx-button is-primary is-small"
-      >
-        {isPending ? "Sending…" : "Email me a new code"}
-        {!isPending ? <Icon.ArrowRight className="h-3.5 w-3.5" /> : null}
-      </button>
+    <form onSubmit={submit} className="auth-form">
+      <AuthField
+        id="new-code-email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+        inputMode="email"
+        required
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        placeholder="you@example.com"
+        disabled={isPending}
+      />
+      <AuthFormError message={error} testId="new-code-error" />
+      <div className="auth-row">
+        <Button type="submit" size="lg" disabled={isPending}>
+          {isPending ? "Sending…" : "Email me a new code"}
+        </Button>
+      </div>
     </form>
   );
 }

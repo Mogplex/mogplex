@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AuthNotice } from "@/components/auth/auth-notice";
+import { Button } from "@/components/ui/button";
 import { getProfileId } from "@/lib/auth";
 import { PRIVATE_NO_INDEX_ROBOTS } from "@/lib/seo";
 import { consumeSlackUserLinkToken } from "@/lib/slack/installations";
@@ -32,12 +34,15 @@ function SlackLinkNotice({
   description: string;
 }) {
   return (
-    <main className="bg-background text-foreground min-h-dvh p-6">
-      <div className="mx-auto mt-24 max-w-md space-y-2">
-        <h1 className="text-lg font-semibold">{title}</h1>
-        <p className="text-muted-foreground text-sm">{description}</p>
-      </div>
-    </main>
+    <AuthNotice
+      title={title}
+      text={description}
+      action={
+        <Button asChild size="lg">
+          <a href="slack://open">Return to Slack</a>
+        </Button>
+      }
+    />
   );
 }
 

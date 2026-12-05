@@ -3,8 +3,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import {
+  AuthFoot,
+  AuthShell,
+  AuthShellFallback,
+} from "@/components/auth/auth-shell";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
-import { AuthShell } from "@/components/marketing/auth-shell";
 
 function ResetPasswordContent() {
   const params = useSearchParams();
@@ -15,30 +19,23 @@ function ResetPasswordContent() {
 
   return (
     <AuthShell
-      eyebrow="Reset password"
-      title={<>Choose a new password.</>}
+      title="Choose a new password"
       subtitle="Your new password signs you in on every device."
-      footer={
-        <div>
-          Back to{" "}
-          <Link
-            href="/login"
-          >
-            sign in
-          </Link>
-        </div>
+      signedInEmail={null}
+      foot={
+        <AuthFoot>
+          Back to <Link href="/login">sign in</Link>
+        </AuthFoot>
       }
     >
-      <div className="mpx-auth-card">
-        <ResetPasswordForm token={token} />
-      </div>
+      <ResetPasswordForm token={token} />
     </AuthShell>
   );
 }
 
 export function ResetPasswordPageClient() {
   return (
-    <Suspense fallback={<div className="mpx-landing min-h-dvh" />}>
+    <Suspense fallback={<AuthShellFallback />}>
       <ResetPasswordContent />
     </Suspense>
   );

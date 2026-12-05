@@ -1,5 +1,6 @@
 "use client";
 
+import { NavArrowDown } from "iconoir-react";
 import type { BulkInviteRole } from "@/app/api/teams/[teamId]/invites/bulk/route";
 import type { Installation, OrgMembersResponse } from "../types";
 import { BulkInviteSection } from "./bulk-invite-section";
@@ -44,48 +45,49 @@ export function InstallationSection({
   }
 
   return (
-    <div className="border-border bg-card/40 space-y-3 rounded-md border p-3">
-      <label className="flex items-start gap-2">
+    <div className="auth-block">
+      <label className="auth-choice">
         <input
           type="checkbox"
           checked={attachInstallation}
           onChange={(e) => onAttachInstallationChange(e.target.checked)}
-          className="mt-0.5"
         />
-        <span>
-          <span className="text-foreground block text-xs font-medium">
-            Attach a GitHub installation
-          </span>
-          <span className="text-muted-foreground block text-[11px]">
+        <span className="auth-choice-text">
+          <span className="auth-choice-title">Attach a GitHub installation</span>
+          <span className="auth-choice-sub">
             Lets this team see repos installed under the selected account.
           </span>
         </span>
       </label>
 
       {attachInstallation && (
-        <select
-          value={
-            selectedInstallationId !== null
-              ? String(selectedInstallationId)
-              : ""
-          }
-          onChange={(e) =>
-            onSelectedInstallationIdChange(
-              e.target.value ? Number(e.target.value) : null
-            )
-          }
-          className="border-border bg-card focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2"
-        >
-          {installations.map((inst) => (
-            <option
-              key={inst.installation_id}
-              value={String(inst.installation_id)}
-            >
-              {inst.account_login ?? `Installation ${inst.installation_id}`} (
-              {inst.scope_label || inst.target_type || "Account"})
-            </option>
-          ))}
-        </select>
+        <div className="auth-input-wrap auth-select">
+          <select
+            aria-label="GitHub installation"
+            value={
+              selectedInstallationId !== null
+                ? String(selectedInstallationId)
+                : ""
+            }
+            onChange={(e) =>
+              onSelectedInstallationIdChange(
+                e.target.value ? Number(e.target.value) : null
+              )
+            }
+            className="auth-input"
+          >
+            {installations.map((inst) => (
+              <option
+                key={inst.installation_id}
+                value={String(inst.installation_id)}
+              >
+                {inst.account_login ?? `Installation ${inst.installation_id}`} (
+                {inst.scope_label || inst.target_type || "Account"})
+              </option>
+            ))}
+          </select>
+          <NavArrowDown aria-hidden width={16} height={16} className="auth-select-icon" />
+        </div>
       )}
 
       {attachInstallation && selectedIsOrg && (

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-
+import Link from "next/link";
+import { AuthNotice } from "@/components/auth/auth-notice";
+import { Button } from "@/components/ui/button";
 import { verifyUnsubscribeToken } from "@/lib/email/unsubscribe";
 
 import { UnsubscribeConfirmForm } from "./unsubscribe-confirm-form";
@@ -31,30 +33,22 @@ export default async function UnsubscribePage({
   const token = firstParam(params.t);
   const verified = verifyUnsubscribeToken(email, token);
 
-  return (
-    <main className="min-h-screen bg-background text-foreground font-mono">
-      <div className="max-w-md mx-auto px-6 py-20 space-y-6">
-        <h1 className="text-2xl text-primary">Unsubscribe</h1>
+  if (!verified.ok) {
+    return (
+      <AuthNotice
+        title="This unsubscribe link isn't valid"
+        text="The link may have been copied incorrectly, or it was generated under a previous signing key. If you keep getting Mogplex email you didn't ask for, reply to that message and we'll remove you manually."
+        signedInEmail={null}
+        action={
+          <Button asChild size="lg">
+            <Link href="/">Return to Mogplex</Link>
+          </Button>
+        }
+      />
+    );
+  }
 
-        {verified.ok ? (
-          <UnsubscribeConfirmForm
-            email={verified.email}
-            token={token ?? ""}
-          />
-        ) : (
-          <div className="space-y-3 text-sm leading-relaxed">
-            <p className="text-foreground">
-              This unsubscribe link isn&apos;t valid.
-            </p>
-            <p className="text-muted-foreground">
-              The link may have been copied incorrectly, or it was generated
-              under a previous signing key. If you keep getting Mogplex email
-              you didn&apos;t ask for, reply to that message and we&apos;ll
-              remove you manually.
-            </p>
-          </div>
-        )}
-      </div>
-    </main>
+  return (
+    <UnsubscribeConfirmForm email={verified.email} token={token ?? ""} />
   );
 }

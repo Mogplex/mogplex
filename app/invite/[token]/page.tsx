@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
+import { Mail } from "iconoir-react";
 import Link from "next/link";
+import { AuthHelp, AuthNote } from "@/components/auth/auth-field";
+import { AuthNotice } from "@/components/auth/auth-notice";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { SocialButtons } from "@/components/auth/social-buttons";
+import { Button } from "@/components/ui/button";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getProfileId } from "@/lib/auth";
+import { scopeInitials } from "@/lib/scope-initials";
 import { PRIVATE_NO_INDEX_ROBOTS } from "@/lib/seo";
 import { InviteAcceptForm } from "./invite-accept-form";
 
@@ -35,6 +42,15 @@ function isInviteExpired(expiresAt: string): boolean {
   return new Date(expiresAt).getTime() < Date.now();
 }
 
+// Rendered on the server, so a fixed locale and zone keep the date the same
+// for every reader instead of following the server's own settings.
+const expiryFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 async function loadCurrentEmail(): Promise<string | null> {
   const profileId = await getProfileId();
   if (!profileId) return null;
@@ -46,15 +62,11 @@ async function loadCurrentEmail(): Promise<string | null> {
   return (profile?.email as string | null) ?? null;
 }
 
-function InviteShell({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="flex min-h-dvh items-center justify-center bg-background px-6 py-12">
-      <div className="w-full max-w-md rounded-lg border border-border bg-card p-8 shadow-sm">
-        {children}
-      </div>
-    </main>
-  );
-}
+const homeAction = (
+  <Button asChild size="lg">
+    <Link href="/">Home</Link>
+  </Button>
+);
 
 export default async function InviteAcceptPage({
   params,
@@ -66,23 +78,11 @@ export default async function InviteAcceptPage({
 
   if (!invite) {
     return (
-      <InviteShell>
-        <h1 className="text-xl font-medium text-foreground">
-          Invitation not found
-        </h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          This invitation link is invalid. Ask whoever sent it to send a fresh
-          one.
-        </p>
-        <div className="mt-6">
-          <Link
-            href="/"
-            className="text-xs text-muted-foreground hover:text-foreground"
-          >
-            ← Home
-          </Link>
-        </div>
-      </InviteShell>
+      <AuthNotice
+        title="Invitation not found"
+        text="This invitation link is invalid. Ask whoever sent it to send a fresh one."
+        action={homeAction}
+      />
     );
   }
 
@@ -93,6 +93,7 @@ export default async function InviteAcceptPage({
     .single();
 
   const teamName = (team?.name as string | null) || "the team";
+  const teamSlug = (team?.slug as string | null) ?? null;
 
   const { data: inviter } = invite.invited_by_user_id
     ? await supabaseAdmin
@@ -109,29 +110,21 @@ export default async function InviteAcceptPage({
 
   const expired = isInviteExpired(invite.expires_at);
   const alreadyAccepted = Boolean(invite.accepted_at);
+  const expiresOn = expiryFormat.format(new Date(invite.expires_at));
 
   if (expired || alreadyAccepted) {
     return (
-      <InviteShell>
-        <h1 className="text-xl font-medium text-foreground">
-          {alreadyAccepted ? "Invitation already accepted" : "Invitation expired"}
-        </h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          {alreadyAccepted
+      <AuthNotice
+        title={
+          alreadyAccepted ? "Invitation already accepted" : "Invitation expired"
+        }
+        text={
+          alreadyAccepted
             ? `This invitation to ${teamName} has already been used.`
-            : `This invitation to ${teamName} expired on ${new Date(
-                invite.expires_at
-              ).toLocaleDateString()}. Ask an admin to send a fresh one.`}
-        </p>
-        <div className="mt-6">
-          <Link
-            href="/"
-            className="text-xs text-muted-foreground hover:text-foreground"
-          >
-            ← Home
-          </Link>
-        </div>
-      </InviteShell>
+            : `This invitation to ${teamName} expired on ${expiresOn}. Ask an admin to send a fresh one.`
+        }
+        action={homeAction}
+      />
     );
   }
 
@@ -140,36 +133,58 @@ export default async function InviteAcceptPage({
   const loggedIn = currentEmail !== null;
   const emailMatch =
     loggedIn && currentEmail!.toLowerCase() === inviteEmail;
+  const roleLabel =
+    invite.role.charAt(0).toUpperCase() + invite.role.slice(1);
 
   return (
-    <InviteShell>
-      <h1 className="text-xl font-medium text-foreground">
-        Join {teamName} on Mogplex
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {inviterName ? `${inviterName} invited you ` : "You were invited "}to
-        join <strong className="text-foreground">{teamName}</strong> as a{" "}
-        <strong className="text-foreground">{invite.role}</strong>.
-      </p>
-      <div className="mt-5 rounded-md border border-border bg-background/40 p-3 text-xs text-muted-foreground">
-        Invitation sent to{" "}
-        <span className="text-foreground">{inviteEmail}</span>
-      </div>
+    <AuthShell
+      title={`Join ${teamName} on Mogplex`}
+      subtitle={
+        <>
+          {inviterName ? `${inviterName} invited you ` : "You were invited "}to
+          join <b>{teamName}</b> as a <b>{invite.role}</b>.
+        </>
+      }
+      signedInEmail={currentEmail}
+      lead={
+        <span className="auth-tile" aria-hidden="true">
+          {scopeInitials(teamName)}
+        </span>
+      }
+    >
+      <dl className="auth-props">
+        <div>
+          <dt>Team</dt>
+          <dd>
+            {teamName}
+            {teamSlug ? ` · mogplex.com/${teamSlug}` : ""}
+          </dd>
+        </div>
+        <div>
+          <dt>Role</dt>
+          <dd>{roleLabel}</dd>
+        </div>
+        <div>
+          <dt>Invited by</dt>
+          <dd>{inviterName ?? "A team admin"}</dd>
+        </div>
+        <div>
+          <dt>Expires</dt>
+          <dd>{expiresOn}</dd>
+        </div>
+      </dl>
+      <AuthNote icon={<Mail aria-hidden width={16} height={16} />}>
+        Invitation sent to <b>{inviteEmail}</b>
+      </AuthNote>
 
       {!loggedIn ? (
-        <div className="mt-6 space-y-3">
-          { }
-          <a
-            href={`/api/auth/login/github?next=${encodeURIComponent(
-              `/invite/${token}`
-            )}`}
-            className="block w-full rounded-md bg-foreground px-3 py-2 text-center text-sm font-medium text-background hover:bg-foreground/90"
-          >
-            Continue with GitHub
-          </a>
-          <p className="text-center text-xs text-muted-foreground">
-            Sign in to accept this invitation.
-          </p>
+        <div className="auth-stack">
+          <SocialButtons
+            next={`/invite/${token}`}
+            source="invite_page"
+            primary="github"
+          />
+          <AuthHelp>Sign in to accept this invitation.</AuthHelp>
         </div>
       ) : (
         <InviteAcceptForm
@@ -179,6 +194,6 @@ export default async function InviteAcceptPage({
           currentEmail={currentEmail!}
         />
       )}
-    </InviteShell>
+    </AuthShell>
   );
 }

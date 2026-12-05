@@ -1,11 +1,17 @@
 "use client";
 
 import { Suspense } from "react";
+import { CheckCircle } from "iconoir-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { AuthNote } from "@/components/auth/auth-field";
+import {
+  AuthFoot,
+  AuthShell,
+  AuthShellFallback,
+} from "@/components/auth/auth-shell";
 import { SignedInPanel } from "@/components/auth/signed-in-panel";
 import { SocialButtons } from "@/components/auth/social-buttons";
-import { AuthShell } from "@/components/marketing/auth-shell";
 import { useSession } from "@/lib/better-auth/client";
 import {
   checkoutPath,
@@ -24,66 +30,76 @@ function SignupContent() {
   const next = planNext ?? resolveLoginNext(params.get("next"));
   const summary = plan ? planIntentSummary(plan) : null;
   const { data: session } = useSession();
+  const email = session?.user?.email ?? null;
 
   return (
     <AuthShell
-      eyebrow="Generally available"
       title="Start now."
-      subtitle={
-        <>
-          Create your account with GitHub, Google, or Microsoft, then confirm the Individual plan you chose.
-          Your plan sets parallel agent runs, Storage, and Inference. Each $1 of
-          inference credit pays for $1 of model usage.{" "}
-          <Link href="/pricing">See the full rate card.</Link>
-        </>
-      }
+      subtitle="Create your account with GitHub, Google, or Microsoft, then confirm the Individual plan you chose."
+      signedInEmail={email}
       notice={
         summary ? (
-          <div className="mpx-auth-alert is-success" data-testid="plan-chip">
-            {summary.name}: {summary.monthlyPrice}/month, {summary.concurrency}{" "}
-            parallel agent runs, {summary.retainedDataGb} GB Storage.
-            Checkout comes after this step. {" "}
-            <Link href="/pricing">change plan</Link>
-          </div>
+          <AuthNote
+            icon={<CheckCircle aria-hidden width={16} height={16} />}
+            testId="plan-chip"
+          >
+            <b>{summary.name}</b>: {summary.monthlyPrice}/month,{" "}
+            {summary.concurrency} parallel agent runs, {summary.retainedDataGb}{" "}
+            GB Storage. Checkout comes after this step.{" "}
+            <Link href="/pricing">Change plan</Link>
+          </AuthNote>
         ) : null
       }
-      footer={
-        <div>
-          Already have an account?{" "}
-          <Link
-            href={planNext ? `/login?next=${encodeURIComponent(planNext)}` : "/login"}
-          >
-            Sign in
-          </Link>
-        </div>
+      legal={
+        email ? undefined : (
+          <>
+            By creating an account, you agree to the{" "}
+            <Link href="/terms">Terms of Service</Link> and{" "}
+            <Link href="/privacy">Privacy Policy</Link>.
+          </>
+        )
+      }
+      legalTestId="signup-legal"
+      foot={
+        <>
+          <AuthFoot>
+            Already have an account?{" "}
+            <Link
+              href={
+                planNext ? `/login?next=${encodeURIComponent(planNext)}` : "/login"
+              }
+            >
+              Sign in
+            </Link>
+          </AuthFoot>
+          <AuthFoot>
+            Prefer to read the code first?{" "}
+            <a href="https://github.com/mogplex/mogplex">
+              github.com/mogplex/mogplex →
+            </a>
+          </AuthFoot>
+        </>
       }
     >
-      <div className="mpx-auth-card">
-        {session?.user ? (
-          <SignedInPanel email={session.user.email} next={next} />
-        ) : (
-          <>
-            <SocialButtons next={next} source="signup_page" />
-            <p className="mpx-auth-muted" data-testid="signup-legal">
-              By creating an account, you agree to the{" "}
-              <Link href="/terms">Terms of Service</Link> and{" "}
-              <Link href="/privacy">Privacy Policy</Link>.
-            </p>
-          </>
-        )}
-      </div>
-      <p className="mpx-auth-foot">
-        Prefer to read the code first?{" "}
-        <a href="https://github.com/mogplex/mogplex">
-          github.com/mogplex/mogplex →
-        </a>
-      </p>
+      {email ? (
+        <SignedInPanel email={email} next={next} />
+      ) : (
+        <>
+          <SocialButtons next={next} source="signup_page" primary="github" />
+          <p className="auth-text auth-rule">
+            Your plan sets parallel agent runs, Storage, and Inference. Each $1
+            of inference credit pays for $1 of model usage.{" "}
+            <Link href="/pricing">See the full rate card.</Link>
+          </p>
+        </>
+      )}
     </AuthShell>
   );
 }
+
 export function SignupPageClient() {
   return (
-    <Suspense fallback={<div className="mpx-landing min-h-dvh" />}>
+    <Suspense fallback={<AuthShellFallback />}>
       <SignupContent />
     </Suspense>
   );

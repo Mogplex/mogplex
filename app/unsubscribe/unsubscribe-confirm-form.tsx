@@ -1,6 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
+import { AuthFormError } from "@/components/auth/auth-field";
+import { AuthNotice } from "@/components/auth/auth-notice";
+import { Button } from "@/components/ui/button";
 
 import { unsubscribeAction } from "./actions";
 
@@ -33,66 +37,66 @@ export function UnsubscribeConfirmForm({
 
   if (state.kind === "done") {
     return (
-      <div className="space-y-3 text-sm leading-relaxed">
-        <p className="text-foreground">
-          <strong>{state.email}</strong> has been unsubscribed.
-        </p>
-        <p className="text-muted-foreground">
-          You won&apos;t receive further email from Mogplex, including new
-          access codes. If you change your mind, reply to a past message and
-          we&apos;ll re-add you.
-        </p>
-      </div>
+      <AuthNotice
+        title={
+          <>
+            <b>{state.email}</b> is unsubscribed
+          </>
+        }
+        text="You won't receive further email from Mogplex, including new access codes. If you change your mind, reply to a past message and we'll re-add you."
+        signedInEmail={null}
+        action={
+          <Button asChild size="lg">
+            <Link href="/">Return to Mogplex</Link>
+          </Button>
+        }
+      />
     );
   }
 
   return (
-    <form
-      className="space-y-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        startTransition(async () => {
-          const result = await unsubscribeAction(formData);
-          if (result.ok) {
-            setState({ kind: "done", email: result.email });
-            return;
-          }
-          setState({
-            kind: "error",
-            message:
-              result.reason === "invalid_token"
-                ? "This link is no longer valid."
-                : "Something went wrong. Please try again in a moment.",
-          });
-        });
-      }}
+    <AuthNotice
+      title={
+        <>
+          Unsubscribe <b>{email}</b>?
+        </>
+      }
+      text="This stops every message from Mogplex, including new sign-in and access codes. You won't be able to use email-based sign-in for this address until we re-add you."
+      signedInEmail={null}
     >
-      <input type="hidden" name="email" value={email} />
-      <input type="hidden" name="t" value={token} />
-
-      <div className="space-y-3 text-sm leading-relaxed">
-        <p className="text-foreground">
-          Unsubscribe <strong>{email}</strong> from all Mogplex email?
-        </p>
-        <p className="text-muted-foreground">
-          This stops every message — including new sign-in / access codes.
-          You won&apos;t be able to use email-based sign-in for this address
-          until we re-add you.
-        </p>
-      </div>
-
-      {state.kind === "error" ? (
-        <p className="text-sm text-destructive">{state.message}</p>
-      ) : null}
-
-      <button
-        type="submit"
-        disabled={pending}
-        className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
+      <form
+        className="auth-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const formData = new FormData(event.currentTarget);
+          startTransition(async () => {
+            const result = await unsubscribeAction(formData);
+            if (result.ok) {
+              setState({ kind: "done", email: result.email });
+              return;
+            }
+            setState({
+              kind: "error",
+              message:
+                result.reason === "invalid_token"
+                  ? "This link is no longer valid."
+                  : "Something went wrong. Please try again in a moment.",
+            });
+          });
+        }}
       >
-        {pending ? "Unsubscribing…" : "Confirm unsubscribe"}
-      </button>
-    </form>
+        <input type="hidden" name="email" value={email} />
+        <input type="hidden" name="t" value={token} />
+        <AuthFormError
+          message={state.kind === "error" ? state.message : null}
+          testId="unsubscribe-error"
+        />
+        <div className="auth-actions">
+          <Button type="submit" size="lg" disabled={pending}>
+            {pending ? "Unsubscribing…" : "Confirm unsubscribe"}
+          </Button>
+        </div>
+      </form>
+    </AuthNotice>
   );
 }

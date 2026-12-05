@@ -1,6 +1,9 @@
 "use client";
 
+import { NavArrowDown } from "iconoir-react";
 import type { BulkInviteRole } from "@/app/api/teams/[teamId]/invites/bulk/route";
+import { AuthHelp, AuthNote } from "@/components/auth/auth-field";
+import { Button } from "@/components/ui/button";
 import type { OrgMembersResponse } from "../types";
 
 type BulkInviteSectionProps = {
@@ -31,83 +34,76 @@ export function BulkInviteSection({
     : null;
 
   return (
-    <div className="border-border space-y-2 border-t pt-3">
-      <label className="flex items-start gap-2">
+    <>
+      <label className="auth-choice">
         <input
           type="checkbox"
           checked={bulkInvite}
           onChange={(e) => onBulkInviteChange(e.target.checked)}
-          className="mt-0.5"
         />
-        <span>
-          <span className="text-foreground block text-xs font-medium">
-            Send invites to org members
-          </span>
-          <span className="text-muted-foreground block text-[11px]">
+        <span className="auth-choice-text">
+          <span className="auth-choice-title">Send invites to org members</span>
+          <span className="auth-choice-sub">
             One-time. We will not keep this in sync with GitHub.
           </span>
         </span>
       </label>
 
       {bulkInvite && (
-        <div className="space-y-2 pl-6">
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground text-[11px]">
-              Invite as:
-            </span>
-            <select
-              value={bulkInviteRole}
-              onChange={(e) =>
-                onBulkInviteRoleChange(e.target.value as BulkInviteRole)
-              }
-              className="border-border bg-card focus-visible:ring-ring rounded-md border px-2 py-1 text-xs outline-none focus-visible:ring-2"
-            >
-              <option value="developer">Developer</option>
-              <option value="viewer">Viewer</option>
-              <option value="admin">Admin</option>
-            </select>
+        <div className="auth-stack pl-[26px]">
+          <div className="auth-row">
+            <span className="auth-help">Invite as</span>
+            <div className="auth-input-wrap auth-select h-8 w-36">
+              <select
+                aria-label="Role for org invites"
+                value={bulkInviteRole}
+                onChange={(e) =>
+                  onBulkInviteRoleChange(e.target.value as BulkInviteRole)
+                }
+                className="auth-input text-sm"
+              >
+                <option value="developer">Developer</option>
+                <option value="viewer">Viewer</option>
+                <option value="admin">Admin</option>
+              </select>
+              <NavArrowDown aria-hidden width={16} height={16} className="auth-select-icon" />
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onLoadOrgMembers}
-            disabled={orgMembersLoading}
-            className="border-border text-foreground hover:bg-secondary rounded-md border px-2 py-1 text-xs disabled:opacity-50"
-          >
-            {orgMembersLoading
-              ? "Loading members..."
-              : orgMembers
-                ? "Refresh members"
-                : "Preview members"}
-          </button>
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onLoadOrgMembers}
+              disabled={orgMembersLoading}
+            >
+              {orgMembersLoading
+                ? "Loading members..."
+                : orgMembers
+                  ? "Refresh members"
+                  : "Preview members"}
+            </Button>
+          </div>
 
-          {orgMembersError && (
-            <p className="text-destructive text-[11px]">{orgMembersError}</p>
-          )}
+          {orgMembersError && <AuthHelp tone="bad">{orgMembersError}</AuthHelp>}
 
           {bulkInviteNeedsPreview && !orgMembersError && !orgMembersLoading && (
-            <p className="text-[11px] text-amber-500">
+            <AuthNote>
               Preview members before creating the team so invites can be sent.
-            </p>
+            </AuthNote>
           )}
 
           {orgMembers && orgMembersWithEmail !== null && (
-            <p className="text-muted-foreground text-[11px]">
+            <AuthHelp>
               {orgMembersWithEmail} member
               {orgMembersWithEmail === 1 ? "" : "s"} with a public email
-              {orgMembers.no_email_count > 0 ? (
-                <>
-                  {" · "}
-                  <span className="text-amber-500">
-                    {orgMembers.no_email_count} have no public email (invite
-                    manually)
-                  </span>
-                </>
-              ) : null}
-            </p>
+              {orgMembers.no_email_count > 0
+                ? ` · ${orgMembers.no_email_count} have no public email (invite manually)`
+                : null}
+            </AuthHelp>
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }
