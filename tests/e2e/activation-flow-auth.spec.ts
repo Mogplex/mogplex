@@ -11,7 +11,6 @@ test("legacy beta login redirects to current sign-in and preserves the destinati
   await page.goto("/login/beta?next=%2Finvite%2Fexample");
   await expect(page).toHaveURL(/\/login\?next=%2Finvite%2Fexample$/);
   await expect(page.getByTestId("signin-form")).toBeVisible();
-  await expect(page.getByTestId("waitlist-gate-form")).toHaveCount(0);
 });
 
 test("current login CTA tracks login_started without the retired waitlist", async ({

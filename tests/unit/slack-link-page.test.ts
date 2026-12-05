@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 async function loadSlackLinkPage() {
   // These imports are intentionally module-cached; keep env defaults stable here.
@@ -34,4 +36,24 @@ test("Slack login redirect keeps the validated token inside a same-origin next p
 
   assert.equal(url.pathname, "/login");
   assert.equal(url.searchParams.get("next"), `/slack/link?token=${validToken}`);
+});
+
+test("a successful Slack link renders the status notice with both ways out instead of redirecting", async () => {
+  const { SlackLinkedNotice } = await loadSlackLinkPage();
+  const html = renderToStaticMarkup(
+    createElement(SlackLinkedNotice, { signedInEmail: "person@example.com" })
+  );
+
+  assert.match(
+    html,
+    /<section class="auth-panel" aria-labelledby="auth-title" role="status">/
+  );
+  assert.match(
+    html,
+    /<h1 class="auth-title" id="auth-title">Slack linked<\/h1>/
+  );
+  assert.match(html, /<a[^>]*href="slack:\/\/open"[^>]*>Return to Slack<\/a>/);
+  assert.match(html, /<a[^>]*href="\/connections"[^>]*>Open connections<\/a>/);
+  assert.match(html, /person@example\.com/);
+  assert.doesNotMatch(html, /slack=linked/);
 });
