@@ -1,0 +1,256 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { McpServer } from "@/components/settings/mcp-servers/types";
+import { enableScopedE2EAuth, scopedPath } from "./helpers/auth";
+import {
+  fulfillJson,
+  mockSettingsShell,
+} from "./helpers/billing-settings-fixtures";
+import { model } from "./helpers/theme-settings-fixtures";
+
+// Computed sizes retry until layout settles; a bounding box read
+// mid-transition is off by a hundred-thousandth of a pixel.
+const px = (locator: Locator, property: "height" | "width", size: number) =>
+  expect(locator).toHaveCSS(property, `${size}px`);
+
+const gridColumns = (locator: Locator) =>
+  locator.evaluate(
+    (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length
+  );
+
+const pageWidth = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth);
+
+const fallback = { ...model, id: "openai/one", name: "One" };
+const spare = { ...model, id: "openai/two", name: "Two" };
+const catalog = [model, fallback, spare];
+
+async function openModels(page: Page, path: string) {
+  await enableScopedE2EAuth(page);
+  await mockSettingsShell(page);
+  await page.route("**/api/models", (route) =>
+    fulfillJson(route, { models: catalog, catalog })
+  );
+  await page.route("**/api/models/provider-icons", (route) =>
+    fulfillJson(route, { providers: [] })
+  );
+  await page.route("**/api/settings/model-chain", (route) =>
+    fulfillJson(route, { primary: model.id, fallbacks: [fallback.id] })
+  );
+  await page.route("**/api/settings/model-targets", (route) =>
+    fulfillJson(route, {
+      surfaces: ["chat", "slack", "cli", "control", "agents"].map((id) => ({
+        id,
+        model: model.id,
+        followsPrimary: id !== "slack",
+      })),
+    })
+  );
+  await page.goto(scopedPath(path));
+}
+
+const connection = {
+  id: "conn-linear",
+  user_id: "user-1",
+  name: "Linear",
+  type: "mcp_server",
+  base_url: null,
+  auth_type: "oauth",
+  auth_header: null,
+  mcp_transport: "http",
+  mcp_url: "https://mcp.linear.app/mcp",
+  description: "Issues, projects, cycles, and team workflows",
+  is_enabled: true,
+  approval_mode: "auto",
+  health_status: "healthy",
+  scope: "global",
+  repo_id: null,
+  oauth_client_id: null,
+  oauth_authorize_url: null,
+  oauth_token_url: null,
+  oauth_scopes: null,
+  oauth_authorized_at: "2026-12-01T10:00:00Z",
+  oauth_token_expires_at: null,
+  source_preset: "linear",
+  last_tested_at: "2026-12-04T10:00:00Z",
+  last_test_error: null,
+  last_test_http_status: 200,
+  last_test_tool_count: 38,
+  created_at: "2026-12-01T10:00:00Z",
+  updated_at: "2026-12-04T10:00:00Z",
+};
+
+const server: McpServer = {
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Documentation",
+  enabled: true,
+  transport: "http",
+  command: null,
+  args: [],
+  envPlain: {},
+  envSecretNames: [],
+  url: "https://docs.example.com/mcp",
+  headerPlain: {},
+  headerSecretNames: ["Authorization"],
+  extra: {},
+  createdAt: "2026-09-22T01:00:00Z",
+  updatedAt: "2026-09-22T01:00:00Z",
+};
+
+async function openConnections(page: Page, query = "") {
+  await enableScopedE2EAuth(page);
+  await mockSettingsShell(page);
+  await page.route("**/api/connections", (route) =>
+    fulfillJson(route, { connections: [connection] })
+  );
+  await page.route("**/api/mcp-servers", (route) =>
+    fulfillJson(route, { servers: [server] })
+  );
+  await page.goto(scopedPath(`connections${query}`));
+}
+
+test.describe("Models on the kit", () => {
+  test("desktop: 28px tabs and filters, four tiles, 44px rows and the floating chain bar", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openModels(page, "models/catalog");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Models" })
+    ).toBeVisible();
+    await px(page.getByTestId("models-tab-catalog"), "height", 28);
+    expect(await gridColumns(page.getByTestId("models-tiles"))).toBe(4);
+    await expect(
+      page.getByTestId("models-recommendation-freshness")
+    ).toContainText("3 of 3 models");
+    await px(
+      page.locator(".app-search", { has: page.getByTestId("models-search") }),
+      "height",
+      28
+    );
+    await px(page.getByTestId("models-provider-filter"), "height", 28);
+    const row = page.getByTestId("models-row").first();
+    await px(row, "height", 44);
+    await expect(row).toContainText(model.id);
+
+    await page.getByTestId(`models-add-fallback-${spare.id}`).click();
+    const bar = page.getByTestId("models-chain-draft-bar");
+    await expect(bar).toHaveCSS("position", "sticky");
+    await expect(bar).toContainText("Routing chain changed");
+    await expect(page.getByTestId("models-draft-indicator")).toBeVisible();
+  });
+
+  test("desktop: configuration is two columns with the chain editor capped at 760px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openModels(page, "models/configuration");
+
+    expect(await gridColumns(page.getByTestId("models-configuration"))).toBe(2);
+    const chain = page.getByRole("region", { name: "Default and fallbacks" });
+    await expect(chain).toContainText("1 of 4 fallbacks");
+    expect((await chain.boundingBox())!.width).toBeLessThanOrEqual(760);
+    await px(
+      chain.getByRole("button", { name: "Primary", exact: true }),
+      "height",
+      28
+    );
+    const steps = page
+      .getByTestId("models-routing-preview")
+      .getByRole("listitem");
+    await expect(steps).toHaveCount(2);
+    await px(steps.first(), "height", 44);
+    await expect(
+      page.getByRole("region", { name: "Defaults by surface" })
+    ).toContainText("1 override");
+    await expect(
+      page.getByRole("heading", { name: "Catalog policy" })
+    ).toBeVisible();
+  });
+
+  test("phone: tiles go two-up, rows become cards, the chain bar spans the screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openModels(page, "models/catalog");
+
+    await expect(page.locator(".app-chrome-title")).toHaveText("Models");
+    expect(await gridColumns(page.getByTestId("models-tiles"))).toBe(2);
+    const row = page.getByTestId("models-row").first();
+    await expect(row).toHaveCSS("display", "flex");
+    await expect(row).toContainText("In $1.25");
+    await expect(row.getByText(model.id)).toBeHidden();
+    expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+
+    await page.getByTestId(`models-add-fallback-${spare.id}`).click();
+    const bounds = await page
+      .getByTestId("models-chain-draft-bar")
+      .boundingBox();
+    expect(bounds?.width).toBe(390);
+    expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+  });
+});
+
+test.describe("Connections on the kit", () => {
+  test("desktop: 28px tabs, presets three across beside the Slack panel, 44px rows, server cards", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openConnections(page);
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Connections" })
+    ).toBeVisible();
+    await px(page.getByRole("tab", { name: "Integrations" }), "height", 28);
+    expect(
+      await gridColumns(page.getByTestId("connections-integrations"))
+    ).toBe(2);
+    expect(await gridColumns(page.getByTestId("connections-presets"))).toBe(3);
+    const row = page.locator(`[data-connection-id="${connection.id}"]`);
+    await px(row, "height", 44);
+    await expect(row).toContainText("38 tools");
+    await expect(page.getByTestId("connections-slack")).toContainText(
+      "Install to Slack"
+    );
+    await px(
+      page.getByRole("button", { name: "Add Connection" }),
+      "height",
+      28
+    );
+
+    await page.getByRole("tab", { name: "MCP Servers", exact: true }).click();
+    await px(page.getByRole("button", { name: "Add server" }), "height", 32);
+    const card = page.getByTestId(`mcp-server-${server.id}`);
+    await expect(card).toContainText("https://docs.example.com/mcp");
+    await expect(card).toContainText("1 saved secret");
+    await expect(
+      card.getByRole("switch", { name: "Documentation enabled" })
+    ).toBeChecked();
+    await px(
+      card.getByRole("button", { name: "Test connection", exact: true }),
+      "height",
+      28
+    );
+  });
+
+  test("phone: presets two-up, the table stacks, both tabs fit the screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openConnections(page);
+
+    await expect(page.locator(".app-chrome-title")).toHaveText("Connections");
+    expect(
+      await gridColumns(page.getByTestId("connections-integrations"))
+    ).toBe(1);
+    expect(await gridColumns(page.getByTestId("connections-presets"))).toBe(2);
+    const row = page.locator(`[data-connection-id="${connection.id}"]`);
+    await expect(row).toHaveCSS("display", "flex");
+    await expect(row).toContainText("Linear");
+    expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+
+    await page.getByRole("tab", { name: "MCP Servers", exact: true }).click();
+    await expect(page.getByTestId(`mcp-server-${server.id}`)).toBeVisible();
+    expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+  });
+});

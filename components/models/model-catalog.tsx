@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchField, Segmented, SelectField, Toolbar } from "@/components/kit/controls";
+import { StatTile, StatTiles } from "@/components/kit/stat-tiles";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useModels } from "@/hooks/use-models";
 import { chainIncludes } from "@/components/library/model-chain";
@@ -22,25 +22,12 @@ import {
   type SortKey,
 } from "@/lib/models/model-catalog-view";
 
-const CONTROL_CLASS =
-  "h-9 rounded-md border border-border/70 bg-background/70 px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const valueSkeleton = <Skeleton className="mt-1 h-5 w-12" />;
 
-function Stat({ label, value, hint, loading }: { label: string; value: string | number; hint?: string; loading: boolean }) {
-  return (
-    <div className="min-w-0 border-l border-border/70 pl-4 first:border-l-0 first:pl-0">
-      <div className="ui-kicker">{label}</div>
-      {loading ? (
-        <Skeleton className="mt-2 h-6 w-12" />
-      ) : (
-        <>
-          <div className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-foreground">{value}</div>
-          {hint ? <div className="ui-meta mt-0.5 truncate">{hint}</div> : null}
-        </>
-      )}
-    </div>
-  );
-}
-
+/**
+ * Catalog tab: four stat tiles, a 28px filter row and the model table, with
+ * the floating chain bar once a row edits the routing chain.
+ */
 export function ModelCatalog() {
   const chain = useModelChainContext();
   const defaultModel = chain.value.primary;
@@ -91,54 +78,66 @@ export function ModelCatalog() {
     setFilters((current) => ({ ...current, [key]: value }));
 
   return (
-    <div data-testid="models-content" className="w-full min-w-0 space-y-5">
-      <section aria-label="Catalog summary" className="grid grid-cols-2 gap-4 rounded-lg border border-border/70 bg-card px-5 py-4 md:grid-cols-4">
-        <Stat loading={loading} label="Enabled" value={enabledCount} hint={`of ${visible.length} ${visible.length === 1 ? "model" : "models"}`} />
-        <Stat loading={loading} label="Providers" value={providers.length} />
-        <Stat loading={loading} label="In routing chain" value={inChainCount} hint={defaultModel ? `Primary: ${nameOf(defaultModel)}` : "No primary set"} />
-        <div data-testid="models-recommendation-freshness" className="min-w-0 border-l border-border/70 pl-4">
-          <div className="ui-kicker">Showing</div>
-          {loading ? (
-            <Skeleton className="mt-2 h-6 w-28" />
-          ) : (
-            <>
-              <div className="mt-1 text-xl font-semibold tabular-nums tracking-tight text-foreground">
-                {rows.length} of {visible.length} models
-              </div>
-              <div className="ui-meta mt-0.5 truncate">
-                {latestRecommendation ? `Recommendations refreshed ${timeAgo(latestRecommendation)}` : "Catalog synced from the gateway"}
-              </div>
-            </>
-          )}
-        </div>
+    <div data-testid="models-content" className="w-full min-w-0">
+      <section aria-label="Catalog summary" className="mt-4">
+        <StatTiles data-testid="models-tiles">
+          <StatTile
+            label="Enabled"
+            value={loading ? valueSkeleton : enabledCount}
+            meta={loading ? undefined : `of ${visible.length} ${visible.length === 1 ? "model" : "models"}`}
+          />
+          <StatTile
+            label="Providers"
+            value={loading ? valueSkeleton : providers.length}
+            meta={loading ? undefined : "Synced from AI Gateway"}
+          />
+          <StatTile
+            label="In routing chain"
+            value={loading ? valueSkeleton : inChainCount}
+            meta={loading ? undefined : defaultModel ? `Primary: ${nameOf(defaultModel)}` : "No primary set"}
+          />
+          <StatTile
+            data-testid="models-recommendation-freshness"
+            label="Showing"
+            value={loading ? <Skeleton className="mt-1 h-5 w-28" /> : `${rows.length} of ${visible.length} models`}
+            meta={
+              loading
+                ? undefined
+                : latestRecommendation
+                  ? `Recommendations refreshed ${timeAgo(latestRecommendation)}`
+                  : "Catalog synced from the gateway"
+            }
+          />
+        </StatTiles>
       </section>
 
-      <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(14rem,2fr)_repeat(3,minmax(8rem,1fr))_minmax(10rem,1fr)_auto]">
-        <Input
-          data-testid="models-search"
-          value={filters.search}
-          onChange={(event) => setFilter("search", event.target.value)}
+      <Toolbar>
+        <SearchField
+          label="Search models"
           placeholder="Search models, providers, IDs, capabilities..."
-          className="h-9 rounded-md border-border/70 bg-background/70 text-sm shadow-none md:col-span-2 xl:col-span-1"
+          value={filters.search}
+          onChange={(value) => setFilter("search", value)}
+          testId="models-search"
+          className="w-full lg:max-w-[560px] lg:flex-1"
         />
-        <select data-testid="models-provider-filter" aria-label="Provider" value={filters.provider} onChange={(event) => setFilter("provider", event.target.value)} className={CONTROL_CLASS}>
+        <SelectField data-testid="models-provider-filter" label="Provider" value={filters.provider} onChange={(event) => setFilter("provider", event.target.value)}>
           <option value="all">All providers</option>
           {providers.map((provider) => (
             <option key={provider} value={provider}>{provider}</option>
           ))}
-        </select>
-        <select data-testid="models-enabled-filter" aria-label="State" value={filters.state} onChange={(event) => setFilter("state", event.target.value as ModelStateFilter)} className={CONTROL_CLASS}>
+        </SelectField>
+        <SelectField data-testid="models-enabled-filter" label="State" value={filters.state} onChange={(event) => setFilter("state", event.target.value as ModelStateFilter)}>
           <option value="all">All states</option>
           <option value="default">Primary</option>
           <option value="enabled">Enabled</option>
           <option value="disabled">Disabled</option>
-        </select>
-        <select data-testid="models-pricing-filter" aria-label="Pricing" value={filters.pricing} onChange={(event) => setFilter("pricing", event.target.value as PricingFilter)} className={CONTROL_CLASS}>
+        </SelectField>
+        <SelectField data-testid="models-pricing-filter" label="Pricing" value={filters.pricing} onChange={(event) => setFilter("pricing", event.target.value as PricingFilter)}>
           <option value="all">Any pricing</option>
           <option value="priced">Has pricing</option>
           <option value="unpriced">No pricing</option>
-        </select>
-        <select data-testid="models-sort-key" aria-label="Sort by" value={sortKey} onChange={(event) => handleSort(event.target.value as SortKey)} className={CONTROL_CLASS}>
+        </SelectField>
+        <SelectField data-testid="models-sort-key" label="Sort by" value={sortKey} onChange={(event) => handleSort(event.target.value as SortKey)}>
           <option value="provider">Sort: provider</option>
           <option value="name">Sort: model</option>
           <option value="state">Sort: state</option>
@@ -146,17 +145,19 @@ export function ModelCatalog() {
           <option value="pricing_input">Sort: input price</option>
           <option value="pricing_output">Sort: output price</option>
           <option value="is_enabled">Sort: enabled</option>
-        </select>
-        <Button
-          data-testid="models-sort-direction"
-          type="button"
-          variant="outline"
-          onClick={() => setSortDirection((current) => (current === "asc" ? "desc" : "asc"))}
-          className="h-9 rounded-md border-border/70 bg-background/70 px-4"
-        >
-          {sortDirection === "asc" ? "Asc" : "Desc"}
-        </Button>
-      </div>
+        </SelectField>
+        <span data-testid="models-sort-direction" className="inline-flex">
+          <Segmented
+            label="Sort direction"
+            value={sortDirection}
+            onChange={setSortDirection}
+            options={[
+              { value: "asc", label: "Asc" },
+              { value: "desc", label: "Desc" },
+            ]}
+          />
+        </span>
+      </Toolbar>
 
       <ModelCatalogTable
         loadState={loading ? "loading" : error && catalog.length === 0 ? "failed" : "loaded"}

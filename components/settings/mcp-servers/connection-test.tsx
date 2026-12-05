@@ -1,13 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SectionLabel } from "@/components/kit/controls";
+import { StatusDot } from "@/components/kit/status-dot";
 import { Button } from "@/components/ui/button";
 import { diagnosticMessages, diagnosticResultSchema, type McpDiagnosticResult } from "@/lib/mcp-servers/diagnostic-result";
 import type { McpServer } from "./types";
 
-export function ConnectionTest({ server, onResult }: {
+const approvalLabel = (approval: string) =>
+  approval === "deny" ? "Blocked" : approval === "prompt" ? "Control only: approval required" : "Runs automatically";
+
+/**
+ * Lists an HTTP server's tools without running them. The result line and the
+ * discovered tools sit above the card foot, which holds Test connection and
+ * the card's `actions` (Edit / Delete).
+ */
+export function ConnectionTest({ server, onResult, actions }: {
   server: McpServer;
   onResult: (result: McpDiagnosticResult) => void;
+  actions?: ReactNode;
 }) {
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<McpDiagnosticResult | null>(null);
@@ -46,25 +57,40 @@ export function ConnectionTest({ server, onResult }: {
   const available = success?.tools.filter((tool) => tool.approval !== "deny") ?? [];
   const automatic = available.filter((tool) => tool.approval !== "prompt").length;
   const prompts = available.length - automatic;
-  return <div className="space-y-2 border-t border-border pt-3">
-    <div className="flex flex-wrap items-center gap-3">
-      <Button type="button" size="sm" variant="outline" disabled={testing} onClick={() => void testConnection()}>{testing ? "Testing connection..." : "Test connection"}</Button>
-      <p className="text-xs text-muted-foreground">Lists tools without running them.</p>
-    </div>
-    <div role="status" aria-live="polite" className="space-y-1 text-sm">
-      {!result && !error && !testing && <p className="text-muted-foreground">Not tested in this visit.</p>}
-      {error && <p className="text-destructive">{error}</p>}
-      {result?.status === "error" && <p className="text-destructive">{diagnosticMessages[result.code]}</p>}
+  const failure = error ?? (result?.status === "error" ? diagnosticMessages[result.code] : null);
+  return <>
+    <div role="status" aria-live="polite" className="mx-4 border-t border-[var(--line)] py-3 text-sm">
+      {!result && !error && !testing && <p className="app-meta m-0">Not tested in this visit.</p>}
+      {failure && <p className="m-0 flex items-start gap-2 text-[var(--text-2)]"><StatusDot tone="bad" className="mt-1.5" />{failure}</p>}
       {success && <>
-        <p>Connection test passed. {success.tools.length} {success.tools.length === 1 ? "tool" : "tools"} found.</p>
-        {success.enabled ? <p className="text-muted-foreground">{automatic} available in workspace chat. Control approval required: {prompts}. Blocked: {success.tools.length - available.length}.</p> : <p className="text-muted-foreground">This server is disabled. Enable it to make its allowed tools available.</p>}
-        {success.tools.length === 0 && <p className="text-muted-foreground">The server did not advertise any tools.</p>}
-        {success.tools.length > 0 && <details>
-          <summary className="cursor-pointer text-sm">Discovered tools</summary>
-          <ul className="mt-2 space-y-1">{success.tools.map((tool) => <li key={tool.name} className="break-words"><span className="font-mono">{tool.name}</span>: {tool.approval === "deny" ? "Blocked" : tool.approval === "prompt" ? "Control only: approval required" : "Runs automatically"}</li>)}</ul>
-        </details>}
+        <p className="m-0 flex items-start gap-2">
+          <StatusDot tone="ok" className="mt-1.5" />
+          <span>
+            <span className="font-medium text-[var(--text-1)]">Connection test passed. {success.tools.length} {success.tools.length === 1 ? "tool" : "tools"} found.</span>
+            {" "}
+            {success.enabled
+              ? <span className="text-[var(--text-3)]">{automatic} available in workspace chat. Control approval required: {prompts}. Blocked: {success.tools.length - available.length}.</span>
+              : <span className="text-[var(--text-3)]">This server is disabled. Enable it to make its allowed tools available.</span>}
+          </span>
+        </p>
+        {success.tools.length === 0 && <p className="app-meta m-0 mt-1 pl-4">The server did not advertise any tools.</p>}
+        {success.tools.length > 0 && <div className="mt-2">
+          <SectionLabel meta={`${success.tools.length} ${success.tools.length === 1 ? "tool" : "tools"}`}><span>Discovered tools</span></SectionLabel>
+          <ul className="m-0 grid list-none grid-cols-2 gap-x-4 p-0 lg:grid-cols-4">
+            {success.tools.map((tool) => <li key={tool.name} className="flex min-h-11 min-w-0 flex-col justify-center border-t border-[var(--line)] text-xs">
+              <span className="truncate font-mono text-[var(--text-1)]">{tool.name}</span>
+              <span className="sr-only">: </span>
+              <span className="truncate text-[var(--text-3)]">{approvalLabel(tool.approval)}</span>
+            </li>)}
+          </ul>
+        </div>}
       </>}
-      {result && <p className="text-xs text-muted-foreground">Last test: {new Date(result.checkedAt).toLocaleString()}. Availability can change.</p>}
+      {result && <p className="app-meta m-0 mt-2">Last test: {new Date(result.checkedAt).toLocaleString()}. Availability can change.</p>}
     </div>
-  </div>;
+    <div className="flex min-h-11 flex-wrap items-center gap-2 border-t border-[var(--line)] py-1.5 pr-2 pl-4">
+      <Button type="button" size="sm" variant="secondary" disabled={testing} onClick={() => void testConnection()}>{testing ? "Testing connection..." : "Test connection"}</Button>
+      <span className="app-meta max-lg:hidden">Lists tools without running them.</span>
+      {actions !== undefined && <span className="ml-auto flex items-center gap-1">{actions}</span>}
+    </div>
+  </>;
 }

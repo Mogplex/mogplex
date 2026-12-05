@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
+import { ChatBubble, Flash, Group, Hashtag, Terminal } from "iconoir-react";
+import { Panel, PanelHead } from "@/components/kit/panel";
 import { Button } from "@/components/ui/button";
 import { ModelChainPicker, type ChainCatalogModel } from "@/components/library/model-chain-picker";
 import { fetchJsonObject } from "@/lib/client-fetch";
@@ -12,6 +14,19 @@ const url = "/api/settings/model-targets";
 const followPrimary = "follow-primary";
 type Surface = ModelSettingsTargets["surfaces"][number];
 
+const SURFACE_ICONS: Record<ModelSurface, typeof ChatBubble> = {
+  chat: ChatBubble,
+  slack: Hashtag,
+  cli: Terminal,
+  control: Flash,
+  agents: Group,
+};
+
+/**
+ * Which model starts new conversations and runs on each surface: 44px rows
+ * with the surface, its picker and whether it follows the primary or holds
+ * a saved override.
+ */
 export function SurfaceModelDefaults({ catalog }: { catalog: ChainCatalogModel[] }) {
   const { data, error, isLoading, mutate } = useSWR<ModelSettingsTargets>(url,
     key => fetchJsonObject<ModelSettingsTargets>(key, "Unable to load surface models"),
@@ -24,6 +39,7 @@ export function SurfaceModelDefaults({ catalog }: { catalog: ChainCatalogModel[]
     { id: followPrimary, name: "Follow primary", provider: "", is_enabled: true, is_available: true },
     ...catalog.filter(model => model.is_enabled && model.is_available && !model.is_hidden),
   ];
+  const overrides = data?.surfaces.filter(surface => !surface.followsPrimary).length ?? 0;
 
   async function save(surface: ModelSurface, choice: string) {
     if (saving) return;
@@ -48,25 +64,31 @@ export function SurfaceModelDefaults({ catalog }: { catalog: ChainCatalogModel[]
       .catch(() => setStatus(`${MODEL_SURFACE_LABELS[surface]} saved. Reload to refresh model lists.`));
   }
 
-  return <section aria-labelledby="surface-model-heading" className="rounded-lg border border-border/70 bg-card p-5">
-    <h2 id="surface-model-heading" className="ui-section-title">Defaults by surface</h2>
-    <p className="mt-1 text-xs leading-5 text-muted-foreground">Choose which model starts new conversations and runs. Follow primary uses the saved primary, including future changes. Existing conversations and configured channels, agents, or automation nodes keep their own model.</p>
-    {isLoading ? <p role="status" className="mt-3 text-xs text-muted-foreground">Loading surface models...</p> : error ?
-      <div role="alert" className="mt-3 text-sm text-destructive">Unable to load surface models. <Button size="sm" variant="outline" onClick={() => void mutate().catch(() => {})}>Retry</Button></div> :
-      <ul className="mt-3 divide-y divide-border/60">
+  return <Panel flush aria-labelledby="surface-model-heading">
+    <PanelHead meta={data ? `${overrides} ${overrides === 1 ? "override" : "overrides"}` : undefined}>
+      <h2 id="surface-model-heading" className="m-0 text-sm font-medium">Defaults by surface</h2>
+    </PanelHead>
+    <p className="m-0 max-w-[72ch] px-4 pt-3 pb-1 text-sm text-[var(--text-3)]">Choose which model starts new conversations and runs. Follow primary uses the saved primary, including future changes. Existing conversations and configured channels, agents, or automation nodes keep their own model.</p>
+    {isLoading ? <p role="status" className="app-meta m-0 px-4 py-3">Loading surface models...</p> : error ?
+      <div role="alert" className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">Unable to load surface models. <Button size="sm" variant="secondary" onClick={() => void mutate().catch(() => {})}>Retry</Button></div> :
+      <ul className="m-0 list-none p-1">
         {data?.surfaces.map(surface => {
           const label = MODEL_SURFACE_LABELS[surface.id];
+          const Icon = SURFACE_ICONS[surface.id];
           const name = catalog.find(model => model.id === surface.model)?.name ?? surface.model ?? "No model available";
-          return <li key={surface.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
-            <span className="text-xs text-muted-foreground">{label}</span>
-            <div className="min-w-0 max-w-full">
-              <ModelChainPicker label={`${label} model`} model={{ id: surface.model ?? "", name: surface.followsPrimary ? `Follow primary · ${name}` : name }} options={options} disabled={saving !== null} onSelect={choice => void save(surface.id, choice)} />
-              <p className="px-2 text-[11px] text-muted-foreground">{saving === surface.id ? "Saving..." : surface.followsPrimary ? "Follows saved primary" : "Saved override"}</p>
-            </div>
+          return <li key={surface.id} className="app-list-row app-list-row--tall flex-wrap gap-x-3 gap-y-1 hover:bg-transparent max-lg:h-auto max-lg:py-2">
+            <span className="flex min-w-0 flex-none items-center gap-2.5 text-sm text-[var(--text-1)] lg:w-56">
+              <Icon aria-hidden="true" className="size-4 shrink-0 text-[var(--text-3)]" />
+              {label}
+            </span>
+            <ModelChainPicker label={`${label} model`} model={{ id: surface.model ?? "", name: surface.followsPrimary ? `Follow primary · ${name}` : name }} options={options} disabled={saving !== null} onSelect={choice => void save(surface.id, choice)} className="max-w-full" />
+            <span className="app-meta ml-auto flex-none">{saving === surface.id ? "Saving..." : surface.followsPrimary ? "Follows saved primary" : "Saved override"}</span>
           </li>;
         })}
       </ul>}
-    {saveError && <p role="alert" className="mt-2 text-xs text-destructive">{saveError}</p>}
-    <p role="status" aria-live="polite" className="mt-2 min-h-5 text-xs text-muted-foreground">{status}</p>
-  </section>;
+    <div className="flex min-h-9 items-center gap-3 border-t border-[var(--line)] px-4 py-1">
+      {saveError && <p role="alert" className="m-0 text-xs text-[var(--bad)]">{saveError}</p>}
+      <p role="status" aria-live="polite" className="app-meta m-0">{status}</p>
+    </div>
+  </Panel>;
 }

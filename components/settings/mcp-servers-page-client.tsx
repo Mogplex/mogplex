@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Badge } from "@/components/ui/badge";
+import { Plus, Server } from "iconoir-react";
+import { Chip, ChipRow } from "@/components/kit/controls";
+import { EmptyState } from "@/components/kit/empty-state";
+import { Panel } from "@/components/kit/panel";
 import { Button } from "@/components/ui/button";
 import { fetchJsonObject } from "@/lib/client-fetch";
 import type { McpDiagnosticResult } from "@/lib/mcp-servers/diagnostic-result";
@@ -13,8 +16,17 @@ import { serverToForm, buildPayload } from "./mcp-servers/helpers";
 import { ServerCard } from "./mcp-servers/server-card";
 import { McpServerDialog, DeleteServerDialog } from "./mcp-servers/dialogs";
 
+async function readError(response: Response, fallback: string) {
+  const body = (await response.json().catch(() => ({}))) as { error?: string };
+  return body.error || fallback;
+}
+
+/**
+ * MCP Servers tab: the intro with transport counts and Add server, one card
+ * per saved server, and the add / edit and delete dialogs.
+ */
 export function McpServersPageClient() {
-  const { data, mutate } = useSWR<McpServersResponse>(
+  const { data, error, mutate } = useSWR<McpServersResponse>(
     "/api/mcp-servers",
     (url: string) =>
       fetchJsonObject<McpServersResponse>(url, "Failed to load MCP servers")
@@ -22,6 +34,7 @@ export function McpServersPageClient() {
   // Memoized so the identity is stable across renders - a fresh `[]` fallback
   // would invalidate every downstream useMemo on each render.
   const servers = useMemo(() => data?.servers ?? [], [data]);
+  const loading = !data && !error;
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingServer, setEditingServer] = useState<McpServer | null>(null);
@@ -80,13 +93,8 @@ export function McpServersPageClient() {
           body: JSON.stringify(payload),
         }
       );
-
-      const body = (await response.json().catch(() => ({}))) as {
-        error?: string;
-      };
-
       if (!response.ok) {
-        throw new Error(body.error || "Failed to save MCP server");
+        throw new Error(await readError(response, "Failed to save MCP server"));
       }
 
       await mutate();
@@ -100,6 +108,23 @@ export function McpServersPageClient() {
     }
   };
 
+  const handleToggle = async (server: McpServer, enabled: boolean) => {
+    setPageError(null);
+    try {
+      const response = await fetch(`/api/mcp-servers/${server.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+      if (!response.ok) {
+        throw new Error(await readError(response, "Failed to update MCP server"));
+      }
+      await mutate();
+    } catch (error) {
+      setPageError((error as Error).message);
+    }
+  };
+
   const handleDelete = async () => {
     if (!deleteTarget) return;
 
@@ -109,12 +134,8 @@ export function McpServersPageClient() {
       const response = await fetch(`/api/mcp-servers/${deleteTarget.id}`, {
         method: "DELETE",
       });
-      const body = (await response.json().catch(() => ({}))) as {
-        error?: string;
-      };
-
       if (!response.ok) {
-        throw new Error(body.error || "Failed to delete MCP server");
+        throw new Error(await readError(response, "Failed to delete MCP server"));
       }
 
       await mutate();
@@ -127,52 +148,59 @@ export function McpServersPageClient() {
   };
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-lg border border-border bg-card">
-        <div className="flex flex-col gap-3 border-b border-border px-4 py-3 md:flex-row md:items-start md:justify-between">
-          <div>
-            <div className="ui-section-title">Server Definitions</div>
-            <div className="ui-section-caption">
-              Enabled public HTTP servers provide tools in web chat and the CLI.
-              Local servers run through the CLI. Saved secrets stay hidden in the browser.
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="outline">{stats.enabled} enabled</Badge>
-            <Badge variant="outline">{stats.stdio} stdio</Badge>
-            <Badge variant="outline">{stats.http} http</Badge>
-            <Button size="sm" onClick={openCreateDialog}>
-              Add server
-            </Button>
-          </div>
+    <div className="mt-2 xl:mt-4" data-testid="mcp-servers">
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 text-sm font-medium text-[var(--text-1)]">Server definitions</h2>
+          <p className="m-0 mt-0.5 max-w-[640px] text-xs text-[var(--text-3)]">
+            Enabled public HTTP servers provide tools in web chat and the CLI.
+            Local servers run through the CLI. Saved secrets stay hidden in the browser.
+          </p>
         </div>
-
-        <div className="space-y-4 p-4">
-          {pageError && (
-            <div className="rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-[11px] text-destructive">
-              {pageError}
-            </div>
-          )}
-
-          {servers.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
-              No synced MCP servers yet.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {servers.map((server) => (
-                <ServerCard
-                  key={`${server.id}:${server.updatedAt}`}
-                  server={server}
-                  onEdit={openEditDialog}
-                  onDelete={setDeleteTarget}
-                  onTestResult={(result) => setTestResults((current) => ({ ...current, [server.id]: result }))}
-                />
-              ))}
-            </div>
-          )}
+        <div className="flex items-center gap-3">
+          <ChipRow className="flex-nowrap p-0">
+            <Chip>{stats.enabled} enabled</Chip>
+            <Chip>{stats.stdio} stdio</Chip>
+            <Chip>{stats.http} http</Chip>
+          </ChipRow>
+          <Button onClick={openCreateDialog} className="ml-auto">
+            <Plus aria-hidden="true" />
+            Add server
+          </Button>
         </div>
-      </section>
+      </div>
+
+      {pageError && (
+        <p role="alert" className="app-meta m-0 mt-3 text-[var(--bad)]">{pageError}</p>
+      )}
+      {error && !pageError && (
+        <p role="alert" className="app-meta m-0 mt-3 text-[var(--bad)]">Unable to load MCP servers.</p>
+      )}
+
+      {loading ? (
+        <p role="status" className="app-meta m-0 mt-4">Loading MCP servers…</p>
+      ) : servers.length === 0 ? (
+        <Panel flush className="mt-4">
+          <EmptyState
+            icon={<Server aria-hidden="true" />}
+            title="No synced MCP servers yet."
+            text="Servers you add here provide their tools to web chat, Control and the CLI."
+          />
+        </Panel>
+      ) : (
+        <div className="mt-4 grid gap-3">
+          {servers.map((server) => (
+            <ServerCard
+              key={`${server.id}:${server.updatedAt}`}
+              server={server}
+              onEdit={openEditDialog}
+              onDelete={setDeleteTarget}
+              onToggle={(enabled) => void handleToggle(server, enabled)}
+              onTestResult={(result) => setTestResults((current) => ({ ...current, [server.id]: result }))}
+            />
+          ))}
+        </div>
+      )}
 
       <McpServerDialog
         open={dialogOpen}

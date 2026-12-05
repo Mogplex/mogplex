@@ -334,6 +334,43 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   segmented, a project select and the search in the toolbar, 24px lane chips
   with counts over the lane panel, the composer at its foot. Below 1024 tiles
   go two-up, tables stack into cards, grids go one-up.
+- **[Models and Connections](./components/models/models-shell.tsx):** Models
+  is one kit page head with Catalog / Configuration as the sub-nav (the
+  catalog count on its tab) and the unsaved-routing chip as its action.
+  Catalog: four stat tiles (enabled, providers, in routing chain, showing),
+  a 28px search beside provider / state / pricing / sort selects and an
+  Asc / Desc segmented control, then a 44px table: provider icon, name with
+  the model id, provider, context, input and output per million, the routing
+  role as a chip or the Use as primary / Add as fallback actions that show on
+  hover, and the enabled switch at the end. Editing the chain raises a
+  floating bar stuck to the bottom of the content (full width on phones)
+  with the chain, the status line and Review / Discard / Save chain.
+  Configuration: the chain editor (a flush panel of 44px rows: step label,
+  28px picker on the wash, reorder and remove controls, the step's catalog
+  state with a dot; Save and Discard in the foot) and Defaults by surface
+  (one row per surface with its icon, picker and whether it follows the
+  primary) in the main column, capped at 760px; Request order (numbered
+  44px rows) and Catalog policy (two switch rows and an Open catalog foot)
+  in a 340px side column from 1280. The new-models dialog lists its models
+  as rows. Connections: one head with Integrations / MCP Servers as 28px
+  tabs. Integrations: Quick add preset cards three across from 1280 (two
+  below), each a name, its state as a dot and label or a "+ Add" that opens
+  the credential form in the card; the connections table (health dot, name
+  with preset / disabled / asks-first chips, type, last test detail, when it
+  ran, a menu); the add form as rows of 28px kit inputs and selects; and the
+  Slack panel (install or add workspace in its head, then per workspace the
+  Controls switch and fields and the Channel links rows with the link
+  pickers) in a 320px side column from 1280. MCP Servers: the intro with
+  enabled / stdio / http chips and Add server, then one flush panel per
+  server: name, transport and CLI only chips with the enable switch, the
+  URL or command, secrets · approval · updated, the connection test result
+  with discovered tools in a four-column grid (two on phones), and Test
+  connection / Edit / Delete in the foot. The add / edit dialog is 720px:
+  Name beside the Enabled box, the transport as 28px tabs, headers or
+  environment as one row each, the tool permissions (default approval, allow
+  all tools, lists, a 44px row per tool with its own approval select) and
+  Extra JSON. Below 1024 everything stacks, tables become cards and inputs
+  fill their row.
 - **[App shell](./components/dashboard-shell.tsx):** a 44px chrome row (mark,
   scope switcher, 240px search pill with ⌘K, avatar menu) over a 244px sidebar
   and the content pane. The pane is inset on the sidebar surface with 8px
