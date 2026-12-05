@@ -319,7 +319,9 @@ test("control sandboxes panel shows live sandbox cards and preview", async ({
       name: "Sandboxes, 5 current sandboxes, 2 previous attempts",
     })
     .click();
-  await expect(page.getByRole("heading", { name: "Sandboxes" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sandboxes", exact: true })
+  ).toBeVisible();
   await expect(
     page.getByText(
       "Remote compute for commands and previews. A sandbox can host zero or more worktree checkouts."

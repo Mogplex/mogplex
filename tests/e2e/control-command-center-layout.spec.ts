@@ -20,6 +20,10 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
   await expect(rail.getByRole("separator")).toHaveCount(0);
 
   await expect(rail.getByRole("button", { name: "Search" })).toBeVisible();
+  // The sheet trigger belongs to the phone bar only.
+  await expect(
+    page.getByRole("button", { name: "Open sessions", exact: true })
+  ).toBeHidden();
   const filter = rail.getByRole("button", { name: "All", exact: true });
   await px(filter, "height", 24);
   const project = rail.locator("nav button[aria-expanded]").first();
