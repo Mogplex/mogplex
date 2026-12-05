@@ -1,29 +1,35 @@
 "use client";
 
+import { Key, Plus, Xmark } from "iconoir-react";
+import { Chip } from "@/components/kit/controls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import type { KeyValueEntry } from "./types";
 import { createEntry } from "./helpers";
 
 interface KeyValueEditorProps {
   entries: KeyValueEntry[];
   onChange: (entries: KeyValueEntry[]) => void;
+  /** Singular noun: "Header" or "Environment". */
   label: string;
   description: string;
-  secretLabel: string;
 }
 
+/**
+ * Headers or environment variables as one row each: the name, the value (a
+ * masked field for secrets, with a Saved chip when the server holds one),
+ * the secret switch and a remove control. Plain and secret rows are added
+ * from the buttons underneath.
+ */
 export function KeyValueEditor({
   entries,
   onChange,
   label,
   description,
-  secretLabel,
 }: KeyValueEditorProps) {
+  const noun = label.toLowerCase();
   const updateEntry = (entryId: string, patch: Partial<KeyValueEntry>) => {
     onChange(
       entries.map((entry) =>
@@ -41,20 +47,16 @@ export function KeyValueEditor({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="space-y-1">
-        <Label className="text-xs uppercase tracking-wide text-muted-foreground">
-          {label}
-        </Label>
-        <p className="text-[11px] leading-5 text-muted-foreground">
-          {description}
-        </p>
+    <div className="space-y-2">
+      <div className="app-field">
+        <span className="app-field-label">{label}s</span>
+        <p className="app-field-help">{description}</p>
       </div>
 
       {entries.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border px-3 py-4 text-[11px] text-muted-foreground">
-          No {label.toLowerCase()} configured yet.
-        </div>
+        <p className="app-meta m-0 rounded-lg px-3 py-3 shadow-[inset_0_0_0_1px_var(--line)]">
+          No {noun}s configured yet.
+        </p>
       ) : (
         <div className="space-y-2">
           {entries.map((entry, index) => {
@@ -67,82 +69,76 @@ export function KeyValueEditor({
             return (
               <div
                 key={entry.id}
-                className="rounded-lg border border-border bg-background/50 p-3"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto]"
               >
-                <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] md:items-center">
-                  <Input
-                    value={entry.key}
-                    onChange={(event) =>
-                      updateEntry(entry.id, { key: event.target.value })
-                    }
-                    placeholder={`${label} name`}
-                  />
-                  <div className="space-y-2">
-                    <PasswordInput
-                      label={entry.key.trim() || `${label.toLowerCase()} secret ${index + 1}`}
-                      type={entry.isSecret ? "password" : "text"}
-                      previewable={!showSavedBadge}
-                      value={entry.value}
-                      onChange={(event) =>
+                <Input
+                  value={entry.key}
+                  onChange={(event) => updateEntry(entry.id, { key: event.target.value })}
+                  placeholder={`${label} name`}
+                  className="font-mono max-lg:col-span-2"
+                />
+                <PasswordInput
+                  label={entry.key.trim() || `${noun} secret ${index + 1}`}
+                  type={entry.isSecret ? "password" : "text"}
+                  previewable={!showSavedBadge}
+                  value={entry.value}
+                  onChange={(event) =>
+                    updateEntry(entry.id, {
+                      value: event.target.value,
+                      clearRequested: false,
+                    })
+                  }
+                  placeholder={
+                    entry.isSecret
+                      ? showSavedBadge
+                        ? "Overwrite saved secret"
+                        : "Secret value"
+                      : "Value"
+                  }
+                />
+                <div className="flex items-center gap-1">
+                  {showSavedBadge && <Chip>Saved</Chip>}
+                  {entry.isSecret && entry.saved && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="px-2"
+                      onClick={() =>
                         updateEntry(entry.id, {
-                          value: event.target.value,
+                          clearRequested: !entry.clearRequested,
+                          value: "",
+                        })
+                      }
+                    >
+                      {entry.clearRequested ? "Keep saved secret" : "Clear saved secret"}
+                    </Button>
+                  )}
+                  <label className="app-meta flex items-center gap-1.5 px-1">
+                    <Switch
+                      checked={entry.isSecret}
+                      onCheckedChange={(checked) =>
+                        updateEntry(entry.id, {
+                          isSecret: checked,
+                          value: checked ? "" : entry.value,
                           clearRequested: false,
                         })
                       }
-                      placeholder={
-                        entry.isSecret
-                          ? showSavedBadge
-                            ? "Overwrite saved secret"
-                            : "Secret value"
-                          : "Value"
-                      }
                     />
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={entry.isSecret}
-                          onCheckedChange={(checked) =>
-                            updateEntry(entry.id, {
-                              isSecret: checked,
-                              value: checked ? "" : entry.value,
-                              clearRequested: false,
-                            })
-                          }
-                        />
-                        <span>{secretLabel}</span>
-                      </div>
-                      {showSavedBadge && <Badge variant="outline">Saved</Badge>}
-                      {entry.isSecret && entry.saved && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 px-2 text-[11px]"
-                          onClick={() =>
-                            updateEntry(entry.id, {
-                              clearRequested: !entry.clearRequested,
-                              value: "",
-                            })
-                          }
-                        >
-                          {entry.clearRequested
-                            ? "Keep saved secret"
-                            : "Clear saved secret"}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
+                    Secret
+                  </label>
                   <Button
                     type="button"
-                    variant="outline"
-                    size="sm"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Remove ${entry.key.trim() || noun}`}
                     onClick={() => removeEntry(entry.id)}
                   >
-                    Remove
+                    <Xmark aria-hidden="true" />
                   </Button>
                 </div>
                 {entry.clearRequested && (
-                  <p className="mt-2 text-[11px] text-amber-300">
+                  <p className="app-meta col-span-full m-0 text-[var(--warn)]">
                     This saved secret will be deleted when you save.
                   </p>
                 )}
@@ -152,22 +148,14 @@ export function KeyValueEditor({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => addEntry(false)}
-        >
-          Add plain {label.toLowerCase()}
+      <div className="flex flex-wrap gap-1">
+        <Button type="button" size="sm" variant="ghost" onClick={() => addEntry(false)}>
+          <Plus aria-hidden="true" />
+          Add plain {noun}
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => addEntry(true)}
-        >
-          Add secret {label.toLowerCase()}
+        <Button type="button" size="sm" variant="ghost" onClick={() => addEntry(true)}>
+          <Key aria-hidden="true" />
+          Add secret {noun}
         </Button>
       </div>
     </div>

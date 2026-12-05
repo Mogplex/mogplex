@@ -1,78 +1,98 @@
 "use client";
 
+import { useState } from "react";
+import { Chip } from "@/components/kit/controls";
+import { Panel } from "@/components/kit/panel";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import type { McpServer } from "./types";
-import { formatTimestamp, summarizeServer } from "./helpers";
-import { ConnectionTest } from "./connection-test";
+import { Switch } from "@/components/ui/switch";
+import { readToolPolicy } from "@/lib/mcp-servers/policy";
 import type { McpDiagnosticResult } from "@/lib/mcp-servers/diagnostic-result";
+import type { McpServer } from "./types";
+import { ConnectionTest } from "./connection-test";
 
 interface ServerCardProps {
   server: McpServer;
   onEdit: (server: McpServer) => void;
   onDelete: (server: McpServer) => void;
+  onToggle: (enabled: boolean) => void | Promise<void>;
   onTestResult: (result: McpDiagnosticResult) => void;
 }
 
-export function ServerCard({ server, onEdit, onDelete, onTestResult }: ServerCardProps) {
-  return (
-    <div className="rounded-lg border border-border bg-background/60 p-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="text-sm font-medium text-foreground">
-              {server.name}
-            </div>
-            <Badge variant="outline" className="uppercase">
-              {server.transport}
-            </Badge>
-            <Badge variant="outline">
-              {server.enabled ? "Enabled" : "Disabled"}
-            </Badge>
-            {server.transport === "stdio" && <Badge variant="outline">CLI only</Badge>}
-          </div>
-          <p className="text-[11px] leading-5 text-muted-foreground">
-            {summarizeServer(server)}
-          </p>
-          <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
-            <span className="rounded-full border border-border px-2 py-0.5">
-              {Object.keys(server.extra ?? {}).length} extra fields
-            </span>
-            {server.transport === "stdio" ? (
-              <span className="rounded-full border border-border px-2 py-0.5">
-                {server.envSecretNames.length} saved secrets
-              </span>
-            ) : (
-              <span className="rounded-full border border-border px-2 py-0.5">
-                {server.headerSecretNames.length} saved secrets
-              </span>
-            )}
-            <span className="rounded-full border border-border px-2 py-0.5">
-              Updated {formatTimestamp(server.updatedAt)}
-            </span>
-          </div>
-        </div>
+function plural(count: number, noun: string) {
+  return `${count} ${count === 1 ? noun : `${noun}s`}`;
+}
 
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => onEdit(server)}
-          >
-            Edit
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => onDelete(server)}
-          >
-            Delete
-          </Button>
-        </div>
+/** One line on what the saved tool policy does: the default, or how many tools ask. */
+function approvalSummary(extra: Record<string, unknown>) {
+  try {
+    const policy = readToolPolicy(extra);
+    if (policy.default_tools_approval_mode === "prompt") return "Ask in Control";
+    const asking = Object.values(policy.tools ?? {}).filter((tool) => tool.approval_mode === "prompt").length;
+    return asking > 0 ? `Ask in Control for ${plural(asking, "tool")}` : "Run automatically";
+  } catch {
+    return "Permissions invalid";
+  }
+}
+
+function formatUpdated(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/**
+ * A saved MCP server: name, transport and state chips with the enable
+ * switch, the URL or command, saved secrets, approval and last update, then
+ * (for HTTP servers) the connection test, and Test / Edit / Delete.
+ */
+export function ServerCard({ server, onEdit, onDelete, onToggle, onTestResult }: ServerCardProps) {
+  const [toggling, setToggling] = useState(false);
+  const http = server.transport === "http";
+  const secrets = http ? server.headerSecretNames.length : server.envSecretNames.length;
+  const extraCount = http
+    ? Object.keys(server.headerPlain).length + server.headerSecretNames.length
+    : server.args.length;
+  const actions = (
+    <>
+      <Button type="button" size="sm" variant="ghost" onClick={() => onEdit(server)}>Edit</Button>
+      <Button type="button" size="sm" variant="ghost" onClick={() => onDelete(server)}>Delete</Button>
+    </>
+  );
+
+  return (
+    <Panel flush data-testid={`mcp-server-${server.id}`}>
+      <div className="flex h-11 items-center gap-2 pr-3 pl-4">
+        <span className="min-w-0 truncate text-sm font-medium text-[var(--text-1)]">{server.name}</span>
+        <Chip>{http ? "HTTP" : "stdio"}</Chip>
+        {!http && <Chip>CLI only</Chip>}
+        {!server.enabled && <Chip>Disabled</Chip>}
+        <Switch
+          className="ml-auto"
+          aria-label={`${server.name} enabled`}
+          checked={server.enabled}
+          disabled={toggling}
+          onCheckedChange={(checked) => {
+            setToggling(true);
+            void Promise.resolve(onToggle(checked)).finally(() => setToggling(false));
+          }}
+        />
       </div>
-      {server.transport === "http" && <div className="mt-3"><ConnectionTest server={server} onResult={onTestResult} /></div>}
-    </div>
+      <p className="m-0 truncate px-4 font-mono text-xs text-[var(--text-3)]">
+        {http ? (server.url ?? "No URL") : (server.command ?? "No command")}
+        <span className="text-[var(--text-4)]"> · </span>
+        {plural(extraCount, http ? "header" : "arg")}
+      </p>
+      <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 px-4 pt-1 pb-3 text-xs text-[var(--text-3)]">
+        <span>{secrets === 0 ? "No secrets" : plural(secrets, "saved secret")}</span>
+        {http && <span>{approvalSummary(server.extra)}</span>}
+        <span>Updated {formatUpdated(server.updatedAt)}</span>
+      </p>
+      {http ? (
+        <ConnectionTest server={server} onResult={onTestResult} actions={actions} />
+      ) : (
+        <div className="flex min-h-11 items-center justify-end gap-1 border-t border-[var(--line)] px-2 py-1.5">
+          {actions}
+        </div>
+      )}
+    </Panel>
   );
 }

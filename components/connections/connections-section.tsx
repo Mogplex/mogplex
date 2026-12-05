@@ -7,17 +7,24 @@ import type { Connection } from "@/lib/types"
 import { fetchJsonObject } from "@/lib/client-fetch"
 import {
   CONNECTION_PRESETS,
+  CONNECTION_PRESET_MANUAL_HINT,
   getConnectionAuthorizationPath,
 } from "@/lib/connections/presets"
 import { getPresetConnectionState } from "@/lib/connections/presentation"
-import { SlackFill } from "@/components/settings/icons"
-import { SlackSection } from "@/components/connections/slack-section"
+import { SectionLabel } from "@/components/kit/controls"
+import { cn } from "@/lib/utils"
 import { PresetGrid } from "./preset-grid"
 import { ConnectionsTable } from "./connections-table"
 import { AddConnectionForm } from "./add-connection-form"
+import { SlackPanel } from "./slack-panel"
 
 const EMPTY_CONNECTIONS: Connection[] = []
 
+/**
+ * Integrations tab: quick-add preset cards, the connections table and the
+ * add form in the main column, the Slack panel in a 360px side column from
+ * 1280 (stacked below that).
+ */
 export function ConnectionsSection() {
   const router = useRouter()
   const pathname = usePathname()
@@ -37,15 +44,15 @@ export function ConnectionsSection() {
   const oauthNotice = useMemo(() => {
     switch (oauthStatus) {
       case "success":
-        return { tone: "text-accent-green", message: "OAuth connection established. Run a test to verify tools." }
+        return { tone: "text-[var(--ok)]", message: "OAuth connection established. Run a test to verify tools." }
       case "invalid_state":
-        return { tone: "text-destructive", message: "OAuth sign-in could not be verified. Try connecting again." }
+        return { tone: "text-[var(--bad)]", message: "OAuth sign-in could not be verified. Try connecting again." }
       case "not_found":
-        return { tone: "text-destructive", message: "The connection could not be found for OAuth completion." }
+        return { tone: "text-[var(--bad)]", message: "The connection could not be found for OAuth completion." }
       case "token_error":
-        return { tone: "text-destructive", message: "OAuth token exchange failed. Try reconnecting the connection." }
+        return { tone: "text-[var(--bad)]", message: "OAuth token exchange failed. Try reconnecting the connection." }
       case "setup_error":
-        return { tone: "text-destructive", message: "OAuth setup failed before redirect. Check the preset configuration and try again." }
+        return { tone: "text-[var(--bad)]", message: "OAuth setup failed before redirect. Check the preset configuration and try again." }
       default:
         return null
     }
@@ -95,32 +102,39 @@ export function ConnectionsSection() {
       .map(([presetId]) => presetId)
   ), [presetStates])
 
+  const count = connections.length
   return (
-    <>
-      <section className="rounded-lg border border-border/60 bg-card">
-        <div className="px-5 pt-5 pb-2">
-          <h2 className="ui-section-title">Services</h2>
-          <div className="ui-section-caption">External APIs and MCP servers your agents can use.</div>
-        </div>
+    <div data-testid="connections-integrations" className="mt-2 grid items-start gap-4 xl:mt-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0">
+        <SectionLabel
+          meta={
+            <span data-testid="settings-preset-manual-hint" className="text-[var(--text-4)] max-lg:hidden">
+              {CONNECTION_PRESET_MANUAL_HINT}
+            </span>
+          }
+        >
+          Quick add
+        </SectionLabel>
         {oauthNotice && (
-          <div className={`mx-4 mt-2 text-xs px-2 py-1 ${oauthNotice.tone}`}>
-            {oauthNotice.message}
-          </div>
+          <p className={cn("app-meta mb-2", oauthNotice.tone)}>{oauthNotice.message}</p>
         )}
         {connError && (
-          <div className="mx-4 mt-2 text-xs text-destructive px-2 py-1">
-            {connError} <button onClick={() => void mutateConnections()} className="underline">Retry</button>
-          </div>
+          <p role="alert" className="app-meta mb-2 text-[var(--bad)]">
+            {connError}{" "}
+            <button type="button" onClick={() => void mutateConnections()} className="underline underline-offset-4">Retry</button>
+          </p>
         )}
-        <div className="px-5 pb-0 space-y-5">
-          <PresetGrid
-            presetStates={presetStates}
-            configuredPresetIds={configuredPresetIds}
-            loading={connectionsLoading}
-            mutateConnections={mutateConnections}
-            initiateOAuth={initiateOAuth}
-          />
-        </div>
+        <PresetGrid
+          presetStates={presetStates}
+          configuredPresetIds={configuredPresetIds}
+          loading={connectionsLoading}
+          mutateConnections={mutateConnections}
+          initiateOAuth={initiateOAuth}
+        />
+
+        <SectionLabel className="mt-4" meta={connectionsLoading ? undefined : `${count} ${count === 1 ? "connection" : "connections"}`}>
+          Connections
+        </SectionLabel>
         <ConnectionsTable
           connections={connections}
           loading={connectionsLoading}
@@ -128,25 +142,16 @@ export function ConnectionsSection() {
           initiateOAuth={initiateOAuth}
           setConnectionError={setConnectionError}
         />
+
+        <SectionLabel className="mt-4">Add connection</SectionLabel>
         <AddConnectionForm
           mutateConnections={mutateConnections}
           connectionError={connectionError}
           setConnectionError={setConnectionError}
         />
-      </section>
+      </div>
 
-      <section className="rounded-lg border border-border/60 bg-card mt-6">
-        <div className="px-5 pt-5 pb-2">
-          <div className="ui-section-title flex items-center gap-2">
-            <SlackFill size={16} aria-hidden="true" className="shrink-0" />
-            <span>Slack</span>
-          </div>
-          <div className="ui-section-caption">Install the Mogplex Slack app to @-mention agents and DM the bot. Channel-to-repo mapping happens here too.</div>
-        </div>
-        <div className="px-5 pb-5">
-          <SlackSection />
-        </div>
-      </section>
-    </>
+      <SlackPanel />
+    </div>
   )
 }

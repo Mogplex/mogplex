@@ -12,6 +12,11 @@ import {
 } from "@/components/ui/dialog";
 import { useNewModels } from "@/hooks/use-new-models";
 
+/**
+ * Announces models the gateway auto-enabled: one row per model, then
+ * Don't show again, Stop auto-adding and Got it. Opens on its own, so focus
+ * lands on the container rather than the first button.
+ */
 export function NewModelsDialog() {
   const { newModels, autoEnable, dismiss, disable, hide } = useNewModels();
   const [busy, setBusy] = useState(false);
@@ -39,7 +44,7 @@ export function NewModelsDialog() {
           container instead of the first button: nothing looks focused on
           first paint, and Tab still reaches every button with its ring. */}
       <DialogContent
-        className="outline-none"
+        className="outline-none sm:max-w-[480px]"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           if (event.currentTarget instanceof HTMLElement) {
@@ -56,20 +61,17 @@ export function NewModelsDialog() {
           <DialogDescription>
             We automatically enabled{" "}
             {count === 1 ? "this model" : "these models"} for you. You can
-            disable {count === 1 ? "it" : "any of them"} anytime in Settings →
-            Models.
+            disable {count === 1 ? "it" : "any of them"} anytime in the{" "}
+            <span className="font-medium text-[var(--text-1)]">Models catalog</span>.
           </DialogDescription>
         </DialogHeader>
 
-        <ul className="my-1 max-h-60 space-y-1 overflow-auto">
+        <ul className="-mx-2 my-0 max-h-[272px] list-none overflow-auto p-0">
           {newModels.map((model) => (
-            <li
-              key={model.id}
-              className="flex items-center justify-between rounded-md border border-border/70 bg-card/70 px-3 py-2 text-sm"
-            >
-              <span className="font-medium text-foreground">{model.name}</span>
-              <span className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-                {model.provider}
+            <li key={model.id} className="app-list-row app-list-row--tall px-2 hover:bg-transparent">
+              <span className="app-list-row-main">
+                <span className="app-list-row-title">{model.name}</span>
+                <span className="app-list-row-sub">{model.provider}</span>
               </span>
             </li>
           ))}
@@ -77,11 +79,11 @@ export function NewModelsDialog() {
 
         <DialogFooter className="gap-2 sm:items-center sm:justify-between">
           <Button
-            variant="link"
+            variant="ghost"
             size="sm"
             disabled={busy}
             onClick={() => void handle("hide")}
-            className="text-muted-foreground sm:-ml-3"
+            className="text-[var(--text-3)] sm:-ml-2"
           >
             Don&apos;t show again
           </Button>
@@ -90,7 +92,7 @@ export function NewModelsDialog() {
               variant="ghost"
               disabled={busy}
               onClick={() => void handle("disable")}
-              className="text-muted-foreground"
+              className="text-[var(--text-3)]"
             >
               Stop auto-adding new models
             </Button>

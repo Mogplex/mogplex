@@ -74,7 +74,7 @@ test("settings lets the owner make a connection ask before its tools run, and sw
   await page.goto(scopedPath("connections"));
   await page.waitForLoadState("networkidle");
 
-  const row = page.locator('tr[data-connection-id="conn-trigger"]');
+  const row = page.locator('[data-connection-id="conn-trigger"]');
   await expect(row).toBeVisible();
   await expect(row.getByText("asks first")).toHaveCount(0);
 

@@ -3,81 +3,31 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
+import { ArrowRight } from "iconoir-react";
+import { Panel, PanelHead } from "@/components/kit/panel";
 import { ModelChainEditor } from "@/components/library/model-chain-editor";
 import { NewModelsPolicy } from "@/components/models/new-models-policy";
-import { ProviderIcon } from "@/components/provider-icon";
 import { useModels } from "@/hooks/use-models";
 import { scopedHref } from "@/lib/scoped-href";
-import { cn } from "@/lib/utils";
 import { useModelChainContext } from "./model-chain-context";
+import { RoutingPreview, type RoutingStep } from "./routing-preview";
 import { SurfaceModelDefaults } from "./surface-model-defaults";
 
-type Step = {
-  id: string;
-  label: string;
-  name: string;
-  provider: string | null;
-  state: "ready" | "disabled" | "unavailable" | "empty";
-};
-
-const STATE_LABEL: Record<Step["state"], string> = {
-  ready: "Ready",
-  disabled: "Disabled in catalog",
-  unavailable: "Unavailable",
-  empty: "Not set",
-};
-
-function RoutingPreview({ steps }: { steps: Step[] }) {
-  return (
-    <ol data-testid="models-routing-preview" className="relative space-y-0">
-      {steps.map((step, index) => {
-        const last = index === steps.length - 1;
-        const ok = step.state === "ready";
-        return (
-          <li key={`${step.label}-${step.id}`} className="relative flex gap-3 pb-4 last:pb-0">
-            {!last && <span aria-hidden className="absolute left-[13px] top-7 h-[calc(100%-12px)] w-px bg-border" />}
-            <span
-              aria-hidden
-              className={cn(
-                "relative z-10 mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border font-mono text-[10px] tabular-nums",
-                index === 0
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : ok
-                    ? "border-border bg-card text-foreground"
-                    : "border-dashed border-border-dim bg-card text-muted-foreground"
-              )}
-            >
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <div className="min-w-0 flex-1 pt-0.5">
-              <div className="ui-kicker">{step.label}</div>
-              <div className="mt-0.5 flex items-center gap-2">
-                {step.provider ? <ProviderIcon provider={step.provider} className="size-5" /> : null}
-                <span className={cn("truncate text-sm font-medium", step.state === "empty" ? "text-muted-foreground" : "text-foreground")}>
-                  {step.name}
-                </span>
-              </div>
-              <div className={cn("mt-0.5 text-[11px]", ok ? "text-accent-green" : step.state === "empty" ? "text-muted-foreground" : "text-primary")}>
-                {STATE_LABEL[step.state]}
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
+/**
+ * Configuration tab: the chain editor and the surface defaults in the main
+ * column, the request order and the catalog policy in a 340px side column
+ * from 1280; everything stacks below that.
+ */
 export function ModelConfiguration() {
   const chain = useModelChainContext();
   const { catalog } = useModels();
   const { scope } = useParams<{ scope: string }>();
 
-  const steps = useMemo<Step[]>(() => {
-    const describe = (id: string, label: string): Step => {
+  const steps = useMemo<RoutingStep[]>(() => {
+    const describe = (id: string, label: string): RoutingStep => {
       if (!id) return { id, label, name: "Choose a model", provider: null, state: "empty" };
       const model = catalog.find((item) => item.id === id);
-      const state: Step["state"] = !model || !model.is_available || model.is_hidden
+      const state: RoutingStep["state"] = !model || !model.is_available || model.is_hidden
         ? "unavailable"
         : model.is_enabled
           ? "ready"
@@ -94,38 +44,30 @@ export function ModelConfiguration() {
   const visibleCount = catalog.filter((model) => model.is_hidden !== true).length;
 
   return (
-    <div data-testid="models-configuration" className="grid w-full min-w-0 gap-6 lg:grid-cols-[minmax(0,760px)_minmax(280px,1fr)]">
-      <div className="self-start space-y-4">
-        <div className="rounded-lg border border-border/70 bg-card p-5">
-          <ModelChainEditor {...chain} catalog={catalog} />
-        </div>
+    <div data-testid="models-configuration" className="mt-4 grid w-full min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,760px)_340px]">
+      <div className="min-w-0 space-y-4">
+        <ModelChainEditor {...chain} catalog={catalog} />
         <SurfaceModelDefaults catalog={catalog} />
       </div>
 
-      <div className="space-y-4">
-        <section aria-labelledby="routing-preview-heading" className="rounded-lg border border-border/70 bg-card p-5">
-          <div className="mb-4 flex items-baseline justify-between gap-3">
-            <h2 id="routing-preview-heading" className="ui-section-title">Request order</h2>
-            <span className="ui-meta tabular-nums">{steps.length} {steps.length === 1 ? "step" : "steps"}</span>
-          </div>
-          <RoutingPreview steps={steps} />
-          <p className="mt-4 text-[11px] leading-5 text-muted-foreground">
-            Requests that follow the primary start at step 01. A saved surface, conversation, channel, agent, or automation override can choose a different starting model. Unsaved chain edits show here immediately.
-          </p>
-        </section>
+      <div className="min-w-0 space-y-4">
+        <RoutingPreview steps={steps} />
 
-        <section aria-labelledby="catalog-policy-heading" className="rounded-lg border border-border/70 bg-card p-5">
-          <h2 id="catalog-policy-heading" className="ui-section-title">Catalog policy</h2>
+        <Panel flush aria-labelledby="catalog-policy-heading">
+          <PanelHead>
+            <h2 id="catalog-policy-heading" className="m-0 text-sm font-medium">Catalog policy</h2>
+          </PanelHead>
           <NewModelsPolicy />
-          <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-4 text-xs">
-            <span className="text-muted-foreground">
-              <span className="font-medium tabular-nums text-foreground">{enabledCount}</span> of {visibleCount} models enabled
+          <div className="flex min-h-11 items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-1.5 text-xs">
+            <span className="text-[var(--text-3)]">
+              <span className="font-medium tabular-nums text-[var(--text-1)]">{enabledCount}</span> of {visibleCount} models enabled
             </span>
-            <Link href={scopedHref(scope, "/models/catalog")} className="text-primary hover:underline">
+            <Link href={scopedHref(scope, "/models/catalog")} className="inline-flex items-center gap-1 text-[var(--text-1)] hover:underline">
               Open catalog
+              <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>
-        </section>
+        </Panel>
       </div>
     </div>
   );

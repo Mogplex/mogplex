@@ -9,7 +9,8 @@ export async function expectFullRouteWidth(page: Page, content: Locator) {
       overflow: element.scrollWidth - element.clientWidth,
     }));
   const bounds = (await content.boundingBox())!;
-  const gutter = page.viewportSize()!.width >= 768 ? 24 : 12;
+  // Kit page gutters: 24px from 1024, 16px below.
+  const gutter = page.viewportSize()!.width >= 1024 ? 24 : 16;
   expect(Math.abs(bounds.x - available.left - gutter)).toBeLessThanOrEqual(1);
   expect(
     Math.abs(

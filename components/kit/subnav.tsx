@@ -13,6 +13,8 @@ export type SubNavItem = {
   count?: number;
   /** `prefix` marks the tab current for every route under its href. */
   match?: "exact" | "prefix";
+  /** Test id for the tab; defaults to `subnav-<id>`. */
+  testId?: string;
 };
 
 function pathOf(href: string) {
@@ -51,7 +53,7 @@ export function SubNav({
             href={item.href}
             className="app-tab"
             aria-current={current ? "page" : undefined}
-            data-testid={`subnav-${item.id}`}
+            data-testid={item.testId ?? `subnav-${item.id}`}
           >
             {item.label}
             {item.count !== undefined ? (
