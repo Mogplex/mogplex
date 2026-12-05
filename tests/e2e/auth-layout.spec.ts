@@ -140,8 +140,9 @@ test.describe("auth shell on desktop", () => {
   test("an unknown path lands on the notice template with the path and two ways out", async ({
     page,
   }) => {
-    // Signed out, unknown paths redirect to /login; the 404 page is what a
-    // signed-in person sees for a path that matches no route.
+    // Signed out, a non-public unknown path redirects to /login (public
+    // subtrees such as /pricing/anything render this page too); this is what
+    // a signed-in person sees for a path that matches no route.
     await enableScopedE2EAuth(page);
     const path = scopedPath("this/path/does/not/exist");
     const response = await page.goto(path);

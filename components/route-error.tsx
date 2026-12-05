@@ -30,6 +30,7 @@ export function RouteError({ error, retry }: RouteErrorProps) {
       <EmptyState
         role="alert"
         className="w-full max-w-md"
+        titleTag="h2"
         title="Something went wrong"
         text={error.digest ? `Reference: ${error.digest}` : undefined}
         actions={
@@ -55,7 +56,6 @@ export function RootRouteError({ error, retry }: RouteErrorProps) {
       title="Something went wrong"
       text="The page could not be rendered. Try again, or return to Mogplex and open it from there."
       meta={error.digest ? `reference · ${error.digest}` : undefined}
-      signedInEmail={null}
       action={
         <>
           <Button size="lg" onClick={retry}>
