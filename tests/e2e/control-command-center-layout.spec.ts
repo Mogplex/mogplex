@@ -39,6 +39,20 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
     "Add action"
   );
 
+  // The follow-up composer is flush with the conversation column.
+  const column = page.locator(".control-task-column");
+  const composer = page.getByTestId("control-composer-dropzone");
+  await expect
+    .poll(async () => {
+      const [c, m] = await Promise.all([
+        column.boundingBox(),
+        composer.boundingBox(),
+      ]);
+      return c && m ? [m.x - c.x, c.width - m.width] : null;
+    })
+    .toEqual([0, 0]);
+  await expect(composer).toHaveCSS("border-radius", "0px");
+
   const planTab = page.getByRole("button", { name: "Open plan", exact: true });
   await px(planTab, "height", 28);
   await planTab.click();

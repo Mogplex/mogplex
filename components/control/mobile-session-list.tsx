@@ -46,7 +46,7 @@ export function MobileSessionList(props: SessionListProps) {
           <SidebarExpand className="size-5" aria-hidden="true" />
         </button>
       </SheetTrigger>
-      <SheetContent side="left" resizable={false} style={{ width: 320 }} className="control-sessions-sheet gap-0 bg-[var(--app-main)]">
+      <SheetContent side="left" resizable={false} style={{ width: 320 }} className="gap-0 bg-[var(--app-main)]">
         <SheetHeader className="shrink-0 px-4 py-3">
           <SheetTitle>Sessions</SheetTitle>
           <SheetDescription className="sr-only">Select a session or start a new one.</SheetDescription>

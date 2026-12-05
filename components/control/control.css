@@ -225,6 +225,12 @@
     opacity: 1;
   }
 
+  @media (hover: none) {
+    .control-row-action {
+      opacity: 1;
+    }
+  }
+
   .control-show-more {
     height: var(--row-nav);
     width: 100%;
@@ -462,6 +468,34 @@
     color: var(--text-1);
     outline: none;
     field-sizing: content;
+  }
+
+  /* The follow-up composer is flush with the conversation column: the
+     column's rail and panel borders are its sides, so it keeps only a top
+     line instead of the card ring. */
+  .control-composer-wrap {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .control-composer--follow {
+    border-radius: 0;
+    box-shadow: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .control-composer--follow:focus-within {
+    box-shadow: none;
+    border-top-color: var(--text-4);
+  }
+
+  .control-composer--follow[data-dragging="true"] {
+    box-shadow: inset 0 0 0 2px var(--ring);
   }
 
   .control-composer--follow .control-composer-input {
