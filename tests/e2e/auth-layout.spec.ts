@@ -171,6 +171,10 @@ test.describe("auth shell on desktop", () => {
     await expect(
       page.getByRole("heading", { level: 2, name: "Page not found" })
     ).toBeVisible();
+    // The action stays in the current scope; the sidebar has its own link.
+    await expect(
+      page.locator(".app-empty").getByRole("link", { name: "Command Center" })
+    ).toHaveAttribute("href", scopedPath("control"));
     await expect(page.locator(".auth-panel")).toHaveCount(0);
   });
 
