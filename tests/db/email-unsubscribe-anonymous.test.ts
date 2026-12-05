@@ -50,7 +50,8 @@ beforeAll(async () => {
 afterAll(async () => {
   if (previousFrom) Object.defineProperty(supabaseAdmin, "from", previousFrom);
   else Reflect.deleteProperty(supabaseAdmin, "from");
-  await db.close();
+  // Optional: a failed beforeAll leaves db unset, and its error should show.
+  await db?.close();
 });
 
 beforeEach(async () => {
@@ -135,7 +136,10 @@ describe("anonymous one-click unsubscribe", () => {
 
     const response = await POST(oneClickPost(url));
 
-    expect(response.status).toBe(503);
+    expect(
+      response.status,
+      "the email_unsubscribes email-shape CHECK must reject not-an-address"
+    ).toBe(503);
     await expect(suppressedRows()).resolves.toEqual([]);
   });
 
