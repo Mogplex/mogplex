@@ -123,6 +123,23 @@ describe("deployment fetch", () => {
     });
   });
 
+  it("reports the request method so reads and mutations can be told apart", async () => {
+    const { request, fetchImpl, onSchemaDrift } = setup();
+    fetchImpl.mockImplementation(async () =>
+      Response.json(
+        { code: "42703", error: "private_column does not exist" },
+        { status: 500 }
+      )
+    );
+    await request("/api/repos");
+    expect(onSchemaDrift).toHaveBeenLastCalledWith({ method: "GET" });
+    await request(new Request(`${origin}/api/repos`, { method: "POST" }));
+    expect(onSchemaDrift).toHaveBeenLastCalledWith({ method: "POST" });
+    await request("/api/repos", { method: "patch" });
+    expect(onSchemaDrift).toHaveBeenLastCalledWith({ method: "PATCH" });
+    expect(onSchemaDrift).toHaveBeenCalledTimes(3);
+  });
+
   it("does not misclassify validation, authorization, malformed JSON, or network errors", async () => {
     const { request, fetchImpl, onSchemaDrift } = setup();
     for (const response of [

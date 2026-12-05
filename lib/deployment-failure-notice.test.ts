@@ -31,7 +31,11 @@ it("replaces only the message on a re-announced failure and keeps the region and
   act(() => setDeploymentFailure(true, { reannounce: true }));
   const next = screen.getByRole("alert").querySelector("p");
   expect(next).not.toBe(message);
-  expect(next?.textContent).toBe(message?.textContent);
+  // The announced text differs per revision; identical text is skipped by
+  // common screen reader and browser pairs.
+  expect(next?.textContent).not.toBe(message?.textContent);
+  expect(next?.textContent).toContain("Keep this tab open");
+  expect(next?.textContent).toContain("Attempt 2.");
   expect(screen.getByRole("alert")).toBe(region);
   expect(screen.getByRole("button", { name: "Dismiss" })).toBe(dismiss);
   expect(document.activeElement).toBe(dismiss);
