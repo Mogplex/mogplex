@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation"
 import useSWR from "swr"
 import { useActiveTeamId } from "@/components/active-scope-provider"
 import { Page, PageHead } from "@/components/kit/page-head"
+import { TabsContent } from "@/components/ui/tabs"
 import {
   automationListCounts,
   filterAutomations,
@@ -48,16 +49,27 @@ const CREATE_DISABLED_REASON: Record<Exclude<AutomationCreateState, "ready">, st
 }
 
 /**
- * The Automations list: counts, search and filter, one-click templates, and
- * the table of automations. Creating or opening one goes to its editor.
- * `sectionTabs` is the Flows / Triggers / Assignments row for the page head.
+ * The Automations page: its head with the Flows / Triggers / Assignments row
+ * (`sectionTabs`), and, while `active`, the flows list: counts, search and
+ * filter, one-click templates, and the table of automations. Creating or
+ * opening one goes to its editor. Another section renders `children` under
+ * the same head, so the tab row never remounts; the list's requests wait
+ * until it is active.
  */
-export function AutomationsList({ sectionTabs }: { sectionTabs: ReactNode }) {
+export function AutomationsList({
+  active,
+  sectionTabs,
+  children,
+}: {
+  active: boolean
+  sectionTabs: ReactNode
+  children?: ReactNode
+}) {
   const router = useRouter()
   const { scope } = useParams<{ scope: string }>()
   const activeTeamId = useActiveTeamId()
-  const { data: flows, mutate: mutateFlows, isLoading } = useSWR<Flow[]>("/api/flows", fetcher)
-  const { data: installations } = useSWR<Installation[]>("/api/github/installations", fetcher)
+  const { data: flows, mutate: mutateFlows, isLoading } = useSWR<Flow[]>(active ? "/api/flows" : null, fetcher)
+  const { data: installations } = useSWR<Installation[]>(active ? "/api/github/installations" : null, fetcher)
   const [filter, setFilter] = useState<AutomationListFilter>("all")
   const [search, setSearch] = useState("")
   const [creatingTemplateId, setCreatingTemplateId] = useState<FlowStarterTemplateId | null>(null)
@@ -77,7 +89,7 @@ export function AutomationsList({ sectionTabs }: { sectionTabs: ReactNode }) {
 
   const browse = useFlowCreateBrowseState({ installations })
   const templateState = useFlowTemplateState()
-  const templatePages = useFlowTemplatePages(activeTeamId)
+  const templatePages = useFlowTemplatePages(activeTeamId, active)
   const { createFlow } = useFlowCrudHandlers({
     createInstallationId: browse.createInstallationId,
     createRepository: browse.createRepository,
@@ -182,63 +194,72 @@ export function AutomationsList({ sectionTabs }: { sectionTabs: ReactNode }) {
       ? "No automations yet. Start from a template above; nothing runs until you publish."
       : "No automations match this filter."
 
+  // The counts and New automation belong to the flows section only.
+  const summary = active ? (
+    <span data-testid="automations-summary">
+      {counts.live} live · {counts.draft} draft{counts.draft === 1 ? "" : "s"} ·{" "}
+      <span className="font-mono">{formatRunCostUsd(costLast7dUsd)}</span> last 7 days
+    </span>
+  ) : undefined
+
   return (
     <Page data-testid="automations-list">
       <PageHead
-        data-testid="automations-page-header"
+        data-testid={active ? "automations-page-header" : undefined}
         title="Automations"
-        description={
-          <span data-testid="automations-summary">
-            {counts.live} live · {counts.draft} draft{counts.draft === 1 ? "" : "s"} ·{" "}
-            <span className="font-mono">{formatRunCostUsd(costLast7dUsd)}</span> last 7 days
-          </span>
-        }
-        actions={primaryAction}
+        description={summary}
+        actions={active ? primaryAction : undefined}
         keepActions
       >
         {sectionTabs}
       </PageHead>
-      <AutomationsTemplateRow
-        disabled={createState !== "ready"}
-        disabledReason={createState === "ready" ? null : CREATE_DISABLED_REASON[createState]}
-        creatingTemplateId={creatingTemplateId}
-        onCreate={(templateId) => void createFromTemplate(templateId)}
-        allTemplates={
-          createState === "ready" ? (
-            <button
-              type="button"
-              data-testid="automations-all-templates"
-              onClick={() => templateState.setTemplatePickerOpen(true)}
-              className="app-meta transition-colors hover:text-[var(--text-1)]"
-            >
-              All templates →
-            </button>
-          ) : null
-        }
-      />
-      <AutomationsFilterBar
-        counts={counts}
-        search={search}
-        onSearchChange={setSearch}
-        filter={filter}
-        onFilterChange={setFilter}
-      />
-      <AutomationsTable
-        flows={visibleFlows}
-        accountLabels={accountLabels}
-        actions={{
-          editorHref,
-          onDuplicate: (flow) => void duplicateFlow(flow),
-          onDelete: (flow) => void deleteFlow(flow),
-        }}
-        emptyMessage={emptyMessage}
-      />
-      <DeleteTemplateDialog
-        templateDeleteTarget={templateState.templateDeleteTarget}
-        onOpenChange={templateState.setTemplateDeleteTarget}
-        deletingTemplate={templateState.deletingTemplate}
-        onDelete={() => void deleteSavedTemplate()}
-      />
+      {active ? (
+        <TabsContent value="flows">
+          <AutomationsTemplateRow
+            disabled={createState !== "ready"}
+            disabledReason={createState === "ready" ? null : CREATE_DISABLED_REASON[createState]}
+            creatingTemplateId={creatingTemplateId}
+            onCreate={(templateId) => void createFromTemplate(templateId)}
+            allTemplates={
+              createState === "ready" ? (
+                <button
+                  type="button"
+                  data-testid="automations-all-templates"
+                  onClick={() => templateState.setTemplatePickerOpen(true)}
+                  className="app-meta transition-colors hover:text-[var(--text-1)]"
+                >
+                  All templates →
+                </button>
+              ) : null
+            }
+          />
+          <AutomationsFilterBar
+            counts={counts}
+            search={search}
+            onSearchChange={setSearch}
+            filter={filter}
+            onFilterChange={setFilter}
+          />
+          <AutomationsTable
+            flows={visibleFlows}
+            accountLabels={accountLabels}
+            actions={{
+              editorHref,
+              onDuplicate: (flow) => void duplicateFlow(flow),
+              onDelete: (flow) => void deleteFlow(flow),
+            }}
+            emptyMessage={emptyMessage}
+          />
+          <DeleteTemplateDialog
+            templateDeleteTarget={templateState.templateDeleteTarget}
+            onOpenChange={templateState.setTemplateDeleteTarget}
+            deletingTemplate={templateState.deletingTemplate}
+            onDelete={() => void deleteSavedTemplate()}
+          />
+        </TabsContent>
+      ) : (
+        children
+      )}
     </Page>
   )
 }

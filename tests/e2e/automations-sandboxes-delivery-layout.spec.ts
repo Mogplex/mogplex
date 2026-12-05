@@ -87,10 +87,13 @@ test.describe("Automations on the kit", () => {
     await expect(row).toContainText("PR review");
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
 
-    await page.getByRole("tab", { name: "Triggers" }).click();
+    const triggersTab = page.getByRole("tab", { name: "Triggers" });
+    await triggersTab.click();
     await expect(page).toHaveURL(/\/alex\/automations\?view=triggers$/);
     await expect(page.getByTestId("triggers-empty-state")).toBeVisible();
     await expect(page.getByTestId("automations-new")).toHaveCount(0);
+    // The tab row stays mounted across the switch, so focus stays on the tab.
+    await expect(triggersTab).toBeFocused();
   });
 });
 

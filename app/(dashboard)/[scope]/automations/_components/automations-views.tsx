@@ -4,7 +4,6 @@ import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { AssignmentsPane } from "@/components/panes/assignments-pane"
 import { AutomationsList } from "@/components/panes/flows-pane/automations-list"
 import { TriggersPane } from "@/components/panes/triggers-pane"
-import { Page, PageHead } from "@/components/kit/page-head"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   type AutomationsView,
@@ -19,10 +18,10 @@ const VIEW_LABELS: Record<AutomationsView, string> = {
 }
 
 /**
- * Automations sections behind one URL-synced tab row (`?view=`). Only the
- * selected section mounts, so the others never fetch. The tab row sits in
- * the page head; the flows view owns the head because it carries the counts
- * and the New automation action.
+ * Automations sections behind one URL-synced tab row (`?view=`). The page
+ * head and its tab row stay mounted across every section so keyboard focus
+ * survives a switch; only the selected section's content mounts, so the
+ * others never fetch.
  */
 export function AutomationsViews() {
   const router = useRouter()
@@ -66,21 +65,14 @@ export function AutomationsViews() {
 
   return (
     <Tabs value={shownView} onValueChange={changeView} className="gap-0">
-      {shownView === "flows" ? (
-        <TabsContent value="flows">
-          <AutomationsList sectionTabs={sectionTabs} />
+      <AutomationsList active={shownView === "flows"} sectionTabs={sectionTabs}>
+        <TabsContent value="triggers">
+          <TriggersPane />
         </TabsContent>
-      ) : (
-        <Page>
-          <PageHead title="Automations">{sectionTabs}</PageHead>
-          <TabsContent value="triggers">
-            <TriggersPane />
-          </TabsContent>
-          <TabsContent value="assignments">
-            <AssignmentsPane />
-          </TabsContent>
-        </Page>
-      )}
+        <TabsContent value="assignments">
+          <AssignmentsPane />
+        </TabsContent>
+      </AutomationsList>
     </Tabs>
   )
 }
