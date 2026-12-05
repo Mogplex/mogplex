@@ -35,9 +35,9 @@ export function ContextRing({
           role="img"
           aria-label={label}
           data-testid="control-context-meter"
-          className="relative size-9 shrink-0"
+          className="relative size-7 shrink-0"
         >
-          <svg viewBox="0 0 36 36" className="size-9 -rotate-90" aria-hidden="true">
+          <svg viewBox="0 0 36 36" className="size-7 -rotate-90" aria-hidden="true">
             <circle
               cx="18"
               cy="18"

@@ -19,7 +19,7 @@ export function SessionListOptions({ grouping, sort, onGroupingChange, onSortCha
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Sidebar options" title="Sidebar options" className="grid size-7 place-items-center rounded-md hover:bg-ink-800 hover:text-ink-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <button type="button" aria-label="Sidebar options" title="Sidebar options" className="control-icon-btn">
           <MoreHoriz className="size-4" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>

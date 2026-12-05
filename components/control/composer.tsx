@@ -3,12 +3,15 @@ import { useState, useCallback, useRef } from "react";
 import {
   ArrowUp,
   Attachment,
+  Plus,
   Square,
   ShieldCheck,
   ShieldXmark,
+  Xmark,
 } from "iconoir-react";
 import { McpStatusButton } from "@/components/chat/mcp-status-button";
-import { CHIP_CLASS, ModelChip } from "./model-chip";
+import { Button } from "@/components/ui/button";
+import { ModelChip } from "./model-chip";
 import { ControlPermissionsNote } from "./permissions-note";
 import { useModels } from "@/hooks/use-models";
 import { ControlErrorBanner } from "./control-load-state";
@@ -191,22 +194,17 @@ export function Composer({
   );
 
   return (
-    <fieldset disabled={archiving} className="mx-auto min-w-0 w-full max-w-[67rem] shrink-0 px-4 pb-5 sm:px-6">
+    <fieldset disabled={archiving} className="control-composer-wrap">
       <ControlErrorBanner message={modelsError ? "We could not load models. Try again." : null} onRetry={() => { void mutateModels().catch(() => undefined); }} />
-      {archiving ? <p role="status" className="pb-2 text-xs text-ink-400">Archive in progress</p> : null}
+      {archiving ? <p role="status" className="app-meta pb-2">Archive in progress</p> : null}
       <div
         data-testid="control-composer-dropzone"
+        data-dragging={isDraggingFiles ? "true" : "false"}
         {...dropZoneProps}
-        className={`relative overflow-hidden rounded-xl border bg-ink-900 transition-colors ${
-          isDraggingFiles
-            ? "border-accent-blue bg-accent-blue/5"
-            : "border-ink-800"
-        }`}
+        className="control-composer control-composer--follow"
       >
         {isDraggingFiles ? (
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-accent-blue px-3 py-1 text-center text-[11px] font-medium text-primary-foreground">
-            Drop images or files to attach
-          </div>
+          <div className="control-drop-note">Drop images or files to attach</div>
         ) : null}
         {skillMenu.element}
         <label htmlFor="control-composer" className="sr-only">
@@ -220,49 +218,45 @@ export function Composer({
           onKeyDown={handleKeyDown}
           placeholder="Ask for follow-up changes or attach images"
           rows={2}
-          className="max-h-60 w-full resize-none bg-transparent px-5 pt-4 pb-2 text-[15px] text-ink-100 outline-none [field-sizing:content] placeholder:text-ink-400"
+          className="control-composer-input"
         />
 
         {files.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 px-4 pb-2">
+          <div className="control-composer-files">
             {files.map((file) => (
-              <span
-                key={file.id}
-                className="inline-flex max-w-48 items-center gap-1 rounded border border-ink-700 bg-ink-800 px-2 py-1 text-[10px] text-ink-300"
-              >
-                <Attachment className="size-3 shrink-0" strokeWidth={1.6} />
+              <span key={file.id} className="app-chip max-w-48">
+                <Attachment strokeWidth={1.6} aria-hidden="true" />
                 <span className="truncate">
                   {file.filename ?? file.mediaType}
                 </span>
                 <button
                   type="button"
                   aria-label={`Remove ${file.filename ?? "attachment"}`}
-                  className="text-ink-400 hover:text-ink-100"
                   onClick={() =>
                     setFiles((current) =>
                       current.filter((item) => item !== file)
                     )
                   }
                 >
-                  ×
+                  <Xmark className="size-3" strokeWidth={2} aria-hidden="true" />
                 </button>
               </span>
             ))}
           </div>
         )}
         {attachmentError ? (
-          <p className="px-4 pb-1 text-[11px] text-delr">{attachmentError}</p>
+          <p className="control-composer-error">{attachmentError}</p>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-1 px-3 pb-3">
+        <div className="control-composer-opts">
           <button
             type="button"
             aria-label="Attach file"
             title="Attach file"
             onClick={() => fileInputRef.current?.click()}
-            className={CHIP_CLASS}
+            className="control-icon-btn"
           >
-            <Attachment className="size-4" strokeWidth={1.6} />
+            <Plus className="size-4" strokeWidth={1.8} aria-hidden="true" />
           </button>
           <input
             ref={fileInputRef}
@@ -276,6 +270,20 @@ export function Composer({
               await addFiles(selectedFiles);
             }}
           />
+          <button
+            type="button"
+            onClick={cyclePermissions}
+            title="Tool permissions"
+            aria-describedby={skipPermissions ? undefined : "control-permissions-note"}
+            className={`control-chip ${skipPermissions ? "text-accent-amber" : "text-accent-blue"}`}
+          >
+            {skipPermissions ? (
+              <ShieldXmark strokeWidth={1.6} aria-hidden="true" />
+            ) : (
+              <ShieldCheck strokeWidth={1.6} aria-hidden="true" />
+            )}
+            {MISSION_PERMISSION_OPTIONS[permissionsIdx]}
+          </button>
           <ModelChip
             loading={modelsLoading}
             modelId={modelId}
@@ -293,28 +301,8 @@ export function Composer({
               onChange={(next) => void plan.setMode(next)}
             />
           ) : null}
-          <button
-            type="button"
-            onClick={cyclePermissions}
-            title="Tool permissions"
-            aria-describedby={skipPermissions ? undefined : "control-permissions-note"}
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
-              skipPermissions
-                ? "bg-accent-amber/10 text-accent-amber hover:bg-accent-amber/20"
-                : "bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20"
-            }`}
-          >
-            {skipPermissions ? (
-              <ShieldXmark className="size-3.5" strokeWidth={1.6} />
-            ) : (
-              <ShieldCheck className="size-3.5" strokeWidth={1.6} />
-            )}
-            {MISSION_PERMISSION_OPTIONS[permissionsIdx]}
-          </button>
-          <span className="text-[12px] text-ink-400">
-            <McpStatusButton />
-          </span>
-          <div className={`ml-auto flex items-center gap-3 ${pending ? "[@media(max-height:360px)]:fixed [@media(max-height:360px)]:right-[calc(env(safe-area-inset-right)+1.5rem)] [@media(max-height:360px)]:bottom-[calc(env(safe-area-inset-bottom)+3rem)] [@media(max-height:360px)]:z-50" : ""}`}>
+          <McpStatusButton />
+          <div className={`control-composer-end ${pending ? "[@media(max-height:360px)]:fixed [@media(max-height:360px)]:right-[calc(env(safe-area-inset-right)+1.5rem)] [@media(max-height:360px)]:bottom-[calc(env(safe-area-inset-bottom)+3rem)] [@media(max-height:360px)]:z-50" : ""}`}>
             <ContextRing
               usageTokens={contextUsage?.model === modelId ? contextUsage.inputTokens + contextUsage.outputTokens : null}
               contextLimit={modelId ? contextLimits[modelId] : undefined}
@@ -325,35 +313,32 @@ export function Composer({
                 aria-label="Queue message"
                 title="Send when the current turn ends"
                 onClick={() => void handleSend()}
-                className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-brand-accent-hover"
+                className="control-send"
               >
-                <ArrowUp className="size-4" strokeWidth={2.4} />
+                <ArrowUp className="size-4" strokeWidth={2.2} aria-hidden="true" />
               </button>
             ) : null}
             {pending ? (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 aria-label="Stop"
                 onClick={onStop}
                 title="Stop the current response"
-                className="flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-muted px-3 text-sm text-foreground hover:bg-accent [@media(max-height:360px)]:h-11 [@media(max-height:360px)]:min-w-11"
+                className="[@media(max-height:360px)]:h-11 [@media(max-height:360px)]:min-w-11"
               >
-                <Square className="size-3 fill-current" />
+                <Square className="size-3 fill-current" aria-hidden="true" />
                 Stop
-              </button>
+              </Button>
             ) : (
               <button
                 type="button"
                 aria-label="Send"
                 onClick={() => void handleSend()}
                 disabled={!canSend}
-                className={`flex size-9 items-center justify-center rounded-full transition-colors ${
-                  canSend
-                    ? "bg-primary text-primary-foreground hover:bg-brand-accent-hover"
-                    : "cursor-not-allowed bg-ink-800 text-ink-600"
-                }`}
+                className="control-send"
               >
-                <ArrowUp className="size-4" strokeWidth={2.4} />
+                <ArrowUp className="size-4" strokeWidth={2.2} aria-hidden="true" />
               </button>
             )}
           </div>

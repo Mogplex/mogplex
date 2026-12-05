@@ -61,6 +61,7 @@ import { useControlWorkers } from "./use-control-workers";
 import { useSessionArchive } from "./use-session-archive";
 import { useControlShortcuts } from "@/hooks/use-control-shortcuts";
 import { type ControlSandboxTarget, useControlSandboxDeepLink } from "./use-control-sandbox-deep-link";
+import "./control.css";
 export type ControlShellProps = {
   initialData: ControlSeedData;
   initialMissionId?: string;
@@ -339,9 +340,9 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
       onRefresh={controlWorktrees.refresh} onAction={controlWorktrees.act} onDiff={controlWorktrees.loadDiff} />}
   >{children}</TaskWorkspace>;
   return (
-    <div className="app-control-shell bg-ink-950 text-ink-100 flex h-full overflow-hidden">
+    <div className="control-shell">
       <SessionList {...sessionListProps} />
-      {activeSession?.external_run_id && messages.length === 0 ? <div className="flex min-w-0 flex-1 flex-col"><div className="border-b border-ink-800 px-4 py-1 md:hidden"><MobileSessionList {...sessionListProps} /></div><ExternalRunConversation key={activeSession.id} session={{ ...activeSession, external_run_id: activeSession.external_run_id }} renderWorkspace={renderWorkspace} onContinued={async draft => { if (!await selectSession(activeSession.id)) throw new Error("Could not reload this session. Try again."); setComposerInput(draft); }} /></div> : <div className="control-task-column flex min-w-0 flex-1 flex-col">
+      {activeSession?.external_run_id && messages.length === 0 ? <div className="control-main"><div className="control-phone-bar"><MobileSessionList {...sessionListProps} /><span className="control-phone-title">{activeSession.title}</span></div><ExternalRunConversation key={activeSession.id} session={{ ...activeSession, external_run_id: activeSession.external_run_id }} renderWorkspace={renderWorkspace} onContinued={async draft => { if (!await selectSession(activeSession.id)) throw new Error("Could not reload this session. Try again."); setComposerInput(draft); }} /></div> : <div className="control-task-column control-main">
         <ControlTopBar
           sessionNavigation={<MobileSessionList {...sessionListProps} />}
           laneChip={<LaneChip session={activeSession} sessions={displaySessions} onOpenLane={handleSelectSession} onArchive={archive.archive} />}
@@ -351,6 +352,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
           } projectRepo={activeSession?.repo_id ? activeRepo : null}
           sessionTitle={activeSession?.title ?? mission?.title ?? null}
           branch={resolveCommitPushBranch(activeSandbox)}
+          modelId={activeSession?.model_id ?? null}
           hasSession={hasSession}
           chatPending={chatPending}
           previewUrl={previewUrl}

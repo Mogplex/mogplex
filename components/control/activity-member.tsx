@@ -19,10 +19,10 @@ function diffTotals(files: DiffFile[]) {
 }
 
 function memberStatus(state: ActivityMember["event"]["state"], live: boolean) {
-  if (state === "failed") return { Icon: XmarkCircle, text: "Failed", tone: "text-accent-red" }
-  if (state === "running" && live) return { Icon: RefreshDouble, text: "Running", tone: "text-accent-blue motion-safe:animate-spin" }
-  if (state === "running") return { Icon: WarningTriangle, text: "Status unconfirmed", tone: "text-accent-amber" }
-  return { Icon: Check, text: "Complete", tone: "text-muted-foreground" }
+  if (state === "failed") return { Icon: XmarkCircle, text: "Failed", tone: "text-[var(--bad)]" }
+  if (state === "running" && live) return { Icon: RefreshDouble, text: "Running", tone: "text-[var(--info)] motion-safe:animate-spin" }
+  if (state === "running") return { Icon: WarningTriangle, text: "Status unconfirmed", tone: "text-[var(--warn)]" }
+  return { Icon: Check, text: "Complete", tone: "text-[var(--text-4)]" }
 }
 
 /** One tool call inside an activity group. */
@@ -38,14 +38,14 @@ export function ActivityMemberRow({ member, live, deferPatch }: { member: Activi
   const output = useMemo(() => (command ? commandOutput(command, failed) : ""), [command, failed])
   const totals = diff ? diffTotals(diff.files) : null
   const path = diff?.files.map(file => file.path).join(", ") || details
-  return <div className="flex min-w-0 items-start gap-3 py-1 text-sm" data-testid="tool-activity">
-    <status.Icon aria-hidden="true" className={`mt-0.5 size-4 shrink-0 ${status.tone}`} />
+  return <div className="flex min-w-0 items-start gap-2.5 py-0.5 text-sm" data-testid="tool-activity">
+    <status.Icon aria-hidden="true" className={`mt-[3px] size-3.5 shrink-0 ${status.tone}`} strokeWidth={1.8} />
     <div className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-center gap-x-3">
-        <span className="text-foreground">{event.body}</span>
-        {(kind === "edit" || diff) && path && <span className="min-w-0 truncate font-mono text-xs text-muted-foreground" title={path}>{path}</span>}
+      <div className="flex min-h-[22px] flex-wrap items-center gap-x-3">
+        <span className="text-[var(--text-2)]">{event.body}</span>
+        {(kind === "edit" || diff) && path && <span className="min-w-0 truncate font-mono text-xs text-[var(--text-3)]" title={path}>{path}</span>}
         {totals && <span className="font-mono text-xs"><span className="text-addg">+{totals.add}</span> <span className="text-delr">−{totals.del}</span></span>}
-        <span className="text-muted-foreground text-xs">{status.text}</span>
+        <span className="app-meta">{status.text}</span>
       </div>
       {command ? <CommandBlock command={command.command} exitCode={command.exitCode} output={output} running={running} />
         : kind !== "edit" && details && <details className="mt-1 text-muted-foreground text-xs">

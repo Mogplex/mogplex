@@ -41,12 +41,13 @@ const GLYPHS: Record<
   done: CheckCircle,
 };
 
+/* Semantic color sits on the glyph only; the label beside it stays neutral. */
 const TONE_CLASS: Record<SessionStateTone, string> = {
-  attention: "text-accent-amber",
-  active: "text-accent-blue",
-  success: "text-accent-green",
-  danger: "text-accent-red",
-  neutral: "text-ink-400",
+  attention: "text-[var(--warn)]",
+  active: "text-[var(--info)]",
+  success: "text-[var(--ok)]",
+  danger: "text-[var(--bad)]",
+  neutral: "text-[var(--text-4)]",
 };
 
 /** Icon shape and text carry the state; color only reinforces it. */
@@ -61,7 +62,8 @@ export function SessionStateGlyph({
     <Glyph
       aria-hidden="true"
       data-session-state={state.status}
-      className={`mt-0.5 size-3.5 shrink-0 ${TONE_CLASS[state.tone]} ${
+      strokeWidth={1.8}
+      className={`size-3.5 shrink-0 ${TONE_CLASS[state.tone]} ${
         state.status === "running"
           ? "motion-safe:animate-spin motion-safe:[animation-duration:2s]"
           : ""
@@ -99,24 +101,18 @@ export function SessionRow({
         aria-current={selected ? "true" : undefined}
         data-control-session-id={session.id}
         onClick={() => onSelect(session.id)}
-        className={`flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors ${
-          selected
-            ? "bg-ink-750 font-medium text-ink-100"
-            : "text-ink-400 hover:bg-ink-800"
-        }`}
+        className="app-list-row app-list-row--tall control-session-row flex-1"
       >
         <SessionStateGlyph state={state} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate" title={displayTitle}>
+        <span className="app-list-row-main">
+          <span className="app-list-row-title" title={displayTitle}>
             {displayTitle}
           </span>
           <span
             title={session.repo_id ? undefined : UNLINKED_SESSION_DESCRIPTION}
-            className="block truncate text-xs font-normal text-ink-400"
+            className="app-list-row-sub"
           >
-            {state ? (
-              <span className={TONE_CLASS[state.tone]}>{state.label}</span>
-            ) : null}
+            {state ? <span>{state.label}</span> : null}
             {parts.map((part, index) => (
               <span key={part.key}>
                 {state || index > 0 ? (

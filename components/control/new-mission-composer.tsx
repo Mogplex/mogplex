@@ -3,11 +3,13 @@
 import { useState, useCallback, useRef } from "react";
 import {
   Attachment,
-  SendDiagonal,
+  ArrowUp,
+  Plus,
   ShieldCheck,
   ShieldXmark,
+  Xmark,
 } from "iconoir-react";
-import { MogplexFace } from "@/components/brand/mogplex-face";
+import { Button } from "@/components/ui/button";
 import { useModels } from "@/hooks/use-models";
 import { ControlErrorBanner } from "./control-load-state";
 import { fetchWithActiveTeam } from "@/components/active-scope-provider";
@@ -97,6 +99,7 @@ export function NewMissionComposer({
 
   const selectedRepoId =
     reposLoading ? null : choice ?? preferredRepoId ?? defaultProjectChoice(repos);
+  const selectedRepo = repos.find((repo) => repo.id === selectedRepoId) ?? null;
   const effectiveNewProjectName =
     newProjectName.trim() || deriveProjectName(text);
   const {
@@ -229,37 +232,19 @@ export function NewMissionComposer({
     [handleSubmit, skillMenu, submitDisabled]
   );
 
-  return (
-    <div className="flex flex-1 flex-col justify-end px-4 py-5 sm:px-8">
-      <ControlErrorBanner message={modelsError ? "We could not load models. Try again." : null} onRetry={() => { void mutateModels().catch(() => undefined); }} />
-      <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col justify-center">
-        {/* Header */}
-        <div className="mb-8">
-          <MogplexFace
-            className="text-foreground mb-3 size-9"
-            mood={submitting ? "thinking" : text.trim() ? "listening" : "idle"}
-            aria-hidden="true"
-          />
-          <h2 className="text-[20px] leading-7 font-semibold">New session</h2>
-          <p className="text-secondary-foreground mt-1 text-sm leading-6">
-            Choose a project and describe the change.
-          </p>
-        </div>
+  const skipPermissions =
+    MISSION_PERMISSION_OPTIONS[permissionsIdx] === "Skip Permissions";
 
-        {/* Controls on one centred row, status on its own full-width row —
-            keeping the status inside the row made the new-project block taller
-            than the project select and knocked the two out of alignment. */}
-        <div className="mb-4 flex flex-col gap-1">
-          <div
-            data-testid="control-project-row"
-            className="flex flex-wrap items-center gap-2"
-          >
-            <label
-              htmlFor="control-project"
-              className="text-muted-foreground shrink-0 text-xs"
-            >
-              Project
-            </label>
+  return (
+    <div className="control-new">
+      <ControlErrorBanner message={modelsError ? "We could not load models. Try again." : null} onRetry={() => { void mutateModels().catch(() => undefined); }} />
+      <div className="control-new-inner">
+        {/* Controls on one row, status on its own full-width row: keeping the
+            status inside the row made the new-project block taller than the
+            project select and knocked the two out of alignment. */}
+        <div className="flex flex-col gap-1">
+          <div data-testid="control-project-row" className="control-new-project">
+            <label htmlFor="control-project">Project</label>
             <ProjectCombobox
               loading={reposLoading}
               repos={repos}
@@ -281,6 +266,8 @@ export function NewMissionComposer({
                 namePlaceholder={deriveProjectName(text)}
                 availability={availability}
               />
+            ) : selectedRepo?.default_branch ? (
+              <span className="app-meta font-mono">{selectedRepo.default_branch}</span>
             ) : null}
           </div>
           {selectedRepoId === NEW_PROJECT ? (
@@ -295,20 +282,14 @@ export function NewMissionComposer({
           ) : null}
         </div>
 
-        {/* Input */}
         <div
           data-testid="control-new-mission-dropzone"
+          data-dragging={isDraggingFiles ? "true" : "false"}
           {...dropZoneProps}
-          className={`relative rounded-xl border p-3 transition-colors ${
-            isDraggingFiles
-              ? "border-accent-blue bg-accent-blue/5"
-              : "border-border-dim bg-card"
-          }`}
+          className="control-composer"
         >
           {isDraggingFiles ? (
-            <div className="bg-accent-blue text-primary-foreground pointer-events-none absolute inset-x-0 top-0 px-3 py-1 text-center text-[11px] font-medium">
-              Drop images or files to attach
-            </div>
+            <div className="control-drop-note">Drop images or files to attach</div>
           ) : null}
           {skillMenu.element}
           <textarea
@@ -317,19 +298,47 @@ export function NewMissionComposer({
             onKeyDown={handleKeyDown}
             placeholder="Ask anything or run a command..."
             rows={4}
-            className="placeholder:text-muted-foreground max-h-60 min-h-24 w-full resize-none bg-transparent px-1 text-sm leading-6 outline-none"
+            className="control-composer-input"
             autoFocus
           />
 
-          {/* Options row */}
-          <div className="border-border mt-2 flex flex-wrap items-center gap-2 border-t pt-3">
+          {files.length > 0 && (
+            <div className="control-composer-files">
+              {files.map((file) => (
+                <span key={file.id} className="app-chip max-w-48">
+                  <Attachment strokeWidth={1.6} aria-hidden="true" />
+                  <span className="truncate">
+                    {file.filename ?? file.mediaType}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${file.filename ?? "attachment"}`}
+                    onClick={() =>
+                      setFiles((current) =>
+                        current.filter((item) => item !== file)
+                      )
+                    }
+                  >
+                    <Xmark className="size-3" strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="control-composer-lanes">
+            <ParallelLanesControl laneModels={laneModels} onChange={setLaneModels} modelId={modelId} modelIds={modelIds} modelsLoading={modelsLoading} disabled={submitting} />
+          </div>
+
+          <div className="control-composer-opts">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground grid size-8 place-items-center rounded-md"
+              className="control-icon-btn"
               aria-label="Attach file"
+              title="Attach file"
             >
-              <Attachment className="size-4" strokeWidth={1.6} />
+              <Plus className="size-4" strokeWidth={1.8} aria-hidden="true" />
             </button>
             <input
               ref={fileInputRef}
@@ -344,20 +353,16 @@ export function NewMissionComposer({
               }}
             />
             <button
+              type="button"
               onClick={cyclePermissions}
-              aria-describedby={MISSION_PERMISSION_OPTIONS[permissionsIdx] === "Approve Edits" ? "control-permissions-note" : undefined}
-              className={`flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium ${
-                MISSION_PERMISSION_OPTIONS[permissionsIdx] ===
-                "Skip Permissions"
-                  ? "border-accent-amber/30 bg-accent-amber/10 text-accent-amber hover:bg-accent-amber/20"
-                  : "border-accent-blue/30 bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20"
-              }`}
+              title="Tool permissions"
+              aria-describedby={skipPermissions ? undefined : "control-permissions-note"}
+              className={`control-chip ${skipPermissions ? "text-accent-amber" : "text-accent-blue"}`}
             >
-              {MISSION_PERMISSION_OPTIONS[permissionsIdx] ===
-              "Skip Permissions" ? (
-                <ShieldXmark className="size-3.5" strokeWidth={1.6} />
+              {skipPermissions ? (
+                <ShieldXmark strokeWidth={1.6} aria-hidden="true" />
               ) : (
-                <ShieldCheck className="size-3.5" strokeWidth={1.6} />
+                <ShieldCheck strokeWidth={1.6} aria-hidden="true" />
               )}
               {MISSION_PERMISSION_OPTIONS[permissionsIdx]}
             </button>
@@ -368,77 +373,33 @@ export function NewMissionComposer({
               disabled={false}
               loading={modelsLoading}
             />
-            <ModeChip
-              mode={mode}
-              plan={null}
-              onChange={setMode}
-              className="h-8 py-0 text-xs font-medium"
-            />
-
-            <ParallelLanesControl laneModels={laneModels} onChange={setLaneModels} modelId={modelId} modelIds={modelIds} modelsLoading={modelsLoading} disabled={submitting} />
-            <div className="ml-auto flex items-center gap-2">
+            <ModeChip mode={mode} plan={null} onChange={setMode} />
+            <div className="control-composer-end">
               {onCancel ? (
-                <button
-                  onClick={onCancel}
-                  className="border-border hover:bg-secondary h-8 rounded-md border px-3 text-xs font-medium"
-                >
+                <Button type="button" variant="ghost" onClick={onCancel}>
                   Cancel
-                </button>
+                </Button>
               ) : null}
-              <button
+              <Button
+                type="button"
                 onClick={() => void handleSubmit()}
                 disabled={submitDisabled}
-                className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
-                  !submitDisabled
-                    ? "bg-primary text-primary-foreground hover:bg-brand-accent-hover"
-                    : "bg-muted text-muted-foreground cursor-not-allowed"
-                }`}
               >
-                <SendDiagonal className="size-3.5" strokeWidth={1.8} />
+                <ArrowUp strokeWidth={2.2} aria-hidden="true" />
                 {submitting ? "Creating project…" : laneModels.length > 1 ? `Start ${laneModels.length} sessions` : "Start session"}
-              </button>
+              </Button>
             </div>
           </div>
           <ControlPermissionsNote permissions={MISSION_PERMISSION_OPTIONS[permissionsIdx]} />
-          {files.length > 0 && (
-            <div className="border-border mt-2 flex flex-wrap gap-1.5 border-t pt-2">
-              {files.map((file) => (
-                <span
-                  key={file.id}
-                  className="border-border bg-secondary text-secondary-foreground inline-flex max-w-48 items-center gap-1 rounded border px-2 py-1 text-[10px]"
-                >
-                  <Attachment className="size-3 shrink-0" strokeWidth={1.6} />
-                  <span className="truncate">
-                    {file.filename ?? file.mediaType}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${file.filename ?? "attachment"}`}
-                    className="text-muted-foreground hover:text-foreground"
-                    onClick={() =>
-                      setFiles((current) =>
-                        current.filter((item) => item !== file)
-                      )
-                    }
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
           {attachmentError ? (
-            <p className="text-accent-red mt-2 text-[11px]">
-              {attachmentError}
-            </p>
+            <p className="control-composer-error">{attachmentError}</p>
           ) : null}
           {projectError ? (
-            <p className="text-accent-red mt-2 text-[11px]">{projectError}</p>
+            <p className="control-composer-error">{projectError}</p>
           ) : null}
         </div>
 
-        {/* Hint */}
-        <p className="text-muted-foreground mt-3 text-center text-[11px]">
+        <p className="control-hint">
           Enter to submit · Shift+Enter for a new line · ⌘K opens search
         </p>
       </div>

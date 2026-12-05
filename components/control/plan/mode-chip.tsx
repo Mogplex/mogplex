@@ -51,9 +51,9 @@ export function ModeChip({
             ? "Loading this session's mode."
             : "Could not load this session's mode. Select to try again."
         }
-        className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] text-ink-400 transition-colors hover:bg-ink-800 disabled:cursor-wait ${className}`}
+        className={`control-chip control-chip--quiet disabled:cursor-wait ${className}`}
       >
-        <Notes className="size-3.5" strokeWidth={1.6} aria-hidden="true" />
+        <Notes strokeWidth={1.6} aria-hidden="true" />
         {status === "loading" ? "Loading mode" : "Mode unavailable"}
       </button>
     );
@@ -71,13 +71,9 @@ export function ModeChip({
         onClick={() => onChange(next)}
         title={`${MODE_HELP[mode]} Select to switch to ${controlModeLabel(next)}.`}
         aria-describedby={descriptionId}
-        className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-          mode === "plan"
-            ? "bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20"
-            : "text-ink-300 hover:bg-ink-800"
-        } ${className}`}
+        className={`control-chip ${mode === "plan" ? "control-chip--on" : ""} ${className}`}
       >
-        <Icon className="size-3.5" strokeWidth={1.6} aria-hidden="true" />
+        <Icon strokeWidth={1.6} aria-hidden="true" />
         {formatModeChipLabel(mode, plan)}
       </button>
       <span id={descriptionId} className="sr-only">

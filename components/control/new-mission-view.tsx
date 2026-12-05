@@ -1,6 +1,7 @@
 "use client";
 
 import { Network } from "iconoir-react";
+import { PageHead } from "@/components/kit/page-head";
 import type { Repo } from "@/lib/types";
 import type { NewSessionSendOptions } from "./parallel/use-parallel-launch";
 import { NewMissionComposer } from "./new-mission-composer";
@@ -68,23 +69,24 @@ export function NewMissionView({
     onSelect: onSelectSession, onNew: onNewSession, onDelete: onDeleteSession, archive,
   };
   return (
-    <div className="app-control-shell flex h-full overflow-hidden">
+    <div className="control-shell">
       <SessionList {...sessionListProps} />
-      <main
-        className="app-chat-column flex min-w-0 flex-1 flex-col"
-        aria-label="Command Center"
-      >
-        <div className="border-border flex h-14 shrink-0 items-center gap-2 border-b px-4 sm:gap-3 sm:px-6">
+      <main className="control-main" aria-label="Command Center">
+        <div className="control-head">
+          <PageHead
+            title="New session"
+            description="Choose a project and describe the change."
+            actions={
+              <span className="control-chip control-chip--quiet control-chip--on">
+                <Network strokeWidth={1.6} aria-hidden="true" />
+                Orchestrator
+              </span>
+            }
+          />
+        </div>
+        <div className="control-phone-bar">
           <MobileSessionList {...sessionListProps} />
-          <h1 className="min-w-0 truncate text-lg font-semibold sm:text-xl">Command Center</h1>
-          <span className="bg-secondary text-secondary-foreground hidden sm:inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs">
-            <Network
-              className="text-accent-blue size-3.5"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-            Orchestrator
-          </span>
+          <span className="control-phone-title">New session</span>
         </div>
         <ControlErrorBanner message={selectionError} onRetry={retrySelection} />
         {loading ? <ControlConversationLoading /> : <NewMissionComposer

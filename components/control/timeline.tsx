@@ -60,9 +60,9 @@ export function Timeline({ events, getWorktree, onApprove, onToolApprovalRespons
   />
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={scrollRef} role="log" aria-label="Conversation" className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
-        <div ref={contentRef} className="mx-auto w-full max-w-5xl space-y-5">
-          {sections.map(({ key, label, start, end }) => <section key={key} aria-label={label} aria-busy={pending && (activeMessageId ? events.slice(start, end).some(event => event.messageId === activeMessageId) : start === latestRequest)} className="space-y-4">
+      <div ref={scrollRef} role="log" aria-label="Conversation" className="control-timeline">
+        <div ref={contentRef} className="control-timeline-inner">
+          {sections.map(({ key, label, start, end }) => <section key={key} aria-label={label} aria-busy={pending && (activeMessageId ? events.slice(start, end).some(event => event.messageId === activeMessageId) : start === latestRequest)} className="flex flex-col gap-4">
             {groupTimelineActivity(events, start, end).map(renderItem)}
           </section>)}
           {trailing}

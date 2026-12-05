@@ -26,10 +26,10 @@ export function TimelineTrailing({ messages, chatPending, sandboxId, sessionId, 
   const snapshotWarning = workspaceSnapshotWarning(messages);
   const commands = useMemo(() => buildTerminalActivityEntries([...messages, ...workers.messages]), [messages, workers.messages]);
   return <>
-    {snapshotWarning && <p role="status" className="mt-3 text-xs text-muted-foreground">{snapshotWarning}</p>}
-    {(sandboxId || changed.length > 0 || commands.length > 0) && <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Task results">
-      {(sandboxId || changed.length > 0) && <button type="button" onClick={onOpenChanges} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"><GitCompare className="size-4" />Review changes{changed.length > 0 ? ` (${changed.length})` : ""}</button>}
-      {commands.length > 0 && <button type="button" onClick={onOpenCommands} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"><Terminal className="size-4" />Agent commands ({commands.length})</button>}
+    {snapshotWarning && <p role="status" className="app-meta mt-3">{snapshotWarning}</p>}
+    {(sandboxId || changed.length > 0 || commands.length > 0) && <div className="control-results" role="group" aria-label="Task results">
+      {(sandboxId || changed.length > 0) && <button type="button" onClick={onOpenChanges} className="control-chip control-chip--quiet control-chip--on"><GitCompare aria-hidden="true" />Review changes{changed.length > 0 ? ` (${changed.length})` : ""}</button>}
+      {commands.length > 0 && <button type="button" onClick={onOpenCommands} className="control-chip control-chip--quiet control-chip--on"><Terminal aria-hidden="true" />Agent commands ({commands.length})</button>}
     </div>}
     <MissionExecutionStatus compact={chatPending} sessionId={sessionId} workers={workers.workers} error={workers.error} loading={workers.loading} onRefresh={workers.refresh} />
     {queue && <QueuedMessages messages={queue.messages} onCancel={queue.cancel} onRetry={queue.retry} />}

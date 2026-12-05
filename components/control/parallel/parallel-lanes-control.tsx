@@ -4,8 +4,7 @@ import { Minus, Plus, ViewColumns3 } from "iconoir-react";
 import { resizeLaneModels } from "@/lib/control/parallel-runs";
 import { ModelChip } from "../model-chip";
 
-const STEP_CLASS =
-  "grid size-7 place-items-center rounded-md text-ink-300 transition-colors hover:bg-ink-800 hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40";
+const STEP_CLASS = "control-icon-btn";
 
 /**
  * "Parallel" control for the new-session composer: how many sibling sessions
@@ -38,18 +37,20 @@ export function ParallelLanesControl({
   const label = count === 1 ? "1 session" : `${count} sessions`;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="contents">
       <div
         role="group"
         aria-label="Parallel sessions"
-        className="border-border flex h-8 items-center gap-0.5 rounded-md border px-1"
+        className="control-stepper"
       >
-        <ViewColumns3
-          className="text-ink-400 ml-1 size-3.5"
-          strokeWidth={1.6}
-          aria-hidden="true"
-        />
-        <span className="text-ink-400 px-1 text-xs">Parallel</span>
+        <span className="inline-flex items-center">
+          <ViewColumns3
+            className="mr-1.5 size-3.5 text-[var(--text-3)]"
+            strokeWidth={1.6}
+            aria-hidden="true"
+          />
+          Parallel
+        </span>
         <button
           type="button"
           className={STEP_CLASS}
@@ -62,7 +63,7 @@ export function ParallelLanesControl({
         <output
           aria-live="polite"
           data-testid="parallel-lane-count"
-          className="min-w-[4.5rem] text-center text-xs font-medium tabular-nums"
+          className="min-w-[4.5rem] text-center text-sm font-medium tabular-nums text-[var(--text-1)]"
         >
           {label}
         </output>
@@ -81,7 +82,7 @@ export function ParallelLanesControl({
         <p
           id="parallel-lanes-cost"
           data-testid="parallel-lanes-cost"
-          className="w-full text-[11px] text-ink-400"
+          className="app-meta w-full"
         >
           {count} agent runs will start now, each billed separately.
         </p>
@@ -95,7 +96,7 @@ export function ParallelLanesControl({
             aria-label={`Lane ${lane} model`}
             className="flex items-center gap-1"
           >
-            <span className="text-ink-400 text-[11px]">Lane {lane}</span>
+            <span className="app-meta">Lane {lane}</span>
             <ModelChip
               modelId={laneModel ?? modelId}
               modelIds={modelIds}

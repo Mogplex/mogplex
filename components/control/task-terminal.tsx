@@ -39,7 +39,7 @@ export function TaskTerminal({ sessionId, sandbox, messages, tools, onClose }: {
     <div aria-hidden="true" className="task-terminal-space shrink-0" style={{ height: tools.drawer ? height : 0 }} />
     <motion.section ref={regionRef} layout layoutDependency={tools.expanded} initial={false} aria-label="Task terminal" aria-hidden={!tools.drawer} inert={!tools.drawer}
       animate={{ y: tools.drawer ? 0 : "100%", opacity: tools.drawer ? 1 : 0, visibility: "visible", transitionEnd: { visibility: tools.drawer ? "visible" : "hidden" } }}
-      className="task-terminal absolute inset-x-0 bottom-0 z-20 flex border-t border-border bg-background" style={{ height }}>
+      className="task-terminal absolute inset-x-0 bottom-0 z-20 flex" style={{ height }}>
     <motion.div layout="position" className="flex min-h-0 flex-1 flex-col">
     <div role="separator" aria-label="Resize terminal" aria-orientation="horizontal" aria-valuemin={120} aria-valuenow={Math.round(height)} tabIndex={0}
       className="absolute inset-x-0 -top-1 z-20 h-2 cursor-row-resize touch-none focus-visible:bg-primary/20"
@@ -47,8 +47,8 @@ export function TaskTerminal({ sessionId, sandbox, messages, tools, onClose }: {
       onPointerMove={event => { if (drag.current?.pointer === event.pointerId) setHeight(clamp(drag.current.bottom - event.clientY)); }}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
       onKeyDown={event => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); setHeight(current => clamp(current + (event.key === "ArrowUp" ? 24 : -24))); } }} />
-    <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-3">
-      <div role="tablist" aria-label="Terminal views" className="flex min-w-0 gap-1" onKeyDown={event => {
+    <div className="task-terminal-head">
+      <div role="tablist" aria-label="Terminal views" onKeyDown={event => {
         if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
         event.preventDefault();
         const index = TABS.findIndex(tab => tab.id === tools.drawer);
@@ -56,10 +56,10 @@ export function TaskTerminal({ sessionId, sandbox, messages, tools, onClose }: {
         tools.openDrawer(TABS[next].id);
         event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
       }}>
-        {TABS.map(tab => <button key={tab.id} type="button" role="tab" id={`task-drawer-${tab.id}`} aria-controls={`task-output-${tab.id}`} aria-selected={tools.drawer === tab.id} tabIndex={tools.drawer === tab.id ? 0 : -1} onClick={() => tools.openDrawer(tab.id)} className={`rounded px-2 py-1.5 text-xs ${tools.drawer === tab.id ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>{tab.label}</button>)}
+        {TABS.map(tab => <button key={tab.id} type="button" role="tab" id={`task-drawer-${tab.id}`} aria-controls={`task-output-${tab.id}`} aria-selected={tools.drawer === tab.id} tabIndex={tools.drawer === tab.id ? 0 : -1} onClick={() => tools.openDrawer(tab.id)} className="control-tool-tab">{tab.label}</button>)}
       </div>
-      <button type="button" aria-label={tools.expanded === "terminal" ? "Restore terminal size" : "Expand terminal"} title={tools.expanded === "terminal" ? "Restore split view" : "Expand terminal"} onClick={() => tools.toggleExpanded("terminal")} className="task-expand ml-auto rounded p-2 text-muted-foreground hover:bg-muted hover:text-foreground">{tools.expanded === "terminal" ? <Collapse className="size-4" /> : <Expand className="size-4" />}</button>
-      <button type="button" aria-label="Close terminal" title="Collapse terminal" onClick={onClose} className="rounded p-2 hover:bg-muted"><Xmark className="size-4" /></button>
+      <button type="button" aria-label={tools.expanded === "terminal" ? "Restore terminal size" : "Expand terminal"} title={tools.expanded === "terminal" ? "Restore split view" : "Expand terminal"} onClick={() => tools.toggleExpanded("terminal")} className="control-icon-btn task-expand">{tools.expanded === "terminal" ? <Collapse className="size-4" aria-hidden="true" /> : <Expand className="size-4" aria-hidden="true" />}</button>
+      <button type="button" aria-label="Close terminal" title="Collapse terminal" onClick={onClose} className="control-icon-btn"><Xmark className="size-4" aria-hidden="true" /></button>
     </div>
     <div role="tabpanel" id="task-output-commands" aria-labelledby="task-drawer-commands" className="min-h-0 flex-1 overflow-auto" hidden={tools.drawer !== "commands"}>
       <TerminalActivity messages={messages} live={liveCommands} />

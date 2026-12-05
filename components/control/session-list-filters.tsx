@@ -16,11 +16,7 @@ export function SessionListFilters({
   onChange: (value: SessionFilter) => void;
 }) {
   return (
-    <div
-      role="group"
-      aria-label="Filter sessions"
-      className="flex flex-wrap gap-1 px-3 pb-2"
-    >
+    <div role="group" aria-label="Filter sessions" className="app-chips">
       {SESSION_FILTERS.map((filter) => {
         const active = filter.value === value;
         const count = counts[filter.value];
@@ -30,15 +26,11 @@ export function SessionListFilters({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(filter.value)}
-            className={`inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[11px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-              active
-                ? "border-ink-600 bg-ink-750 text-ink-100"
-                : "border-ink-700/60 text-ink-400 hover:border-ink-600 hover:text-ink-200"
-            }`}
+            className="app-chip"
           >
             {filter.label}
             {filter.value === "all" ? null : (
-              <span className="tabular-nums text-ink-400">{count}</span>
+              <span className="app-count">{count}</span>
             )}
           </button>
         );

@@ -8,9 +8,10 @@ import {
   Download,
   EditPencil,
   Eye,
+  GitBranch,
   Github,
   Link,
-  MoreVert,
+  MoreHoriz,
   NavArrowDown,
   Play,
   Terminal,
@@ -57,6 +58,8 @@ export type ControlTopBarProps = {
   sessionTitle: string | null;
   /** Working branch reported by the active sandbox; null when unknown. */
   branch: string | null;
+  /** Model the session's turns run on; null until one is chosen. */
+  modelId?: string | null;
   /** A session is active, so agent instructions can be sent. */
   hasSession: boolean;
   /** A run is streaming; agent instructions are blocked until it ends. */
@@ -79,6 +82,10 @@ export type ControlTopBarProps = {
   onCopyLink: () => void;
 };
 
+function shortModelName(modelId: string) {
+  return modelId.split("/").pop() ?? modelId;
+}
+
 export function ControlTopBar({
   sessionNavigation,
   laneChip,
@@ -86,6 +93,7 @@ export function ControlTopBar({
   projectRepo,
   sessionTitle,
   branch,
+  modelId = null,
   hasSession,
   chatPending,
   previewUrl,
@@ -134,160 +142,173 @@ export function ControlTopBar({
     setPromptValue("");
   };
 
-  return (
-    <header className="control-task-header flex flex-wrap items-center gap-3 border-b border-ink-800 px-4 py-3 sm:px-6">
-      <div className="flex min-w-0 flex-1 items-center gap-2 text-[15px]">
-        {sessionNavigation}
-        {projectRepo ? (
-          <span data-task-header-context className="contents">
-            <RepoProjectMark repo={projectRepo} fallbackClass={projectColorClass(projectRepo.full_name)} />
-          </span>
-        ) : (
-          <Book data-task-header-context
-            className="size-3.5 shrink-0 text-ink-400"
-            strokeWidth={1.8}
-            aria-hidden="true"
-          />
-        )}
-        <span data-task-header-context className="truncate text-ink-400">{projectName ?? "Control"}</span>
-        <NavArrowDown data-task-header-context
-          className="size-3.5 shrink-0 -rotate-90 text-ink-600"
-          strokeWidth={2}
-          aria-hidden="true"
-        />
-        <span className="truncate font-semibold text-ink-100">
-          {sessionTitle ?? "No session selected"}
-        </span>
-        {laneChip}
-      </div>
+  const title = sessionTitle ?? "No session selected";
+  const actions = (
+    <div className="task-header-actions control-head-actions">
+      <ControlTopBarActionsMenu
+        commands={commands}
+        agentReady={agentReady}
+        agentBlockReason={agentBlockReason}
+        previewUrl={previewUrl}
+        onSendInstruction={onSendInstruction}
+        onOpenPreview={onOpenPreview}
+        onRunCustom={() => openPrompt("command")}
+        onStartSandbox={onStartSandbox}
+        onScheduleAutomation={onScheduleAutomation}
+      />
 
-      <div className="task-header-actions ml-auto flex shrink-0 items-center gap-2">
-        <ControlTopBarActionsMenu
-          commands={commands}
-          agentReady={agentReady}
-          agentBlockReason={agentBlockReason}
-          previewUrl={previewUrl}
-          onSendInstruction={onSendInstruction}
-          onOpenPreview={onOpenPreview}
-          onRunCustom={() => openPrompt("command")}
-          onStartSandbox={onStartSandbox}
-          onScheduleAutomation={onScheduleAutomation}
-        />
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button type="button" data-action-trigger aria-label="Open" className={TRIGGER_CLASS}>
-              <Play className="size-3.5" strokeWidth={1.8} />
-              <span data-task-header-label>Open</span>
-              <NavArrowDown data-task-header-label className="size-3 text-ink-400" strokeWidth={2} />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className={MENU_CLASS}>
-            {previewUrl ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" data-action-trigger aria-label="Open" className={TRIGGER_CLASS}>
+            <Play className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
+            <span data-task-header-label>Open</span>
+            <NavArrowDown data-task-header-label className="size-3 text-[var(--text-4)]" strokeWidth={2} aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className={MENU_CLASS}>
+          {previewUrl ? (
+            <Item
+              icon={Eye}
+              title={previewUrl}
+              onSelect={onOpenPreview}
+            >
+              Open sandbox preview
+            </Item>
+          ) : null}
+          <Item icon={Terminal} onSelect={onOpenTerminal}>
+            Terminal
+          </Item>
+          {repoFullName ? (
+            <>
               <Item
-                icon={Eye}
-                title={previewUrl}
-                onSelect={onOpenPreview}
+                icon={Github}
+                onSelect={() =>
+                  window.open(
+                    `https://github.com/${repoFullName}`,
+                    "_blank",
+                    "noreferrer"
+                  )
+                }
               >
-                Open sandbox preview
+                View on GitHub
               </Item>
-            ) : null}
-            <Item icon={Terminal} onSelect={onOpenTerminal}>
-              Terminal
-            </Item>
-            {repoFullName ? (
-              <>
-                <Item
-                  icon={Github}
-                  onSelect={() =>
-                    window.open(
-                      `https://github.com/${repoFullName}`,
-                      "_blank",
-                      "noreferrer"
-                    )
-                  }
-                >
-                  View on GitHub
-                </Item>
-                <Item
-                  icon={Copy}
-                  onSelect={() => {
-                    void copyText(
-                      `git clone https://github.com/${repoFullName}.git`
-                    ).then((copied) => {
-                      if (copied) return;
-                      toast({
-                        title: "Copy failed",
-                        description: "Your browser blocked clipboard access.",
-                        variant: "destructive",
-                      });
+              <Item
+                icon={Copy}
+                onSelect={() => {
+                  void copyText(
+                    `git clone https://github.com/${repoFullName}.git`
+                  ).then((copied) => {
+                    if (copied) return;
+                    toast({
+                      title: "Copy failed",
+                      description: "Your browser blocked clipboard access.",
+                      variant: "destructive",
                     });
-                  }}
-                >
-                  Copy clone command
-                </Item>
-              </>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
+                  });
+                }}
+              >
+                Copy clone command
+              </Item>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-        <ControlTopBarGitMenu
-          hasSession={hasSession}
-          branch={branch}
-          agentReady={agentReady}
-          agentBlockReason={agentBlockReason}
-          onSendInstruction={onSendInstruction}
-          onCommitToNewBranch={() => openPrompt("branch")}
-          onDiscard={() => setDiscardOpen(true)}
-        />
+      <ControlTopBarGitMenu
+        hasSession={hasSession}
+        branch={branch}
+        agentReady={agentReady}
+        agentBlockReason={agentBlockReason}
+        onSendInstruction={onSendInstruction}
+        onCommitToNewBranch={() => openPrompt("branch")}
+        onDiscard={() => setDiscardOpen(true)}
+      />
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label="More options"
-              className="rounded-lg border border-ink-700 bg-ink-850 p-2 text-ink-300 transition-colors hover:bg-ink-800"
-            >
-              <MoreVert className="size-4" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className={`${MENU_CLASS} w-56`}>
-            <Item
-              icon={EditPencil}
-              disabled={!hasSession}
-              title={hasSession ? undefined : "Select a session first"}
-              onSelect={() => openPrompt("rename", sessionTitle ?? "")}
-            >
-              Rename session
-            </Item>
-            <Item
-              icon={Link}
-              disabled={!hasSession}
-              title={hasSession ? undefined : "Select a session first"}
-              onSelect={onCopyLink}
-            >
-              Copy link
-            </Item>
-            <Item
-              icon={Download}
-              disabled={!hasSession}
-              title={hasSession ? undefined : "Select a session first"}
-              onSelect={onExportTranscript}
-            >
-              Export transcript
-            </Item>
-            <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-            <Item
-              icon={Archive}
-              disabled={!hasSession}
-              title={hasSession ? undefined : "Select a session first"}
-              onSelect={onArchive}
-            >
-              Archive
-            </Item>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="More options"
+            className="control-icon-btn"
+          >
+            <MoreHoriz className="size-4" aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className={`${MENU_CLASS} w-56`}>
+          <Item
+            icon={EditPencil}
+            disabled={!hasSession}
+            title={hasSession ? undefined : "Select a session first"}
+            onSelect={() => openPrompt("rename", sessionTitle ?? "")}
+          >
+            Rename session
+          </Item>
+          <Item
+            icon={Link}
+            disabled={!hasSession}
+            title={hasSession ? undefined : "Select a session first"}
+            onSelect={onCopyLink}
+          >
+            Copy link
+          </Item>
+          <Item
+            icon={Download}
+            disabled={!hasSession}
+            title={hasSession ? undefined : "Select a session first"}
+            onSelect={onExportTranscript}
+          >
+            Export transcript
+          </Item>
+          <DropdownMenuSeparator className={SEPARATOR_CLASS} />
+          <Item
+            icon={Archive}
+            disabled={!hasSession}
+            title={hasSession ? undefined : "Select a session first"}
+            onSelect={onArchive}
+          >
+            Archive
+          </Item>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+
+  return (
+    <header className="control-task-header control-task-head">
+      {/* One row at every width: the sessions sheet trigger (phone only), the
+          title with its repo, branch and model line, and the action menus,
+          which drop their labels below 1024. */}
+      {sessionNavigation}
+      <div className="control-head-text">
+        <h1 className="app-page-title">
+          {title}
+          {laneChip ? <span className="ml-2 inline-flex align-middle">{laneChip}</span> : null}
+        </h1>
+        <p className="control-head-sub">
+          {projectRepo ? (
+            <span data-task-header-context className="contents">
+              <RepoProjectMark repo={projectRepo} fallbackClass={projectColorClass(projectRepo.full_name)} />
+            </span>
+          ) : (
+            <Book data-task-header-context strokeWidth={1.8} aria-hidden="true" />
+          )}
+          <span data-task-header-context className="control-head-crumb">{projectName ?? "Control"}</span>
+          {branch ? (
+            <>
+              <span className="control-dot" aria-hidden="true">·</span>
+              <GitBranch strokeWidth={1.8} aria-hidden="true" />
+              <span className="control-mono control-head-crumb">{branch}</span>
+            </>
+          ) : null}
+          {modelId ? (
+            <>
+              <span className="control-dot" aria-hidden="true">·</span>
+              <span className="control-head-crumb">{shortModelName(modelId)}</span>
+            </>
+          ) : null}
+        </p>
       </div>
+      {actions}
 
       <TopBarPromptDialog
         kind={prompt}

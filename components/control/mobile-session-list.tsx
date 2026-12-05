@@ -23,7 +23,7 @@ export function closeMobileSessionsDrawer() {
   useMobileSessionsDrawer.getState().setOpen(false);
 }
 
-/** The same list and action handlers as desktop, with phone-sized navigation. */
+/** The same list and action handlers as desktop, inside a 320px sheet below 1024. */
 export function MobileSessionList(props: SessionListProps) {
   const open = useMobileSessionsDrawer(state => state.open);
   const setOpen = useMobileSessionsDrawer(state => state.setOpen);
@@ -33,8 +33,8 @@ export function MobileSessionList(props: SessionListProps) {
     if (settingsOpen) setOpen(false);
   }, [settingsOpen, setOpen]);
   useEffect(() => {
-    // Match the md:hidden navigation breakpoint.
-    const desktop = window.matchMedia("(min-width: 768px)");
+    // The rail takes over from 1024 up, matching the shell's phone breakpoint.
+    const desktop = window.matchMedia("(min-width: 1024px)");
     const closeOnDesktop = () => { if (desktop.matches) setOpen(false); };
     desktop.addEventListener("change", closeOnDesktop);
     return () => desktop.removeEventListener("change", closeOnDesktop);
@@ -42,13 +42,13 @@ export function MobileSessionList(props: SessionListProps) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <button type="button" aria-label="Open sessions" className="grid size-10 shrink-0 place-items-center rounded-md text-ink-400 hover:bg-ink-800 hover:text-ink-100 md:hidden">
+        <button type="button" aria-label="Open sessions" className="control-icon-btn control-phone-only size-9">
           <SidebarExpand className="size-5" aria-hidden="true" />
         </button>
       </SheetTrigger>
-      <SheetContent side="left" style={{ width: 360 }} className="gap-0 border-ink-800 bg-ink-900 text-ink-100 md:hidden [&_.sheet-resizer]:hidden">
-        <SheetHeader className="shrink-0">
-          <SheetTitle className="text-ink-100">Sessions</SheetTitle>
+      <SheetContent side="left" resizable={false} style={{ width: 320 }} className="control-sessions-sheet gap-0 bg-[var(--app-main)]">
+        <SheetHeader className="shrink-0 px-4 py-3">
+          <SheetTitle>Sessions</SheetTitle>
           <SheetDescription className="sr-only">Select a session or start a new one.</SheetDescription>
         </SheetHeader>
         <SessionList {...props} presentation="drawer"
