@@ -41,7 +41,7 @@ function SlackLinkNotice({
       role="alert"
       title={title}
       text={description}
-      signedInEmail={signedInEmail}
+      signedInEmail={await loadSignedInEmail(userId)}
       action={
         <Button asChild size="lg">
           <a href="slack://open">Return to Slack</a>
@@ -70,7 +70,6 @@ export default async function SlackLinkPage({
 
   const userId = await getProfileId();
   if (!userId) redirect(buildLoginRedirect(token));
-  const signedInEmail = await loadSignedInEmail(userId);
 
   let mapping;
   try {
@@ -84,7 +83,7 @@ export default async function SlackLinkPage({
       <SlackLinkNotice
         title="Slack link unavailable"
         description="Mogplex could not finish linking Slack right now. Return to Slack and try the link again."
-        signedInEmail={signedInEmail}
+        signedInEmail={await loadSignedInEmail(userId)}
       />
     );
   }
@@ -94,7 +93,7 @@ export default async function SlackLinkPage({
       <SlackLinkNotice
         title="Slack link expired"
         description="This Slack account link is no longer valid. Return to Slack and ask Mogplex for a new one."
-        signedInEmail={signedInEmail}
+        signedInEmail={await loadSignedInEmail(userId)}
       />
     );
   }
