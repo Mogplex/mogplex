@@ -4,6 +4,16 @@ import useSWR from "swr"
 import { mutateJson } from "@/lib/client-fetch"
 import { toast } from "@/hooks/use-toast"
 import { SkeletonList } from "@/components/skeleton-list"
+import { Plus, Trash } from "iconoir-react"
+import { AgentsPageHead } from "@/components/agents/agents-page-head"
+import { EmptyState } from "@/components/kit/empty-state"
+import { ListRow } from "@/components/kit/list-row"
+import { Page } from "@/components/kit/page-head"
+import { Panel, PanelBody, PanelHead } from "@/components/kit/panel"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
 
 type FileItem = { id: string; name: string; content: string; type: string }
 
@@ -127,93 +137,111 @@ export function RulesSection({ compact }: Props) {
     )
   }
 
-  // Full-page layout for Library
+  // Full-page layout: 280px list panel beside the editor; stacked below 1024.
+  const cancelEdit = () => { setContent(selected?.content ?? ""); setEditing(false) }
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="ui-section-title">Agent Rules</div>
-          <div className="ui-section-caption">
-            Global · applies to every space unless excluded in that space&apos;s settings.
-            {isLoading ? " " : ` ${files.length} rules total. `}Rules provide instructions and constraints for your agents.
-          </div>
-        </div>
-        <button onClick={() => setShowNew(true)} className="border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary cursor-pointer">
-          New Rule
-        </button>
-      </div>
+    <Page data-testid="agent-rules">
+      <AgentsPageHead
+        keepActions
+        actions={
+          <Button type="button" onClick={() => setShowNew(true)}>
+            <Plus aria-hidden="true" />
+            New Rule
+          </Button>
+        }
+      />
+      <p className="app-meta mb-3">
+        Global: applies to every space unless excluded in that space&apos;s settings.
+        {isLoading ? " " : ` ${files.length} rule${files.length === 1 ? "" : "s"}. `}Rules provide instructions and constraints for your agents.
+      </p>
 
       {showNew && (
-        <div className="rounded-lg border border-border bg-card p-4 space-y-2">
-          <div className="ui-kicker">New Rule</div>
-          <div className="flex gap-2">
-            <input
-              value={newName}
-              onChange={e => setNewName(e.target.value)}
-              placeholder="rule-name.md"
-              className="flex-1 border border-border bg-input px-3 py-2 text-sm text-foreground"
-            />
-            <button onClick={createFile} className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary cursor-pointer">Create</button>
-            <button onClick={() => setShowNew(false)} className="border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-secondary cursor-pointer">Cancel</button>
-          </div>
-        </div>
+        <Panel className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium text-[var(--text-1)]">New Rule</span>
+          <Input
+            value={newName}
+            onChange={e => setNewName(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter") void createFile() }}
+            placeholder="rule-name.md"
+            aria-label="Rule name"
+            className="min-w-0 flex-1 basis-48"
+          />
+          <Button type="button" size="sm" onClick={createFile}>Create</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setShowNew(false)}>Cancel</Button>
+        </Panel>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        {isLoading ? (
-          <SkeletonList label="Loading rules" className="space-y-0 divide-y divide-border" rowClassName="h-12 rounded-none" />
-        ) : files.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">No rules yet. Create one to get started.</div>
-        ) : (
-          <div className="divide-y divide-border">
-            {files.map(f => (
-              <div
-                key={f.id}
-                className={`px-4 py-3 cursor-pointer hover:bg-secondary/50 ${selected?.id === f.id ? "bg-secondary" : ""}`}
-                onClick={() => selectFile(f)}
+      <div className="grid gap-3 lg:grid-cols-[280px_minmax(0,1fr)]" data-testid="rules-layout">
+        <Panel flush className="self-start">
+          <PanelHead meta={isLoading ? undefined : files.length}>Rules</PanelHead>
+          <PanelBody>
+            {isLoading ? (
+              <SkeletonList label="Loading rules" className="p-2" rowClassName="h-11 rounded-lg" />
+            ) : files.length === 0 ? (
+              <EmptyState
+                title="No rules yet."
+                text="Create one to get started."
+                actions={<Button type="button" variant="secondary" size="sm" onClick={() => setShowNew(true)}>Create a rule</Button>}
+              />
+            ) : (
+              files.map(f => (
+                <ListRow
+                  key={f.id}
+                  tall
+                  role="button"
+                  tabIndex={0}
+                  aria-current={selected?.id === f.id ? "true" : undefined}
+                  className={cn("cursor-pointer", selected?.id === f.id && "bg-[var(--wash)]")}
+                  onClick={() => selectFile(f)}
+                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectFile(f) } }}
+                  title={f.name}
+                  description={f.content.slice(0, 100)}
+                  meta={
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Delete" className="rounded-md" onClick={e => { e.stopPropagation(); deleteFile(f.id) }}>
+                      <Trash aria-hidden="true" />
+                    </Button>
+                  }
+                />
+              ))
+            )}
+          </PanelBody>
+        </Panel>
+
+        <Panel flush className="min-h-[320px]">
+          {selected ? (
+            <>
+              <PanelHead
+                meta={
+                  <span className="flex items-center gap-1">
+                    {editing ? (
+                      <>
+                        <Button type="button" size="sm" onClick={saveFile}>Save</Button>
+                        <Button type="button" size="sm" variant="ghost" onClick={cancelEdit}>Cancel</Button>
+                      </>
+                    ) : (
+                      <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(true)}>Edit</Button>
+                    )}
+                  </span>
+                }
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-foreground">{f.name}</span>
-                  <button
-                    onClick={e => { e.stopPropagation(); deleteFile(f.id) }}
-                    className="text-[11px] text-muted-foreground hover:text-destructive"
-                  >
-                    Delete
-                  </button>
-                </div>
-                <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{f.content.slice(0, 100)}</div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {selected && (
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border px-4 py-2">
-            <span className="text-sm text-foreground">{selected.name}</span>
-            <div className="flex gap-2">
+                <span className="font-mono text-xs">{selected.name}</span>
+              </PanelHead>
               {editing ? (
-                <>
-                  <button onClick={saveFile} className="text-accent-blue text-[11px] hover:underline cursor-pointer">Save</button>
-                  <button onClick={() => { setContent(selected.content); setEditing(false) }} className="text-muted-foreground text-[11px] hover:underline cursor-pointer">Cancel</button>
-                </>
+                <Textarea
+                  value={content}
+                  onChange={e => setContent(e.target.value)}
+                  aria-label="Rule content"
+                  className="min-h-[280px] rounded-none border-0 bg-transparent px-4 py-3 font-mono text-xs shadow-none focus-visible:ring-0"
+                />
               ) : (
-                <button onClick={() => setEditing(true)} className="text-accent-blue text-[11px] hover:underline cursor-pointer">Edit</button>
+                <pre className="m-0 whitespace-pre-wrap px-4 py-3 font-sans text-xs leading-5 text-[var(--text-1)]">{content}</pre>
               )}
-            </div>
-          </div>
-          {editing ? (
-            <textarea
-              value={content}
-              onChange={e => setContent(e.target.value)}
-              className="w-full min-h-[200px] p-4 bg-card text-foreground text-xs font-mono resize-none outline-none"
-            />
+            </>
           ) : (
-            <div className="p-4 text-foreground text-xs whitespace-pre-wrap">{content}</div>
+            <EmptyState title="Select a rule" text="Pick a rule to read or edit it." />
           )}
-        </div>
-      )}
-    </div>
+        </Panel>
+      </div>
+    </Page>
   )
 }

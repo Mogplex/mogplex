@@ -14,6 +14,7 @@ import type {
   AutomationFailuresResponse,
 } from "@/hooks/use-observability"
 import type { AutomationFailureBreakdown, AutomationFailureRecord } from "@/lib/automation-failure-observability"
+import { Toolbar } from "@/components/kit/controls"
 import { FilterSelect } from "./filter-select"
 import { formatDuration, timeAgo } from "@/lib/observability/formatters"
 import { GithubEventLinkPanel } from "./github-event-link-panel"
@@ -33,8 +34,8 @@ function FailureStatCard({
   info?: string
 }) {
   return (
-    <div className="border border-border rounded-md p-3">
-      <div className="text-muted-foreground text-xs mb-1">
+    <div className="app-stat-tile">
+      <div className="app-stat-label">
         {info ? (
           <Tooltip>
             <TooltipTrigger className="cursor-help text-left underline decoration-dotted decoration-muted-foreground/50 underline-offset-2">
@@ -48,8 +49,8 @@ function FailureStatCard({
           label
         )}
       </div>
-      <div className={`text-foreground text-lg font-medium ${valueClass || ""}`}>{value}</div>
-      {sub ? <div className="text-muted-foreground text-xs mt-0.5">{sub}</div> : null}
+      <div className={`app-stat-value ${valueClass || ""}`}>{value}</div>
+      {sub ? <div className="app-stat-meta">{sub}</div> : null}
     </div>
   )
 }
@@ -64,8 +65,8 @@ function BreakdownPanel({
   const visibleItems = items.slice(0, 5)
 
   return (
-    <div className="border border-border rounded-md p-3 space-y-2">
-      <div className="ui-label">{title}</div>
+    <div className="app-panel space-y-2 !p-3">
+      <div className="app-stat-label">{title}</div>
       {visibleItems.length > 0 ? (
         <div className="space-y-1.5">
           {visibleItems.map((item) => (
@@ -264,15 +265,13 @@ export function AutomationFailuresSection({
   ], [])
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="ui-meta">Timeout, auth, provider, and configuration failures across automation entry points.</p>
-        </div>
-        {isLoading ? <span className="text-sm text-muted-foreground animate-pulse">Loading failures…</span> : null}
+    <section className="space-y-3" data-testid="observe-failure-history">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="app-meta m-0">Timeout, auth, provider, and configuration failures across automation entry points.</p>
+        {isLoading ? <span className="app-meta animate-pulse">Loading failures…</span> : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Toolbar className="py-0">
         <FilterSelect
           label="Failure"
           value={filters.failureClass || ""}
@@ -321,7 +320,7 @@ export function AutomationFailuresSection({
           ]}
           onChange={(value) => onUpdateFilter("model", value || undefined)}
         />
-      </div>
+      </Toolbar>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-5">
         <FailureStatCard
@@ -338,8 +337,8 @@ export function AutomationFailuresSection({
           valueClass={(summary?.successfulRecoveries ?? 0) > 0 ? "text-accent-green" : ""}
           info="Runs that completed successfully after recovering from a model failure mid-run. The failure they recovered from is shown in the row's expanded view."
         />
-        <div className="rounded-md border border-dashed border-border p-2 lg:col-span-3">
-          <div className="ui-label mb-2">Failure Types</div>
+        <div className="rounded-[10px] p-2 shadow-[inset_0_0_0_1px_var(--line)] lg:col-span-3">
+          <div className="app-stat-label mb-2">Failure Types</div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <FailureStatCard
               label="Timeout"
@@ -373,7 +372,7 @@ export function AutomationFailuresSection({
         <BreakdownPanel title="Timeout Budget" items={breakdowns?.byTimeoutBucket || []} />
       </div>
 
-      <div className="border border-border rounded-md overflow-hidden">
+      <div className="app-panel app-panel--flush overflow-x-auto">
         <DataTable columns={columns} data={records} renderExpandedRow={(record) => <AutomationFailureExpandedRow record={record} />} />
       </div>
       <PaginationControls

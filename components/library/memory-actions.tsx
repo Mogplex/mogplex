@@ -1,6 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { Chip, ChipRow } from "@/components/kit/controls";
+import { Button } from "@/components/ui/button";
 import type { MemoryCounts, MemoryLane } from "./context-section-types";
 import { LANES, LANE_INFO } from "./context-section-types";
 
@@ -22,31 +24,30 @@ export function ActionButtons({
   onCheckpoint,
   compact,
 }: ActionButtonsProps) {
-  const buttonClass = compact
-    ? "border-border text-muted-foreground hover:bg-secondary hover:text-foreground rounded border px-2 py-1 text-[11px] disabled:opacity-50"
-    : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground rounded border px-3 py-1.5 text-sm disabled:opacity-50";
+  if (compact) {
+    const buttonClass =
+      "border-border text-muted-foreground hover:bg-secondary hover:text-foreground rounded border px-2 py-1 text-[11px] disabled:opacity-50";
+    return (
+      <div className="flex items-center gap-1">
+        <button type="button" title={PRUNE_TITLE} disabled={busyId === "prune"} onClick={onPrune} className={buttonClass}>
+          {busyId === "prune" ? "Pruning…" : "Prune"}
+        </button>
+        <button type="button" title={CHECKPOINT_TITLE} disabled={busyId === "checkpoint"} onClick={onCheckpoint} className={buttonClass}>
+          Checkpoint
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className={cn("flex items-center", compact ? "gap-1" : "gap-2")}>
-      <button
-        type="button"
-        title={PRUNE_TITLE}
-        disabled={busyId === "prune"}
-        onClick={onPrune}
-        className={buttonClass}
-      >
+    <>
+      <Button type="button" variant="secondary" title={PRUNE_TITLE} disabled={busyId === "prune"} onClick={onPrune}>
         {busyId === "prune" ? "Pruning…" : "Prune"}
-      </button>
-      <button
-        type="button"
-        title={CHECKPOINT_TITLE}
-        disabled={busyId === "checkpoint"}
-        onClick={onCheckpoint}
-        className={buttonClass}
-      >
+      </Button>
+      <Button type="button" variant="secondary" title={CHECKPOINT_TITLE} disabled={busyId === "checkpoint"} onClick={onCheckpoint}>
         Checkpoint
-      </button>
-    </div>
+      </Button>
+    </>
   );
 }
 
@@ -81,21 +82,17 @@ export function LaneTabs({ lane, onLaneChange, counts, compact }: LaneTabsProps)
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <ChipRow>
       {LANES.map((currentLane) => (
-        <button
+        <Chip
           key={currentLane}
-          type="button"
           title={LANE_INFO[currentLane].desc}
+          pressed={lane === currentLane}
           onClick={() => onLaneChange(currentLane)}
-          className={cn(
-            "border-border text-muted-foreground hover:text-foreground rounded border px-3 py-1.5 text-sm",
-            lane === currentLane && "border-primary text-primary"
-          )}
         >
           {LANE_INFO[currentLane].label} ({counts[currentLane] ?? 0})
-        </button>
+        </Chip>
       ))}
-    </div>
+    </ChipRow>
   );
 }

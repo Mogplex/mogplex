@@ -97,6 +97,38 @@ test.describe("Automations on the kit", () => {
   });
 });
 
+test("the triggers deep link leaves the flows requests idle", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
+  await page.route("**/api/triggers", (route) => fulfillJson(route, []));
+  // The triggers pane loads installations for its own empty state; the flows
+  // list and its templates are what must wait for the Flows tab.
+  const flowsRequests: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (
+      pathname === "/api/flows" ||
+      pathname.startsWith("/api/flows/templates")
+    ) {
+      flowsRequests.push(pathname);
+    }
+  });
+  await page.goto("/alex/automations?view=triggers");
+  await expect(page.getByTestId("triggers-empty-state")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Triggers" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  expect(flowsRequests).toEqual([]);
+
+  // Switching to Flows is what starts them.
+  await page.getByRole("tab", { name: "Flows" }).click();
+  await expect(page.getByTestId("automation-row-flow-1")).toBeVisible();
+  expect(flowsRequests).toContain("/api/flows");
+});
+
 async function openSandboxes(page: Page) {
   await enableScopedE2EAuth(page);
   const sandboxes = [

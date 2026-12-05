@@ -29,6 +29,7 @@ import {
 import { navigateToSandboxHealth } from "@/hooks/sandbox-navigation"
 import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Page, PageHead } from "@/components/kit/page-head"
 import type { AiCall } from "@/lib/types"
 import { ActivityDateRangeFilter } from "./_components/activity-date-range-filter"
 import { ActivitySection } from "./_components/activity-section"
@@ -59,10 +60,10 @@ type TableTab = "runs" | "failures" | "pressure" | "activity"
 
 function TabCount({ value }: { value: number | undefined }) {
   if (value === undefined) return null
-  return (
-    <span className="tabular-nums text-xs text-muted-foreground">{value}</span>
-  )
+  return <span className="app-count">{value}</span>
 }
+
+const TAB_CLASS = "app-tab data-[state=active]:bg-[var(--wash)]"
 
 function ObservabilityContent() {
   const router = useRouter()
@@ -324,17 +325,18 @@ function ObservabilityContent() {
   }, [repos])
 
   return (
-    <div className="observability-work min-w-0 p-3 space-y-4 md:p-6 md:space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="ui-page-title">Observability</h1>
-          <p className="ui-page-subtitle">Follow the work, understand the outcome, and decide what happens next.</p>
-        </div>
-        <ActivityDateRangeFilter
-          selection={dateRangeSelection}
-          onChange={handleDateRangeChange}
-        />
-      </div>
+    <Page className="observability-work" data-testid="observe-page">
+      <PageHead
+        title="Observability"
+        description="Follow the work, understand the outcome, and decide what happens next."
+        keepActions
+        actions={
+          <ActivityDateRangeFilter
+            selection={dateRangeSelection}
+            onChange={handleDateRangeChange}
+          />
+        }
+      />
 
       {statsError ? <LoadError subject="Automation health" onRetry={() => void refreshStats()} /> : <ObservabilitySummary
         summary={stats?.summary}
@@ -344,24 +346,24 @@ function ObservabilityContent() {
         showUsage={false}
       />}
 
-      {actionReceipt && <div role="status" className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-card p-4 text-sm"><p>{actionReceipt.message}</p>{actionReceipt.runId && <Button asChild variant="outline" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(actionReceipt.runId)}`}>Inspect retry run</Link></Button>}</div>}
+      {actionReceipt && <div role="status" className="app-panel mt-4 flex flex-wrap items-center gap-3 !py-3 text-sm"><p className="m-0">{actionReceipt.message}</p>{actionReceipt.runId && <Button asChild variant="secondary" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(actionReceipt.runId)}`}>Inspect retry run</Link></Button>}</div>}
 
       <Tabs
         value={activeTable}
         onValueChange={(value) => setActiveTable(value as TableTab)}
-        className="gap-3"
+        className="mt-4 gap-0"
       >
-        <TabsList className="h-auto max-w-full flex-wrap justify-start gap-1">
-          <TabsTrigger value="runs">
+        <TabsList aria-label="Observability sections" className="app-subnav h-auto w-auto">
+          <TabsTrigger value="runs" className={TAB_CLASS}>
             Runs <TabCount value={jobsData?.total} />
           </TabsTrigger>
-          <TabsTrigger value="failures">
+          <TabsTrigger value="failures" className={TAB_CLASS}>
             Needs attention
           </TabsTrigger>
-          <TabsTrigger value="pressure">
+          <TabsTrigger value="pressure" className={TAB_CLASS}>
             Automation events <TabCount value={pressureData?.total} />
           </TabsTrigger>
-          <TabsTrigger value="activity">
+          <TabsTrigger value="activity" className={TAB_CLASS}>
             Usage <TabCount value={data?.total} />
           </TabsTrigger>
         </TabsList>
@@ -383,14 +385,15 @@ function ObservabilityContent() {
           />
         </TabsContent>
 
-        <TabsContent value="failures">
-          <div className="space-y-6">
+        <TabsContent value="failures" className="pt-3">
+          <div className="space-y-3">
           <PendingApprovalsSection showEmpty />
           <AttentionRuns status="awaiting_input" />
           <AttentionRuns />
-          <details className="rounded-md border border-border p-4">
-          <summary className="cursor-pointer text-sm font-medium">Failure history in selected dates{failuresData ? ` (${failuresData.total})` : ""}</summary>
-          <p className="my-3 text-sm text-muted-foreground">Past failures and recovery attempts are history, not a count of unresolved problems.</p>
+          <details className="app-panel !p-0">
+          <summary className="flex h-10 cursor-pointer items-center px-4 text-sm font-medium text-[var(--text-1)]">Failure history in selected dates{failuresData ? ` (${failuresData.total})` : ""}</summary>
+          <div className="border-t border-[var(--line)] p-4">
+          <p className="app-meta mb-3 mt-0">Past failures and recovery attempts are history, not a count of unresolved problems.</p>
           {failuresError ? <LoadError subject="Failure history" onRetry={() => void refreshFailures()} /> : <AutomationFailuresSection
             data={failuresData}
             isLoading={failuresLoading}
@@ -398,6 +401,7 @@ function ObservabilityContent() {
             pages={failuresPages}
             onUpdateFilter={updateAutomationFailureFilter}
           />}
+          </div>
           </details>
           </div>
         </TabsContent>
@@ -413,8 +417,8 @@ function ObservabilityContent() {
           />}
         </TabsContent>
 
-        <TabsContent value="activity">
-          <div className="space-y-6">
+        <TabsContent value="activity" className="pt-3">
+          <div className="space-y-4">
           {stats?.summary && <><UsageAndCost summary={stats.summary} rangeLabel="Selected dates" /><ReconciliationNotice pending={stats.summary.reconciliation_pending} /></>}
           {activityError ? <LoadError subject="AI activity" onRetry={() => void refreshActivity()} /> : <ActivitySection
             calls={calls}
@@ -432,13 +436,13 @@ function ObservabilityContent() {
           </div>
         </TabsContent>
       </Tabs>
-    </div>
+    </Page>
   )
 }
 
 export default function ObservabilityPage() {
   return (
-    <Suspense fallback={<div className="p-4"><div className="ui-meta">Loading…</div></div>}>
+    <Suspense fallback={<Page className="observability-work"><p className="app-meta">Loading…</p></Page>}>
       <ObservabilityContent />
     </Suspense>
   )

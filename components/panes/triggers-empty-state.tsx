@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell } from "iconoir-react";
+import { EmptyState } from "@/components/kit/empty-state";
 import { Button } from "@/components/ui/button";
 import type { AuthUserResponse } from "./triggers-pane-types";
 
@@ -47,13 +48,30 @@ export function TriggersEmptyState({
   onCreateClick,
 }: TriggersEmptyStateProps) {
   return (
-    <div data-testid="triggers-empty-state" className="app-empty">
-      <Bell aria-hidden="true" />
-      <p className="app-empty-title">Create your first triggered agent</p>
-      <p className="app-empty-text">
-        Triggered agents wake up when something happens in GitHub: a mention,
-        a pull request opening, an issue comment, or a failing CI run.
-      </p>
+    <EmptyState
+      data-testid="triggers-empty-state"
+      icon={<Bell aria-hidden="true" />}
+      title="Create your first triggered agent"
+      text="Triggered agents wake up when something happens in GitHub: a mention, a pull request opening, an issue comment, or a failing CI run."
+      actions={
+        installationCount > 0 ? (
+          <Button type="button" size="sm" onClick={onCreateClick}>
+            Create first trigger
+          </Button>
+        ) : (
+          <Button asChild size="sm">
+            <a
+              href={user?.github_primary_action?.href || "/api/auth/github"}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {user?.github_primary_action?.label ||
+                (user?.github_app_available ? "Install GitHub App" : "Connect GitHub")}
+            </a>
+          </Button>
+        )
+      }
+    >
       <ol className="app-meta mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
         {STEPS.map((step, index) => (
           <li key={step} className="flex items-center gap-1.5">
@@ -75,24 +93,6 @@ export function TriggersEmptyState({
           available to use.
         </p>
       )}
-      <div className="app-empty-actions">
-        {installationCount > 0 ? (
-          <Button type="button" size="sm" onClick={onCreateClick}>
-            Create first trigger
-          </Button>
-        ) : (
-          <Button asChild size="sm">
-            <a
-              href={user?.github_primary_action?.href || "/api/auth/github"}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {user?.github_primary_action?.label ||
-                (user?.github_app_available ? "Install GitHub App" : "Connect GitHub")}
-            </a>
-          </Button>
-        )}
-      </div>
-    </div>
+    </EmptyState>
   );
 }

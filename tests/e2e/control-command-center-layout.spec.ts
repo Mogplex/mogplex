@@ -125,3 +125,20 @@ test("phone Command Center: one 44px bar, sessions in a 320px sheet, tool tabs i
   await expect(sheet).toBeHidden();
   await expect(head).toContainText("Review billing flow");
 });
+
+test("320px Command Center: the sessions sheet clamps to the viewport minus the 48px edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await mockControlWorkspace(page);
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Open sessions", exact: true })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Sessions", exact: true });
+  await expect(sheet).toBeVisible();
+  await px(sheet, "width", 272);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(320);
+});

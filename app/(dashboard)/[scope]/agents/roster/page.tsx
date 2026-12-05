@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useDeferredValue } from "react";
+import { Plus, Settings } from "iconoir-react";
 import { useAgents } from "@/hooks/use-agents";
 import { useAgentUsage } from "@/hooks/use-agent-usage";
 import { useActiveTeamId } from "@/components/active-scope-provider";
@@ -8,7 +9,11 @@ import type { Agent } from "@/lib/types";
 import { useAgentCategories } from "@/hooks/use-agent-categories";
 import { useModels } from "@/hooks/use-models";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { SearchField, SectionLabel, Toolbar } from "@/components/kit/controls";
+import { EmptyState } from "@/components/kit/empty-state";
+import { Page } from "@/components/kit/page-head";
+import { AgentsPageHead } from "@/components/agents/agents-page-head";
 import { AgentCard } from "./_components/agent-card";
 import { AgentEditDialog } from "./_components/agent-edit-dialog";
 import { AgentRunDialog } from "./_components/agent-run-dialog";
@@ -25,6 +30,20 @@ import {
 import { useAgentEditor } from "./_components/use-agent-editor";
 import { useCategoryEditor } from "./_components/use-category-editor";
 import { SkeletonList } from "@/components/skeleton-list";
+
+const GRID_CLASS = "grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3";
+
+/** The category tab label with its count: the count reads as part of the name. */
+function CategoryTab({ value, label, count }: { value: string; label: string; count: number }) {
+  return (
+    <TabsTrigger
+      value={value}
+      className="app-chip h-6 rounded-full px-2 text-xs font-[450] shadow-none data-[state=active]:bg-[var(--wash)] data-[state=active]:text-[var(--text-1)] data-[state=active]:shadow-none"
+    >
+      {label} <span className="app-count">({count})</span>
+    </TabsTrigger>
+  );
+}
 
 export default function AgentRosterPage() {
   const { agents, isLoading, error, mutate } = useAgents();
@@ -70,204 +89,158 @@ export default function AgentRosterPage() {
     setEditCategory: editor.setEditCategory,
   });
 
+  const totalShown =
+    Array.from(agentsByCategory.values()).reduce((sum, list) => sum + list.length, 0) +
+    uncategorizedCustomAgents.length;
+  const searchEmpty = deferredSearchQuery.trim() !== "" && totalShown === 0;
+
+  const card = (agent: Agent) => (
+    <AgentCard
+      key={agent.id}
+      agent={agent}
+      categoryLabel={categoryLabelMap.get(agent.category ?? "") ?? null}
+      onCustomize={agent.is_preset ? () => editor.forkAndEdit(agent) : undefined}
+      onEdit={!agent.is_preset ? () => editor.openEdit(agent) : undefined}
+      onDelete={!agent.is_preset ? () => editor.deleteAgent(agent.id) : undefined}
+      onRun={() => setRunningAgent(agent)}
+      usage={usage[agent.id]}
+      saving={editor.saving}
+    />
+  );
+
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+    <Page data-testid="agent-roster">
+      <AgentsPageHead
+        keepActions
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              className="hidden lg:inline-flex"
+              onClick={() => categoryEditor.setManageCategoriesOpen(true)}
+            >
+              Manage categories
+            </Button>
+            <Button type="button" onClick={editor.createBlank}>
+              <Plus aria-hidden="true" />
+              New Agent
+            </Button>
+          </>
+        }
+      />
+
+      <Toolbar>
+        <SearchField
+          label="Search agents"
           placeholder="Search agents by name or description"
-          aria-label="Search agents"
-          className="bg-input border-border text-foreground min-w-[200px] flex-1 rounded-sm border px-3 py-2 text-sm"
+          value={searchQuery}
+          onChange={setSearchQuery}
+          className="w-full max-w-[420px]"
         />
-        <button
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Manage categories"
+          className="lg:hidden"
           onClick={() => categoryEditor.setManageCategoriesOpen(true)}
-          className="border-border text-foreground hover:bg-secondary rounded-sm border px-3 py-2 text-sm"
         >
-          Manage categories
-        </button>
-        <button
-          onClick={editor.createBlank}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-sm px-3 py-2 text-sm"
-        >
-          New Agent
-        </button>
-      </div>
+          <Settings aria-hidden="true" />
+        </Button>
+      </Toolbar>
 
       {error && (
-        <div className="border-destructive/40 bg-destructive/10 text-destructive rounded-sm border px-3 py-2 text-sm">
+        <p role="alert" className="mb-3 text-sm text-[var(--bad)]">
           Failed to load agents
-        </div>
+        </p>
       )}
       {editor.saveError && !editor.isDialogOpen && (
-        <div className="border-destructive/40 bg-destructive/10 text-destructive rounded-sm border px-3 py-2 text-sm">
+        <p role="alert" className="mb-3 text-sm text-[var(--bad)]">
           {editor.saveError}
-        </div>
+        </p>
       )}
 
       {isLoading && (
         <SkeletonList
           label="Loading agents"
           rows={6}
-          className="grid grid-cols-1 gap-2 space-y-0 sm:grid-cols-2 lg:grid-cols-3"
-          rowClassName="h-32 rounded-lg"
+          className={`${GRID_CLASS} space-y-0`}
+          rowClassName="h-28 rounded-[10px]"
         />
       )}
 
       {!isLoading && (
-        <Tabs defaultValue="all">
-          <ScrollArea className="w-full">
-            <TabsList className="inline-flex h-8 w-max">
-              <TabsTrigger value="all" className="h-7 px-3 text-[13px]">
-                All (
-                {Array.from(agentsByCategory.values()).reduce(
-                  (sum, list) => sum + list.length,
-                  0
-                ) + uncategorizedCustomAgents.length}
-                )
-              </TabsTrigger>
-              {allCategoryEntries.map(([slug, { label }]) => {
-                const count = agentsByCategory.get(slug)?.length ?? 0;
-                return (
-                  <TabsTrigger
-                    key={slug}
-                    value={slug}
-                    className="h-7 px-3 text-[13px]"
-                  >
-                    {label} ({count})
-                  </TabsTrigger>
-                );
-              })}
-              {uncategorizedCustomAgents.length > 0 && (
-                <TabsTrigger
-                  value="uncategorized"
-                  className="h-7 px-3 text-[13px]"
-                >
-                  Needs Category ({uncategorizedCustomAgents.length})
-                </TabsTrigger>
-              )}
-            </TabsList>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+        <Tabs defaultValue="all" className="gap-0">
+          <TabsList aria-label="Agent categories" className="app-chips h-auto w-auto justify-start">
+            <CategoryTab value="all" label="All" count={totalShown} />
+            {allCategoryEntries.map(([slug, { label }]) => (
+              <CategoryTab
+                key={slug}
+                value={slug}
+                label={label}
+                count={agentsByCategory.get(slug)?.length ?? 0}
+              />
+            ))}
+            {uncategorizedCustomAgents.length > 0 && (
+              <CategoryTab
+                value="uncategorized"
+                label="Needs Category"
+                count={uncategorizedCustomAgents.length}
+              />
+            )}
+          </TabsList>
 
-          <TabsContent value="all" className="mt-4 space-y-4">
+          <TabsContent value="all" className="flex flex-col gap-2">
             {allCategoryEntries.map(([slug, { label }]) => {
               const catAgents = agentsByCategory.get(slug) ?? [];
               if (catAgents.length === 0) return null;
               return (
-                <section key={slug} className="space-y-2">
-                  <h2 className="ui-kicker">{label}</h2>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {catAgents.map((a) => (
-                      <AgentCard
-                        key={a.id}
-                        agent={a}
-                        categoryLabel={
-                          categoryLabelMap.get(a.category ?? "") ?? null
-                        }
-                        onCustomize={
-                          a.is_preset ? () => editor.forkAndEdit(a) : undefined
-                        }
-                        onEdit={
-                          !a.is_preset ? () => editor.openEdit(a) : undefined
-                        }
-                        onDelete={
-                          !a.is_preset
-                            ? () => editor.deleteAgent(a.id)
-                            : undefined
-                        }
-                        onRun={() => setRunningAgent(a)}
-                        usage={usage[a.id]}
-                        saving={editor.saving}
-                      />
-                    ))}
-                  </div>
+                <section key={slug}>
+                  <SectionLabel meta={`${catAgents.length} agent${catAgents.length === 1 ? "" : "s"}`}>
+                    <h2 className="m-0 text-xs font-normal">{label}</h2>
+                  </SectionLabel>
+                  <div className={GRID_CLASS}>{catAgents.map(card)}</div>
                 </section>
               );
             })}
             {uncategorizedCustomAgents.length > 0 && (
-              <section className="space-y-2">
-                <h2 className="ui-kicker">Needs Category</h2>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {uncategorizedCustomAgents.map((a) => (
-                    <AgentCard
-                      key={a.id}
-                      agent={a}
-                      categoryLabel={null}
-                      onEdit={() => editor.openEdit(a)}
-                      onDelete={() => editor.deleteAgent(a.id)}
-                      onRun={() => setRunningAgent(a)}
-                      usage={usage[a.id]}
-                    />
-                  ))}
-                </div>
+              <section>
+                <SectionLabel
+                  meta={`${uncategorizedCustomAgents.length} agent${uncategorizedCustomAgents.length === 1 ? "" : "s"}`}
+                >
+                  <h2 className="m-0 text-xs font-normal">Needs Category</h2>
+                </SectionLabel>
+                <div className={GRID_CLASS}>{uncategorizedCustomAgents.map(card)}</div>
               </section>
             )}
-            {deferredSearchQuery.trim() &&
-              Array.from(agentsByCategory.values()).every(
-                (list) => list.length === 0
-              ) &&
-              uncategorizedCustomAgents.length === 0 && (
-                <div className="ui-meta">
-                  No agents match &ldquo;{deferredSearchQuery}&rdquo;.
-                </div>
-              )}
+            {searchEmpty && (
+              <EmptyState
+                title={`No agents match “${deferredSearchQuery}”.`}
+                text="Try another name or part of a description."
+              />
+            )}
           </TabsContent>
 
           {allCategoryEntries.map(([slug]) => {
             const catAgents = agentsByCategory.get(slug) ?? [];
             return (
-              <TabsContent key={slug} value={slug} className="mt-4">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {catAgents.map((a) => (
-                    <AgentCard
-                      key={a.id}
-                      agent={a}
-                      categoryLabel={
-                        categoryLabelMap.get(a.category ?? "") ?? null
-                      }
-                      onCustomize={
-                        a.is_preset ? () => editor.forkAndEdit(a) : undefined
-                      }
-                      onEdit={
-                        !a.is_preset ? () => editor.openEdit(a) : undefined
-                      }
-                      onDelete={
-                        !a.is_preset
-                          ? () => editor.deleteAgent(a.id)
-                          : undefined
-                      }
-                      onRun={() => setRunningAgent(a)}
-                      usage={usage[a.id]}
-                      saving={editor.saving}
-                    />
-                  ))}
-                </div>
+              <TabsContent key={slug} value={slug} className="pt-2">
+                <div className={GRID_CLASS}>{catAgents.map(card)}</div>
                 {catAgents.length === 0 && (
-                  <div className="ui-meta">
-                    {deferredSearchQuery.trim()
-                      ? `No agents in this category match "${deferredSearchQuery}".`
-                      : "No agents in this category yet."}
-                  </div>
+                  <EmptyState
+                    title={
+                      deferredSearchQuery.trim()
+                        ? `No agents in this category match “${deferredSearchQuery}”.`
+                        : "No agents in this category yet."
+                    }
+                  />
                 )}
               </TabsContent>
             );
           })}
-          <TabsContent value="uncategorized" className="mt-4">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {uncategorizedCustomAgents.map((a) => (
-                <AgentCard
-                  key={a.id}
-                  agent={a}
-                  categoryLabel={null}
-                  onEdit={() => editor.openEdit(a)}
-                  onDelete={() => editor.deleteAgent(a.id)}
-                  onRun={() => setRunningAgent(a)}
-                  usage={usage[a.id]}
-                />
-              ))}
-            </div>
+          <TabsContent value="uncategorized" className="pt-2">
+            <div className={GRID_CLASS}>{uncategorizedCustomAgents.map(card)}</div>
           </TabsContent>
         </Tabs>
       )}
@@ -334,6 +307,6 @@ export default function AgentRosterPage() {
         onCancel={() => categoryEditor.setCategoryToDelete(null)}
         onConfirm={categoryEditor.confirmDeleteCategory}
       />
-    </div>
+    </Page>
   );
 }

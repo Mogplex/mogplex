@@ -1,7 +1,8 @@
 "use client";
 
-import { Search, Xmark } from "iconoir-react";
-import { cn } from "@/lib/utils";
+import { Xmark } from "iconoir-react";
+import { SearchField, SelectField } from "@/components/kit/controls";
+import { Button } from "@/components/ui/button";
 import type { MemoryResourceScope } from "./context-section-types";
 import { SCOPE_LABELS } from "./context-section-types";
 
@@ -22,7 +23,7 @@ export function ScopeControls({
   activeTeamId,
 }: ScopeControlsProps) {
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div role="group" aria-label="Memory scope" className="app-segmented">
       {(Object.keys(SCOPE_LABELS) as MemoryResourceScope[]).map((scope) => {
         const disabled = scope === "team" && !activeTeamId;
         return (
@@ -35,11 +36,9 @@ export function ScopeControls({
                 ? "Switch to a team scope to see memories shared with that team."
                 : undefined
             }
+            aria-pressed={resourceScope === scope}
             onClick={() => onScopeChange(scope)}
-            className={cn(
-              "border-border text-muted-foreground hover:bg-secondary hover:text-foreground rounded border px-2 py-1 text-[11px] disabled:pointer-events-none disabled:opacity-40",
-              resourceScope === scope && "border-primary text-primary"
-            )}
+            className="app-seg disabled:pointer-events-none disabled:opacity-40"
           >
             {SCOPE_LABELS[scope]}
           </button>
@@ -61,10 +60,11 @@ export function ProjectSelect({
   projectOptions,
 }: ProjectSelectProps) {
   return (
-    <select
+    <SelectField
+      label="Memory project"
       value={projectFilter}
       onChange={(event) => onProjectChange(event.target.value)}
-      className="border-border bg-input text-foreground min-w-0 flex-1 rounded border px-2 py-1 text-[11px] outline-none"
+      className="min-w-0 max-w-[240px]"
     >
       <option value="all">All projects</option>
       {projectOptions.map((project) => (
@@ -72,7 +72,7 @@ export function ProjectSelect({
           {project.label}
         </option>
       ))}
-    </select>
+    </SelectField>
   );
 }
 
@@ -92,33 +92,33 @@ export function SearchControls({
   onClearSearch,
 }: SearchControlsProps) {
   return (
-    <div className="flex min-w-0 items-center gap-1">
-      <input
-        value={searchDraft}
-        onChange={(event) => onSearchDraftChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") onSubmitSearch();
-        }}
+    <div className="flex min-w-0 flex-1 items-center gap-1">
+      <SearchField
+        label="Search memories"
         placeholder="Search memories"
-        className="border-border bg-input text-foreground min-w-0 flex-1 rounded border px-2 py-1 text-[11px] outline-none"
+        value={searchDraft}
+        onChange={onSearchDraftChange}
+        className="min-w-0 flex-1 max-w-[320px]"
+        inputProps={{
+          onKeyDown: (event) => {
+            if (event.key === "Enter") onSubmitSearch();
+          },
+        }}
       />
-      <button
-        type="button"
-        title="Search"
-        onClick={onSubmitSearch}
-        className="border-border hover:bg-secondary rounded border p-1 text-muted-foreground hover:text-foreground"
-      >
-        <Search className="size-3.5" />
-      </button>
+      <Button type="button" variant="secondary" size="sm" onClick={onSubmitSearch}>
+        Search
+      </Button>
       {query && (
-        <button
+        <Button
           type="button"
-          title="Clear search"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Clear search"
+          className="rounded-md"
           onClick={onClearSearch}
-          className="border-border hover:bg-secondary rounded border p-1 text-muted-foreground hover:text-foreground"
         >
-          <Xmark className="size-3.5" />
-        </button>
+          <Xmark aria-hidden="true" />
+        </Button>
       )}
     </div>
   );

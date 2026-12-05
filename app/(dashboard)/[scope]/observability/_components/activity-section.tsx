@@ -14,6 +14,7 @@ import {
   AutomationStatusCell,
 } from "@/components/observability/automation-presentation-cells"
 import { CallExpandedRow } from "./call-expanded-row"
+import { Toolbar } from "@/components/kit/controls"
 import { FilterSelect } from "./filter-select"
 import {
   CALL_TYPE_LABELS,
@@ -254,8 +255,8 @@ function ActivitySearchInput({
   }, [draft, value])
 
   return (
-    <label className="flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm focus-within:border-primary/35">
-      <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+    <label className="app-search">
+      <Search aria-hidden />
       <input
         type="search"
         value={draft}
@@ -390,15 +391,13 @@ export function ActivitySection({
   ], [reposById])
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="ui-meta">Model calls across CLI, cloud, and automation — with tokens and cost.</p>
-        </div>
-        {isLoading && <span className="text-sm text-muted-foreground animate-pulse">Loading…</span>}
+    <section data-testid="observe-usage-calls">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+        <p className="app-meta m-0">Model calls across CLI, cloud, and automation — with tokens and cost.</p>
+        {isLoading && <span className="app-meta animate-pulse">Loading…</span>}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Toolbar>
         <FilterSelect
           label="Call status"
           value={filters.status || ""}
@@ -416,9 +415,9 @@ export function ActivitySection({
           value={filters.q ?? ""}
           onChange={(value) => onUpdateFilter("q", value || undefined)}
         />
-      </div>
+      </Toolbar>
 
-      <div className="border border-border rounded-md overflow-hidden">
+      <div className="app-panel app-panel--flush overflow-x-auto">
         <DataTable
           columns={columns}
           data={calls}

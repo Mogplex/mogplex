@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { Search } from "iconoir-react";
+import { NavArrowDown, Search } from "iconoir-react";
 
 import { cn } from "@/lib/utils";
 
@@ -50,6 +50,26 @@ export function SearchField({
         {...inputProps}
       />
     </label>
+  );
+}
+
+/**
+ * 28px native select on the wash. `label` names it for assistive technology
+ * when no visible label points at it; options are the children.
+ */
+export function SelectField({
+  label,
+  className,
+  children,
+  ...props
+}: ComponentProps<"select"> & { label?: string }) {
+  return (
+    <span className={cn("app-select", className)}>
+      <select aria-label={label} {...props}>
+        {children}
+      </select>
+      <NavArrowDown aria-hidden="true" />
+    </span>
   );
 }
 

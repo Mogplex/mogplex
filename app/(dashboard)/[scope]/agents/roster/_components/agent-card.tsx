@@ -1,9 +1,11 @@
 "use client";
 
 import { memo } from "react";
+import { MoreHoriz } from "iconoir-react";
 import type { Agent } from "@/lib/types";
 import type { AgentUsage } from "@/lib/agents/usage";
-import { Badge } from "@/components/ui/badge";
+import { Chip } from "@/components/kit/controls";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +13,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
+/**
+ * One agent on the roster: the name with the actions menu, a row of state
+ * chips, the description clamped to two lines, then usage with Customize
+ * (presets) and Run. The category is the section label above the card, so
+ * the card does not repeat it.
+ */
 export const AgentCard = memo(function AgentCard({
   agent,
   categoryLabel,
@@ -42,77 +51,21 @@ export const AgentCard = memo(function AgentCard({
   const runCount = usage?.runs ?? 0;
 
   return (
-    <div className="bg-card border-border space-y-2 rounded-sm border p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-foreground truncate text-sm font-medium">
-              {agent.name}
-            </span>
-            {isPreset && !hasFork && (
-              <Badge variant="secondary" className="px-1.5 py-0 text-[11px]">
-                Default
-              </Badge>
-            )}
-            {hasFork && (
-              <Badge
-                variant="outline"
-                className="border-primary/40 text-primary px-1.5 py-0 text-[11px]"
-              >
-                Has customization
-              </Badge>
-            )}
-            {isCustom && (
-              <Badge variant="outline" className="px-1.5 py-0 text-[11px]">
-                Custom
-              </Badge>
-            )}
-            {isForked && (
-              <Badge variant="outline" className="px-1.5 py-0 text-[11px]">
-                Customized
-              </Badge>
-            )}
-            {isShared && (
-              <Badge
-                variant="outline"
-                className="border-sky-300/40 px-1.5 py-0 text-[11px] text-sky-300"
-                data-testid="agent-shared-badge"
-              >
-                {isOwned ? "Shared with team" : "From team"}
-              </Badge>
-            )}
-            {needsCategory && (
-              <Badge
-                variant="outline"
-                className="border-amber-300/30 px-1.5 py-0 text-[11px] text-amber-300"
-              >
-                Needs category
-              </Badge>
-            )}
-            {categoryLabel && (
-              <Badge
-                variant="outline"
-                className="text-muted-foreground px-1.5 py-0 text-[11px]"
-              >
-                {categoryLabel}
-              </Badge>
-            )}
-          </div>
-          {agent.description && (
-            <p className="text-muted-foreground mt-0.5 line-clamp-2 text-sm">
-              {agent.description}
-            </p>
-          )}
-        </div>
+    <div className="app-panel flex flex-col gap-1.5 !px-3 !pt-3 !pb-2.5">
+      <div className="flex min-h-6 items-center gap-1.5">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text-1)]">
+          {agent.name}
+        </span>
         {!isPreset && (onEdit || onDelete) && (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                aria-label="Agent actions"
-                className="text-muted-foreground hover:text-foreground hover:bg-secondary shrink-0 rounded px-1 py-0.5 text-sm"
-              >
-                ...
-              </button>
+            <DropdownMenuTrigger
+              aria-label="Agent actions"
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                "-mr-1 rounded-md"
+              )}
+            >
+              <MoreHoriz aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-36">
               {onEdit && (
@@ -130,32 +83,52 @@ export const AgentCard = memo(function AgentCard({
           </DropdownMenu>
         )}
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-muted-foreground text-xs" data-testid="agent-usage">
+      <div className="flex flex-wrap gap-1 empty:hidden">
+        {isPreset && !hasFork && <Chip>Default</Chip>}
+        {hasFork && <Chip>Has customization</Chip>}
+        {isCustom && <Chip>Custom</Chip>}
+        {isForked && <Chip>Customized</Chip>}
+        {isShared && (
+          <Chip data-testid="agent-shared-badge">
+            {isOwned ? "Shared with team" : "From team"}
+          </Chip>
+        )}
+        {needsCategory && <Chip className="text-[var(--warn)]">Needs category</Chip>}
+      </div>
+      <p className="m-0 line-clamp-2 min-h-[2lh] text-sm text-[var(--text-3)]">
+        {agent.description}
+      </p>
+      <div className="mt-0.5 flex items-center gap-1 border-t border-[var(--line)] pt-2">
+        <span
+          className="app-meta min-w-0 flex-1 truncate"
+          data-testid="agent-usage"
+        >
           {usage
             ? `${automationCount} automation${automationCount === 1 ? "" : "s"} · ${runCount} run${runCount === 1 ? "" : "s"}`
             : ""}
         </span>
-        <span className="flex items-center gap-3">
-        {onRun && (
-          <button
-            onClick={onRun}
-            disabled={saving}
-            className="border-border text-foreground hover:bg-secondary rounded-sm border px-2 py-0.5 text-sm disabled:opacity-50"
-          >
-            Run
-          </button>
-        )}
         {isPreset && onCustomize && (
-          <button
-            onClick={onCustomize}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             disabled={saving}
-            className="text-primary text-sm hover:underline disabled:opacity-50"
+            onClick={onCustomize}
           >
             {hasFork ? "Edit Customization" : "Customize"}
-          </button>
+          </Button>
         )}
-        </span>
+        {onRun && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={saving}
+            onClick={onRun}
+          >
+            Run
+          </Button>
+        )}
       </div>
     </div>
   );
