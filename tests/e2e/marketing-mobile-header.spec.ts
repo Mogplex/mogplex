@@ -76,15 +76,19 @@ test.describe("marketing header on mobile", () => {
     page,
   }) => {
     await page.goto("/login/new-code");
-    const input = page.getByRole("textbox", { name: /email/i });
+    const form = page
+      .getByRole("textbox", { name: /email/i })
+      .locator("xpath=ancestor::form");
     const submit = page.getByRole("button", { name: /Email me a new code/ });
     await expect(submit).toBeVisible();
 
-    const [inputBox, submitBox] = await Promise.all([
-      boxOf(input),
+    // The button starts where the form starts: left-aligned, never pushed to
+    // the right edge by a stray margin-left: auto.
+    const [formBox, submitBox] = await Promise.all([
+      boxOf(form),
       boxOf(submit),
     ]);
-    expect(Math.abs(submitBox.x - inputBox.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(submitBox.x - formBox.x)).toBeLessThanOrEqual(1);
   });
 
   test("legacy login lands on the current mobile sign-in form", async ({
@@ -92,14 +96,14 @@ test.describe("marketing header on mobile", () => {
   }) => {
     await page.goto("/login/beta");
     await expect(page).toHaveURL(/\/login\?next=%2F$/);
-    const input = page.getByTestId("signin-email");
+    const form = page.getByTestId("signin-form");
     const submit = page.getByTestId("signin-submit");
     await expect(submit).toBeVisible();
 
-    const [inputBox, submitBox] = await Promise.all([
-      boxOf(input),
+    const [formBox, submitBox] = await Promise.all([
+      boxOf(form),
       boxOf(submit),
     ]);
-    expect(Math.abs(submitBox.x - inputBox.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(submitBox.x - formBox.x)).toBeLessThanOrEqual(1);
   });
 });

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { AuthNotice } from "@/components/auth/auth-notice";
+import { Button } from "@/components/ui/button";
 import { PRIVATE_NO_INDEX_ROBOTS } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -16,28 +18,32 @@ export const metadata: Metadata = {
  */
 export default function CliAuthPage() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background p-6">
-      <div className="max-w-md text-center">
-        <h1 className="text-lg font-semibold text-foreground">
-          Update Mogplex to sign in
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Update Mogplex before sign-in. Run:
-        </p>
-        <pre className="mt-4 overflow-x-auto font-mono text-[13px] text-muted-foreground">
+    <AuthNotice
+      title="Update Mogplex to sign in"
+      text="This version of the CLI signs in through a flow Mogplex no longer offers. Update it, then start sign-in again."
+      signedInEmail={null}
+      action={
+        <Button asChild size="lg">
+          <a href="https://docs.mogplex.com">Open the docs</a>
+        </Button>
+      }
+    >
+      <div className="auth-form">
+        <p className="auth-text">Update Mogplex before sign-in. Run:</p>
+        <pre className="auth-codeblock">
           <code>mogplex --update</code>
         </pre>
-        <p className="mt-4 text-sm text-muted-foreground">
+        <p className="auth-text">
           If this command fails, install the current version:
         </p>
-        <pre className="mt-4 overflow-x-auto font-mono text-[13px] text-muted-foreground">
+        <pre className="auth-codeblock">
           <code>curl -fsSL https://install.mogplex.com/install.sh | sh</code>
         </pre>
-        <p className="mt-4 text-sm text-muted-foreground">
-          Start <code className="font-mono">mogplex</code> again. Complete
+        <p className="auth-text">
+          Start <code className="auth-code">mogplex</code> again and complete
           sign-in in the browser.
         </p>
       </div>
-    </div>
+    </AuthNotice>
   );
 }

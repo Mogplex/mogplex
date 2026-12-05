@@ -16,6 +16,6 @@ test("expired or forged consent links explain how to reconnect without offering 
     0
   );
   await expect(
-    page.getByRole("link", { name: "Sign in to Mogplex →" })
+    page.getByRole("link", { name: "Sign in to Mogplex" })
   ).toBeVisible();
 });

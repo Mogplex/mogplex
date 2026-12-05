@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/better-auth/client";
 import { AuthField, AuthFormError } from "./auth-field";
 
@@ -16,18 +17,14 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 
   if (!token) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="auth-form">
         <AuthFormError
           message="That reset link is invalid or expired."
           testId="reset-password-invalid"
         />
-        <div className="mpx-auth-muted">
-          <Link
-            href="/forgot-password"
-          >
-            Request a new reset link
-          </Link>
-        </div>
+        <Button asChild size="lg" className="self-start">
+          <Link href="/forgot-password">Request a new reset link</Link>
+        </Button>
       </div>
     );
   }
@@ -70,11 +67,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   }
 
   return (
-    <form
-      onSubmit={submit}
-      data-testid="reset-password-form"
-      className="flex flex-col gap-3.5"
-    >
+    <form onSubmit={submit} data-testid="reset-password-form" className="auth-form">
       <AuthField
         id="reset-password-new"
         label="New password"
@@ -105,19 +98,19 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
         maxLength={128}
         data-testid="reset-password-confirm"
       />
-      <div>
-        <button
+      <div className="auth-row">
+        <Button
           type="submit"
+          size="lg"
           disabled={disabled}
           data-testid="reset-password-submit"
-          className="mpx-button is-primary is-small"
         >
           {isRedirecting
             ? "Redirecting…"
             : isPending
               ? "Updating…"
               : "Update password"}
-        </button>
+        </Button>
       </div>
       <AuthFormError message={error} testId="reset-password-error" />
     </form>

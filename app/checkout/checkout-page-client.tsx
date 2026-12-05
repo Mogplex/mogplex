@@ -3,7 +3,14 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AuthShell } from "@/components/marketing/auth-shell";
+import { AuthFormError, AuthNote } from "@/components/auth/auth-field";
+import { AuthNotice } from "@/components/auth/auth-notice";
+import {
+  AuthFoot,
+  AuthShell,
+  AuthShellFallback,
+} from "@/components/auth/auth-shell";
+import { Button } from "@/components/ui/button";
 import {
   parsePlanIntent,
   planIntentSummary,
@@ -26,17 +33,16 @@ function CheckoutContent() {
 
   if (!plan) {
     return (
-      <AuthShell
-        eyebrow="Checkout"
+      <AuthNotice
         title="Pick an Individual plan first."
-        subtitle="This page needs a plan before checkout. Pricing lists each available Individual plan."
-      >
-        <div className="mpx-auth-card">
-          <Link className="mpx-button is-primary" href="/pricing">
-            See pricing
-          </Link>
-        </div>
-      </AuthShell>
+        text="This page needs a plan before checkout. Pricing lists each available Individual plan."
+        foot={null}
+        action={
+          <Button asChild size="lg">
+            <Link href="/pricing">See pricing</Link>
+          </Button>
+        }
+      />
     );
   }
 
@@ -44,17 +50,17 @@ function CheckoutContent() {
 
   if (subscribed) {
     return (
-      <AuthShell
-        eyebrow="Checkout"
+      <AuthNotice
         title={`You are on ${summary.name}.`}
-        subtitle="Payment is confirmed. Your capacity will update after Stripe confirms the billing event."
-      >
-        <div className="mpx-auth-card" data-testid="checkout-success">
-          <Link className="mpx-button is-primary" href="/">
-            Open your workspace
-          </Link>
-        </div>
-      </AuthShell>
+        text="Payment is confirmed. Your capacity will update after Stripe confirms the billing event."
+        foot={null}
+        testId="checkout-success"
+        action={
+          <Button asChild size="lg">
+            <Link href="/">Open your workspace</Link>
+          </Button>
+        }
+      />
     );
   }
 
@@ -103,7 +109,6 @@ function CheckoutContent() {
 
   return (
     <AuthShell
-      eyebrow="Checkout"
       title={`Confirm ${summary.name}.`}
       subtitle={
         <>
@@ -116,74 +121,66 @@ function CheckoutContent() {
       }
       notice={
         cancelled ? (
-          <div className="mpx-auth-alert is-warn">
-            Checkout was cancelled. Nothing was charged.
-          </div>
+          <AuthNote>Checkout was cancelled. Nothing was charged.</AuthNote>
         ) : null
       }
-      footer={
-        <div>
+      testId="checkout-confirm"
+      legal="Payments run on Stripe. Mogplex never sees your card."
+      foot={
+        <AuthFoot>
           Need a different capacity level?{" "}
           <Link href="/pricing">Compare Individual plans</Link>
-        </div>
+        </AuthFoot>
       }
     >
-      <div className="mpx-auth-card" data-testid="checkout-confirm">
-        <div className="flex flex-col gap-3.5">
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mono mpx-auth-muted text-[12px]">
-              Billing interval
-            </legend>
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="interval"
-                checked={interval === "month"}
-                onChange={() => setInterval("month")}
-                disabled={isPending}
-              />
-              <span>
-                Monthly: {summary.monthlyPrice}/month
-              </span>
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="interval"
-                checked={interval === "year"}
-                onChange={() => setInterval("year")}
-                disabled={isPending}
-              />
-              <span>
-                Annual: {summary.annualPrice}/year (save 15%)
-              </span>
-            </label>
-          </fieldset>
-          {error ? (
-            <div className="mpx-auth-alert is-error" data-testid="checkout-error">
-              {error}
-            </div>
-          ) : null}
-          <button
-            type="button"
-            className="mpx-button is-primary"
-            onClick={startCheckout}
-            disabled={isPending}
-            data-testid="checkout-continue"
-          >
-            {isPending ? "Opening secure checkout…" : "Continue to secure checkout"}
-          </button>
-          <p className="mono mpx-auth-muted text-[12px]">
-            Payments run on Stripe. Mogplex never sees your card.
-          </p>
-        </div>
+      <div className="auth-form">
+        <fieldset className="auth-block">
+          <legend className="sr-only">Billing interval</legend>
+          <label className="auth-choice">
+            <input
+              type="radio"
+              name="interval"
+              checked={interval === "month"}
+              onChange={() => setInterval("month")}
+              disabled={isPending}
+            />
+            <span className="auth-choice-text">
+              <span className="auth-choice-title">Monthly</span>
+              <span className="auth-choice-sub">{summary.monthlyPrice}/month</span>
+            </span>
+          </label>
+          <label className="auth-choice">
+            <input
+              type="radio"
+              name="interval"
+              checked={interval === "year"}
+              onChange={() => setInterval("year")}
+              disabled={isPending}
+            />
+            <span className="auth-choice-text">
+              <span className="auth-choice-title">Annual, save 15%</span>
+              <span className="auth-choice-sub">{summary.annualPrice}/year</span>
+            </span>
+          </label>
+        </fieldset>
+        <AuthFormError message={error} testId="checkout-error" />
+        <Button
+          type="button"
+          size="lg"
+          className="w-full"
+          onClick={startCheckout}
+          disabled={isPending}
+          data-testid="checkout-continue"
+        >
+          {isPending ? "Opening secure checkout…" : "Continue to secure checkout"}
+        </Button>
       </div>
     </AuthShell>
   );
 }
 export function CheckoutPageClient() {
   return (
-    <Suspense fallback={<div className="mpx-landing min-h-dvh" />}>
+    <Suspense fallback={<AuthShellFallback />}>
       <CheckoutContent />
     </Suspense>
   );

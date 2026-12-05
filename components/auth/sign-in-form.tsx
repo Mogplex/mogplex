@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { trackActivation } from "@/lib/activation-tracking";
 import { authClient } from "@/lib/better-auth/client";
 import { AuthField, AuthFormError } from "./auth-field";
@@ -60,11 +61,7 @@ export function SignInForm({ next }: { next: string }) {
   }
 
   return (
-    <form
-      onSubmit={submit}
-      data-testid="signin-form"
-      className="flex flex-col gap-3.5"
-    >
+    <form onSubmit={submit} data-testid="signin-form" className="auth-form">
       <AuthField
         id="signin-email"
         label="Email"
@@ -93,19 +90,16 @@ export function SignInForm({ next }: { next: string }) {
         maxLength={128}
         data-testid="signin-password"
       />
-      <div className="flex items-center justify-between gap-3">
-        <button
+      <div className="auth-row">
+        <Button
           type="submit"
+          size="lg"
           disabled={disabled}
           data-testid="signin-submit"
-          className="mpx-button is-primary is-small"
         >
           {isRedirecting ? "Redirecting…" : isPending ? "Signing in…" : "Sign in"}
-        </button>
-        <Link
-          href="/forgot-password"
-          className="mpx-auth-minor"
-        >
+        </Button>
+        <Link href="/forgot-password" className="auth-minor">
           Forgot password?
         </Link>
       </div>

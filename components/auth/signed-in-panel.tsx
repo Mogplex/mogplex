@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/better-auth/client";
+import { AuthNote } from "./auth-field";
 
 export function SignedInPanel({
   email,
@@ -23,23 +25,24 @@ export function SignedInPanel({
   }
 
   return (
-    <div className="flex flex-col gap-4" data-testid="signed-in-panel">
-      <div className="mono mpx-auth-muted text-[12px]">
-        Signed in as <span className="mpx-auth-strong">{email}</span>
-      </div>
-      <div className="flex items-center gap-3">
-        <a href={next} className="mpx-button is-primary is-small">
-          Continue
-        </a>
-        <button
+    <div className="auth-form" data-testid="signed-in-panel">
+      <AuthNote>
+        Signed in as <b>{email}</b>
+      </AuthNote>
+      <div className="auth-actions">
+        <Button asChild size="lg">
+          <a href={next}>Continue</a>
+        </Button>
+        <Button
           type="button"
+          size="lg"
+          variant="secondary"
           onClick={signOut}
           disabled={isSigningOut}
           data-testid="signout-button"
-          className="mpx-button is-secondary"
         >
           {isSigningOut ? "Signing out…" : "Sign out"}
-        </button>
+        </Button>
       </div>
     </div>
   );

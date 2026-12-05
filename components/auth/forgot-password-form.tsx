@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/better-auth/client";
 import { AuthField, AuthFormError, AuthFormNotice } from "./auth-field";
 
@@ -43,11 +44,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form
-      onSubmit={submit}
-      data-testid="forgot-password-form"
-      className="flex flex-col gap-3.5"
-    >
+    <form onSubmit={submit} data-testid="forgot-password-form" className="auth-form">
       <AuthField
         id="forgot-password-email"
         label="Email"
@@ -62,15 +59,15 @@ export function ForgotPasswordForm() {
         maxLength={254}
         data-testid="forgot-password-email"
       />
-      <div>
-        <button
+      <div className="auth-row">
+        <Button
           type="submit"
+          size="lg"
           disabled={isPending}
           data-testid="forgot-password-submit"
-          className="mpx-button is-primary is-small"
         >
           {isPending ? "Sending…" : "Send reset link"}
-        </button>
+        </Button>
       </div>
       <AuthFormError message={error} testId="forgot-password-error" />
     </form>

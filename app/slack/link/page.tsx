@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AuthNotice } from "@/components/auth/auth-notice";
+import { Button } from "@/components/ui/button";
 import { getProfileId } from "@/lib/auth";
+import { loadSignedInEmail } from "@/lib/auth/signed-in-email";
 import { PRIVATE_NO_INDEX_ROBOTS } from "@/lib/seo";
 import { consumeSlackUserLinkToken } from "@/lib/slack/installations";
 
@@ -27,17 +30,24 @@ export function buildLoginRedirect(token: string) {
 function SlackLinkNotice({
   title,
   description,
+  signedInEmail,
 }: {
   title: string;
   description: string;
+  signedInEmail?: string | null;
 }) {
   return (
-    <main className="bg-background text-foreground min-h-dvh p-6">
-      <div className="mx-auto mt-24 max-w-md space-y-2">
-        <h1 className="text-lg font-semibold">{title}</h1>
-        <p className="text-muted-foreground text-sm">{description}</p>
-      </div>
-    </main>
+    <AuthNotice
+      role="alert"
+      title={title}
+      text={description}
+      signedInEmail={signedInEmail}
+      action={
+        <Button asChild size="lg">
+          <a href="slack://open">Return to Slack</a>
+        </Button>
+      }
+    />
   );
 }
 
@@ -60,6 +70,7 @@ export default async function SlackLinkPage({
 
   const userId = await getProfileId();
   if (!userId) redirect(buildLoginRedirect(token));
+  const signedInEmail = await loadSignedInEmail(userId);
 
   let mapping;
   try {
@@ -73,6 +84,7 @@ export default async function SlackLinkPage({
       <SlackLinkNotice
         title="Slack link unavailable"
         description="Mogplex could not finish linking Slack right now. Return to Slack and try the link again."
+        signedInEmail={signedInEmail}
       />
     );
   }
@@ -82,6 +94,7 @@ export default async function SlackLinkPage({
       <SlackLinkNotice
         title="Slack link expired"
         description="This Slack account link is no longer valid. Return to Slack and ask Mogplex for a new one."
+        signedInEmail={signedInEmail}
       />
     );
   }

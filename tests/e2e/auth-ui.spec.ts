@@ -317,7 +317,7 @@ test.describe("auth UI against real Neon", () => {
     await page.getByTestId("reset-password-confirm").fill(newPassword);
     await page.getByTestId("reset-password-submit").click();
     await page.waitForURL("/login?reset=1");
-    await expect(page.getByText("password updated — sign in")).toBeVisible();
+    await expect(page.getByText("Password updated.")).toBeVisible();
 
     // The new password signs in; the old one no longer does.
     await page.getByTestId("signin-email").fill(email);

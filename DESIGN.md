@@ -80,10 +80,12 @@ precise, calm, and capable, with the selected repository, runtime, task, and
 action consequences visible where they matter.
 
 **Scope matters.** This is product UI guidance, not a universal marketing style.
-Landing pages and public marketing/auth surfaces have their own scoped styles in
-[components/marketing](./components/marketing), including `landing-v2.css`,
-`subpage.css`, and `auth.css`. Preserve their established typography and visual
-direction when working there; do not apply this document as a marketing redesign.
+Landing pages and public marketing surfaces have their own scoped styles in
+[components/marketing](./components/marketing), including `landing-v2.css` and
+`subpage.css`. Preserve their established typography and visual direction when
+working there; do not apply this document as a marketing redesign. The auth and
+notice routes are the exception: they sit on the app palette through the
+[auth shell](./components/auth/auth-shell.tsx) described below.
 
 The code is the source of truth. Values above describe the shared app defaults,
 not every contextual override. Use the semantic tokens in
@@ -234,6 +236,22 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
 - **[Badge](./components/ui/badge.tsx):** a 24px pill chip with the line border,
   12px regular text and 8px horizontal padding. `live`, `warn`, and `error`
   color the text only, never the fill; include a readable label.
+- **[Auth shell](./components/auth/auth-shell.tsx):** the frame for every
+  route a person reaches without the app shell: sign in, sign up, password
+  reset, SSO, new team, team invitation, OAuth consent, checkout and the
+  notices (`AuthNotice`: auth errors, expired links, unsubscribe, the retired
+  CLI stub, Slack hand-offs). [auth-shell.css](./components/auth/auth-shell.css)
+  carries the app palette itself because these routes render outside the
+  authenticated layout, and maps the shadcn names onto it so the kit `Button`
+  renders the same pills. A 64px header (brand, public links, Log in / Sign up
+  or the signed-in email with a 28px initials avatar), a 400px panel with the
+  24px brandmark, a 24/500 title and a 15px `--text-3` subtitle, then the
+  body, a centered 13px legal line, and `AuthFoot` lines under the panel.
+  Fields are 13px labels over 40px inputs with the line as an inset ring;
+  buttons are the kit's 40px pills (`size="lg"`), one primary per panel;
+  notes (`AuthNote`) are 13px on the wash with a leading 16px icon, where
+  `bad` colours the icon only. Below 1024 the links and email leave the
+  header, the panel fills the width at 24px padding and sits at the top.
 - **[App kit](./components/kit):** the page furniture every authenticated
   screen is built from, styled in [app/app-kit.css](./app/app-kit.css) in the
   components layer so Tailwind utilities on a call site still win.

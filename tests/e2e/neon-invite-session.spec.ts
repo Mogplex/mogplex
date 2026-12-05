@@ -49,7 +49,10 @@ test("Neon invitations use the current profile and preserve email-mismatch confi
     await expect(
       page.getByRole("button", { name: "Accept invitation" })
     ).toBeDisabled();
-    await expect(page.getByText(email, { exact: true })).toBeVisible();
+    // The signed-in email shows in the header and in the mismatch note.
+    await expect(
+      page.locator(".auth-panel").getByText(email, { exact: true })
+    ).toBeVisible();
     await page.getByRole("checkbox").check();
     await expect(
       page.getByRole("button", { name: "Accept invitation" })

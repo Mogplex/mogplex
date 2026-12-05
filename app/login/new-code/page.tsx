@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthShell } from "@/components/marketing/auth-shell";
+import { AuthFoot, AuthShell } from "@/components/auth/auth-shell";
 import { NewCodeForm } from "@/components/marketing/new-code-form";
 import { NO_INDEX_ROBOTS } from "@/lib/seo";
 
@@ -14,23 +14,13 @@ export const metadata: Metadata = {
 export default function NewCodePage() {
   return (
     <AuthShell
-      eyebrow="New code"
-      title={
-        <>
-          Get a new{" "}
-          <em className="grad">access code</em>.
-        </>
-      }
+      title="Get a new access code"
       subtitle="Lost the code from a previous device? Enter the email tied to your account and we'll send a single-use replacement."
-      footer={
-        <>
-          Have a code?{" "}
-          <Link
-            href="/login/beta"
-          >
-            Back to sign in
-          </Link>
-        </>
+      signedInEmail={null}
+      foot={
+        <AuthFoot>
+          Have a code? <Link href="/login">Back to sign in</Link>
+        </AuthFoot>
       }
     >
       <NewCodeForm />

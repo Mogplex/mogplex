@@ -3,8 +3,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import {
+  AuthFoot,
+  AuthShell,
+  AuthShellFallback,
+} from "@/components/auth/auth-shell";
 import { SsoForm } from "@/components/auth/sso-form";
-import { AuthShell } from "@/components/marketing/auth-shell";
 import { resolveLoginNext } from "@/lib/login-next";
 
 function SsoContent() {
@@ -13,34 +17,23 @@ function SsoContent() {
 
   return (
     <AuthShell
-      eyebrow="Single sign-on"
-      title={
-        <>
-          Sign in with <em className="grad">SSO</em>.
-        </>
-      }
+      title="Sign in with SSO"
       subtitle="Enter your work email and we'll route you to your organization's identity provider."
-      footer={
-        <div>
-          Not using SSO?{" "}
-          <Link
-            href="/login"
-          >
-            Sign in another way
-          </Link>
-        </div>
+      signedInEmail={null}
+      foot={
+        <AuthFoot>
+          Not using SSO? <Link href="/login">Sign in another way</Link>
+        </AuthFoot>
       }
     >
-      <div className="mpx-auth-card">
-        <SsoForm next={next} />
-      </div>
+      <SsoForm next={next} />
     </AuthShell>
   );
 }
 
 export function SsoPageClient() {
   return (
-    <Suspense fallback={<div className="mpx-landing min-h-dvh" />}>
+    <Suspense fallback={<AuthShellFallback />}>
       <SsoContent />
     </Suspense>
   );
