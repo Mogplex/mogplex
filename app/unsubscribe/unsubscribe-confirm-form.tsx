@@ -56,6 +56,7 @@ export function UnsubscribeConfirmForm({
 
   return (
     <AuthNotice
+      role={null}
       title={
         <>
           Unsubscribe <b>{email}</b> from all Mogplex email?

@@ -141,6 +141,13 @@ test.describe("auth shell on desktop", () => {
     page,
   }) => {
     await enableScopedE2EAuth(page);
+    await page.route("**/api/teams/slug-check*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ available: true }),
+      })
+    );
     await page.route("**/api/github/installations", (route) =>
       route.fulfill({
         status: 200,

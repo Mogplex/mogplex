@@ -7,7 +7,8 @@ import { AuthFoot, AuthShell } from "./auth-shell";
  * Used by every route that only has something to say (auth errors, expired
  * links, retired flows, confirmations). The panel is a polite `status` by
  * default; failures pass `role="alert"` so assistive technology announces
- * them at once.
+ * them at once, and a notice that wraps a form passes `null` so its own
+ * field errors do the announcing instead of the whole panel re-reading.
  */
 export function AuthNotice({
   role = "status",
@@ -21,7 +22,8 @@ export function AuthNotice({
   titleId,
   testId,
 }: {
-  role?: "alert" | "status";
+  /** `null` leaves the panel without a live region, for a notice that wraps a form. */
+  role?: "alert" | "status" | null;
   title: ReactNode;
   text: ReactNode;
   code?: string;
@@ -34,7 +36,7 @@ export function AuthNotice({
 }) {
   return (
     <AuthShell
-      role={role}
+      role={role ?? undefined}
       title={title}
       subtitle={text}
       signedInEmail={signedInEmail}

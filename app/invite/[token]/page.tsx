@@ -8,6 +8,7 @@ import { SocialButtons } from "@/components/auth/social-buttons";
 import { Button } from "@/components/ui/button";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getProfileId } from "@/lib/auth";
+import { loadSignedInEmail } from "@/lib/auth/signed-in-email";
 import { scopeInitials } from "@/lib/scope-initials";
 import { PRIVATE_NO_INDEX_ROBOTS } from "@/lib/seo";
 import { InviteAcceptForm } from "./invite-accept-form";
@@ -50,17 +51,6 @@ const expiryFormat = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   timeZone: "UTC",
 });
-
-async function loadCurrentEmail(): Promise<string | null> {
-  const profileId = await getProfileId();
-  if (!profileId) return null;
-  const { data: profile } = await supabaseAdmin
-    .from("profiles")
-    .select("email")
-    .eq("id", profileId)
-    .maybeSingle();
-  return (profile?.email as string | null) ?? null;
-}
 
 const homeAction = (
   <Button asChild size="lg">
@@ -130,7 +120,7 @@ export default async function InviteAcceptPage({
     );
   }
 
-  const currentEmail = await loadCurrentEmail();
+  const currentEmail = await loadSignedInEmail();
   const inviteEmail = invite.email.toLowerCase();
   const loggedIn = currentEmail !== null;
   const emailMatch =

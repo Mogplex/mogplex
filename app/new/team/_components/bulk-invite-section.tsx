@@ -60,7 +60,7 @@ export function BulkInviteSection({
                 onChange={(e) =>
                   onBulkInviteRoleChange(e.target.value as BulkInviteRole)
                 }
-                className="auth-input text-sm"
+                className="auth-input"
               >
                 <option value="developer">Developer</option>
                 <option value="viewer">Viewer</option>
