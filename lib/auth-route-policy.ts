@@ -70,6 +70,13 @@ const PUBLIC_ROUTE_PATHS: readonly RoutePolicyEntry[] = [
   // the invite (no token-derived data on the URL beyond the bearer token), and
   // the POST accept endpoint still requires session auth.
   { path: "/invite/", match: "prefix" },
+  // Email unsubscribe links. Recipients may have no account or session, and
+  // mail providers send the RFC 8058 one-click POST with no cookies, so a
+  // login redirect breaks opt-out entirely. Both routes authorize by the
+  // HMAC signature in the link (lib/email/unsubscribe.ts), never a session.
+  // Exact matches: siblings such as /api/unsubscribe-all stay protected.
+  { path: "/unsubscribe", match: "exact" },
+  { path: "/api/unsubscribe", match: "exact" },
 ] as const;
 
 const UNSCOPED_AUTHED_ROUTE_PATHS: readonly RoutePolicyEntry[] = [

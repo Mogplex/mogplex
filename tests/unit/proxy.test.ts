@@ -283,6 +283,41 @@ test("proxy lets unauthenticated MCP initialization reach the OAuth challenge", 
   assert.equal(response.headers.get("location"), null);
 });
 
+test("proxy lets anonymous email unsubscribe links through without a login redirect", async () => {
+  const requests = [
+    // RFC 8058 one-click: mail providers POST with no cookies.
+    new NextRequest(
+      "https://mogplex.com/api/unsubscribe?email=a%40example.com&t=sig",
+      {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: "List-Unsubscribe=One-Click",
+      }
+    ),
+    new NextRequest(
+      "https://mogplex.com/api/unsubscribe?email=a%40example.com&t=sig"
+    ),
+    new NextRequest(
+      "https://mogplex.com/unsubscribe?email=a%40example.com&t=sig"
+    ),
+    // The landing page's confirm button posts a server action to itself.
+    new NextRequest("https://mogplex.com/unsubscribe", {
+      method: "POST",
+      headers: { "next-action": "action-id" },
+    }),
+  ];
+
+  for (const request of requests) {
+    const response = await proxy(request);
+    assert.equal(
+      response.headers.get("location"),
+      null,
+      `${request.method} ${request.nextUrl.pathname}`
+    );
+    assert.equal(response.headers.get("x-middleware-next"), "1");
+  }
+});
+
 test("proxy refuses an automations-only key on hosted inference with the automation error", async () => {
   const request = new NextRequest(
     "https://example.com/api/cli/inference/chat/completions",

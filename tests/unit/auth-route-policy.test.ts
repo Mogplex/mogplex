@@ -50,6 +50,20 @@ test("isPublicRoutePath preserves exact, child-path, and sibling boundary behavi
   assert.equal(isPublicRoutePath("/.well-knownish/metadata"), false);
 });
 
+test("isPublicRoutePath opens email unsubscribe links without opening siblings", () => {
+  // Recipients and RFC 8058 one-click POSTs arrive with no session.
+  assert.equal(isPublicRoutePath("/unsubscribe"), true);
+  assert.equal(isPublicRoutePath("/api/unsubscribe"), true);
+
+  assert.equal(isPublicRoutePath("/unsubscribe/all"), false);
+  assert.equal(isPublicRoutePath("/unsubscribe-all"), false);
+  assert.equal(isPublicRoutePath("/unsubscribes"), false);
+  assert.equal(isPublicRoutePath("/api/unsubscribe/all"), false);
+  assert.equal(isPublicRoutePath("/api/unsubscribe-something"), false);
+  assert.equal(isPublicRoutePath("/api/unsubscribes"), false);
+  assert.equal(isPublicRoutePath("/api/email/unsubscribe"), false);
+});
+
 test("allowsDelegatedInternalApiPath is limited to sandbox routes", () => {
   assert.equal(allowsDelegatedInternalApiPath("/api/sandbox"), true);
   assert.equal(
