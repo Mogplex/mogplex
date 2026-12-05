@@ -3,8 +3,18 @@
 import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import { getActiveTeamRequestHeaders } from "@/components/active-scope-provider";
-import { fetchTeamSettingsJson } from "./team-settings-helpers";
+import { Field } from "@/components/kit/controls";
+import {
+  SettingsCard,
+  SettingsForm,
+  SettingsNote,
+  SettingsRow,
+  SettingsSection,
+} from "@/components/kit/settings";
+import { StatusDot } from "@/components/kit/status-dot";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { fetchTeamSettingsJson } from "./team-settings-helpers";
 
 type JoinSetting = {
   enabled: boolean;
@@ -49,50 +59,67 @@ export function TeamJoinSettings({ teamId }: { teamId: string }) {
 
   const domain = data?.domain || (data?.viewer.canManage ? data.eligibleDomain : null);
   const canEnable = Boolean(data?.eligibleDomain && (!data.domain || data.domain === data.eligibleDomain));
+  const switchId = `domain-join-${teamId}`;
+  const hints = [
+    "A verified email is required. People join as Developers when they sign in. Subdomains need their own setting.",
+    "Turn this off to stop future joins. Current members keep their access. Removed members cannot rejoin automatically.",
+    data?.viewer.canManage && !data.eligibleDomain && !data.domain
+      ? "Verify a work email to enable this setting. Shared email services are not supported."
+      : null,
+    data?.viewer.canManage && data.domain && !data.enabled && !canEnable
+      ? `Use a verified @${data.domain} email to turn this on.`
+      : null,
+  ].filter((hint): hint is string => hint !== null);
+
   return (
-    <section className="space-y-4 rounded-lg border border-border/60 bg-card p-4">
-      <div>
-        <div className="ui-section-title">Let teammates join</div>
-        <p className="ui-section-caption">Add an existing account or let people with your work email domain join automatically.</p>
-      </div>
-      {error && <p role="alert" className="text-sm text-destructive">Unable to load this setting.</p>}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <label htmlFor={`domain-join-${teamId}`} className="text-sm font-medium">
-            Allow people from {domain ? `@${domain}` : "this email domain"} to join
-          </label>
-          <p className="mt-1 text-xs text-muted-foreground">
-            A verified email is required. People join as Developers when they sign in. Subdomains need their own setting.
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Turn this off to stop future joins. Current members keep their access. Removed members cannot rejoin automatically.
-          </p>
-          {data?.viewer.canManage && !data.eligibleDomain && !data.domain && (
-            <p className="mt-1 text-xs text-muted-foreground">Verify a work email to enable this setting. Shared email services are not supported.</p>
-          )}
-          {data?.viewer.canManage && data.domain && !data.enabled && !canEnable && (
-            <p className="mt-1 text-xs text-muted-foreground">Use a verified @{data.domain} email to turn this on.</p>
-          )}
-        </div>
-        <Switch id={`domain-join-${teamId}`} checked={data?.enabled === true}
-          disabled={!data || Boolean(error) || busy || !data.viewer.canManage || (!data.enabled && !canEnable)}
-          onCheckedChange={(enabled) => void save(endpoint, "PATCH", { enabled })} />
-      </div>
-      {data?.viewer.canManage && (
-        <div className="space-y-2 border-t border-border/40 pt-4">
-          <label htmlFor={`existing-member-${teamId}`} className="text-sm">Add someone who already signed up</label>
-          <div className="flex flex-wrap gap-2">
-            <input id={`existing-member-${teamId}`} type="email" value={email}
-              onChange={(event) => setEmail(event.target.value)} placeholder="teammate@example.com"
-              className="min-w-0 flex-1 border border-border bg-input px-3 py-2 text-sm text-foreground" />
-            <button type="button" disabled={busy || !email.trim()}
-              onClick={() => void save(`/api/teams/${teamId}/members/add`, "POST", { email, role: "developer" })}
-              className="border border-border px-3 py-2 text-sm hover:bg-secondary disabled:opacity-50">Add member</button>
-          </div>
-          <p className="text-xs text-muted-foreground">Adds a verified account with Developer access. No invitation is needed.</p>
-        </div>
+    <SettingsSection
+      title="Let teammates join"
+      description="Add an existing account or let people with your work email domain join automatically."
+    >
+      {error && (
+        <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />}>
+          Unable to load this setting.
+        </SettingsNote>
       )}
-      {message && <p role="status" className="text-sm">{message}</p>}
-    </section>
+      <SettingsCard>
+        <SettingsRow
+          top
+          label={
+            <label htmlFor={switchId} className="cursor-pointer">
+              Allow people from {domain ? `@${domain}` : "this email domain"} to join
+            </label>
+          }
+          description={hints.map((hint) => (
+            <span key={hint} className="block">{hint}</span>
+          ))}
+          end={
+            <Switch id={switchId} checked={data?.enabled === true}
+              disabled={!data || Boolean(error) || busy || !data.viewer.canManage || (!data.enabled && !canEnable)}
+              onCheckedChange={(enabled) => void save(endpoint, "PATCH", { enabled })} />
+          }
+        />
+        {data?.viewer.canManage && (
+          <SettingsForm>
+            <Field
+              label="Add someone who already signed up"
+              help="Adds a verified account with Developer access. No invitation is needed."
+            >
+              <input id={`existing-member-${teamId}`} type="email" value={email}
+                onChange={(event) => setEmail(event.target.value)} placeholder="teammate@example.com"
+                className="app-input w-full" />
+            </Field>
+            <span className="app-set-form-actions">
+              <Button type="button" variant="secondary" size="sm" className="h-8" disabled={busy || !email.trim()}
+                onClick={() => void save(`/api/teams/${teamId}/members/add`, "POST", { email, role: "developer" })}>Add member</Button>
+            </span>
+          </SettingsForm>
+        )}
+      </SettingsCard>
+      {message && (
+        <SettingsNote role="status" lead={<StatusDot tone="info" />}>
+          {message}
+        </SettingsNote>
+      )}
+    </SettingsSection>
   );
 }

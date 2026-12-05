@@ -5,13 +5,17 @@ import useSWR from "swr"
 import { useUser } from "@/hooks/use-user"
 import { fetchJsonArray, fetchJsonObject } from "@/lib/client-fetch"
 import { DecisionChecksSection } from "@/components/settings/decision-checks-section"
+import { PageHead } from "@/components/kit/page-head"
+import { SettingsAvatar, SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
+import { StatusDot } from "@/components/kit/status-dot"
+import { Button } from "@/components/ui/button"
 import { trackActivation } from "@/lib/activation-tracking"
 import { buildGithubAccountRows } from "@/lib/github-account-rows"
 import { AccountSection } from "./account-section"
 import type { GithubInstallationView, GithubOwnerTarget, SettingsView } from "./settings-types"
 
 export function PersonalAccountPage() {
-  const { user, isLoading } = useUser()
+  const { user, isLoading, logout } = useUser()
   const { error: settingsError } = useSWR<SettingsView>(
     "/api/settings",
     (url: string) => fetchJsonObject<SettingsView>(url, "Failed to load settings"),
@@ -93,9 +97,29 @@ export function PersonalAccountPage() {
     }
   }, [user?.github_app_available])
 
+  const displayName = user?.name || user?.username || (isLoading ? "Loading account…" : "Account")
+  const signedInAs = user?.email
+    ? `Signed in as ${user.email}${user.github_username ? ` · GitHub ${user.github_username}` : ""}`
+    : undefined
+
   return (
-    <div className="space-y-4 md:space-y-6">
-      {settingsLoadError && <div className="text-sm text-destructive">{settingsLoadError}</div>}
+    <>
+      <PageHead title="Account" description="Your sign-in, the GitHub accounts Mogplex works in, and run checks." />
+      {settingsLoadError && (
+        <SettingsNote tone="bad" lead={<StatusDot tone="bad" />} className="mt-4">
+          {settingsLoadError}
+        </SettingsNote>
+      )}
+      <SettingsSection title="Profile">
+        <SettingsCard>
+          <SettingsRow
+            lead={<SettingsAvatar name={displayName} src={user?.avatar_url} round />}
+            label={displayName}
+            description={signedInAs}
+          />
+        </SettingsCard>
+      </SettingsSection>
+      {/* Run checks stays above GitHub on purpose (Settings → Account, #723). */}
       <DecisionChecksSection endpoint="/api/settings/decision-checks" audience="personal" />
       <AccountSection
         isLoading={isLoading}
@@ -107,6 +131,19 @@ export function PersonalAccountPage() {
         githubInstallationsLoadError={githubInstallationsLoadError}
         githubAccounts={githubAccounts}
       />
-    </div>
+      <SettingsSection title="Session">
+        <SettingsCard>
+          <SettingsRow
+            label="Sign out"
+            description={user?.email ? `Signed in as ${user.email} on this browser.` : "Signed in on this browser."}
+            end={
+              <Button type="button" variant="secondary" size="sm" onClick={() => void logout()}>
+                Sign out
+              </Button>
+            }
+          />
+        </SettingsCard>
+      </SettingsSection>
+    </>
   )
 }

@@ -1,10 +1,16 @@
 "use client"
 
-import { useState, useMemo, useCallback } from "react"
+import { Fragment, useState, useMemo, useCallback } from "react"
 import useSWR from "swr"
+import { Plus } from "iconoir-react"
+import { useActionDialog } from "@/components/action-dialog-provider"
+import { Field } from "@/components/kit/controls"
+import { PageHead } from "@/components/kit/page-head"
+import { SettingsCard, SettingsForm, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
+import { StatusDot } from "@/components/kit/status-dot"
+import { Button } from "@/components/ui/button"
 import { fetchJsonObject } from "@/lib/client-fetch"
 import { PROVIDER_META, type VerifyResult } from "./settings-types"
-import { PasswordInput } from "@/components/ui/password-input"
 
 type ApiKeyEntry = {
   provider: string
@@ -15,12 +21,28 @@ type ApiKeysData = {
   keys: ApiKeyEntry[]
 }
 
+const PROVIDERS = Object.entries(PROVIDER_META)
+
+function formatAdded(value: string) {
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(value))
+}
+
+function verifySummary(result: VerifyResult) {
+  const state = result.key_valid ? "valid" : result.key_valid === false ? "invalid" : "not checked"
+  const detail = result.harness && result.package
+    ? `Harness: ${result.harness} (${result.package})`
+    : `Service: ${result.service}`
+  return { state, detail }
+}
+
 export function ApiKeysSection({ platformAiEnabled }: { platformAiEnabled: boolean | null }) {
+  const { confirmAction } = useActionDialog()
   const { data, mutate } = useSWR<ApiKeysData>(
     "/api/settings/keys",
     (url: string) => fetchJsonObject<ApiKeysData>(url, "Failed to load API keys"),
   )
   const keys = data?.keys || []
+  const [editing, setEditing] = useState<string | null>(null)
   const [inputs, setInputs] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState<string | null>(null)
   const [keyError, setKeyError] = useState<string | null>(null)
@@ -50,6 +72,7 @@ export function ApiKeysSection({ platformAiEnabled }: { platformAiEnabled: boole
   }, [])
 
   const configuredProviders = useMemo(() => new Set((data?.keys || []).map((k) => k.provider)), [data?.keys])
+  const configuredCount = PROVIDERS.filter(([provider]) => configuredProviders.has(provider)).length
 
   const handleSave = useCallback(async (provider: string) => {
     const key = inputs[provider]?.trim()
@@ -68,11 +91,20 @@ export function ApiKeysSection({ platformAiEnabled }: { platformAiEnabled: boole
       return
     }
     setInputs((p) => ({ ...p, [provider]: "" }))
+    setEditing(null)
     setSaving(null)
     await mutate()
   }, [inputs, mutate])
 
-  const handleDelete = useCallback(async (provider: string) => {
+  const handleDelete = useCallback(async (provider: string, label: string) => {
+    if (
+      !(await confirmAction({
+        title: `Remove the ${label} key?`,
+        description: "Work that used this key falls back to the platform or a team key, when one is available.",
+        actionLabel: "Remove key",
+      }))
+    )
+      return
     setSaving(provider)
     setKeyError(null)
     const res = await fetch("/api/settings/keys", {
@@ -86,7 +118,7 @@ export function ApiKeysSection({ platformAiEnabled }: { platformAiEnabled: boole
     }
     setSaving(null)
     await mutate()
-  }, [mutate])
+  }, [confirmAction, mutate])
 
   const dismissVerifyResult = useCallback((provider: string) => {
     setVerifyResults((prev) => {
@@ -97,125 +129,111 @@ export function ApiKeysSection({ platformAiEnabled }: { platformAiEnabled: boole
   }, [])
 
   return (
-    <section className="rounded-lg border border-border/60 bg-card">
-      <div className="px-5 pt-5 pb-2">
-        <div className="ui-section-title">Provider Keys</div>
-        <div className="ui-section-caption">Encrypted provider and AI Gateway keys used for model execution and CLI harnesses.</div>
-      </div>
-      <div className="px-5 pb-5">
+    <>
+      <PageHead
+        title="Provider Keys"
+        description="Encrypted provider and AI Gateway keys used for model execution and CLI harnesses."
+      />
+      <SettingsSection
+        title="Keys"
+        description="Your keys run your personal work. Inside a team, its shared keys are used first."
+        meta={`${configuredCount} of ${PROVIDERS.length} set`}
+      >
         {platformAiEnabled === false && (
-          <div className="mb-3 rounded-md border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-[11px] leading-5 text-amber-300">
+          <SettingsNote lead={<StatusDot tone="info" />}>
             Platform AI is not enabled for this account. Add your own AI Gateway, OpenAI, Anthropic, or OpenRouter key to use reviews, edits, and CLI harnesses.
-          </div>
+          </SettingsNote>
         )}
         {keyError && (
-          <div className="mb-3 px-2 py-1 text-sm text-destructive">
-            {keyError} <button onClick={() => setKeyError(null)} className="underline">Dismiss</button>
-          </div>
+          <SettingsNote
+            tone="bad"
+            role="alert"
+            lead={<StatusDot tone="bad" />}
+            actions={<Button type="button" variant="ghost" size="sm" onClick={() => setKeyError(null)}>Dismiss</Button>}
+          >
+            {keyError}
+          </SettingsNote>
         )}
-        <div className="grid gap-3 md:grid-cols-2">
-          {Object.entries(PROVIDER_META).map(([provider, meta]) => {
+        <SettingsCard>
+          {PROVIDERS.map(([provider, meta]) => {
             const isConfigured = configuredProviders.has(provider)
             const keyEntry = keys.find((k) => k.provider === provider)
             const isSaving = saving === provider
-
+            const result = verifyResults[provider]
+            const open = editing === provider
             return (
-              <div key={provider} className="flex flex-col rounded-lg border border-border bg-background/60 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="text-sm font-medium text-foreground">{meta.label}</div>
-                    <div className="mt-1 text-[11px] leading-5 text-muted-foreground">{meta.description}</div>
-                  </div>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] ${isConfigured ? "bg-accent-green/10 text-accent-green" : "bg-secondary text-muted-foreground"}`}>
-                    {isConfigured ? "Connected" : "Not configured"}
-                  </span>
-                </div>
-                {isConfigured ? (
-                  <div className="mt-auto space-y-2 pt-3">
-                    <PasswordInput
-                      label={`${meta.label} API key`}
-                      value=""
-                      placeholder={meta.masked}
-                      previewable={false}
-                      disabled
-                      aria-label={`${meta.label} saved API key`}
-                      className="font-mono text-muted-foreground"
-                    />
-                    <div className="flex min-h-9 flex-wrap items-center gap-2">
-                      {keyEntry && (
-                        <span className="text-[11px] text-muted-foreground">
-                          Added {new Date(keyEntry.created_at).toLocaleDateString()}
-                        </span>
-                      )}
-                      <div className="ml-auto flex gap-1.5">
-                        <button
-                          onClick={() => void handleVerify(provider)}
-                          disabled={verifying === provider}
-                          className="rounded-sm border border-border px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground"
-                        >
+              <Fragment key={provider}>
+                <SettingsRow
+                  stack
+                  lead={<StatusDot tone={isConfigured ? "ok" : "empty"} />}
+                  label={meta.label}
+                  description={
+                    isConfigured
+                      ? `${meta.description}${keyEntry ? ` · Added ${formatAdded(keyEntry.created_at)}` : ""}`
+                      : `${meta.description} · Not configured`
+                  }
+                  end={
+                    isConfigured ? (
+                      <>
+                        <Button type="button" variant="ghost" size="sm" disabled={verifying === provider} onClick={() => void handleVerify(provider)}>
                           {verifying === provider ? "Checking..." : "Verify"}
-                        </button>
-                        <button
-                          onClick={() => void handleDelete(provider)}
-                          disabled={isSaving}
-                          className="rounded-sm border border-border px-2 py-1 text-[11px] text-muted-foreground hover:text-accent-red"
-                        >
-                          {isSaving ? "..." : "Delete"}
-                        </button>
-                      </div>
-                    </div>
-                    {verifyResults[provider] && (
-                      <div className="space-y-1 rounded-sm border border-border px-2.5 py-2 text-[11px] leading-5">
-                        <div className="flex items-center gap-1.5">
-                          <span className={verifyResults[provider].key_valid ? "text-accent-green" : verifyResults[provider].key_valid === false ? "text-accent-red" : "text-muted-foreground"}>
-                            {verifyResults[provider].key_valid ? "●" : verifyResults[provider].key_valid === false ? "●" : "○"}
-                          </span>
-                          <span className="text-foreground">
-                            API key {verifyResults[provider].key_valid ? "valid" : verifyResults[provider].key_valid === false ? "invalid" : "not checked"}
-                          </span>
-                          {verifyResults[provider].key_error && (
-                            <span className="text-muted-foreground">— {verifyResults[provider].key_error}</span>
-                          )}
-                        </div>
-                        <div className="text-muted-foreground">
-                          {verifyResults[provider].harness && verifyResults[provider].package
-                            ? `Harness: ${verifyResults[provider].harness} (${verifyResults[provider].package})`
-                            : `Service: ${verifyResults[provider].service}`}
-                        </div>
-                        <button
-                          onClick={() => dismissVerifyResult(provider)}
-                          className="text-muted-foreground hover:text-foreground underline"
-                        >
-                          Dismiss
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="mt-auto space-y-2 pt-3">
-                    <PasswordInput
-                      label={`${meta.label} API key`}
-                      type="password"
-                      value={inputs[provider] || ""}
-                      onChange={(e) => setInputs((p) => ({ ...p, [provider]: e.target.value }))}
-                      placeholder={meta.placeholder}
-                    />
-                    <div className="flex justify-end">
-                      <button
-                        onClick={() => void handleSave(provider)}
-                        disabled={isSaving || !inputs[provider]?.trim()}
-                        className="h-9 border border-border px-3 text-sm text-foreground hover:bg-secondary disabled:opacity-50"
-                      >
-                        {isSaving ? "..." : "Save"}
-                      </button>
-                    </div>
+                        </Button>
+                        <Button type="button" variant="ghost" size="sm" aria-expanded={open} onClick={() => setEditing(open ? null : provider)}>
+                          Replace
+                        </Button>
+                        <Button type="button" variant="ghost" size="sm" disabled={isSaving} onClick={() => void handleDelete(provider, meta.label)}>
+                          {isSaving ? "..." : "Remove"}
+                        </Button>
+                      </>
+                    ) : (
+                      <Button type="button" variant="secondary" size="sm" aria-expanded={open} onClick={() => setEditing(open ? null : provider)}>
+                        <Plus aria-hidden="true" />
+                        Add key
+                      </Button>
+                    )
+                  }
+                />
+                {open && (
+                  <SettingsForm attach>
+                    <Field label={`${meta.label} API key`} help="Stored encrypted. The key is never shown again.">
+                      <input
+                        type="password"
+                        autoFocus
+                        autoComplete="off"
+                        className="app-input w-full font-mono"
+                        value={inputs[provider] || ""}
+                        placeholder={meta.placeholder}
+                        onChange={(e) => setInputs((p) => ({ ...p, [provider]: e.target.value }))}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") void handleSave(provider)
+                        }}
+                      />
+                    </Field>
+                    <span className="app-set-form-actions">
+                      <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+                      <Button type="button" disabled={isSaving || !inputs[provider]?.trim()} onClick={() => void handleSave(provider)}>
+                        {isSaving ? "Saving…" : "Save key"}
+                      </Button>
+                    </span>
+                  </SettingsForm>
+                )}
+                {result && (
+                  <div className="app-set-attach">
+                    <SettingsNote
+                      role="status"
+                      lead={<StatusDot tone={result.key_valid ? "ok" : result.key_valid === false ? "bad" : "neutral"} />}
+                      actions={<Button type="button" variant="ghost" size="sm" onClick={() => dismissVerifyResult(provider)}>Dismiss</Button>}
+                    >
+                      <b>API key {verifySummary(result).state}.</b>
+                      {result.key_error ? ` ${result.key_error}` : ""} {verifySummary(result).detail}
+                    </SettingsNote>
                   </div>
                 )}
-              </div>
+              </Fragment>
             )
           })}
-        </div>
-      </div>
-    </section>
+        </SettingsCard>
+      </SettingsSection>
+    </>
   )
 }

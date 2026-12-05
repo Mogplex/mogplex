@@ -49,9 +49,8 @@ test("repository settings allow syncing when OAuth is connected but app install 
   await page.waitForLoadState("networkidle");
 
   await expect(page.getByRole("button", { name: "Sync GitHub" })).toBeVisible();
-  await expect(
-    page.getByText("No connected repositories yet. Sync GitHub to import them.")
-  ).toBeVisible();
+  await expect(page.getByText("No connected repositories yet.")).toBeVisible();
+  await expect(page.getByText("Sync GitHub to import them.")).toBeVisible();
 });
 
 test("repository settings surface data-load failures instead of an empty list", async ({
@@ -88,7 +87,5 @@ test("repository settings surface data-load failures instead of an empty list", 
   await expect(
     page.getByRole("alert").filter({ hasText: "Failed to load spaces" })
   ).toBeVisible();
-  await expect(
-    page.getByText("No connected repositories yet. Sync GitHub to import them.")
-  ).toHaveCount(0);
+  await expect(page.getByText("No connected repositories yet.")).toHaveCount(0);
 });

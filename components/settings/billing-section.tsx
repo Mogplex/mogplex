@@ -1,26 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import {
   fetchWithActiveTeam,
   getActiveTeamRequestHeaders,
   useActiveTeamId,
 } from "@/components/active-scope-provider";
+import { PageHead } from "@/components/kit/page-head";
+import {
+  SettingsCard,
+  SettingsGroupLabel,
+  SettingsNote,
+  SettingsRow,
+  SettingsSection,
+} from "@/components/kit/settings";
+import { StatusDot } from "@/components/kit/status-dot";
 import { CapacityAddOnDialog } from "@/components/settings/capacity-add-on-dialog";
+import { BillingPaymentDetails } from "@/components/settings/billing-payment-details";
 import { BillingSubscriptionDetails } from "@/components/settings/billing-subscription-details";
 import { formatUsd } from "@/components/settings/capacity-billing-format";
 import { useCapacityBillingEvents } from "@/components/settings/use-capacity-billing-events";
+import { SkeletonList } from "@/components/skeleton-list";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   CAPACITY_ADD_ONS,
   CAPACITY_HOSTED_USAGE_PRESETS,
@@ -29,13 +32,15 @@ import {
 import type { CapacityBillingSummaryV2 } from "@/lib/billing/capacity-summary-types";
 import { findTopupPresetByAmount } from "@/lib/billing/catalog";
 import { BillingUsage } from "./billing-usage";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 type BillingLoadResult =
   | { enabled: false }
   | { enabled: true; summary: CapacityBillingSummaryV2 };
 
 type PurchaseSurface = "inference" | "capacity";
+
+const PAGE_DESCRIPTION =
+  "Your plan, capacity, inference credit, and invoices.";
 
 const CAPACITY_ADD_ON_GROUPS = [
   {
@@ -110,19 +115,14 @@ async function loadBillingSummary([url, activeTeamId]: [
   };
 }
 
+/**
+ * Billing is one page: the plan and its figures, inference credit, capacity
+ * add-ons, recent usage and the payment details, in that order.
+ */
 export function BillingSection() {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const activeTeamId = useActiveTeamId();
-  const activeTab = searchParams.get("tab") === "usage" ? "usage" : "settings";
-  function changeTab(value: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value === "usage") params.set("tab", "usage");
-    else params.delete("tab");
-    const query = params.toString();
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }
   const { data, error, isLoading, mutate } = useSWR<BillingLoadResult>(
     ["/api/billing/capacity", activeTeamId],
     loadBillingSummary
@@ -194,24 +194,33 @@ export function BillingSection() {
     }
   }
 
-  if (isLoading) return <Skeleton className="h-64 w-full" />;
+  const head = <PageHead title="Billing" description={PAGE_DESCRIPTION} />;
+  if (isLoading) {
+    return (
+      <>
+        {head}
+        <SkeletonList label="Loading billing" rows={4} rowClassName="h-11 rounded-lg" className="mt-7" />
+      </>
+    );
+  }
   if (error) {
     return (
-      <p className="text-muted-foreground text-sm">
-        Billing summary is unavailable right now.
-      </p>
+      <>
+        {head}
+        <SettingsNote tone="bad" role="alert" lead={<StatusDot tone="bad" />} className="mt-7">
+          Billing summary is unavailable right now.
+        </SettingsNote>
+      </>
     );
   }
   if (!data?.enabled || !summary) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Billing</CardTitle>
-          <CardDescription>
-            Billing is not enabled on this deployment.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <>
+        {head}
+        <SettingsNote lead={<StatusDot tone="neutral" />} className="mt-7">
+          Billing is not enabled on this deployment.
+        </SettingsNote>
+      </>
     );
   }
 
@@ -249,214 +258,151 @@ export function BillingSection() {
       ? "Payment submitted. Capacity updates after Stripe confirms the event."
       : "Payment submitted. Stripe will add the full credit amount.";
   const legacyInference = summary.plan.offerKind === "legacy";
-  const grossHostedRemaining =
-    summary.hostedUsage.includedRemainingCents +
-    summary.hostedUsage.purchasedRemainingCents;
   const showCapacityAddOns = summary.plan.offerKind === "individual";
 
   return (
-    <Tabs value={activeTab} onValueChange={changeTab} className="gap-6">
-      <TabsList aria-label="Billing sections">
-        <TabsTrigger value="settings">Billing Settings</TabsTrigger>
-        <TabsTrigger value="usage">Usage</TabsTrigger>
-      </TabsList>
+    <>
+      {head}
       {submitted ? (
-        <div
-          className="bg-muted/40 rounded-md border p-3 text-sm"
-          role="status"
-        >
+        <SettingsNote role="status" lead={<StatusDot tone="ok" />} className="mt-4">
           {submittedMessage}
-        </div>
+        </SettingsNote>
+      ) : null}
+      {actionError ? (
+        <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />} className="mt-4">
+          {actionError}
+        </SettingsNote>
       ) : null}
 
-      <TabsContent value="settings" className="mt-0 space-y-6">
       <BillingSubscriptionDetails
         onOpenPortal={(action) => redirectTo(action, "/api/stripe/portal", {})}
         pendingAction={pendingAction}
         summary={summary}
       />
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <CardTitle>
-                <h2>Add inference credit</h2>
-              </CardTitle>
-              <CardDescription>
-                Pay $1. Get $1 of inference credit. Purchased credit never
-                expires.
-              </CardDescription>
-            </div>
-            <div className="sm:text-right">
-              <p className="text-muted-foreground text-xs font-medium">
-                Available now
-              </p>
-              <p className="mt-1 text-lg font-semibold tabular-nums">
-                {formatUsd(summary.hostedUsage.spendableCents)}
-              </p>
-              {grossHostedRemaining !== summary.hostedUsage.spendableCents ? (
-                <p className="text-muted-foreground text-xs">
-                  {formatUsd(grossHostedRemaining)} total credit
-                </p>
-              ) : null}
-            </div>
+      <SettingsSection
+        title="Add inference credit"
+        description="Pay $1. Get $1 of inference credit. Purchased credit never expires."
+        meta={`${formatUsd(summary.hostedUsage.spendableCents)} available`}
+      >
+        {canBuyInference ? (
+          <div
+            aria-label="Choose credit amount"
+            className="app-set-presets"
+            role="group"
+          >
+            {CAPACITY_HOSTED_USAGE_PRESETS.map((preset) => {
+              const amount = formatCreditAmount(preset.creditCents);
+              const legacyPreset = findTopupPresetByAmount(preset.creditCents);
+              return (
+                <button
+                  type="button"
+                  aria-label={`Pay ${amount}, get ${amount} credit`}
+                  className="app-set-preset"
+                  disabled={pendingAction !== null}
+                  key={preset.lookupKey}
+                  onClick={() =>
+                    redirectTo(
+                      preset.lookupKey,
+                      legacyInference
+                        ? "/api/stripe/checkout"
+                        : "/api/billing/hosted-usage/checkout",
+                      legacyInference
+                        ? {
+                            kind: "topup",
+                            ...(legacyPreset
+                              ? { preset: legacyPreset.lookupKey }
+                              : { amountCents: preset.creditCents }),
+                            attemptId: attemptIdFor(preset.lookupKey),
+                          }
+                        : {
+                            preset: preset.lookupKey,
+                            attemptId: attemptIdFor(preset.lookupKey),
+                          }
+                    )
+                  }
+                >
+                  <b>
+                    {pendingAction === preset.lookupKey
+                      ? "Opening…"
+                      : `Pay ${amount}`}
+                  </b>
+                  <span aria-hidden="true">Get {amount} credit</span>
+                </button>
+              );
+            })}
           </div>
-        </CardHeader>
-        <CardContent>
-          {canBuyInference ? (
-            <div
-              aria-label="Choose credit amount"
-              className="grid max-w-6xl grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7"
-              role="group"
-            >
-              {CAPACITY_HOSTED_USAGE_PRESETS.map((preset) => {
-                const amount = formatCreditAmount(preset.creditCents);
-                const legacyPreset = findTopupPresetByAmount(
-                  preset.creditCents
-                );
-                return (
-                  <Button
-                    aria-label={`Pay ${amount}, get ${amount} credit`}
-                    className="group border-border bg-muted/20 hover:border-foreground/25 hover:bg-accent dark:border-border dark:bg-muted/25 dark:hover:bg-accent h-14 w-full flex-col gap-0.5 px-3 shadow-xs"
-                    disabled={pendingAction !== null}
-                    key={preset.lookupKey}
-                    onClick={() =>
-                      redirectTo(
-                        preset.lookupKey,
-                        legacyInference
-                          ? "/api/stripe/checkout"
-                          : "/api/billing/hosted-usage/checkout",
-                        legacyInference
-                          ? {
-                              kind: "topup",
-                              ...(legacyPreset
-                                ? { preset: legacyPreset.lookupKey }
-                                : { amountCents: preset.creditCents }),
-                              attemptId: attemptIdFor(preset.lookupKey),
-                            }
-                          : {
-                              preset: preset.lookupKey,
-                              attemptId: attemptIdFor(preset.lookupKey),
-                            }
-                      )
-                    }
-                    variant="outline"
-                  >
-                    <span className="text-sm font-semibold tabular-nums">
-                      {pendingAction === preset.lookupKey
-                        ? "Opening…"
-                        : `Pay ${amount}`}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="text-muted-foreground group-hover:text-accent-foreground text-[11px] font-normal transition-colors"
-                    >
-                      Get {amount} credit
-                    </span>
-                  </Button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="bg-muted/30 text-muted-foreground rounded-md border px-4 py-3 text-sm">
-              {inferenceUnavailable}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+        ) : (
+          <SettingsNote lead={<StatusDot tone="neutral" />}>
+            {inferenceUnavailable}
+          </SettingsNote>
+        )}
+      </SettingsSection>
 
       {showCapacityAddOns ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>
-                {summary.concurrencyPurchasesEnabled
-                  ? "Capacity add-ons"
-                  : hasGrandfatheredConcurrency
-                    ? "Capacity add-ons"
-                    : "Storage add-ons"}
-              </h2>
-            </CardTitle>
-            <CardDescription>
-              {summary.concurrencyPurchasesEnabled
-                ? "Add parallel agent runs or storage without changing your plan."
-                : hasGrandfatheredConcurrency
-                  ? "Manage existing parallel agent runs or add retained storage."
-                  : "Add retained storage without changing your plan."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {capacityUnavailable ? (
-              <p className="bg-muted/30 text-muted-foreground rounded-md border px-4 py-3 text-sm">
-                {capacityUnavailable}
-              </p>
-            ) : null}
-            {visibleCapacityGroups.map((group, groupIndex) => (
-              <section
-                aria-labelledby={`capacity-group-${group.id}`}
-                className={
-                  groupIndex === 0
-                    ? "space-y-2"
-                    : "space-y-2 border-t pt-6"
-                }
-                key={group.id}
-              >
-                <h3
-                  className="text-sm font-semibold"
-                  id={`capacity-group-${group.id}`}
-                >
+        <SettingsSection
+          title={
+            summary.concurrencyPurchasesEnabled || hasGrandfatheredConcurrency
+              ? "Capacity add-ons"
+              : "Storage add-ons"
+          }
+          description={
+            summary.concurrencyPurchasesEnabled
+              ? "Add parallel agent runs or storage without changing your plan."
+              : hasGrandfatheredConcurrency
+                ? "Manage existing parallel agent runs or add retained storage."
+                : "Add retained storage without changing your plan."
+          }
+        >
+          {capacityUnavailable ? (
+            <SettingsNote lead={<StatusDot tone="neutral" />}>
+              {capacityUnavailable}
+            </SettingsNote>
+          ) : null}
+          <SettingsCard>
+            {visibleCapacityGroups.map((group) => (
+              <div key={group.id} className="contents">
+                <SettingsGroupLabel id={`capacity-group-${group.id}`}>
                   {group.label}
-                </h3>
-                <div className="divide-y">
-                  {group.items.map((addOn) => {
-                    const active = summary.addOns.find(
-                      (item) => item.lookupKey === addOn.lookupKey
-                    );
-                    return (
-                      <div
-                        className="flex flex-col gap-3 py-3 first:pt-2 last:pb-0 sm:flex-row sm:items-center"
-                        key={addOn.lookupKey}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium">{addOn.name}</p>
-                          <p className="text-muted-foreground text-xs">
-                            {formatUsd(addOn.amountCents)} per month, per quantity
-                          </p>
-                        </div>
-                        <p className="text-sm tabular-nums sm:min-w-20 sm:text-right">
-                          {active ? `${active.quantity} active` : "Not added"}
-                        </p>
-                        {canChangeCapacity ? (
+                </SettingsGroupLabel>
+                {group.items.map((addOn) => {
+                  const active = summary.addOns.find(
+                    (item) => item.lookupKey === addOn.lookupKey
+                  );
+                  return (
+                    <SettingsRow
+                      key={addOn.lookupKey}
+                      label={addOn.name}
+                      description={`${formatUsd(addOn.amountCents)} per month, per quantity`}
+                      meta={active ? `${active.quantity} active` : "Not added"}
+                      end={
+                        canChangeCapacity ? (
                           <Button
                             aria-label={`${active ? "Manage" : "Add"} ${addOn.name}`}
-                            className="h-11 w-full sm:w-auto"
+                            variant="secondary"
+                            size="sm"
                             onClick={() => setSelectedAddOn(addOn)}
-                            variant="outline"
                           >
                             {active ? "Manage" : "Add"}
                           </Button>
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+                        ) : undefined
+                      }
+                    />
+                  );
+                })}
+              </div>
             ))}
-          </CardContent>
-        </Card>
+          </SettingsCard>
+        </SettingsSection>
       ) : null}
-      </TabsContent>
 
-      <TabsContent value="usage" className="mt-0">
-        <BillingUsage summary={summary} />
-      </TabsContent>
+      <BillingUsage summary={summary} />
 
-      {actionError ? (
-        <p className="text-destructive text-sm" role="alert">
-          {actionError}
-        </p>
-      ) : null}
+      <BillingPaymentDetails
+        onOpenPortal={(action) => redirectTo(action, "/api/stripe/portal", {})}
+        pendingAction={pendingAction}
+        summary={summary}
+      />
 
       <CapacityAddOnDialog
         addOn={selectedAddOn}
@@ -471,6 +417,6 @@ export function BillingSection() {
         }}
         open={selectedAddOn !== null}
       />
-    </Tabs>
+    </>
   );
 }

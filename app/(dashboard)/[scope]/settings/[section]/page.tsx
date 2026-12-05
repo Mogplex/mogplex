@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Page } from "@/components/kit/page-head";
 import { getScopeContext } from "@/lib/scope-context";
 import { PERSONAL_SETTINGS, TEAM_SETTINGS } from "@/lib/settings-navigation";
 import { TeamSettingsClient } from "@/components/settings/team-settings-client";
@@ -17,29 +18,30 @@ export default async function SettingsSectionPage({ params }: {
   const item = items.find((entry) => entry.id === section);
   if (!item) notFound();
 
+  // Every section renders its own page head: the copy and the primary action
+  // depend on the data it loads.
   if (section === "repositories") {
     return (
-      <div className="min-h-full w-full max-w-[1488px] space-y-4 p-3 md:space-y-6 md:p-6">
-        <h1 className="ui-page-title">{item.label}</h1>
+      <Page narrow className="app-set-page">
         <RepositoriesSection />
-      </div>
+      </Page>
     );
   }
 
   if (scope.kind === "team") {
     // Billing and MCP have static route segments; this page owns the other sections.
     if (section !== "members" && section !== "keys" && section !== "models" && section !== "audit") notFound();
-    return <TeamSettingsClient teamId={scope.teamId} teamSlug={scope.slug} section={section} />;
+    // Keyed by team so typed keys and status notes never follow a scope switch.
+    return <TeamSettingsClient key={scope.teamId} teamId={scope.teamId} teamSlug={scope.slug} section={section} />;
   }
 
   return (
-    <div className="min-h-full w-full max-w-[1488px] space-y-4 p-3 md:space-y-6 md:p-6">
-      <h1 className="ui-page-title">{item.label}</h1>
+    <Page narrow className="app-set-page">
       {section === "account" && <PersonalAccountPage />}
       {section === "teams" && <TeamsListSection />}
       {section === "keys" && <ProviderKeysPage />}
       {section === "mogplex-keys" && <CliApiKeysSection />}
       {section === "commit-signing" && <CommitSigningSection />}
-    </div>
+    </Page>
   );
 }

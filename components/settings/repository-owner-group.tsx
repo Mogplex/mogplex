@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { OpenNewWindow } from "iconoir-react";
+import { SettingsCard, SettingsSection } from "@/components/kit/settings";
+import { Button } from "@/components/ui/button";
 
 const noun = (count: number) => (count === 1 ? "repository" : "repositories");
 
@@ -28,18 +30,19 @@ export function RepositoryOwnerGroup({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={owner} className="space-y-1.5">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
-        <img
-          src={`https://github.com/${encodeURIComponent(owner)}.png?size=40`}
-          alt=""
-          width={20}
-          height={20}
-          loading="lazy"
-          decoding="async"
-          className="bg-accent size-5 shrink-0 rounded-sm"
-        />
-        <h2 className="text-foreground text-sm font-medium">
+    <SettingsSection
+      aria-label={owner}
+      title={
+        <span className="inline-flex items-center gap-2">
+          <img
+            src={`https://github.com/${encodeURIComponent(owner)}.png?size=40`}
+            alt=""
+            width={20}
+            height={20}
+            loading="lazy"
+            decoding="async"
+            className="size-5 shrink-0 rounded-[4px] bg-[var(--wash)]"
+          />
           <a
             href={`https://github.com/${encodeURIComponent(owner)}`}
             target="_blank"
@@ -48,43 +51,44 @@ export function RepositoryOwnerGroup({
           >
             {owner}
           </a>
-        </h2>
-        <span className="text-muted-foreground text-xs">
-          {count} {noun(count)}
         </span>
-        {automations.length > 0 ? (
-          <span className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs">
-            <span>· Runs</span>
-            {automations.map((automation) => (
-              <Link
-                key={automation.id}
-                href={automationsHref}
-                className="border-border text-foreground/80 hover:bg-secondary rounded-full border px-2 py-0.5 text-[11px]"
-              >
-                {automation.name}
-              </Link>
-            ))}
+      }
+      aside={
+        <>
+          <span className="app-meta">
+            {count} {noun(count)}
           </span>
-        ) : null}
-        {manageUrl ? (
-          <a
-            href={manageUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Manage ${owner} repository access on GitHub`}
-            className="text-muted-foreground hover:text-foreground ml-auto inline-flex items-center gap-1 text-xs"
-          >
-            Manage access on GitHub
-            <OpenNewWindow aria-hidden="true" className="size-3" />
-          </a>
-        ) : null}
-      </div>
-      <ul
-        aria-label={`${owner} repositories`}
-        className="border-border rounded-md border"
-      >
+          {automations.length > 0 ? (
+            <span className="flex flex-wrap items-center gap-1">
+              <span className="app-meta">· Runs</span>
+              {automations.map((automation) => (
+                <Link key={automation.id} href={automationsHref} className="app-chip">
+                  {automation.name}
+                </Link>
+              ))}
+            </span>
+          ) : null}
+        </>
+      }
+      actions={
+        manageUrl ? (
+          <Button asChild variant="ghost" size="sm">
+            <a
+              href={manageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Manage ${owner} repository access on GitHub`}
+            >
+              Manage access on GitHub
+              <OpenNewWindow aria-hidden="true" />
+            </a>
+          </Button>
+        ) : undefined
+      }
+    >
+      <SettingsCard as="ul" aria-label={`${owner} repositories`}>
         {children}
-      </ul>
-    </section>
+      </SettingsCard>
+    </SettingsSection>
   );
 }

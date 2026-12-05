@@ -43,7 +43,10 @@ type ApiKeyAccessOptionsProps = {
   disabled?: boolean;
 };
 
-/** A labelled radio group with one line of explanation per choice. */
+/**
+ * A labelled radio group of choice rows in a flush card: a 14px radio, the
+ * choice and one line of explanation.
+ */
 export function ApiKeyAccessOptions({
   idPrefix,
   label,
@@ -60,24 +63,20 @@ export function ApiKeyAccessOptions({
       onValueChange={(next) => {
         if (isApiKeyAccess(next)) onChange(next);
       }}
-      className="gap-2"
+      className="app-set-card gap-0"
     >
       {options.map((option) => {
         const id = `${idPrefix}-${option.value}`;
         return (
-          <label
-            key={option.value}
-            htmlFor={id}
-            className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-background/60 px-3 py-2.5 has-[button:disabled]:cursor-not-allowed"
-          >
-            <RadioGroupItem id={id} value={option.value} className="mt-0.5" />
-            <span>
-              <span className="block text-sm text-foreground">
-                {option.label}
-              </span>
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                {option.description}
-              </span>
+          <label key={option.value} htmlFor={id} className="app-set-choice">
+            <RadioGroupItem
+              id={id}
+              value={option.value}
+              className="mt-[3px] size-3.5 border-[var(--text-4)] shadow-none data-[state=checked]:border-[4px] data-[state=checked]:border-[var(--text-1)] [&_[data-slot=radio-group-indicator]]:hidden"
+            />
+            <span className="app-set-row-main">
+              <span className="app-set-row-label">{option.label}</span>
+              <span className="app-set-row-desc">{option.description}</span>
             </span>
           </label>
         );
