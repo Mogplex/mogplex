@@ -4,15 +4,33 @@ import { useCallback, useState } from "react"
 import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
 import useSWR from "swr"
-import { GitBranch, GitCommit, Packages, Rocket } from "iconoir-react"
+import { GitBranch, GitCommit, OpenNewWindow, Packages } from "iconoir-react"
 import { scopedHref } from "@/lib/scoped-href"
 import { fetchJsonObject } from "@/lib/client-fetch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { useRepos } from "@/hooks/use-repos"
 import { SkeletonList } from "@/components/skeleton-list"
+import { Page, PageHead } from "@/components/kit/page-head"
+import { Chip, Toolbar } from "@/components/kit/controls"
+import {
+  DataCell,
+  DataTable,
+  DataTableHead,
+  DataTableHeadCell,
+  DataTableRow,
+} from "@/components/kit/data-table"
+import { EmptyState } from "@/components/kit/empty-state"
+import { StatusDot } from "@/components/kit/status-dot"
 
 type DeliveryTab = "queue" | "pulls" | "deployments" | "releases"
+
+const TABS: Array<{ value: DeliveryTab; label: string }> = [
+  { value: "queue", label: "Queue" },
+  { value: "pulls", label: "Pull requests" },
+  { value: "deployments", label: "Deployments" },
+  { value: "releases", label: "Releases" },
+]
 
 type PullRequest = {
   number: number
@@ -30,11 +48,17 @@ type PullsResponse = {
   diff: string | null
 }
 
+const ENVIRONMENTS = ["Preview", "Staging", "Production"] as const
+
+/**
+ * Delivery hub: the three environments as an overview, then the queue, open
+ * pull requests, deployments and releases behind URL-synced tabs (`?tab=`).
+ */
 export function DeliveryHub() {
   const { scope } = useParams<{ scope: string }>()
   const searchParams = useSearchParams()
   const tabParam = searchParams?.get("tab") ?? "queue"
-  const currentTab = ["queue", "pulls", "deployments", "releases"].includes(tabParam)
+  const currentTab = TABS.some((tab) => tab.value === tabParam)
     ? (tabParam as DeliveryTab)
     : "queue"
 
@@ -44,82 +68,78 @@ export function DeliveryHub() {
   )
 
   return (
-    <div className="p-3 space-y-4 md:p-4 md:space-y-6">
-      <div>
-        <h1 className="ui-page-title">Delivery</h1>
-        <p className="ui-page-subtitle">
-          Agent output on its way to production. Integration queue, PRs, deployments, and releases.
-        </p>
-      </div>
+    <Page>
+      <Tabs value={currentTab} className="gap-0">
+        <PageHead
+          title="Delivery"
+          description="Agent output on its way to production. Integration queue, PRs, deployments, and releases."
+        >
+          <div aria-label="Environments" className="grid grid-cols-1 gap-2 lg:grid-cols-3">
+            {ENVIRONMENTS.map((name) => (
+              <EnvironmentCard key={name} name={name} />
+            ))}
+          </div>
+          <TabsList aria-label="Delivery views" className="app-subnav h-auto w-auto">
+            {TABS.map((tab) => (
+              <TabsTrigger
+                key={tab.value}
+                value={tab.value}
+                asChild
+                className="app-tab data-[state=active]:bg-[var(--wash)]"
+              >
+                <Link href={href(`/delivery?tab=${tab.value}`)}>{tab.label}</Link>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </PageHead>
 
-      <Tabs value={currentTab} className="gap-4 md:gap-6">
-        <TabsList className="h-8 inline-flex w-max bg-transparent p-0 gap-1">
-          <TabsTrigger value="queue" asChild className="px-3 h-7 text-[13px]">
-            <Link href={href("/delivery?tab=queue")}>Queue</Link>
-          </TabsTrigger>
-          <TabsTrigger value="pulls" asChild className="px-3 h-7 text-[13px]">
-            <Link href={href("/delivery?tab=pulls")}>Pull requests</Link>
-          </TabsTrigger>
-          <TabsTrigger value="deployments" asChild className="px-3 h-7 text-[13px]">
-            <Link href={href("/delivery?tab=deployments")}>Deployments</Link>
-          </TabsTrigger>
-          <TabsTrigger value="releases" asChild className="px-3 h-7 text-[13px]">
-            <Link href={href("/delivery?tab=releases")}>Releases</Link>
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="queue" className="mt-0">
-          <QueueTab />
+        <TabsContent value="queue">
+          <EmptyState
+            className="pt-12"
+            icon={<GitBranch aria-hidden="true" />}
+            title="No changes queued"
+            text="Change sets from agent worktrees appear here when ready for review and merge, ordered by readiness with blocked items first."
+          />
         </TabsContent>
-
-        <TabsContent value="pulls" className="mt-0">
+        <TabsContent value="pulls">
           <PullRequestsTab />
         </TabsContent>
-
-        <TabsContent value="deployments" className="mt-0">
-          <DeploymentsTab />
+        <TabsContent value="deployments">
+          <EmptyState
+            className="pt-12"
+            icon={<GitCommit aria-hidden="true" />}
+            title="No deployments yet"
+            text="Deployments track promoted artifacts across preview, staging and production, with rollout progress, health checks and rollback."
+          />
         </TabsContent>
-
-        <TabsContent value="releases" className="mt-0">
-          <ReleasesTab />
+        <TabsContent value="releases">
+          <EmptyState
+            className="pt-12"
+            icon={<Packages aria-hidden="true" />}
+            title="No releases yet"
+            text="Releases bundle merged change sets into versioned packages and track what went into each deployment."
+          />
         </TabsContent>
       </Tabs>
+    </Page>
+  )
+}
+
+/** One environment; nothing is deployed through Mogplex yet. */
+function EnvironmentCard({ name }: { name: (typeof ENVIRONMENTS)[number] }) {
+  return (
+    <div className="app-panel flex flex-col gap-1 !p-3">
+      <span className="flex items-center gap-2 font-medium text-[var(--text-1)]">
+        <StatusDot tone="empty" />
+        {name}
+      </span>
+      <span className="app-meta">Nothing deployed</span>
     </div>
   )
 }
 
-function QueueTab() {
-  return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="ui-kicker">INTEGRATION QUEUE</div>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Changes awaiting review, approval, and merge.
-          </p>
-        </div>
-      </div>
-
-      <div className="border border-border rounded-md bg-card p-6 text-center">
-        <div className="mx-auto mb-3 size-10 rounded-full bg-muted flex items-center justify-center">
-          <GitBranch className="size-5 text-muted-foreground" />
-        </div>
-        <div className="text-sm font-medium text-foreground">No changes queued</div>
-        <p className="mt-1 text-[13px] text-muted-foreground max-w-md mx-auto">
-          Change sets from agent worktrees appear here when ready for review and merge.
-          The queue orders changes by readiness, with blocked items surfaced first.
-        </p>
-      </div>
-
-      <div className="border border-dashed border-border rounded-md bg-muted/30 px-4 py-3">
-        <div className="text-[11px] text-muted-foreground">
-          <span className="font-medium text-foreground">Integration queue structure:</span>{" "}
-          Changes move through draft, queued, approved, merged, and deployed states.
-          Conflicts and failed checks block progress until resolved.
-        </div>
-      </div>
-    </div>
-  )
+function authorKind(login: string) {
+  return login.includes("bot") || login.includes("[bot]") ? "agent" : "human"
 }
 
 function PullRequestsTab() {
@@ -135,200 +155,98 @@ function PullRequestsTab() {
   )
 
   const pulls = data?.pulls ?? []
+  const repoName = repos.find((repo) => repo.id === repoId)?.full_name
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="ui-kicker">PULL REQUESTS</div>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Open pull requests across your connected repositories.
-          </p>
-        </div>
-        {repos.length > 1 && (
-          <select
-            value={selectedRepoId ?? ""}
-            onChange={e => setSelectedRepoId(e.target.value || null)}
-            className="border border-border bg-input px-2 py-1 text-[11px] rounded-md"
-          >
-            {repos.map(repo => (
-              <option key={repo.id} value={repo.id}>
-                {repo.full_name}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
+    <>
+      <Toolbar>
+        <span className="app-meta">Open pull requests across your connected repositories.</span>
+        {repos.length > 1 ? (
+          <label className="ml-auto flex items-center gap-2">
+            <span className="sr-only">Repository</span>
+            <select
+              value={selectedRepoId ?? ""}
+              onChange={(event) => setSelectedRepoId(event.target.value || null)}
+              className="h-7 rounded-md bg-[var(--wash)] px-2 text-sm text-[var(--text-1)] outline-none focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {repos.map((repo) => (
+                <option key={repo.id} value={repo.id}>
+                  {repo.full_name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+      </Toolbar>
 
       {reposLoading || isLoading ? (
-        <SkeletonList label="Loading pull requests" className="space-y-1" rowClassName="h-11" />
+        <SkeletonList label="Loading pull requests" rowClassName="h-11 rounded-lg" />
       ) : repos.length === 0 ? (
-        <div className="border border-border rounded-md bg-card p-6 text-center">
-          <div className="mx-auto mb-3 size-10 rounded-full bg-muted flex items-center justify-center">
-            <GitCommit className="size-5 text-muted-foreground" />
-          </div>
-          <div className="text-sm font-medium text-foreground">No repositories connected</div>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Connect a repository to see pull requests.
-          </p>
-        </div>
+        <EmptyState
+          className="pt-8"
+          icon={<GitCommit aria-hidden="true" />}
+          title="No repositories connected"
+          text="Connect a repository to see pull requests."
+        />
       ) : pulls.length === 0 ? (
-        <div className="border border-border rounded-md bg-card p-6 text-center">
-          <div className="mx-auto mb-3 size-10 rounded-full bg-muted flex items-center justify-center">
-            <GitCommit className="size-5 text-muted-foreground" />
-          </div>
-          <div className="text-sm font-medium text-foreground">No open pull requests</div>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Pull requests opened by agents or humans will appear here.
-          </p>
-        </div>
+        <EmptyState
+          className="pt-8"
+          icon={<GitCommit aria-hidden="true" />}
+          title="No open pull requests"
+          text="Pull requests opened by agents or humans will appear here."
+        />
       ) : (
-        <div className="border border-border rounded-md divide-y divide-border bg-card overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border/40 text-[11px] text-muted-foreground uppercase tracking-wider">
-                <th className="px-4 py-2 text-left font-medium">PR</th>
-                <th className="px-4 py-2 text-left font-medium">Title</th>
-                <th className="px-4 py-2 text-left font-medium">Author</th>
-                <th className="px-4 py-2 text-right font-medium">Changes</th>
-                <th className="px-4 py-2 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pulls.map(pr => (
-                <tr
-                  key={pr.number}
-                  className="border-b border-border/40 hover:bg-secondary/50"
-                >
-                  <td className="px-4 py-2">
-                    <span className="font-mono text-brand-accent">
-                      #{pr.number}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2 max-w-xs truncate">
-                    {pr.title}
-                  </td>
-                  <td className="px-4 py-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[11px]">{pr.user.login}</span>
-                      {pr.user.login.includes("bot") || pr.user.login.includes("[bot]") ? (
-                        <Badge variant="outline" className="text-[10px] text-purple-400 border-purple-400/20 bg-purple-400/[0.06]">
-                          agent
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="text-[10px]">
-                          human
-                        </Badge>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    <span className="font-mono text-[11px]">
-                      <span className="text-accent-green">+{pr.additions}</span>
-                      {" "}
-                      <span className="text-accent-red">-{pr.deletions}</span>
-                    </span>
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    <a
-                      href={pr.html_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[11px] text-accent-blue hover:underline"
-                    >
-                      View on GitHub
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable data-testid="delivery-pulls" columns="14px 64px minmax(0, 1fr) 176px 88px 28px">
+          <DataTableHead>
+            <DataTableHeadCell />
+            <DataTableHeadCell>PR</DataTableHeadCell>
+            <DataTableHeadCell>Title</DataTableHeadCell>
+            <DataTableHeadCell>Author</DataTableHeadCell>
+            <DataTableHeadCell align="end">Changes</DataTableHeadCell>
+            <DataTableHeadCell>
+              <span className="sr-only">Actions</span>
+            </DataTableHeadCell>
+          </DataTableHead>
+          {pulls.map((pr) => (
+            <DataTableRow key={pr.number} data-testid={`delivery-pull-${pr.number}`}>
+              <DataCell variant="lead">
+                <StatusDot tone={pr.state === "open" ? "ok" : "neutral"} label={pr.state} />
+              </DataCell>
+              <DataCell deskOnly className="font-mono">
+                #{pr.number}
+              </DataCell>
+              <DataCell variant="main" className="flex-col items-start gap-0">
+                <span className="max-w-full truncate">{pr.title}</span>
+                <span className="max-w-full truncate text-xs font-normal text-[var(--text-3)]">
+                  {repoName}
+                  <span className="lg:hidden"> #{pr.number}</span>
+                  {" · "}
+                  {pr.changed_files} file{pr.changed_files === 1 ? "" : "s"}
+                </span>
+              </DataCell>
+              <DataCell className="flex items-center gap-1.5">
+                <span className="truncate font-mono text-[var(--text-2)]">{pr.user.login}</span>
+                <Chip>{authorKind(pr.user.login)}</Chip>
+              </DataCell>
+              <DataCell variant="end" className="font-mono text-[var(--text-2)]">
+                +{pr.additions} −{pr.deletions}
+              </DataCell>
+              <DataCell variant="end" className="overflow-visible">
+                <Button asChild variant="ghost" size="icon-sm">
+                  <a
+                    href={pr.html_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View #${pr.number} on GitHub`}
+                  >
+                    <OpenNewWindow className="size-3.5" />
+                  </a>
+                </Button>
+              </DataCell>
+            </DataTableRow>
+          ))}
+        </DataTable>
       )}
-    </div>
-  )
-}
-
-function DeploymentsTab() {
-  return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="ui-kicker">DEPLOYMENTS</div>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Live and past rollouts with progress and rollback controls.
-          </p>
-        </div>
-      </div>
-
-      <div className="border border-border rounded-md bg-card p-6 text-center">
-        <div className="mx-auto mb-3 size-10 rounded-full bg-muted flex items-center justify-center">
-          <Rocket className="size-5 text-muted-foreground" />
-        </div>
-        <div className="text-sm font-medium text-foreground">No deployments yet</div>
-        <p className="mt-1 text-[13px] text-muted-foreground max-w-md mx-auto">
-          Deployments track promoted artifacts across preview, staging, and production
-          environments. Rollout progress, health checks, and rollback controls appear here.
-        </p>
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-3">
-        <EnvironmentCard name="Preview" status="empty" />
-        <EnvironmentCard name="Staging" status="empty" />
-        <EnvironmentCard name="Production" status="empty" />
-      </div>
-    </div>
-  )
-}
-
-function EnvironmentCard({
-  name,
-  status,
-}: {
-  name: string
-  status: "healthy" | "degraded" | "empty"
-}) {
-  const statusColor = status === "healthy"
-    ? "bg-accent-green"
-    : status === "degraded"
-      ? "bg-accent-amber"
-      : "bg-muted-foreground"
-
-  return (
-    <div className="border border-border rounded-md bg-card p-4">
-      <div className="flex items-center gap-2">
-        <span className={`size-2 rounded-full ${statusColor}`} />
-        <span className="text-sm font-medium text-foreground">{name}</span>
-      </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">
-        {status === "empty" ? "Nothing deployed" : `Last deploy: —`}
-      </p>
-    </div>
-  )
-}
-
-function ReleasesTab() {
-  return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="ui-kicker">RELEASES</div>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Tagged, versioned bundles of merged changes prepared for promotion.
-          </p>
-        </div>
-      </div>
-
-      <div className="border border-border rounded-md bg-card p-6 text-center">
-        <div className="mx-auto mb-3 size-10 rounded-full bg-muted flex items-center justify-center">
-          <Packages className="size-5 text-muted-foreground" />
-        </div>
-        <div className="text-sm font-medium text-foreground">No releases yet</div>
-        <p className="mt-1 text-[13px] text-muted-foreground max-w-md mx-auto">
-          Releases bundle merged change sets into versioned packages. They track
-          what went into each deployment and support coordinated rollbacks.
-        </p>
-      </div>
-    </div>
+    </>
   )
 }

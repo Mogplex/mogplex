@@ -8,7 +8,50 @@ import {
   type ReactNode,
 } from "react";
 
+import { Search } from "iconoir-react";
+
 import { cn } from "@/lib/utils";
+
+/**
+ * 28px search field on the wash. The label names it for assistive technology;
+ * the placeholder is what shows.
+ */
+export function SearchField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  className,
+  testId,
+  inputProps,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+  /** Test id for the input itself. */
+  testId?: string;
+  inputProps?: Omit<
+    ComponentProps<"input">,
+    "value" | "onChange" | "type" | "placeholder"
+  >;
+}) {
+  return (
+    <label className={cn("app-search", className)}>
+      <Search aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+      <input
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder ?? label}
+        data-testid={testId}
+        {...inputProps}
+      />
+    </label>
+  );
+}
 
 /** Row of filters and actions between the page head and the content. */
 export function Toolbar({ className, children, ...props }: ComponentProps<"div">) {

@@ -34,10 +34,14 @@ function uniqueTemplates(pages: PersonalFlowTemplatePage[] | undefined) {
  * The saved personal and team templates the template picker offers, paged
  * through `/api/flows/templates`.
  */
-export function useFlowTemplatePages(activeTeamId: string | null) {
+export function useFlowTemplatePages(
+  activeTeamId: string | null,
+  /** False keeps the pages unfetched while the picker cannot open. */
+  enabled = true
+) {
   const personal = useSWRInfinite<PersonalFlowTemplatePage>(
     (_pageIndex, previousPage) => {
-      if (previousPage && !previousPage.next_cursor) return null;
+      if (!enabled || (previousPage && !previousPage.next_cursor)) return null;
       return previousPage?.next_cursor
         ? `/api/flows/templates?cursor=${encodeURIComponent(previousPage.next_cursor)}`
         : "/api/flows/templates";
@@ -46,7 +50,11 @@ export function useFlowTemplatePages(activeTeamId: string | null) {
   );
   const team = useSWRInfinite<PersonalFlowTemplatePage>(
     (_pageIndex, previousPage) => {
-      if (!activeTeamId || (previousPage && !previousPage.next_cursor)) {
+      if (
+        !enabled ||
+        !activeTeamId ||
+        (previousPage && !previousPage.next_cursor)
+      ) {
         return null;
       }
       const scopeQuery = `team_scope=${encodeURIComponent(activeTeamId)}`;

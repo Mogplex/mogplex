@@ -234,23 +234,31 @@ for (const viewport of [
       ).toBeVisible();
       await expect(page).toHaveURL(/run_source=flow/);
       await inspector.scrollIntoViewIfNeeded();
-      expect(
-        await textContrast(
-          inspector.locator("span").filter({ hasText: /^Completed$/ })
+      // Colors transition for 150ms after the theme toggle, so each read
+      // polls until the settled color is in place.
+      await expect
+        .poll(() =>
+          textContrast(
+            inspector.locator("span").filter({ hasText: /^Completed$/ })
+          )
         )
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(
-        await textContrast(
-          inspector.getByRole("link", { name: "Open PR", exact: true })
+        .toBeGreaterThanOrEqual(4.5);
+      await expect
+        .poll(() =>
+          textContrast(
+            inspector.getByRole("link", { name: "Open PR", exact: true })
+          )
         )
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(
-        await textContrast(
-          inspector.getByText("Fix mobile canvas header overlap", {
-            exact: true,
-          })
+        .toBeGreaterThanOrEqual(4.5);
+      await expect
+        .poll(() =>
+          textContrast(
+            inspector.getByText("Fix mobile canvas header overlap", {
+              exact: true,
+            })
+          )
         )
-      ).toBeGreaterThanOrEqual(4.5);
+        .toBeGreaterThanOrEqual(4.5);
       await page.screenshot({
         path: testInfo.outputPath("inspector.png"),
         fullPage: true,

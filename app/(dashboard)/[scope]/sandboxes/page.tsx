@@ -5,10 +5,23 @@ import { toast } from "@/hooks/use-toast"
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
+import { RefreshDouble, Terminal } from "iconoir-react"
 import { scopedHref } from "@/lib/scoped-href"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { SkeletonList } from "@/components/skeleton-list"
+import { Page, PageHead } from "@/components/kit/page-head"
+import { SearchField, Segmented, Toolbar } from "@/components/kit/controls"
+import {
+  DataTable,
+  DataTableHead,
+  DataTableHeadCell,
+} from "@/components/kit/data-table"
+import { EmptyState } from "@/components/kit/empty-state"
+import {
+  SANDBOX_COLUMNS,
+  SandboxRow,
+  type SandboxRowActions,
+} from "@/components/sandboxes/sandbox-row"
 import { useRepos } from "@/hooks/use-repos"
 import { useSandboxStore, useSandboxSync } from "@/hooks/use-sandbox"
 import { useSessionsStore } from "@/hooks/use-sessions"
@@ -17,10 +30,7 @@ import { buildRepoWorkspaceHref } from "@/lib/legacy-workspace"
 import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider"
 import { buildSandboxObservabilityHref } from "@/lib/sandbox/navigation"
 import {
-  getSandboxUiPreviewUrl,
   getSandboxUiRuntimeStatus,
-  isSandboxUiBooting,
-  isSandboxUiRuntimeRunning,
   resolveSandboxUiState,
 } from "@/lib/sandbox/ui-state"
 import type { SandboxRecord } from "@/lib/types"
@@ -28,15 +38,10 @@ import type { SandboxRecord } from "@/lib/types"
 type StatusFilter = "active" | "all"
 type LoadState = "loading" | "loaded" | "failed"
 
-function formatTimestamp(value?: string | null) {
-  if (!value) return "Unknown"
-  return new Date(value).toLocaleString([], {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-}
+const STATUS_OPTIONS: Array<{ value: StatusFilter; label: string }> = [
+  { value: "active", label: "Live + pending" },
+  { value: "all", label: "All" },
+]
 
 function rankRuntimeStatus(value: string | null) {
   switch (value) {
@@ -207,219 +212,94 @@ export default function SandboxManagementPage() {
     }
   }, [confirmAction, deleteSandbox, repoMap])
 
+  const rowActions: SandboxRowActions = useMemo(
+    () => ({
+      openWorkspace: handleOpenWorkspace,
+      openHealth: handleOpenHealth,
+      stop: (sandbox) => void handleStopSandbox(sandbox),
+      remove: (sandbox) => void handleDeleteSandbox(sandbox),
+      observabilityHref: (sandbox) =>
+        buildSandboxObservabilityHref({
+          scope,
+          repoId: sandbox.repo_id,
+          sandboxRecordId: sandbox.id,
+        }),
+    }),
+    [handleDeleteSandbox, handleOpenHealth, handleOpenWorkspace, handleStopSandbox, scope]
+  )
+
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="border-b border-border px-4 py-3">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div>
-            <h1 className="text-sm font-medium text-foreground/85">Sandboxes</h1>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Manage live sandboxes and review past launches.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search repo, branch, or status..."
-              className="h-8 w-64 rounded-sm border-border bg-card/80 text-xs text-foreground placeholder:text-muted-foreground shadow-none"
-            />
-            <div className="flex items-center rounded-sm border border-border bg-card/60">
-              <button
-                onClick={() => setStatusFilter("active")}
-                className={`px-2.5 py-1.5 text-xs transition-colors ${
-                  statusFilter === "active"
-                    ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Live + pending
-              </button>
-              <button
-                onClick={() => setStatusFilter("all")}
-                className={`px-2.5 py-1.5 text-xs transition-colors ${
-                  statusFilter === "all"
-                    ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                All
-              </button>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void reload()}
-              className="h-8 rounded-sm text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
+    <Page data-testid="sandboxes-page">
+      <PageHead
+        title="Sandboxes"
+        description="Manage live sandboxes and review past launches."
+        actions={
+          <>
+            <Button type="button" variant="ghost" onClick={() => void reload()}>
+              <RefreshDouble aria-hidden="true" className="size-3.5" />
               Refresh
             </Button>
-            <Button asChild variant="ghost" size="sm" className="h-8 rounded-sm text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
-              <Link href={scopedHref(scope, "/control")}>Back to Command Center</Link>
+            <Button asChild variant="secondary">
+              <Link href={scopedHref(scope, "/control")}>
+                <Terminal aria-hidden="true" className="size-3.5" />
+                Back to Command Center
+              </Link>
             </Button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
+      <Toolbar>
+        <SearchField
+          label="Search sandboxes"
+          placeholder="Search repo, branch, or status..."
+          value={search}
+          onChange={setSearch}
+          className="w-80"
+        />
+        <Segmented
+          label="Sandbox filter"
+          options={STATUS_OPTIONS}
+          value={statusFilter}
+          onChange={setStatusFilter}
+        />
+      </Toolbar>
 
-      <div className="flex-1 overflow-auto px-4 py-3">
-        {filteredSandboxes.length === 0 && loadState === "loading" ? (
-          <SkeletonList label="Loading sandboxes" className="space-y-3" rowClassName="h-28 rounded-lg" />
-        ) : filteredSandboxes.length === 0 && loadState === "failed" ? (
-          <div role="alert" className="rounded-lg border border-border bg-card/70 px-4 py-8 text-center text-sm text-muted-foreground">
-            Could not load sandboxes.{" "}
-            <button type="button" onClick={() => void reload()} className="underline underline-offset-2">
+      {filteredSandboxes.length === 0 && loadState === "loading" ? (
+        <SkeletonList label="Loading sandboxes" rowClassName="h-11 rounded-lg" />
+      ) : filteredSandboxes.length === 0 && loadState === "failed" ? (
+        <EmptyState
+          role="alert"
+          title="Could not load sandboxes."
+          actions={
+            <Button type="button" variant="secondary" size="sm" onClick={() => void reload()}>
               Try again
-            </button>
-          </div>
-        ) : filteredSandboxes.length === 0 ? (
-          <div className="rounded-lg border border-border bg-card/70 px-4 py-8 text-center text-sm text-muted-foreground">
-            No sandboxes match the current filters.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filteredSandboxes.map((sandbox) => {
-              const repo = repoMap.get(sandbox.repo_id)
-              const uiState = resolveSandboxUiState({
-                session: null,
-                record: sandbox,
-              })
-              const runtimeStatus = getSandboxUiRuntimeStatus(uiState)
-              const previewUrl = getSandboxUiPreviewUrl(uiState)
-              const launchFailed = runtimeStatus === "error" && sandbox.sandbox_id === "pending"
-              const currentError = sandbox.error_summary.current_error
-              const errorMessage = launchFailed && currentError?.toLowerCase().includes("git clone failed")
-                ? "The repository could not be cloned for this launch."
-                : currentError
-              const canStop = ["running", "creating", "installing"].includes(runtimeStatus ?? "")
-              const observabilityHref = buildSandboxObservabilityHref({
-                scope,
-                repoId: sandbox.repo_id,
-                sandboxRecordId: sandbox.id,
-              })
-              // Show the workspace path as a peer of branch only when the
-              // sandbox is actually running at a subdirectory. Hide for
-              // explicit-repo-root (null) sandboxes — the visual default
-              // is already "no path" so we don't want every row claiming
-              // ":/". The repo card header still shows the repo's
-              // persistent default when one exists.
-              const sandboxPath = resolveSandboxRootDirectory(sandbox, repo)
-              const statusTone = isSandboxUiRuntimeRunning(uiState)
-                ? "border-accent-green/20 bg-accent-green/[0.06] text-accent-green"
-                : isSandboxUiBooting(uiState)
-                  ? "border-amber-400/20 bg-amber-400/[0.06] text-amber-300"
-                  : uiState.kind === "errored"
-                    ? "border-red-500/20 bg-red-500/[0.06] text-red-400"
-                    : "border-border bg-accent/70 text-muted-foreground"
-
-              return (
-                <div key={sandbox.id} className="rounded-lg border border-border bg-card/70 p-4">
-                  <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-                    <div className="min-w-0 space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="truncate text-sm font-medium text-foreground">
-                          {repo?.full_name || sandbox.repo_id}
-                        </div>
-                        <span className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[11px] ${statusTone}`}>
-                          <span className={`size-1.5 rounded-full ${isSandboxUiRuntimeRunning(uiState) ? "bg-accent-green" : isSandboxUiBooting(uiState) ? "bg-amber-300" : uiState.kind === "errored" ? "bg-red-400" : "bg-muted-foreground"}`} />
-                          {launchFailed ? "Launch failed" : runtimeStatus}
-                        </span>
-                        <span className="inline-flex items-center rounded-sm border border-border bg-accent/70 px-2 py-0.5 text-[11px] text-muted-foreground">
-                          {sandbox.working_branch}
-                        </span>
-                        {sandbox.base_branch !== sandbox.working_branch && (
-                          <span className="inline-flex items-center rounded-sm border border-border bg-accent/70 px-2 py-0.5 text-[11px] text-muted-foreground">
-                            base {sandbox.base_branch}
-                          </span>
-                        )}
-                        {sandboxPath && (
-                          <span
-                            className="inline-flex items-center rounded-sm border border-border bg-accent/70 px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
-                            title={`Workspace path: ${sandboxPath}`}
-                          >
-                            {sandboxPath}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-                        <span>Created {formatTimestamp(sandbox.created_at)}</span>
-                        <span>Last active {formatTimestamp(sandbox.last_active_at)}</span>
-                        {sandbox.billing_summary.project_id && <span>Billing {sandbox.billing_summary.project_id}</span>}
-                        <span>{launchFailed ? "Sandbox was never created" : `Sandbox ${sandbox.sandbox_id}`}</span>
-                      </div>
-
-                      {previewUrl ? (
-                        <a
-                          href={previewUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block truncate text-xs text-primary hover:underline"
-                        >
-                          {previewUrl}
-                        </a>
-                      ) : isSandboxUiBooting(uiState) ? (
-                        <div className="text-xs text-muted-foreground">No preview URL yet</div>
-                      ) : null}
-
-                      {errorMessage && (
-                        <div className="rounded-md border border-red-500/20 bg-red-500/[0.06] px-3 py-2 text-[11px] text-red-400">
-                          {errorMessage}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <Button
-                        size="sm"
-                        disabled={launchFailed}
-                        onClick={() => handleOpenWorkspace(sandbox)}
-                        className="h-8 rounded-sm text-xs"
-                      >
-                        Open Workspace
-                      </Button>
-                      {previewUrl ? (
-                        <Button asChild variant="ghost" size="sm" className="h-8 rounded-sm text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
-                          <a href={previewUrl} target="_blank" rel="noopener noreferrer">Open preview</a>
-                        </Button>
-                      ) : null}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={launchFailed}
-                        onClick={() => handleOpenHealth(sandbox)}
-                        className="h-8 rounded-sm text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                      >
-                        Open health
-                      </Button>
-                      <Button asChild variant="ghost" size="sm" className="h-8 rounded-sm text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
-                        <Link href={observabilityHref}>Observability</Link>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => void handleStopSandbox(sandbox)}
-                        disabled={!canStop || stoppingId === sandbox.id}
-                        className="h-8 rounded-sm text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300 disabled:text-muted-foreground"
-                      >
-                        {stoppingId === sandbox.id ? "Stopping..." : "Stop sandbox"}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => void handleDeleteSandbox(sandbox)}
-                        disabled={deletingId === sandbox.id}
-                        className="h-8 rounded-sm text-xs text-red-500 hover:bg-red-500/10 hover:text-red-300 disabled:text-muted-foreground"
-                      >
-                        {deletingId === sandbox.id ? "Deleting..." : "Delete"}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
-    </div>
+            </Button>
+          }
+        />
+      ) : filteredSandboxes.length === 0 ? (
+        <EmptyState title="No sandboxes match the current filters." />
+      ) : (
+        <DataTable columns={SANDBOX_COLUMNS}>
+          <DataTableHead>
+            <DataTableHeadCell />
+            <DataTableHeadCell>Repository</DataTableHeadCell>
+            <DataTableHeadCell>Status</DataTableHeadCell>
+            <DataTableHeadCell>Preview</DataTableHeadCell>
+            <DataTableHeadCell>Last active</DataTableHeadCell>
+            <DataTableHeadCell align="end">Actions</DataTableHeadCell>
+          </DataTableHead>
+          {filteredSandboxes.map((sandbox) => (
+            <SandboxRow
+              key={sandbox.id}
+              sandbox={sandbox}
+              repo={repoMap.get(sandbox.repo_id)}
+              actions={rowActions}
+              stopping={stoppingId === sandbox.id}
+              deleting={deletingId === sandbox.id}
+            />
+          ))}
+        </DataTable>
+      )}
+    </Page>
   )
 }

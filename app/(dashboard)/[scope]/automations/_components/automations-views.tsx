@@ -18,8 +18,10 @@ const VIEW_LABELS: Record<AutomationsView, string> = {
 }
 
 /**
- * Automations sections behind one URL-synced tab row (`?view=`). Only the
- * selected section mounts, so the others never fetch.
+ * Automations sections behind one URL-synced tab row (`?view=`). The page
+ * head and its tab row stay mounted across every section so keyboard focus
+ * survives a switch; only the selected section's content mounts, so the
+ * others never fetch.
  */
 export function AutomationsViews() {
   const router = useRouter()
@@ -46,35 +48,31 @@ export function AutomationsViews() {
     })
   }
 
+  // Radix tabs keep their roles; the kit classes give them the 28px look.
+  const sectionTabs = (
+    <TabsList aria-label="Automation sections" className="app-subnav h-auto w-auto">
+      {(Object.keys(VIEW_LABELS) as AutomationsView[]).map((item) => (
+        <TabsTrigger
+          key={item}
+          value={item}
+          className="app-tab data-[state=active]:bg-[var(--wash)]"
+        >
+          {VIEW_LABELS[item]}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  )
+
   return (
-    <Tabs
-      value={shownView}
-      onValueChange={changeView}
-      className="h-full min-h-0 gap-0"
-    >
-      {/* Flows carries the visible "Automations" title; the other sections
-          keep one page heading without repeating the tab label. */}
-      {shownView === "flows" ? null : (
-        <h1 className="sr-only">Automations</h1>
-      )}
-      <div className="flex shrink-0 items-center border-b border-border bg-card px-3 py-1.5">
-        <TabsList aria-label="Automation sections" className="h-8">
-          {(Object.keys(VIEW_LABELS) as AutomationsView[]).map((item) => (
-            <TabsTrigger key={item} value={item} className="px-3 text-xs">
-              {VIEW_LABELS[item]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
-      <TabsContent value="flows" className="min-h-0">
-        <AutomationsList />
-      </TabsContent>
-      <TabsContent value="triggers" className="flex min-h-0 flex-col">
-        <TriggersPane />
-      </TabsContent>
-      <TabsContent value="assignments" className="min-h-0 overflow-y-auto">
-        <AssignmentsPane />
-      </TabsContent>
+    <Tabs value={shownView} onValueChange={changeView} className="gap-0">
+      <AutomationsList active={shownView === "flows"} sectionTabs={sectionTabs}>
+        <TabsContent value="triggers">
+          <TriggersPane />
+        </TabsContent>
+        <TabsContent value="assignments">
+          <AssignmentsPane />
+        </TabsContent>
+      </AutomationsList>
     </Tabs>
   )
 }

@@ -132,10 +132,10 @@ test.describe("Automations list", () => {
       "false"
     );
 
+    // The row is a link named after the automation, stretched over its cells.
     await page
       .getByTestId("automation-row-flow-1")
-      .getByRole("cell")
-      .nth(1)
+      .getByRole("link", { name: "PR review", exact: true })
       .click();
     await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
     await expect(page.getByTestId("flow-editor-header")).toBeVisible();

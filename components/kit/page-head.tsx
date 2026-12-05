@@ -35,6 +35,7 @@ export function PageHead({
   title,
   description,
   actions,
+  keepActions = false,
   children,
   className,
   ...props
@@ -42,12 +43,15 @@ export function PageHead({
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Keep the actions visible below 1024 too, for a page whose one primary action has no other home. */
+  keepActions?: boolean;
 }) {
   return (
     <div
       className={cn(
         "app-page-head",
         !children && "app-page-head--plain",
+        keepActions && "app-page-head--keep-actions",
         className
       )}
       {...props}
