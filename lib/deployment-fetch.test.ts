@@ -112,6 +112,7 @@ describe("deployment fetch", () => {
     });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(onSchemaDrift).toHaveBeenCalledTimes(1);
+    expect(onSchemaDrift).toHaveBeenCalledWith({ method: "POST" });
     expect(result.status).toBe(503);
     expect(result.headers.get("x-request-id")).toBe("request-1");
     expect(result.headers.get("etag")).toBeNull();

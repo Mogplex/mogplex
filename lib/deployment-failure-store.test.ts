@@ -8,7 +8,7 @@ import {
   subscribeDeploymentFailure,
 } from "./deployment-failure-store";
 
-it("retains failures before hydration, re-announces repeats, and supports dismissal", () => {
+it("retains failures before hydration, coalesces background repeats, re-announces deliberate ones, and supports dismissal", () => {
   setDeploymentFailure(false);
   setDeploymentFailure(true);
   expect(getDeploymentFailure()).toBe(true);
@@ -17,9 +17,13 @@ it("retains failures before hydration, re-announces repeats, and supports dismis
   expect(getServerDeploymentFailureRevision()).toBe(0);
   const listener = vi.fn();
   const unsubscribe = subscribeDeploymentFailure(listener);
-  // A repeat failure while the notice is showing bumps the revision so the
-  // alert remounts and is announced again.
+  // Background reads failing while the notice shows do not re-announce it.
   setDeploymentFailure(true);
+  expect(listener).not.toHaveBeenCalled();
+  expect(getDeploymentFailureRevision()).toBe(1);
+  // A deliberate retry (a failed save) bumps the revision so the message
+  // remounts and screen readers announce it again.
+  setDeploymentFailure(true, { reannounce: true });
   expect(listener).toHaveBeenCalledTimes(1);
   expect(getDeploymentFailureRevision()).toBe(2);
   setDeploymentFailure(false);
