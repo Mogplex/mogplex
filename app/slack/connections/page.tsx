@@ -26,7 +26,7 @@ export default async function SlackConnectionsPage({ searchParams }: { searchPar
   if (!userId) redirect(`/login?next=${encodeURIComponent(connectionRecoveryPath(params.request))}`);
   const [resolved, signedInEmail] = await Promise.all([
     resolveConnectionRecoveryBrowser({ requestId: params.request, userId }),
-    loadSignedInEmail(),
+    loadSignedInEmail(userId),
   ]);
   if (!resolved) {
     return (

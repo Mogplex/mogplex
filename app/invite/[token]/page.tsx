@@ -107,6 +107,7 @@ export default async function InviteAcceptPage({
     return (
       <AuthNotice
         role="alert"
+        signedInEmail={await loadSignedInEmail()}
         title={
           alreadyAccepted ? "Invitation already accepted" : "Invitation expired"
         }

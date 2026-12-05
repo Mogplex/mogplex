@@ -70,7 +70,7 @@ export default async function SlackLinkPage({
 
   const userId = await getProfileId();
   if (!userId) redirect(buildLoginRedirect(token));
-  const signedInEmail = await loadSignedInEmail();
+  const signedInEmail = await loadSignedInEmail(userId);
 
   let mapping;
   try {
