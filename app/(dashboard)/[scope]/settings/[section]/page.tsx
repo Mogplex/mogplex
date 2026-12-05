@@ -31,7 +31,8 @@ export default async function SettingsSectionPage({ params }: {
   if (scope.kind === "team") {
     // Billing and MCP have static route segments; this page owns the other sections.
     if (section !== "members" && section !== "keys" && section !== "models" && section !== "audit") notFound();
-    return <TeamSettingsClient teamId={scope.teamId} teamSlug={scope.slug} section={section} />;
+    // Keyed by team so typed keys and status notes never follow a scope switch.
+    return <TeamSettingsClient key={scope.teamId} teamId={scope.teamId} teamSlug={scope.slug} section={section} />;
   }
 
   return (

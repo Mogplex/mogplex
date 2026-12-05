@@ -33,13 +33,20 @@ type AuditTabContentProps = {
   members: TeamMembersResponse["members"];
 };
 
-type OlderPage = { events: TeamAuditEvent[]; nextCursor: string | null };
+type OlderPages = {
+  /** The first page as it was when paging started; the live one keeps revalidating. */
+  firstPage: TeamAuditEvent[];
+  events: TeamAuditEvent[];
+  nextCursor: string | null;
+};
 
 const COLUMNS = "28px minmax(0,1.3fr) 120px minmax(0,1fr) 128px auto";
 
 /**
  * The first page comes with the team settings; older pages load on request
- * through the route's cursor so the list never jumps.
+ * through the route's keyset cursor. While paging, the list renders the first
+ * page as it was when paging started, so a revalidation cannot open a gap or
+ * duplicate a row above the older pages; a note offers the newest events.
  */
 export function AuditTabContent({
   teamId,
@@ -47,19 +54,16 @@ export function AuditTabContent({
   auditError,
   members,
 }: AuditTabContentProps) {
-  const [older, setOlder] = useState<OlderPage | null>(null);
+  const [older, setOlder] = useState<OlderPages | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState<string | null>(null);
 
-  // The first page revalidates on its own; an event that slid onto it from
-  // an older page must not show twice.
-  const firstPage = auditData?.events ?? [];
-  const firstPageIds = new Set(firstPage.map((event) => event.id));
-  const events = [
-    ...firstPage,
-    ...(older?.events ?? []).filter((event) => !firstPageIds.has(event.id)),
-  ];
+  const liveFirstPage = auditData?.events ?? [];
+  const firstPage = older ? older.firstPage : liveFirstPage;
+  const events = [...firstPage, ...(older?.events ?? [])];
   const nextCursor = older ? older.nextCursor : auditData?.nextCursor ?? null;
+  const newerEventsArrived =
+    older !== null && liveFirstPage[0]?.id !== older.firstPage[0]?.id;
   const actorsById = new Map(members.map((member) => [member.userId, member]));
 
   async function loadOlder() {
@@ -72,6 +76,7 @@ export function AuditTabContent({
         `/api/teams/${teamId}/audit-events?cursor=${encodeURIComponent(nextCursor)}`
       );
       setOlder((current) => ({
+        firstPage: current?.firstPage ?? liveFirstPage,
         events: [...(current?.events ?? []), ...page.events],
         nextCursor: page.nextCursor,
       }));
@@ -93,6 +98,19 @@ export function AuditTabContent({
           Unable to load audit events.
         </SettingsNote>
       )}
+      {newerEventsArrived ? (
+        <SettingsNote
+          role="status"
+          lead={<StatusDot tone="info" />}
+          actions={
+            <Button type="button" variant="secondary" size="sm" onClick={() => setOlder(null)}>
+              Show newest
+            </Button>
+          }
+        >
+          New events have arrived since you started paging.
+        </SettingsNote>
+      ) : null}
       <SettingsCard>
         {events.length === 0 && !auditError ? (
           <EmptyState title="No audit events yet." text="Member, key, model and denied-action changes appear here." />
