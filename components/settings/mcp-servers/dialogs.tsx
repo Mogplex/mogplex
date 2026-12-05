@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { isSchemaDriftError } from "@/lib/schema-drift";
 import {
   Dialog,
   DialogContent,
@@ -75,7 +76,14 @@ export function McpServerDialog({
 
         <div className="space-y-5">
           {formError && (
-            <p role="alert" className="app-meta m-0 text-[var(--bad)]">{formError}</p>
+            // The schema-drift message is already announced by the global
+            // deployment notice; a second alert would read it twice.
+            <p
+              role={isSchemaDriftError(formError) ? undefined : "alert"}
+              className="app-meta m-0 text-[var(--bad)]"
+            >
+              {formError}
+            </p>
           )}
 
           <div className="grid items-start gap-4 lg:grid-cols-2">
