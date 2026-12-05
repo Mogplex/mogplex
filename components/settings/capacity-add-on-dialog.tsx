@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Minus, Plus } from "iconoir-react";
 import { fetchWithActiveTeam } from "@/components/active-scope-provider";
+import { SettingsDl, SettingsDlItem, SettingsNote } from "@/components/kit/settings";
+import { StatusDot } from "@/components/kit/status-dot";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -31,6 +35,17 @@ function actionFor(current: number, target: number): CapacityChangeAction | null
   if (target < current) return "decrease";
   return null;
 }
+
+/** A money delta with its sign, so a decrease reads as one. */
+function formatSignedUsd(cents: number): string {
+  if (cents === 0) return formatUsd(0);
+  return `${cents > 0 ? "+" : "−"}${formatUsd(Math.abs(cents))}`;
+}
+
+/**
+ * Two steps on purpose: pick a quantity, then review the price and the
+ * effective date the server quotes before confirming.
+ */
 export function CapacityAddOnDialog({
   addOn,
   currentQuantity,
@@ -132,7 +147,7 @@ export function CapacityAddOnDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>{addOn ? `Manage ${addOn.name}` : "Manage capacity"}</DialogTitle>
           <DialogDescription>
@@ -141,90 +156,104 @@ export function CapacityAddOnDialog({
         </DialogHeader>
 
         {!preview ? (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-4 rounded-md border p-3">
-              <div>
-                <p className="text-sm font-medium">Quantity</p>
-                <p className="text-xs text-muted-foreground">
-                  Current quantity: {currentQuantity}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
+          <div className="app-set-card">
+            <div className="app-set-row">
+              <span className="app-set-row-main">
+                <span className="app-set-row-label">Quantity</span>
+                <span className="app-set-row-desc">
+                  {allowIncrease && addOn
+                    ? `Current quantity: ${currentQuantity} · ${formatUsd(addOn.amountCents)} per quantity each month`
+                    : `Current quantity: ${currentQuantity}`}
+                </span>
+              </span>
+              <span className="app-set-row-end">
                 <Button
                   aria-label="Decrease quantity"
                   disabled={quantity === 0 || pending}
                   onClick={() => setQuantity((value) => Math.max(0, value - 1))}
-                  size="sm"
+                  size="icon-sm"
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                 >
-                  −
+                  <Minus aria-hidden="true" />
                 </Button>
-                <output className="w-8 text-center font-mono text-sm">{quantity}</output>
+                <output className="w-8 text-center text-sm font-medium tabular-nums">
+                  {quantity}
+                </output>
                 <Button
                   aria-label="Increase quantity"
                   disabled={pending || (!allowIncrease && quantity >= currentQuantity)}
                   onClick={() => setQuantity((value) => value + 1)}
-                  size="sm"
+                  size="icon-sm"
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                 >
-                  +
+                  <Plus aria-hidden="true" />
                 </Button>
-              </div>
+              </span>
             </div>
-            {addOn ? (
-              <p className="text-sm text-muted-foreground">
-                {allowIncrease
-                  ? `${formatUsd(addOn.amountCents)} per quantity each month.`
-                  : "Extra parallel agent runs are not available for this account. You can keep or reduce your current quantity."}
-              </p>
+            {!allowIncrease ? (
+              <SettingsNote lead={<StatusDot tone="neutral" />}>
+                Extra parallel agent runs are not available for this account. You
+                can keep or reduce your current quantity.
+              </SettingsNote>
             ) : null}
           </div>
         ) : (
-          <dl className="divide-y rounded-md border text-sm">
-            <div className="flex justify-between gap-4 p-3">
-              <dt className="text-muted-foreground">Capacity</dt>
-              <dd>{preview.currentAllowance} to {preview.resultingAllowance}</dd>
-            </div>
-            <div className="flex justify-between gap-4 p-3">
-              <dt className="text-muted-foreground">Monthly change</dt>
-              <dd>{formatUsd(preview.recurringChangeCents)}</dd>
-            </div>
-            <div className="flex justify-between gap-4 p-3">
-              <dt className="text-muted-foreground">Due today</dt>
-              <dd>{formatUsd(preview.amountDueNowCents)}</dd>
-            </div>
-            <div className="flex justify-between gap-4 p-3">
-              <dt className="text-muted-foreground">Effective</dt>
-              <dd className="text-right">
+          <div className="app-set-card">
+            <SettingsDl className="[&>dd]:text-[var(--text-1)] [&>dd]:tabular-nums">
+              <SettingsDlItem term="Capacity">
+                {preview.currentAllowance} to {preview.resultingAllowance}
+              </SettingsDlItem>
+              <SettingsDlItem term="Monthly change">
+                {formatSignedUsd(preview.recurringChangeCents)}
+              </SettingsDlItem>
+              <SettingsDlItem term="New monthly total">
+                {formatUsd(preview.resultingRecurringAmountCents)}
+              </SettingsDlItem>
+              <SettingsDlItem term="Due today">
+                {formatUsd(preview.amountDueNowCents)}
+              </SettingsDlItem>
+              <SettingsDlItem term="Effective">
                 {formatDate(preview.effectiveAt)}
-                <span className="block text-xs text-muted-foreground">
+                <span className="app-set-row-desc block">
                   {preview.effectiveTiming === "after_payment"
                     ? "After payment"
                     : "At period end"}
                 </span>
-              </dd>
-            </div>
-          </dl>
+              </SettingsDlItem>
+            </SettingsDl>
+          </div>
         )}
 
-        {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
+        {error ? (
+          <SettingsNote tone="bad" role="alert" lead={<StatusDot tone="bad" />}>
+            {error}
+          </SettingsNote>
+        ) : null}
 
-        <DialogFooter>
+        <DialogFooter className="border-t border-border pt-4">
           {preview ? (
             <Button
               disabled={pending}
+              size="sm"
               onClick={() => {
                 attemptIdRef.current = null;
                 setPreview(null);
               }}
-              variant="outline"
+              variant="ghost"
             >
               Back
             </Button>
-          ) : null}
+          ) : (
+            <DialogClose asChild>
+              <Button type="button" variant="ghost" size="sm" disabled={pending}>
+                Cancel
+              </Button>
+            </DialogClose>
+          )}
           <Button
+            size="sm"
             disabled={pending || (!preview && !action)}
             onClick={preview ? confirmChange : reviewChange}
           >

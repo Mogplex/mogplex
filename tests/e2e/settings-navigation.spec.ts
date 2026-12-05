@@ -59,7 +59,7 @@ test("Settings drills into page navigation and back restores the main menu", asy
   ).toHaveAttribute("aria-current", "page");
 });
 
-test("Billing has separate settings and usage, with history and reload support", async ({
+test("Billing shows plan, credit and usage on one page and ignores the old usage tab", async ({
   page,
 }) => {
   const summary = capacitySummary();
@@ -77,33 +77,22 @@ test("Billing has separate settings and usage, with history and reload support",
     fulfillJson(route, summary)
   );
   await page.goto(scopedPath("settings/billing"));
-  await expect(
-    page.getByRole("tab", { name: "Billing Settings", exact: true })
-  ).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Add inference credit" })
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Recent usage costs" })
-  ).toHaveCount(0);
-  await page.getByRole("tab", { name: "Usage", exact: true }).click();
-  await expect(page).toHaveURL(scopedPath("settings/billing?tab=usage"));
+  ).toBeVisible();
   await expect(
     page.getByText("Repository review", { exact: true })
   ).toBeVisible();
   await expect(page.getByText("$1.25", { exact: true })).toBeVisible();
+  // Old bookmarks of the usage tab land on the same page.
+  await page.goto(scopedPath("settings/billing?tab=usage"));
   await expect(
     page.getByRole("heading", { name: "Add inference credit" })
-  ).toHaveCount(0);
-  await page.reload();
-  await expect(
-    page.getByRole("tab", { name: "Usage", exact: true })
-  ).toHaveAttribute("aria-selected", "true");
-  await page.goBack();
-  await expect(
-    page.getByRole("tab", { name: "Billing Settings", exact: true })
-  ).toHaveAttribute("aria-selected", "true");
-  await page.goForward();
+  ).toBeVisible();
   await expect(
     page.getByText("Repository review", { exact: true })
   ).toBeVisible();
@@ -132,7 +121,6 @@ test("mobile Settings navigation opens, selects a page and closes", async ({
   await dialog.getByRole("link", { name: "Billing", exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(page).toHaveURL(scopedPath("settings/billing"));
-  await page.getByRole("tab", { name: "Usage", exact: true }).click();
   await expect(page.getByText("No usage costs yet.")).toBeVisible();
   expect(
     await page.evaluate(

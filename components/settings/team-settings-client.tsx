@@ -1,14 +1,43 @@
 "use client";
 
-import { ScopeIcon } from "@/components/scope-icon";
+import { Page, PageHead } from "@/components/kit/page-head";
+import {
+  SettingsAvatar,
+  SettingsCard,
+  SettingsNote,
+  SettingsRow,
+  SettingsSection,
+} from "@/components/kit/settings";
+import { StatusDot } from "@/components/kit/status-dot";
 import { DecisionChecksSection } from "@/components/settings/decision-checks-section";
 import { TeamApiKeyAccessSection } from "@/components/settings/team-api-key-access-section";
+import { Button } from "@/components/ui/button";
 import { useTeamSettingsActions } from "./use-team-settings-actions";
 import { MembersTabContent } from "./members-tab-content";
 import { TeamJoinSettings } from "./team-join-settings";
 import { KeysTabContent } from "./keys-tab-content";
 import { ModelsTabContent } from "./models-tab-content";
 import { AuditTabContent } from "./audit-tab-content";
+
+const PAGE_COPY = {
+  members: {
+    title: "Members",
+    description: "Who is in this team, their roles, and how new people join.",
+  },
+  keys: {
+    title: "Provider Keys",
+    description:
+      "Shared provider keys for the team's work, and what members' Mogplex keys may do here.",
+  },
+  models: {
+    title: "Models",
+    description: "Which catalog models members can run in this team.",
+  },
+  audit: {
+    title: "Audit",
+    description: "Team administration and denied-action events.",
+  },
+} as const;
 
 export function TeamSettingsClient({
   teamId,
@@ -61,80 +90,83 @@ export function TeamSettingsClient({
     saveModelAllowlist,
   } = actions;
 
-  const title = { members: "Members", keys: "Provider Keys", models: "Models", audit: "Audit" }[section];
+  const teamName = membersData?.team.name ?? teamSlug;
+  const copy = PAGE_COPY[section];
 
   return (
-    <div className="min-h-full w-full max-w-[1488px] space-y-4 p-3 md:space-y-6 md:p-6">
-      <div>
-        <h1 className="ui-page-title">{title}</h1>
-        <div className="ui-page-subtitle">{membersData?.team.name ?? teamSlug}</div>
-      </div>
+    <Page narrow className="app-set-page">
+      <PageHead title={copy.title} description={copy.description} />
 
       {status && (
-        <div className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
+        <SettingsNote role="status" lead={<StatusDot tone="info" />} className="mt-4">
           {status}
-        </div>
+        </SettingsNote>
       )}
 
       {section === "members" && (
-        <section className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4 rounded-lg border border-border/60 bg-card px-5 py-4 sm:grid-cols-[3.5rem_minmax(0,1fr)_auto]">
-          <ScopeIcon
-            name={membersData?.team.name ?? teamSlug}
-            iconUrl={membersData?.team.iconUrl}
-            className="h-14 w-14 rounded-md text-sm"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="ui-section-title">Team icon</div>
-            <div className="ui-section-caption">
-              PNG, JPG, WEBP, or GIF · up to 2 MB · square works best.
-            </div>
-          </div>
-          {canManageIcon && (
-            <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1">
-              <input
-                ref={iconInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                className="hidden"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void uploadTeamIcon(file);
-                }}
-              />
-              <button
-                type="button"
-                disabled={busyKey === "icon"}
-                onClick={() => iconInputRef.current?.click()}
-                className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary disabled:opacity-50"
-              >
-                {busyKey === "icon"
-                  ? "Uploading…"
-                  : membersData?.team.iconUrl
-                    ? "Replace"
-                    : "Upload"}
-              </button>
-              {membersData?.team.iconUrl && (
-                <button
-                  type="button"
-                  disabled={busyKey === "icon"}
-                  onClick={() => void removeTeamIcon()}
-                  className="border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-secondary disabled:opacity-50"
-                >
-                  Remove
-                </button>
-              )}
-            </div>
-          )}
-        </section>
+        <SettingsSection title="Team icon">
+          <SettingsCard>
+            <SettingsRow
+              stack
+              lead={
+                <SettingsAvatar
+                  name={teamName}
+                  src={membersData?.team.iconUrl}
+                  size="lg"
+                />
+              }
+              label={teamName}
+              description="PNG, JPG, WEBP, or GIF · up to 2 MB · square works best."
+              end={
+                canManageIcon ? (
+                  <>
+                    <input
+                      ref={iconInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="hidden"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void uploadTeamIcon(file);
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={busyKey === "icon"}
+                      onClick={() => iconInputRef.current?.click()}
+                    >
+                      {busyKey === "icon"
+                        ? "Uploading…"
+                        : membersData?.team.iconUrl
+                          ? "Replace"
+                          : "Upload"}
+                    </Button>
+                    {membersData?.team.iconUrl && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={busyKey === "icon"}
+                        onClick={() => void removeTeamIcon()}
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </>
+                ) : undefined
+              }
+            />
+          </SettingsCard>
+        </SettingsSection>
       )}
 
       {section === "members" && (
         <MembersTabContent
-          teamSlug={teamSlug}
           membersData={membersData}
           membersError={membersError}
           canManageMembers={canManageMembers}
-          canManageIcon={canManageIcon}
           busyKey={busyKey}
           inviteEmail={inviteEmail}
           setInviteEmail={setInviteEmail}
@@ -148,16 +180,13 @@ export function TeamSettingsClient({
           setNextOwnerUserId={setNextOwnerUserId}
           ownerTransferCandidates={ownerTransferCandidates}
           transferOwnership={transferOwnership}
-          uploadTeamIcon={uploadTeamIcon}
-          removeTeamIcon={removeTeamIcon}
-          iconInputRef={iconInputRef}
         />
       )}
 
       {section === "members" && <TeamJoinSettings teamId={teamId} />}
 
       {section === "keys" && (
-        <div>
+        <>
           <KeysTabContent
             keysError={keysError}
             canManageKeys={canManageKeys}
@@ -168,14 +197,12 @@ export function TeamSettingsClient({
             saveProviderKey={saveProviderKey}
             deleteProviderKey={deleteProviderKey}
           />
-          <div className="mt-4 md:mt-6">
-            <TeamApiKeyAccessSection teamId={teamId} />
-          </div>
-        </div>
+          <TeamApiKeyAccessSection teamId={teamId} />
+        </>
       )}
 
       {section === "models" && (
-        <div>
+        <>
           <ModelsTabContent
             modelsError={modelsError}
             canManageModels={canManageModels}
@@ -187,21 +214,30 @@ export function TeamSettingsClient({
             catalog={catalog}
             saveModelAllowlist={saveModelAllowlist}
           />
-          <div className="mt-4 md:mt-6">
-            <DecisionChecksSection
-              endpoint={`/api/teams/${teamId}/decision-checks`}
-              audience="team"
-            />
-          </div>
-        </div>
+          <DecisionChecksSection
+            endpoint={`/api/teams/${teamId}/decision-checks`}
+            audience="team"
+          />
+        </>
       )}
 
-      {section === "audit" && (
-        canManageMembers ? <AuditTabContent auditData={auditData} auditError={auditError} /> :
-          <p className="text-sm text-muted-foreground" role="status">
-            {membersError ? "Unable to load team permissions." : membersData ? "Only a team owner or admin can view the audit log." : "Loading team permissions…"}
-          </p>
-      )}
-    </div>
+      {section === "audit" &&
+        (canManageMembers ? (
+          <AuditTabContent
+            teamId={teamId}
+            auditData={auditData}
+            auditError={auditError}
+            members={membersData?.members ?? []}
+          />
+        ) : (
+          <SettingsNote role="status" lead={<StatusDot tone="neutral" />} className="mt-7">
+            {membersError
+              ? "Unable to load team permissions."
+              : membersData
+                ? "Only a team owner or admin can view the audit log."
+                : "Loading team permissions…"}
+          </SettingsNote>
+        ))}
+    </Page>
   );
 }

@@ -1,37 +1,49 @@
-import { formatDate, formatUsd } from "./capacity-billing-format";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DataCell,
+  DataTable,
+  DataTableHead,
+  DataTableHeadCell,
+  DataTableRow,
+} from "@/components/kit/data-table";
+import { EmptyState } from "@/components/kit/empty-state";
+import { SettingsCard, SettingsSection } from "@/components/kit/settings";
 import type { CapacityBillingSummaryV2 } from "@/lib/billing/capacity-summary-types";
+import { formatDate, formatUsd } from "./capacity-billing-format";
 
+/** What used the inference balance, newest first. */
 export function BillingUsage({ summary }: { summary: CapacityBillingSummaryV2 }) {
   return (
-    <div className="space-y-6">
-      <section aria-label="Inference balance" className="rounded-lg border bg-card p-6">
-        <h2 className="text-base font-semibold">Inference balance</h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-          <div><dt className="text-sm text-muted-foreground">Available now</dt><dd className="mt-1 font-medium tabular-nums">{formatUsd(summary.hostedUsage.spendableCents)}</dd></div>
-          <div><dt className="text-sm text-muted-foreground">Included credit</dt><dd className="mt-1 font-medium tabular-nums">{formatUsd(summary.hostedUsage.includedRemainingCents)}</dd></div>
-          <div><dt className="text-sm text-muted-foreground">Purchased credit</dt><dd className="mt-1 font-medium tabular-nums">{formatUsd(summary.hostedUsage.purchasedRemainingCents)}</dd></div>
-        </dl>
-      </section>
-      <Card>
-        <CardHeader>
-          <CardTitle><h2>Recent usage costs</h2></CardTitle>
-          <CardDescription>See what used your inference balance.</CardDescription>
-        </CardHeader>
-        <CardContent className="divide-y">
-          {summary.recentCosts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No usage costs yet.</p>
-          ) : summary.recentCosts.map((cost) => (
-            <div key={cost.operationId} className="flex items-start justify-between gap-4 py-3 first:pt-0">
-              <div className="min-w-0 break-words">
-                <p className="text-sm font-medium">{cost.description}</p>
-                <p className="text-xs text-muted-foreground">{formatDate(cost.occurredAt)} · {cost.status.replaceAll("_", " ")}</p>
-              </div>
-              <p className="shrink-0 text-sm font-medium tabular-nums">{cost.totalCents === null ? "In progress" : formatUsd(cost.totalCents)}</p>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    </div>
+    <SettingsSection
+      title="Recent usage costs"
+      description="See what used your inference balance."
+    >
+      <SettingsCard>
+        {summary.recentCosts.length === 0 ? (
+          <EmptyState title="No usage costs yet." />
+        ) : (
+          <DataTable
+            columns="minmax(0,1fr) 168px 96px"
+            aria-label="Recent usage costs"
+          >
+            <DataTableHead>
+              <DataTableHeadCell>Operation</DataTableHeadCell>
+              <DataTableHeadCell>When</DataTableHeadCell>
+              <DataTableHeadCell align="end">Cost</DataTableHeadCell>
+            </DataTableHead>
+            {summary.recentCosts.map((cost) => (
+              <DataTableRow key={cost.operationId}>
+                <DataCell variant="main">{cost.description}</DataCell>
+                <DataCell>
+                  {formatDate(cost.occurredAt)} · {cost.status.replaceAll("_", " ")}
+                </DataCell>
+                <DataCell variant="num">
+                  {cost.totalCents === null ? "In progress" : formatUsd(cost.totalCents)}
+                </DataCell>
+              </DataTableRow>
+            ))}
+          </DataTable>
+        )}
+      </SettingsCard>
+    </SettingsSection>
   );
 }

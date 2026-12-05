@@ -371,6 +371,15 @@ export function useTeamSettingsActions(teamId: string) {
 
   const deleteProviderKey = useCallback(
     async (provider: Provider) => {
+      if (
+        !(await confirmAction({
+          title: "Remove this team key?",
+          description:
+            "Work in this team falls back to members' personal keys or the platform, when available.",
+          actionLabel: "Remove key",
+        }))
+      )
+        return;
       setBusyKey(`key:${provider}`);
       setStatus(null);
       try {
@@ -392,7 +401,7 @@ export function useTeamSettingsActions(teamId: string) {
         setBusyKey(null);
       }
     },
-    [keysKey, mutateKeys, mutateModels, teamId]
+    [confirmAction, keysKey, mutateKeys, mutateModels, teamId]
   );
 
   const saveModelAllowlist = useCallback(async () => {

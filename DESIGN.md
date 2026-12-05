@@ -371,6 +371,47 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   all tools, lists, a 44px row per tool with its own approval select) and
   Extra JSON. Below 1024 everything stacks, tables become cards and inputs
   fill their row.
+- **[Settings](./components/kit/settings.tsx):** every Settings page is one
+  880px column (`Page narrow`) with a kit page head, then sections 28px
+  apart. A section is a 13px heading outside its card with an optional count,
+  chips beside it, a one-line caption and meta or actions at the end; under
+  it a flush card of 44px rows (lead dot, avatar or icon; label with an
+  optional chip; description; meta; actions), separated by hairlines. Inline
+  forms are rows of 32px inputs and selects that end in their buttons;
+  explanations are definition lists with a 120px label column; notices are a
+  dot, bold lead and text on the wash. Account: Profile, Run checks (the
+  switch row over its What it does / What is sent / When it is off list),
+  GitHub (accounts as rows, Connect or Manage on GitHub at the end, the next
+  step as a notice), Session. Teams: one row per team linking to its
+  Members. Provider Keys (personal and team): one row per provider with a
+  set / empty dot, Verify / Replace / Remove or + Add key, the key form
+  attached under the row, "N of M set" as the section meta. Mogplex Keys:
+  Generate new key in the head opens a dialog; the one-time secret shows at
+  the top of the Keys card with Copy and Done; rows carry the access chip and
+  one meta line; Access is a definition list. Commit Signing: Signing key
+  (status row, the public key as a mono block), GitHub registration (status
+  row with Check at the end), Sandbox signing (the picker attached under the
+  row). Repositories: search, owner select and Show removed in the head's
+  toolbar, Last synced · Manage sandboxes · Sync GitHub as actions; one
+  section per owner (avatar and login as the heading, count and automation
+  chips beside it, Manage access at the end) over its rows; not connected and
+  removed repositories are sections of their own. Billing is one page: the
+  plan heading with Current plan and status chips and Manage plan, four stat
+  tiles (monthly cost, next due date, plan capacity, inference available),
+  Add inference credit as seven preset tiles (two across on phones),
+  Capacity add-ons as 36px group labels over rows, Recent usage costs as a
+  table, Payment method and Invoices as rows. The capacity dialog is 480px
+  and keeps its two steps (quantity stepper, then the quoted change as a
+  definition list). Team Members: Team icon (40px avatar, caption, Replace /
+  Remove), Members (invite form as the first row, member rows with a role
+  select or chip and Remove), Pending invites, Ownership, Let teammates join
+  (switch row, add-member form). Models: the restrict switch row, then a
+  search toolbar with Allow all / none and one switch row per catalog model
+  grouped by provider under 36px labels; Save in the head. Audit: a table of
+  actor, action (mono) with its payload summary, by, target, when and result
+  chip, with Load older events under it. Below 1024 the end slot of a stacked
+  row drops to its own line and its controls fill it at 40px, forms wrap,
+  definition lists go one column and tables become cards.
 - **[App shell](./components/dashboard-shell.tsx):** a 44px chrome row (mark,
   scope switcher, 240px search pill with ⌘K, avatar menu) over a 244px sidebar
   and the content pane. The pane is inset on the sidebar surface with 8px

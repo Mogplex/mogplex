@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import useSWR from "swr";
+import { SettingsNote, SettingsSection } from "@/components/kit/settings";
+import { StatusDot } from "@/components/kit/status-dot";
 import {
   ApiKeyAccessOptions,
   type ApiKeyAccessOption,
@@ -72,34 +74,28 @@ export function TeamApiKeyAccessSection({ teamId }: { teamId: string }) {
   }
 
   return (
-    <section className="rounded-lg border border-border/60 bg-card">
-      <div className="px-5 pt-5 pb-2">
-        <div className="ui-section-title">Mogplex API keys</div>
-        <div className="ui-section-caption">
-          Applies to every member&apos;s Mogplex keys on this team&apos;s
-          repositories. Only a team owner can change it.
-        </div>
-      </div>
-      <div className="space-y-2 px-5 pb-5">
-        <ApiKeyAccessOptions
-          idPrefix={`team-${teamId}-key-access`}
-          label="Mogplex API key access for this team"
-          options={TEAM_ACCESS_OPTIONS}
-          value={data?.access ?? "full"}
-          onChange={(access) => void save(access)}
-          disabled={!data || !canManage || saving}
-        />
-        {error ? (
-          <p className="text-sm text-destructive">
-            Unable to load this setting.
-          </p>
-        ) : null}
-        {saveError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {saveError}
-          </p>
-        ) : null}
-      </div>
-    </section>
+    <SettingsSection
+      title="Mogplex API keys"
+      description="Applies to every member's Mogplex keys on this team's repositories. Only a team owner can change it."
+    >
+      <ApiKeyAccessOptions
+        idPrefix={`team-${teamId}-key-access`}
+        label="Mogplex API key access for this team"
+        options={TEAM_ACCESS_OPTIONS}
+        value={data?.access ?? "full"}
+        onChange={(access) => void save(access)}
+        disabled={!data || !canManage || saving}
+      />
+      {error ? (
+        <SettingsNote tone="bad" lead={<StatusDot tone="bad" />} className="mt-2">
+          Unable to load this setting.
+        </SettingsNote>
+      ) : null}
+      {saveError ? (
+        <SettingsNote tone="bad" role="alert" lead={<StatusDot tone="bad" />} className="mt-2">
+          {saveError}
+        </SettingsNote>
+      ) : null}
+    </SettingsSection>
   );
 }

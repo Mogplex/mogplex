@@ -1,17 +1,25 @@
 "use client";
 
-import type { RefObject } from "react";
-import { formatDate, roleOptions } from "./team-settings-helpers";
+import { Chip, Field, SelectField } from "@/components/kit/controls";
+import {
+  SettingsAvatar,
+  SettingsCard,
+  SettingsForm,
+  SettingsNote,
+  SettingsRow,
+  SettingsSection,
+} from "@/components/kit/settings";
+import { StatusDot } from "@/components/kit/status-dot";
+import { Button } from "@/components/ui/button";
 import type { TeamMembersResponse } from "@/lib/team-api-types";
 import { formatTeamRole } from "@/lib/team-role-label";
 import type { TeamRole } from "@/lib/team-capabilities";
+import { formatDate, roleOptions } from "./team-settings-helpers";
 
 type MembersTabContentProps = {
-  teamSlug: string;
   membersData: TeamMembersResponse | undefined;
   membersError: Error | undefined;
   canManageMembers: boolean;
-  canManageIcon: boolean;
   busyKey: string | null;
   inviteEmail: string;
   setInviteEmail: (value: string) => void;
@@ -30,10 +38,16 @@ type MembersTabContentProps = {
     email: string | null;
   }>;
   transferOwnership: () => void;
-  uploadTeamIcon: (file: File) => void;
-  removeTeamIcon: () => void;
-  iconInputRef: RefObject<HTMLInputElement | null>;
 };
+
+function memberLabel(member: {
+  name: string | null;
+  username: string | null;
+  email: string | null;
+  userId: string;
+}) {
+  return member.name || member.username || member.email || member.userId;
+}
 
 export function MembersTabContent({
   membersData,
@@ -53,176 +67,200 @@ export function MembersTabContent({
   ownerTransferCandidates,
   transferOwnership,
 }: MembersTabContentProps) {
+  const members = membersData?.members ?? [];
+  const invites = membersData?.invites ?? [];
   return (
-    <div className="space-y-4">
-      <section className="rounded-lg border border-border/60 bg-card">
-        <div className="px-5 pt-5 pb-2">
-          <div className="ui-section-title">Members</div>
-          <div className="ui-section-caption">Team roles control model, tool, and sandbox permissions.</div>
-        </div>
-        <div className="space-y-3 px-5 pb-5">
-          {membersError && <div className="text-sm text-destructive">Unable to load members.</div>}
+    <>
+      <SettingsSection
+        title="Members"
+        count={members.length > 0 ? members.length : undefined}
+        description="Team roles control model, tool, and sandbox permissions."
+      >
+        {membersError && (
+          <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>
+            Unable to load members.
+          </SettingsNote>
+        )}
+        <SettingsCard>
           {canManageMembers && (
-            <div className="grid gap-2 rounded-lg border border-border bg-background/60 p-3 md:grid-cols-[1fr_160px_auto]">
-              <input
-                value={inviteEmail}
-                onChange={(event) => setInviteEmail(event.target.value)}
-                placeholder="teammate@example.com"
-                className="border border-border bg-input px-3 py-2 text-sm text-foreground"
-              />
-              <select
+            <SettingsForm>
+              <Field label="Invite by email">
+                <input
+                  type="email"
+                  className="app-input w-full"
+                  value={inviteEmail}
+                  onChange={(event) => setInviteEmail(event.target.value)}
+                  placeholder="teammate@example.com"
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && inviteEmail.trim()) void inviteMember();
+                  }}
+                />
+              </Field>
+              <SelectField
+                label="Role for the invitation"
                 value={inviteRole}
                 onChange={(event) =>
                   setInviteRole(event.target.value as typeof inviteRole)
                 }
-                className="border border-border bg-input px-3 py-2 text-sm text-foreground"
               >
                 {membersData?.viewer.role === "owner" && <option value="admin">Admin</option>}
                 <option value="developer">Developer</option>
                 <option value="viewer">Viewer</option>
-              </select>
-              <button
-                type="button"
-                disabled={busyKey === "invite" || !inviteEmail.trim()}
-                onClick={() => void inviteMember()}
-                className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary disabled:opacity-50"
-              >
-                {busyKey === "invite" ? "Sending..." : "Invite"}
-              </button>
-            </div>
+              </SelectField>
+              <span className="app-set-form-actions">
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-8"
+                  disabled={busyKey === "invite" || !inviteEmail.trim()}
+                  onClick={() => void inviteMember()}
+                >
+                  {busyKey === "invite" ? "Sending..." : "Invite"}
+                </Button>
+              </span>
+            </SettingsForm>
           )}
-          <div className="divide-y divide-border rounded-lg border border-border">
-            {(membersData?.members ?? []).map((member) => {
-              const options = membersData
-                ? roleOptions(membersData.viewer.role, member.role)
-                : [];
-              const canEdit = canManageMembers && !member.isCurrentUser && options.length > 0;
-              return (
-                <div key={member.userId} className="grid gap-3 p-3 md:grid-cols-[1fr_180px_auto] md:items-center">
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-foreground">
-                      {member.name || member.username || member.email || member.userId}
-                    </div>
-                    <div className="mt-1 truncate text-[11px] text-muted-foreground">
-                      {member.email ?? "No email"} · joined {formatDate(member.joinedAt)}
-                    </div>
-                  </div>
-                  {canEdit ? (
-                    <select
-                      value={member.role}
-                      disabled={busyKey === `role:${member.userId}`}
-                      onChange={(event) =>
-                        void updateMemberRole(
-                          member.userId,
-                          event.target.value as TeamRole
-                        )
-                      }
-                      className="border border-border bg-input px-3 py-2 text-sm text-foreground"
-                    >
-                      {options.map((role) => (
-                        <option key={role} value={role}>{formatTeamRole(role)}</option>
-                      ))}
-                    </select>
+          {members.map((member) => {
+            const options = membersData
+              ? roleOptions(membersData.viewer.role, member.role)
+              : [];
+            const canEdit = canManageMembers && !member.isCurrentUser && options.length > 0;
+            return (
+              <SettingsRow
+                key={member.userId}
+                stack
+                lead={<SettingsAvatar name={memberLabel(member)} src={member.avatarUrl} round />}
+                label={
+                  <>
+                    {memberLabel(member)}
+                    {member.isCurrentUser ? <Chip>you</Chip> : null}
+                  </>
+                }
+                description={`${member.email ?? "No email"} · joined ${formatDate(member.joinedAt)}`}
+                end={
+                  canEdit ? (
+                    <>
+                      <SelectField
+                        label={`Role for ${memberLabel(member)}`}
+                        value={member.role}
+                        disabled={busyKey === `role:${member.userId}`}
+                        onChange={(event) =>
+                          void updateMemberRole(
+                            member.userId,
+                            event.target.value as TeamRole
+                          )
+                        }
+                      >
+                        {options.map((role) => (
+                          <option key={role} value={role}>{formatTeamRole(role)}</option>
+                        ))}
+                      </SelectField>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={busyKey === `remove:${member.userId}`}
+                        onClick={() => void removeMember(member.userId)}
+                      >
+                        Remove
+                      </Button>
+                    </>
                   ) : (
-                    <span className="w-fit rounded-full border border-border px-2 py-1 text-[11px] text-muted-foreground">
-                      {formatTeamRole(member.role)}
-                    </span>
-                  )}
-                  {canEdit && (
-                    <button
+                    <Chip>{formatTeamRole(member.role)}</Chip>
+                  )
+                }
+              />
+            );
+          })}
+        </SettingsCard>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Pending invites"
+        count={invites.length > 0 ? invites.length : undefined}
+        description="Unused invitation links for this team."
+      >
+        <SettingsCard>
+          {invites.length === 0 && (
+            <SettingsRow
+              label={<span className="font-normal text-[var(--text-3)]">No pending invites.</span>}
+            />
+          )}
+          {invites.map((invite) => (
+            <SettingsRow
+              key={invite.id}
+              stack
+              lead={<StatusDot tone="warn" />}
+              label={invite.email}
+              description={`${formatTeamRole(invite.role)} · expires ${formatDate(invite.expiresAt)}`}
+              end={
+                canManageMembers ? (
+                  <>
+                    <Button
                       type="button"
-                      disabled={busyKey === `remove:${member.userId}`}
-                      onClick={() => void removeMember(member.userId)}
-                      className="border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
+                      variant="ghost"
+                      size="sm"
+                      disabled={busyKey === `resend:${invite.id}`}
+                      onClick={() => void mutateInvite(invite.id, "resend")}
                     >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+                      Resend
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={busyKey === `revoke:${invite.id}`}
+                      onClick={() => void mutateInvite(invite.id, "revoke")}
+                    >
+                      Revoke
+                    </Button>
+                  </>
+                ) : (
+                  <Chip>Pending</Chip>
+                )
+              }
+            />
+          ))}
+        </SettingsCard>
+      </SettingsSection>
 
       {membersData?.viewer.role === "owner" && (
-        <section className="rounded-lg border border-border/60 bg-card">
-          <div className="px-5 pt-5 pb-2">
-            <div className="ui-section-title">Ownership</div>
-            <div className="ui-section-caption">
-              Transfer owner permissions to an existing admin.
-            </div>
-          </div>
-          <div className="grid gap-2 px-5 pb-5 md:grid-cols-[1fr_auto]">
-            <select
-              value={nextOwnerUserId}
-              onChange={(event) => setNextOwnerUserId(event.target.value)}
-              className="border border-border bg-input px-3 py-2 text-sm text-foreground"
-            >
-              <option value="">Select an admin</option>
-              {ownerTransferCandidates.map((member) => (
-                <option key={member.userId} value={member.userId}>
-                  {member.name ||
-                    member.username ||
-                    member.email ||
-                    member.userId}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              disabled={busyKey === "transfer-owner" || !nextOwnerUserId}
-              onClick={() => void transferOwnership()}
-              className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary disabled:opacity-50"
-            >
-              {busyKey === "transfer-owner" ? "Transferring..." : "Transfer"}
-            </button>
-          </div>
-        </section>
-      )}
-
-      <section className="rounded-lg border border-border/60 bg-card">
-        <div className="px-5 pt-5 pb-2">
-          <div className="ui-section-title">Pending Invites</div>
-          <div className="ui-section-caption">Unused invitation links for this team.</div>
-        </div>
-        <div className="divide-y divide-border">
-          {(membersData?.invites ?? []).length === 0 && (
-            <div className="p-4 text-sm text-muted-foreground">No pending invites.</div>
-          )}
-          {(membersData?.invites ?? []).map((invite) => (
-            <div key={invite.id} className="grid gap-3 p-3 md:grid-cols-[1fr_120px_auto] md:items-center">
-              <div className="min-w-0">
-                <div className="truncate text-sm text-foreground">{invite.email}</div>
-                <div className="mt-1 text-[11px] text-muted-foreground">
-                  {formatTeamRole(invite.role)} · expires {formatDate(invite.expiresAt)}
-                </div>
-              </div>
-              <span className="w-fit rounded-full border border-border px-2 py-1 text-[11px] text-muted-foreground">
-                pending
+        <SettingsSection
+          title="Ownership"
+          description="Transfer owner permissions to an existing admin."
+        >
+          <SettingsCard>
+            <SettingsForm>
+              <Field label="New owner">
+                <SelectField
+                  className="w-full [&>select]:h-8 [&>select]:w-full"
+                  value={nextOwnerUserId}
+                  onChange={(event) => setNextOwnerUserId(event.target.value)}
+                >
+                  <option value="">Select an admin</option>
+                  {ownerTransferCandidates.map((member) => (
+                    <option key={member.userId} value={member.userId}>
+                      {memberLabel(member)}
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+              <span className="app-set-form-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="h-8"
+                  disabled={busyKey === "transfer-owner" || !nextOwnerUserId}
+                  onClick={() => void transferOwnership()}
+                >
+                  {busyKey === "transfer-owner" ? "Transferring..." : "Transfer"}
+                </Button>
               </span>
-              {canManageMembers && (
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void mutateInvite(invite.id, "resend")}
-                    className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary"
-                  >
-                    Resend
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void mutateInvite(invite.id, "revoke")}
-                    className="border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
-                  >
-                    Revoke
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
+            </SettingsForm>
+          </SettingsCard>
+        </SettingsSection>
+      )}
+    </>
   );
 }

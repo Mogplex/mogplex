@@ -7,6 +7,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { isCurrentControlSandbox } from "@/lib/control/sandbox-presentation"
 import { Button } from "@/components/ui/button"
+import { SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
+import { StatusDot } from "@/components/kit/status-dot"
 import { fetchJsonObject } from "@/lib/client-fetch"
 import { getActiveTeamRequestHeaders } from "@/lib/active-team-request"
 import type { SandboxListRecord } from "@/lib/sandbox/collection/_lib/types"
@@ -26,7 +28,7 @@ function SandboxPicker({ options, selected, disabled, onSelect }: {
   const selectedOption = options.find(option => option.id === selected)
   return <Popover open={open && !disabled} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
-      <Button id="signing-sandbox" type="button" variant="outline" role="combobox" aria-label="Sandbox to check" aria-describedby="signing-sandbox-value" aria-expanded={open && !disabled} disabled={disabled} className="h-auto min-h-9 w-full min-w-0 justify-between gap-2 bg-secondary text-left">
+      <Button id="signing-sandbox" type="button" variant="outline" role="combobox" aria-label="Sandbox to check" aria-describedby="signing-sandbox-value" aria-expanded={open && !disabled} disabled={disabled} className="h-auto min-h-8 w-full min-w-0 justify-between gap-2 rounded-lg text-left text-[13px]">
         <span id="signing-sandbox-value" className="min-w-0 whitespace-normal break-words">{selectedOption?.label ?? "Choose a sandbox"}</span>
         <NavArrowDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </Button>
@@ -93,23 +95,36 @@ export function WorkspaceSigningCheck({ fingerprint }: { fingerprint: string | n
     } finally { setBusy(false) }
   }
 
-  return <div className="space-y-3 border-t border-border pt-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h3 className="text-sm font-medium">Sandbox signing</h3><p className="text-xs text-muted-foreground">{visibleResult?.status === "verified" ? "Verified in the selected sandbox" : "Not verified in a sandbox"}</p></div>
-      {!choosing && <Button variant="outline" onClick={() => setChoosing(true)}>Verify signing</Button>}
-    </div>
-    <p className="text-xs leading-5 text-muted-foreground">A sandbox is the environment where Git runs for a repository. Verify its signing setup with a temporary commit; your repository stays unchanged.</p>
-    {choosing && <div className="space-y-3">
-      {selectionUnavailable && <p role="status" className="text-sm text-muted-foreground">Your selected sandbox is no longer available. {busy ? "Waiting for the current check to finish." : "Choose another to verify."}</p>}
-      {loadError ? <div role="alert" className="text-sm text-destructive">Could not load sandboxes. <Button variant="outline" onClick={() => void mutate()}>Try again</Button></div>
-        : !data ? <p role="status" className="text-sm text-muted-foreground">Loading sandboxes…</p>
-        : currentSandboxes.length === 0 ? <p className="text-sm text-muted-foreground">No available sandboxes. Launch a sandbox from a repository to verify signing.</p>
-        : <><label className="block text-xs font-medium" htmlFor="signing-sandbox">Sandbox to check</label>
-          <SandboxPicker options={options.map(option => ({ ...option, label: option.label + (labelCounts.get(option.label)! > 1 ? ` · ${option.id.slice(0, 8)}` : "") }))} selected={selectedSandbox?.id ?? ""} disabled={busy}
-            onSelect={id => { setSelected(id); setSelectionUnavailable(false); setResult(null); setError(null) }} />
-          <Button variant="outline" disabled={!selectedSandbox || busy} onClick={() => void verify()}>{busy ? "Verifying…" : "Verify selected sandbox"}</Button></>}
-      {visibleResult && <div role="status" className="rounded-md border border-border bg-secondary p-3 text-sm leading-5">{visibleResult.message}{visibleResult.checkedAt && <p className="mt-1 text-xs text-muted-foreground">Checked {new Date(visibleResult.checkedAt).toLocaleString()}. Recheck after changing sandbox settings.</p>}</div>}
-      {error && selectedSandbox && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    </div>}
-  </div>
+  const verified = visibleResult?.status === "verified"
+  return (
+    <SettingsSection
+      title="Sandbox signing"
+      description="A sandbox is the environment where Git runs for a repository. Verify its signing setup with a temporary commit; your repository stays unchanged."
+    >
+      <SettingsCard>
+        <SettingsRow
+          lead={<StatusDot tone={verified ? "ok" : "empty"} />}
+          label={verified ? "Verified in the selected sandbox" : "Not verified in a sandbox"}
+          description={verified ? "The selected sandbox signed a test commit with the saved key." : "Pick a sandbox and run a test commit to confirm signing works there."}
+          end={!choosing ? <Button variant="secondary" size="sm" onClick={() => setChoosing(true)}>Verify signing</Button> : undefined}
+        />
+        {choosing && <div className="app-set-attach flex flex-col gap-3">
+          {selectionUnavailable && <p role="status" className="app-set-row-desc m-0">Your selected sandbox is no longer available. {busy ? "Waiting for the current check to finish." : "Choose another to verify."}</p>}
+          {loadError ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">Could not load sandboxes. <Button variant="secondary" size="sm" onClick={() => void mutate()}>Try again</Button></div>
+            : !data ? <p role="status" className="app-set-row-desc m-0">Loading sandboxes…</p>
+            : currentSandboxes.length === 0 ? <p className="app-set-row-desc m-0">No available sandboxes. Launch a sandbox from a repository to verify signing.</p>
+            : <>
+              <label className="app-field-label" htmlFor="signing-sandbox">Sandbox to check</label>
+              <SandboxPicker options={options.map(option => ({ ...option, label: option.label + (labelCounts.get(option.label)! > 1 ? ` · ${option.id.slice(0, 8)}` : "") }))} selected={selectedSandbox?.id ?? ""} disabled={busy}
+                onSelect={id => { setSelected(id); setSelectionUnavailable(false); setResult(null); setError(null) }} />
+              <div className="flex justify-end">
+                <Button variant="secondary" size="sm" disabled={!selectedSandbox || busy} onClick={() => void verify()}>{busy ? "Verifying…" : "Verify selected sandbox"}</Button>
+              </div>
+            </>}
+          {visibleResult && <SettingsNote role="status" lead={<StatusDot tone={verified ? "ok" : "warn"} />}>{visibleResult.message}{visibleResult.checkedAt && <span className="app-set-row-desc mt-1 block">Checked {new Date(visibleResult.checkedAt).toLocaleString()}. Recheck after changing sandbox settings.</span>}</SettingsNote>}
+          {error && selectedSandbox && <p role="alert" className="m-0 text-sm text-destructive">{error}</p>}
+        </div>}
+      </SettingsCard>
+    </SettingsSection>
+  )
 }

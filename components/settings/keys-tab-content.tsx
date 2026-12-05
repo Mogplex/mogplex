@@ -1,8 +1,19 @@
 "use client";
 
-import { PROVIDERS } from "./team-settings-types";
+import { Fragment, useState } from "react";
+import { Plus } from "iconoir-react";
+import {
+  SettingsCard,
+  SettingsForm,
+  SettingsNote,
+  SettingsRow,
+  SettingsSection,
+} from "@/components/kit/settings";
+import { StatusDot } from "@/components/kit/status-dot";
+import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import type { Provider } from "@/lib/vault";
+import { PROVIDERS } from "./team-settings-types";
 
 type KeysTabContentProps = {
   keysError: Error | undefined;
@@ -25,35 +36,80 @@ export function KeysTabContent({
   saveProviderKey,
   deleteProviderKey,
 }: KeysTabContentProps) {
+  const [editing, setEditing] = useState<Provider | null>(null);
+  const configuredCount = PROVIDERS.filter((provider) =>
+    configuredProviders.has(provider.id)
+  ).length;
   return (
-    <section className="rounded-lg border border-border/60 bg-card">
-      <div className="px-5 pt-5 pb-2">
-        <div className="ui-section-title">Team Keys</div>
-        <div className="ui-section-caption">Shared provider keys are preferred over personal keys inside this team.</div>
-      </div>
-      <div className="grid gap-3 px-5 pb-5 md:grid-cols-2">
-        {keysError && <div className="text-sm text-destructive">Unable to load keys.</div>}
+    <SettingsSection
+      title="Team keys"
+      description="Shared provider keys are preferred over personal keys inside this team."
+      meta={`${configuredCount} of ${PROVIDERS.length} set`}
+    >
+      {keysError && (
+        <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>
+          Unable to load keys.
+        </SettingsNote>
+      )}
+      <SettingsCard>
         {PROVIDERS.map((provider) => {
           const configured = configuredProviders.has(provider.id);
+          const busy = busyKey === `key:${provider.id}`;
+          const open = editing === provider.id;
           return (
-            <div key={provider.id} className="rounded-lg border border-border bg-background/60 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-sm font-medium text-foreground">{provider.label}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">
-                    {configured ? "Set for this team" : "Not set"}
-                  </div>
-                </div>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] ${configured ? "bg-accent-green/10 text-accent-green" : "bg-secondary text-muted-foreground"}`}>
-                  {configured ? "Set" : "Empty"}
-                </span>
-              </div>
-              {canManageKeys && (
-                <div className="mt-3 flex gap-2">
+            <Fragment key={provider.id}>
+              <SettingsRow
+                stack
+                lead={<StatusDot tone={configured ? "ok" : "empty"} />}
+                label={provider.label}
+                description={configured ? "Set for this team" : "Not set"}
+                end={
+                  canManageKeys ? (
+                    configured ? (
+                      <>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          aria-expanded={open}
+                          disabled={busy}
+                          onClick={() => setEditing(open ? null : provider.id)}
+                        >
+                          Replace
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void deleteProviderKey(provider.id)}
+                        >
+                          {busy ? "..." : "Remove"}
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        aria-expanded={open}
+                        disabled={busy}
+                        onClick={() => setEditing(open ? null : provider.id)}
+                      >
+                        <Plus aria-hidden="true" />
+                        Add key
+                      </Button>
+                    )
+                  ) : undefined
+                }
+              />
+              {open && canManageKeys && (
+                <SettingsForm attach>
                   <PasswordInput
                     label={`${provider.label} API key`}
-                    containerClassName="flex-1"
+                    containerClassName="min-w-0 flex-1"
                     type="password"
+                    autoFocus
                     previewable={!configured || !!keyInputs[provider.id]}
                     value={keyInputs[provider.id] ?? ""}
                     onChange={(event) =>
@@ -62,33 +118,38 @@ export function KeysTabContent({
                         [provider.id]: event.target.value,
                       }))
                     }
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && keyInputs[provider.id]?.trim()) {
+                        void saveProviderKey(provider.id);
+                        setEditing(null);
+                      }
+                    }}
                     placeholder={provider.placeholder}
-                    className="h-auto border border-border bg-input px-3 py-2 text-sm text-foreground"
+                    className="app-input h-8 w-full font-mono"
                   />
-                  <button
-                    type="button"
-                    disabled={busyKey === `key:${provider.id}`}
-                    onClick={() => void saveProviderKey(provider.id)}
-                    className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary disabled:opacity-50"
-                  >
-                    Save
-                  </button>
-                  {configured && (
-                    <button
+                  <span className="app-set-form-actions">
+                    <Button type="button" variant="ghost" size="sm" className="h-8" onClick={() => setEditing(null)}>
+                      Cancel
+                    </Button>
+                    <Button
                       type="button"
-                      disabled={busyKey === `key:${provider.id}`}
-                      onClick={() => void deleteProviderKey(provider.id)}
-                      className="border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
+                      size="sm"
+                      className="h-8"
+                      disabled={busy || !keyInputs[provider.id]?.trim()}
+                      onClick={() => {
+                        void saveProviderKey(provider.id);
+                        setEditing(null);
+                      }}
                     >
-                      Delete
-                    </button>
-                  )}
-                </div>
+                      {busy ? "Saving…" : "Save key"}
+                    </Button>
+                  </span>
+                </SettingsForm>
               )}
-            </div>
+            </Fragment>
           );
         })}
-      </div>
-    </section>
+      </SettingsCard>
+    </SettingsSection>
   );
 }

@@ -48,7 +48,6 @@ test("repositories without the GitHub App stay out of the list and can be remove
     name: "Not connected repositories",
   });
   await expect(notice.getByText("2 repositories not connected")).toBeVisible();
-  await notice.getByText("Show repositories").click();
   // An owner with the App installed is told the repository isn't selected,
   // not that the App is missing.
   await expect(

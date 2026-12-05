@@ -166,11 +166,8 @@ test("personal Billing shows capacity and reviews an add-on change", async ({
   expect(headings.slice(0, 2)).toEqual(["Plus", "Add inference credit"]);
   await expect(page.getByText("7 of 35")).toHaveCount(0);
   await expect(page.getByText("2.3 GB of 5 GB")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Usage", exact: true }).click();
+  // Usage is part of the same page, below the add-ons.
   await expect(page.getByText(/Code review .*#285/)).toBeVisible();
-  await page
-    .getByRole("tab", { name: "Billing Settings", exact: true })
-    .click();
 
   const inferenceCheckout = page.waitForRequest(
     "**/api/billing/hosted-usage/checkout"

@@ -113,6 +113,12 @@ export async function mockSettingsPageData(
 
 export async function readSearchInputTheme(page: Page) {
   return page.getByPlaceholder("Search repositories…").evaluate((element) => {
+    // Kit surfaces are translucent washes over the page, so paint every
+    // ancestor's background first and read the composited pixel.
+    const backdrop: string[] = [];
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      backdrop.unshift(getComputedStyle(node).backgroundColor);
+    }
     const readColor = (value: string) => {
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d");
@@ -125,6 +131,11 @@ export async function readSearchInputTheme(page: Page) {
       if (context.fillStyle !== normalized) {
         throw new Error(`Canvas could not parse theme color: ${value}`);
       }
+      for (const layer of backdrop) {
+        context.fillStyle = layer;
+        context.fillRect(0, 0, 1, 1);
+      }
+      context.fillStyle = value;
       context.fillRect(0, 0, 1, 1);
       const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
       return {
@@ -133,8 +144,10 @@ export async function readSearchInputTheme(page: Page) {
       };
     };
 
+    // The kit search field paints its background on the wrapper, not the input.
+    const surface = element.closest(".app-search") ?? element;
     const styles = getComputedStyle(element);
-    const rawBackground = styles.backgroundColor;
+    const rawBackground = getComputedStyle(surface).backgroundColor;
     const rawForeground = styles.color;
     const background = readColor(rawBackground);
     const foreground = readColor(rawForeground);

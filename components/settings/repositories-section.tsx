@@ -3,8 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Chip, SearchField, SelectField, Toolbar } from "@/components/kit/controls";
+import { EmptyState } from "@/components/kit/empty-state";
+import { PageHead } from "@/components/kit/page-head";
+import { SettingsCard, SettingsNote, SettingsSection } from "@/components/kit/settings";
+import { StatusDot } from "@/components/kit/status-dot";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   ProjectSettingsDrawer,
   type ProjectSettingsTab,
@@ -118,122 +122,125 @@ export function RepositoriesSection() {
   const { githubSetup } = admin;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {githubSetup.canSyncRepos ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={admin.syncing}
-            onClick={() =>
-              void admin
-                .sync()
-                .then(() => context.refreshInstallations())
-                .catch(() => undefined)
-            }
-          >
-            {admin.syncing ? "Syncing…" : "Sync GitHub"}
-          </Button>
-        ) : githubSetup.primaryAction ? (
-          <Button asChild variant="outline" size="sm">
-            <a
-              href={githubSetup.primaryAction.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
-                trackActivation("github_connect_started", {
-                  source: "settings_repositories",
-                  connection_mode:
-                    githubSetup.primaryAction?.kind === "connect" ? "oauth" : "app",
-                })
-              }
+    <>
+      <PageHead
+        title="Repositories"
+        description="Repositories the Mogplex GitHub App can see, grouped by owner."
+        keepActions
+        actions={
+          <>
+            {context.lastSyncedAt ? (
+              <span
+                className="app-meta"
+                title={new Date(context.lastSyncedAt).toLocaleString()}
+              >
+                Last synced {timeAgo(context.lastSyncedAt)}
+              </span>
+            ) : null}
+            <Button asChild variant="ghost" size="sm">
+              <Link href={scopedHref(scope, "/sandboxes")}>Manage sandboxes</Link>
+            </Button>
+            {githubSetup.canSyncRepos ? (
+              <Button
+                type="button"
+                size="sm"
+                disabled={admin.syncing}
+                onClick={() =>
+                  void admin
+                    .sync()
+                    .then(() => context.refreshInstallations())
+                    .catch(() => undefined)
+                }
+              >
+                {admin.syncing ? "Syncing…" : "Sync GitHub"}
+              </Button>
+            ) : githubSetup.primaryAction ? (
+              <Button asChild size="sm">
+                <a
+                  href={githubSetup.primaryAction.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackActivation("github_connect_started", {
+                      source: "settings_repositories",
+                      connection_mode:
+                        githubSetup.primaryAction?.kind === "connect" ? "oauth" : "app",
+                    })
+                  }
+                >
+                  {githubSetup.primaryAction.label}
+                </a>
+              </Button>
+            ) : null}
+          </>
+        }
+      >
+        <Toolbar>
+          <SearchField
+            label="Search repositories"
+            value={search}
+            onChange={setSearch}
+            placeholder="Search repositories…"
+          />
+          {owners.length > 1 ? (
+            <SelectField
+              label="Owner"
+              value={owner}
+              onChange={(event) => setOwner(event.target.value)}
             >
-              {githubSetup.primaryAction.label}
-            </a>
-          </Button>
-        ) : null}
-        <Button asChild variant="ghost" size="sm">
-          <Link href={scopedHref(scope, "/sandboxes")}>Manage sandboxes</Link>
-        </Button>
-        {context.lastSyncedAt ? (
-          <span
-            className="text-muted-foreground text-xs"
-            title={new Date(context.lastSyncedAt).toLocaleString()}
-          >
-            Last synced {timeAgo(context.lastSyncedAt)}
-          </span>
-        ) : null}
-      </div>
+              <option value="all">All owners</option>
+              {owners.map((login) => (
+                <option key={login} value={login}>
+                  {login}
+                </option>
+              ))}
+            </SelectField>
+          ) : null}
+          {owner !== "all" && ownerRepos.length > 0 ? (
+            <ConfirmRemoveButton
+              label={removingLabel ?? `Remove all from ${owner}`}
+              ariaLabel={`Remove all from ${owner}`}
+              title={`Remove all ${ownerRepos.length} ${ownerRepos.length === 1 ? "repository" : "repositories"} from ${owner}?`}
+              confirmLabel={`Remove ${ownerRepos.length} ${ownerRepos.length === 1 ? "repository" : "repositories"}`}
+              disabled={admin.removingOwner}
+              onConfirm={() =>
+                void admin.removeRepos(ownerRepos, `Hidden from ${owner}.`)
+              }
+            />
+          ) : null}
+          {removed.length > 0 ? (
+            <Chip
+              className="ml-auto"
+              pressed={showRemoved}
+              onClick={() => setShowRemoved((current) => !current)}
+            >
+              {showRemoved ? "Hide removed" : `Show removed (${removed.length})`}
+            </Chip>
+          ) : null}
+        </Toolbar>
+      </PageHead>
       {admin.syncError ? (
-        <p role="alert" className="text-destructive text-xs">
+        <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />}>
           {admin.syncError}
-        </p>
+        </SettingsNote>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          aria-label="Search repositories"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search repositories…"
-          className="h-8 w-full text-xs sm:w-64"
-        />
-        {owners.length > 1 ? (
-          <select
-            aria-label="Owner"
-            value={owner}
-            onChange={(event) => setOwner(event.target.value)}
-            className="border-border bg-secondary h-8 rounded border px-2 text-xs"
-          >
-            <option value="all">All owners</option>
-            {owners.map((login) => (
-              <option key={login} value={login}>
-                {login}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        {owner !== "all" && ownerRepos.length > 0 ? (
-          <ConfirmRemoveButton
-            label={removingLabel ?? `Remove all from ${owner}`}
-            ariaLabel={`Remove all from ${owner}`}
-            title={`Remove all ${ownerRepos.length} ${ownerRepos.length === 1 ? "repository" : "repositories"} from ${owner}?`}
-            confirmLabel={`Remove ${ownerRepos.length} ${ownerRepos.length === 1 ? "repository" : "repositories"}`}
-            disabled={admin.removingOwner}
-            onConfirm={() =>
-              void admin.removeRepos(ownerRepos, `Hidden from ${owner}.`)
-            }
-          />
-        ) : null}
-        {removed.length > 0 ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-pressed={showRemoved}
-            onClick={() => setShowRemoved((current) => !current)}
-          >
-            {showRemoved ? "Hide removed" : `Show removed (${removed.length})`}
-          </Button>
-        ) : null}
-      </div>
-
       {admin.loadError ? (
-        <p role="alert" className="text-destructive text-xs">
+        <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />} className="mt-4">
           {admin.loadError}
-        </p>
+        </SettingsNote>
       ) : admin.isLoading ? (
-        <SkeletonList label="Loading repositories" rowClassName="h-12 rounded-md" />
+        <SkeletonList label="Loading repositories" rowClassName="h-11 rounded-lg" className="mt-4" />
       ) : (
         connected.length === 0 ? (
-          <p className="border-border text-muted-foreground rounded-md border px-3 py-4 text-xs">
-            {query || owner !== "all"
-              ? "No connected repositories match."
-              : "No connected repositories yet. Sync GitHub to import them."}
-          </p>
+          <SettingsCard className="mt-4">
+            <EmptyState
+              title={query || owner !== "all" ? "No connected repositories match." : "No connected repositories yet."}
+              text={query || owner !== "all" ? "Clear the search or pick another owner." : "Sync GitHub to import them."}
+            />
+          </SettingsCard>
         ) : (
-          <div aria-label="Connected repositories" role="region" className="space-y-4">
+          <div aria-label="Connected repositories" role="region">
             {groupDetails.map(
               (group) => (
                 <RepositoryOwnerGroup
@@ -279,12 +286,15 @@ export function RepositoriesSection() {
       ) : null}
 
       {showRemoved && removed.length > 0 ? (
-        <section className="space-y-2">
-          <h2 className="ui-section-title">Removed repositories</h2>
-          <ul aria-label="Removed repositories" className="border-border rounded-md border">
+        <SettingsSection
+          title="Removed repositories"
+          count={removed.length}
+          description="Hidden from Command Center and project pickers. Restore one to bring it back."
+        >
+          <SettingsCard as="ul" aria-label="Removed repositories">
             {removed.map((repo) => renderRow(repo))}
-          </ul>
-        </section>
+          </SettingsCard>
+        </SettingsSection>
       ) : null}
 
       {/* Control mounts this provider in its shell; Settings needs its own
@@ -297,6 +307,6 @@ export function RepositoriesSection() {
           onClose={() => setSettingsRepoId(null)}
         />
       </SandboxLaunchProvider>
-    </div>
+    </>
   );
 }

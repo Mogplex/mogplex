@@ -12,6 +12,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { OpenNewWindow } from "iconoir-react";
+import { SettingsRow } from "@/components/kit/settings";
+import { StatusDot } from "@/components/kit/status-dot";
 import { Button } from "@/components/ui/button";
 import type { Repo } from "@/lib/types";
 
@@ -43,7 +45,7 @@ export function ConfirmRemoveButton({
           size="sm"
           aria-label={ariaLabel}
           disabled={disabled}
-          className="text-destructive hover:text-destructive"
+          className="text-[var(--bad)] hover:text-[var(--bad)]"
         >
           {label}
         </Button>
@@ -87,22 +89,27 @@ export function RepositoryRow({
 }) {
   const removed = Boolean(repo.is_hidden);
   return (
-    <li className="border-border flex items-center justify-between gap-3 border-b px-3 py-2 last:border-b-0">
-      <a
-        href={`https://github.com/${repo.full_name}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Open ${repo.full_name} on GitHub`}
-        className="group text-foreground flex min-w-0 items-center gap-1.5 text-sm hover:underline"
-      >
-        <span className="truncate">{label}</span>
-        <OpenNewWindow
-          aria-hidden="true"
-          className="text-muted-foreground size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-        />
-      </a>
-      <div className="flex shrink-0 items-center gap-1">
-        {removed ? (
+    <SettingsRow
+      as="li"
+      lead={<StatusDot tone={removed ? "empty" : "ok"} />}
+      label={
+        <a
+          href={`https://github.com/${repo.full_name}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${repo.full_name} on GitHub`}
+          className="group inline-flex max-w-full items-center gap-1.5 hover:underline"
+        >
+          <span className="truncate">{label}</span>
+          <OpenNewWindow
+            aria-hidden="true"
+            className="size-3 shrink-0 text-[var(--text-4)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          />
+        </a>
+      }
+      description={label === repo.full_name ? undefined : repo.full_name}
+      end={
+        removed ? (
           <Button
             type="button"
             variant="ghost"
@@ -133,8 +140,8 @@ export function RepositoryRow({
               onConfirm={() => onToggle(repo)}
             />
           </>
-        )}
-      </div>
-    </li>
+        )
+      }
+    />
   );
 }
