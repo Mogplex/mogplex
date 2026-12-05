@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Chip } from "@/components/kit/controls";
 import {
   DataCell,
@@ -57,6 +57,8 @@ export function AuditTabContent({
   const [older, setOlder] = useState<OlderPages | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState<string | null>(null);
+  // Bumped by Show newest so a page that lands afterwards is ignored.
+  const pagingRunRef = useRef(0);
 
   const liveFirstPage = auditData?.events ?? [];
   const firstPage = older ? older.firstPage : liveFirstPage;
@@ -68,6 +70,7 @@ export function AuditTabContent({
 
   async function loadOlder() {
     if (!nextCursor) return;
+    const run = pagingRunRef.current;
     setLoadingOlder(true);
     setOlderError(null);
     try {
@@ -75,16 +78,25 @@ export function AuditTabContent({
         teamId,
         `/api/teams/${teamId}/audit-events?cursor=${encodeURIComponent(nextCursor)}`
       );
+      if (run !== pagingRunRef.current) return;
       setOlder((current) => ({
         firstPage: current?.firstPage ?? liveFirstPage,
         events: [...(current?.events ?? []), ...page.events],
         nextCursor: page.nextCursor,
       }));
     } catch (cause) {
+      if (run !== pagingRunRef.current) return;
       setOlderError(cause instanceof Error ? cause.message : "Unable to load older events");
     } finally {
-      setLoadingOlder(false);
+      if (run === pagingRunRef.current) setLoadingOlder(false);
     }
+  }
+
+  function showNewest() {
+    pagingRunRef.current += 1;
+    setOlder(null);
+    setOlderError(null);
+    setLoadingOlder(false);
   }
 
   return (
@@ -103,7 +115,7 @@ export function AuditTabContent({
           role="status"
           lead={<StatusDot tone="info" />}
           actions={
-            <Button type="button" variant="secondary" size="sm" onClick={() => setOlder(null)}>
+            <Button type="button" variant="secondary" size="sm" onClick={showNewest}>
               Show newest
             </Button>
           }
