@@ -39,7 +39,8 @@ test("Slack login redirect keeps the validated token inside a same-origin next p
 });
 
 test("a successful Slack link renders the status notice with both ways out instead of redirecting", async () => {
-  const { SlackLinkedNotice } = await loadSlackLinkPage();
+  const { SlackLinkedNotice } =
+    await import("../../components/auth/slack-linked-notice");
   const html = renderToStaticMarkup(
     createElement(SlackLinkedNotice, { signedInEmail: "person@example.com" })
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthNotice } from "@/components/auth/auth-notice";
+import { SlackLinkedNotice } from "@/components/auth/slack-linked-notice";
 import { Button } from "@/components/ui/button";
 import { getProfileId } from "@/lib/auth";
 import { loadSignedInEmail } from "@/lib/auth/signed-in-email";
@@ -102,27 +102,3 @@ export default async function SlackLinkPage({
   return <SlackLinkedNotice signedInEmail={await loadSignedInEmail(userId)} />;
 }
 
-export function SlackLinkedNotice({
-  signedInEmail,
-}: {
-  signedInEmail: string | null;
-}) {
-  return (
-    <AuthNotice
-      title="Slack linked"
-      text="Your Slack account is linked to Mogplex. Return to Slack to continue, or open your connections to see the workspace."
-      signedInEmail={signedInEmail}
-      action={
-        <>
-          <Button asChild size="lg">
-            <a href="slack://open">Return to Slack</a>
-          </Button>
-          <Button asChild size="lg" variant="ghost">
-            {/* The proxy resolves this path to the personal scope. */}
-            <Link href="/connections">Open connections</Link>
-          </Button>
-        </>
-      }
-    />
-  );
-}
