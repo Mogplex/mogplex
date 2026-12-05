@@ -160,6 +160,20 @@ test.describe("auth shell on desktop", () => {
     await expect(page.locator(".mpx-landing")).toHaveCount(0);
   });
 
+  test("notFound() inside the shell keeps the shell and shows the kit empty state", async ({
+    page,
+  }) => {
+    await enableScopedE2EAuth(page);
+    // The shell streams, so the status is already sent when notFound() runs;
+    // what matters is the boundary that renders.
+    await page.goto(scopedPath("settings/no-such-section"));
+    await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Page not found" })
+    ).toBeVisible();
+    await expect(page.locator(".auth-panel")).toHaveCount(0);
+  });
+
   test("the create-team form keeps its labels and slug help inside the panel", async ({
     page,
   }) => {

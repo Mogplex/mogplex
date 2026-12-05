@@ -87,5 +87,14 @@ test("the pre-paint theme script resolves storage, then the cookie, then the sys
     }),
     true
   );
+  // A stored "system" wins over the cookie, as in next-themes.
+  assert.equal(
+    await runPrepaintScript({
+      stored: "system",
+      cookie: "dark",
+      systemDark: false,
+    }),
+    false
+  );
   assert.equal(await runPrepaintScript({ systemDark: false }), false);
 });
