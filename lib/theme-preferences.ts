@@ -60,3 +60,13 @@ export function applyThemePreference(preference: ThemePreference) {
 
   return resolvedTheme;
 }
+
+/**
+ * Inline script for a document that renders without the theme provider (the
+ * global error boundary). Same resolution as next-themes in the root layout:
+ * the stored preference (including "system") wins, the theme cookie the
+ * layout passes as the default applies only when storage is empty, and
+ * "system" or nothing follows the system preference. Runs before first
+ * paint so a dark preference never flashes light.
+ */
+export const PREPAINT_THEME_SCRIPT = `(function(){try{var k=${JSON.stringify(THEME_STORAGE_KEY)};var c=${JSON.stringify(THEME_COOKIE_NAME)};var t=null;try{t=localStorage.getItem(k)}catch(e){}if(!t){var m=document.cookie.match(new RegExp("(?:^|; )"+c+"=([^;]*)"));t=m?decodeURIComponent(m[1]):null}var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}})()`;

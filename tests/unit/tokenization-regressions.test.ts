@@ -46,10 +46,18 @@ test("tokenized shadows preserve semantic shadow tokens", async () => {
   assert.match(theme, /--shadow-app-panel: var\(--app-shadow-panel\)/);
 });
 
-test("global error keeps semantic tokens in their dark scope", async () => {
+test("global error sets the theme scope before first paint", async () => {
   const globalError = await readFile(globalErrorUrl, "utf8");
 
-  assert.match(globalError, /<html className="dark" lang="en">/);
+  // The boundary replaces the root layout, so it owns the theme class: an
+  // inline script in <head> resolves it before paint instead of a forced
+  // "dark" that was wrong for light users.
+  assert.match(globalError, /<html lang="en" suppressHydrationWarning>/);
+  assert.match(
+    globalError,
+    /<script dangerouslySetInnerHTML=\{\{ __html: PREPAINT_THEME_SCRIPT \}\} \/>/
+  );
+  assert.match(globalError, /import "\.\/globals\.css";/);
 });
 
 test("Monaco and ASCII token failures surface visible component errors", async () => {

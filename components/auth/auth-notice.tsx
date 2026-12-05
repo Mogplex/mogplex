@@ -15,6 +15,7 @@ export function AuthNotice({
   title,
   text,
   code,
+  meta,
   action,
   children,
   signedInEmail,
@@ -26,7 +27,10 @@ export function AuthNotice({
   role?: "alert" | "status" | null;
   title: ReactNode;
   text: ReactNode;
+  /** Shown as `code · value` in mono under the paragraph. */
   code?: string;
+  /** A full mono line when the label is not "code" (a path, a reference). */
+  meta?: ReactNode;
   action?: ReactNode;
   children?: ReactNode;
   signedInEmail?: string | null;
@@ -45,6 +49,7 @@ export function AuthNotice({
       testId={testId}
     >
       {code ? <p className="auth-code">code · {code}</p> : null}
+      {meta ? <p className="auth-code">{meta}</p> : null}
       {children}
       {action ? <div className="auth-actions">{action}</div> : null}
     </AuthShell>

@@ -2,7 +2,7 @@
 // header, the 400px panel, 40px fields and pills, the notice template and
 // the phone frame. Everything renders without a database.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { enableScopedE2EAuth } from "./helpers/auth";
+import { enableScopedE2EAuth, scopedPath } from "./helpers/auth";
 
 async function px(locator: Locator, property: string): Promise<number> {
   return locator.evaluate(
@@ -135,6 +135,47 @@ test.describe("auth shell on desktop", () => {
         .locator(".auth-panel[role='alert']")
         .getByRole("heading", { name: "Connection request unavailable" })
     ).toBeVisible();
+  });
+
+  test("an unknown path lands on the notice template with the path and two ways out", async ({
+    page,
+  }) => {
+    // Signed out, a non-public unknown path redirects to /login (public
+    // subtrees such as /pricing/anything render this page too); this is what
+    // a signed-in person sees for a path that matches no route.
+    await enableScopedE2EAuth(page);
+    const path = scopedPath("this/path/does/not/exist");
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    const alert = page.locator(".auth-panel[role='alert']");
+    await expect(
+      alert.getByRole("heading", { level: 1, name: "Page not found" })
+    ).toBeVisible();
+    await expect(alert.getByText(`path · ${path}`)).toBeVisible();
+    await expect(
+      alert.getByRole("link", { name: "Return to Mogplex" })
+    ).toBeVisible();
+    await expect(alert.getByRole("link", { name: "Sign in" })).toBeVisible();
+    expect(await width(alert)).toBe(400);
+    await expect(page.locator(".mpx-landing")).toHaveCount(0);
+  });
+
+  test("notFound() inside the shell keeps the shell and shows the kit empty state", async ({
+    page,
+  }) => {
+    await enableScopedE2EAuth(page);
+    // The shell streams, so the status is already sent when notFound() runs;
+    // what matters is the boundary that renders.
+    await page.goto(scopedPath("settings/no-such-section"));
+    await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Page not found" })
+    ).toBeVisible();
+    // The action stays in the current scope; the sidebar has its own link.
+    await expect(
+      page.locator(".app-empty").getByRole("link", { name: "Command Center" })
+    ).toHaveAttribute("href", scopedPath("control"));
+    await expect(page.locator(".auth-panel")).toHaveCount(0);
   });
 
   test("the create-team form keeps its labels and slug help inside the panel", async ({

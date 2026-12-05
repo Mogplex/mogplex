@@ -240,7 +240,8 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   route a person reaches without the app shell: sign in, sign up, password
   reset, SSO, new team, team invitation, OAuth consent, checkout and the
   notices (`AuthNotice`: auth errors, expired links, unsubscribe, the retired
-  CLI stub, Slack hand-offs). [auth-shell.css](./components/auth/auth-shell.css)
+  CLI stub, Slack hand-offs, the 404 page and the error boundaries outside
+  the app shell; inside the shell a failed route is a kit empty state). [auth-shell.css](./components/auth/auth-shell.css)
   carries the app palette itself because these routes render outside the
   authenticated layout, and maps the shadcn names onto it so the kit `Button`
   renders the same pills. A 64px header (brand, public links, Log in / Sign up
