@@ -76,10 +76,11 @@ export function McpServerDialog({
 
         <div className="space-y-5">
           {formError && (
-            // The schema-drift message is already announced by the global
-            // deployment notice; a second alert would read it twice.
+            // The global deployment notice already alerts the schema-drift
+            // message; here it is a polite status so a repeat failure is still
+            // announced without reading the alert twice.
             <p
-              role={isSchemaDriftError(formError) ? undefined : "alert"}
+              role={isSchemaDriftError(formError) ? "status" : "alert"}
               className="app-meta m-0 text-[var(--bad)]"
             >
               {formError}
