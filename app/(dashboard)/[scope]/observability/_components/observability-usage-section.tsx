@@ -4,6 +4,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { StatTiles } from "@/components/kit/stat-tiles";
 import { successTone } from "@/lib/observability/stat-card-tone";
 import { MetricCell } from "./observability-metric-components";
 import {
@@ -39,14 +40,14 @@ export function UsageAndCost({
     : undefined;
 
   return (
-    <section aria-labelledby="usage-summary-heading" className="space-y-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="usage-summary-heading" className="ui-section-title">
+    <section aria-labelledby="usage-summary-heading" data-testid="observe-usage-summary">
+      <div className="app-section-label">
+        <h2 id="usage-summary-heading" className="m-0 text-xs font-medium text-[var(--text-1)]">
           Usage and cost
         </h2>
-        <span className="text-muted-foreground text-xs">{rangeLabel}</span>
+        <span className="app-meta">{rangeLabel}</span>
       </div>
-      <div className="border-border bg-border grid gap-px overflow-hidden rounded-md border sm:grid-cols-2 lg:grid-cols-5">
+      <StatTiles className="lg:grid-cols-5">
         <MetricCell
           label="AI calls"
           value={String(summary.total_calls)}
@@ -82,7 +83,7 @@ export function UsageAndCost({
           detail={`${summary.sandbox_active} active · ${summary.sandbox_total} total`}
           info="Sandbox lifetime overlapping the selected range. Active and total counts are current and all-time respectively."
         />
-      </div>
+      </StatTiles>
     </section>
   );
 }
@@ -93,10 +94,10 @@ export function ReconciliationNotice({ pending }: { pending: number | null }) {
   return (
     <Tooltip>
       <TooltipTrigger
-        className={`decoration-muted-foreground/50 cursor-help text-left text-xs underline decoration-dotted underline-offset-2 ${
+        className={`app-meta cursor-help text-left underline decoration-[var(--text-4)] decoration-dotted underline-offset-2 ${
           pending > RECONCILIATION_WARNING_THRESHOLD
             ? "text-accent-amber"
-            : "text-muted-foreground"
+            : ""
         }`}
       >
         {pending} calls awaiting cost reconciliation

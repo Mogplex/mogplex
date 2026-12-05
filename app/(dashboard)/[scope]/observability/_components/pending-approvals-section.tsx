@@ -145,22 +145,22 @@ export function PendingApprovalsSection({ showEmpty = false }: { showEmpty?: boo
   )
   useRealtimeRouteRefresh({ channelName: "observability-approvals", specs: [{ table: "flow_waits", filter: "user_id=eq.$USER_ID" }, { table: "job_runs" }], onInvalidate: mutate })
   const approvals = data?.approvals ?? []
-  if (error) return <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">Approval requests could not be loaded.<Button variant="outline" onClick={() => void mutate()}>Try again</Button></div>
-  if (isLoading) return showEmpty ? <p role="status" className="text-sm">Loading approval requests…</p> : null
-  if (approvals.length === 0) return showEmpty ? <section className="space-y-2"><h2 className="text-base font-semibold">Approval requests</h2><p className="text-sm text-muted-foreground">No workflow approval requests are waiting for your decision.</p></section> : null
+  if (error) return <div role="alert" className="app-panel flex flex-wrap items-center gap-3 !py-3 text-sm">Approval requests could not be loaded.<Button variant="secondary" size="sm" onClick={() => void mutate()}>Try again</Button></div>
+  if (isLoading) return showEmpty ? <p role="status" className="app-meta m-0 px-1">Loading approval requests…</p> : null
+  if (approvals.length === 0) return showEmpty ? <section className="app-panel app-panel--flush" data-testid="observe-approvals"><div className="app-panel-head"><h2 className="m-0 text-sm font-medium">Approval requests</h2></div><p className="m-0 px-4 py-3 text-sm text-[var(--text-3)]">No workflow approval requests are waiting for your decision.</p></section> : null
 
   return (
-    <section className="space-y-3">
-      <div>
-        <h2 className="ui-section-title">Pending approvals</h2>
-        <p className="ui-meta">
-          A workflow is paused and waiting for your decision. Manual gates stop
-          the run when denied; unanswered requests follow the node timeout
-          path.
-        </p>
+    <section className="app-panel app-panel--flush" data-testid="observe-approvals">
+      <div className="app-panel-head">
+        <h2 className="m-0 text-sm font-medium">Pending approvals</h2>
       </div>
-      <div className="border border-amber-500/40 rounded-md overflow-hidden">
-        <div className="divide-y divide-border">
+      <p className="app-meta m-0 px-4 pt-3">
+        A workflow is paused and waiting for your decision. Manual gates stop
+        the run when denied; unanswered requests follow the node timeout
+        path.
+      </p>
+      <div>
+        <div className="divide-y divide-[var(--line)]">
           {approvals.map((approval) => (
             <PendingApprovalRow
               key={approval.id}
@@ -170,7 +170,7 @@ export function PendingApprovalsSection({ showEmpty = false }: { showEmpty?: boo
           ))}
         </div>
         {data?.hasMore && (
-          <div className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+          <div className="app-meta border-t border-[var(--line)] px-4 py-2">
             More approvals are pending — this list shows the oldest first.
             Resolving these reveals the rest.
           </div>

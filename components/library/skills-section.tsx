@@ -1,8 +1,13 @@
 "use client";
 import { useState, useCallback, useEffect } from "react";
 import useSWR, { mutate as mutateCache } from "swr";
+import { OpenNewWindow, Plus } from "iconoir-react";
 import { toast } from "@/hooks/use-toast";
 import { skillCatalogKey } from "@/hooks/use-skill-catalog";
+import { AgentsPageHead } from "@/components/agents/agents-page-head";
+import { SearchField, Toolbar } from "@/components/kit/controls";
+import { Page } from "@/components/kit/page-head";
+import { Button } from "@/components/ui/button";
 import { SkillEditor } from "./skill-editor";
 import { BrowseTab, VercelTab, InstalledTab } from "./skills-tabs";
 import {
@@ -20,6 +25,12 @@ interface Props {
 }
 
 const skillsFetcher = (url: string) => fetch(url).then(res => res.ok ? res.json() : []);
+
+const SEARCH_PLACEHOLDER: Record<TabType, string> = {
+  browse: "Search skills.sh…",
+  vercel: "Search Vercel docs…",
+  installed: "Search installed skills",
+};
 
 export function SkillsSection({ compact }: Props) {
   const [tab, setTab] = useState<TabType>("browse");
@@ -209,34 +220,67 @@ export function SkillsSection({ compact }: Props) {
     );
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="ui-section-title">Skills</div>
-          <div className="ui-section-caption">
-            Global · applies to every space unless excluded in that space&apos;s settings.
-            {" "}
-            {allSkillsLoading ? "" : `${allSkills.length} installed skills. `}Project-specific skills are managed in each space&apos;s settings.
-          </div>
-        </div>
-      </div>
+  // Enter searches the two remote sources; the installed list filters as you type.
+  const submitSearch = () => {
+    if (tab === "browse") void fetchRegistry(search);
+    if (tab === "vercel") void fetchVercelDocs(search);
+  };
+  const sourceTab = (value: TabType, label: React.ReactNode) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === value}
+      className="app-tab"
+      onClick={() => { setSearch(""); setTab(value); }}
+    >
+      {label}
+    </button>
+  );
 
-      <div role="tablist" className="flex gap-2">
-        <button role="tab" aria-selected={tab === "browse"} onClick={() => setTab("browse")} className={`px-3 py-1.5 border text-sm cursor-pointer ${tab === "browse" ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
-          Skills.sh Registry
-        </button>
-        <button role="tab" aria-selected={tab === "vercel"} onClick={() => setTab("vercel")} className={`px-3 py-1.5 border text-sm cursor-pointer ${tab === "vercel" ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
-          Vercel Docs
-        </button>
-        <button role="tab" aria-selected={tab === "installed"} onClick={() => setTab("installed")} className={`px-3 py-1.5 border text-sm cursor-pointer ${tab === "installed" ? "border-primary text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
-          {installedLabel}
-        </button>
-      </div>
+  return (
+    <Page data-testid="agent-skills">
+      <AgentsPageHead
+        keepActions
+        actions={
+          <Button type="button" onClick={() => setCreating(true)}>
+            <Plus aria-hidden="true" />
+            New skill
+          </Button>
+        }
+      />
+      <Toolbar>
+        <div role="tablist" aria-label="Skill source" className="app-subnav pb-0">
+          {sourceTab("browse", "skills.sh")}
+          {sourceTab("vercel", "Vercel docs")}
+          {sourceTab(
+            "installed",
+            allSkillsLoading ? "Installed" : <>Installed <span className="app-count">({allSkills.length})</span></>,
+          )}
+        </div>
+        <SearchField
+          label="Search skills"
+          placeholder={SEARCH_PLACEHOLDER[tab]}
+          value={search}
+          onChange={setSearch}
+          className="w-full max-w-[360px]"
+          inputProps={{ onKeyDown: (event) => { if (event.key === "Enter") submitSearch(); } }}
+        />
+        <Button asChild variant="ghost" size="sm" className="ml-auto hidden lg:inline-flex">
+          <a href="https://skills.sh" target="_blank" rel="noopener noreferrer">
+            Browse more at skills.sh
+            <OpenNewWindow aria-hidden="true" />
+          </a>
+        </Button>
+      </Toolbar>
+      <p className="app-meta mb-3">
+        Global: applies to every space unless excluded in that space&apos;s settings.
+        {" "}
+        {allSkillsLoading ? "" : `${allSkills.length} installed skills. `}Project-specific skills are managed in each space&apos;s settings.
+      </p>
 
       {tab === "browse" && <BrowseTab search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} />}
       {tab === "vercel" && <VercelTab search={search} setSearch={setSearch} fetchVercelDocs={fetchVercelDocs} loading={loading} vercelDocs={vercelDocs} vercelPreview={vercelPreview} vercelMarkdown={vercelMarkdown} previewVercelDoc={previewVercelDoc} installingVercelPath={installingVercelPath} installVercelDoc={installVercelDoc} />}
       {tab === "installed" && <InstalledTab search={search} setSearch={setSearch} setCreating={setCreating} skills={skills} loading={skillsLoading} setEditing={setEditing} deleteSkill={deleteSkill} />}
-    </div>
+    </Page>
   );
 }

@@ -7,6 +7,7 @@ import { mutateJson } from "@/lib/client-fetch"
 import { toast } from "@/hooks/use-toast"
 import { useAssignments } from "@/hooks/use-assignments"
 import { getActiveTeamRequestHeaders, useActiveTeamId } from "@/components/active-scope-provider"
+import { EmptyState } from "@/components/kit/empty-state"
 import { Button } from "@/components/ui/button"
 import { SkeletonList } from "@/components/skeleton-list"
 import { scopedHref } from "@/lib/scoped-href"
@@ -19,18 +20,17 @@ import {
 
 function AssignmentsEmptyState({ scope }: { scope: string }) {
   return (
-    <div data-testid="assignments-empty-state" className="app-empty">
-      <h2 className="app-empty-title">No assignments</h2>
-      <p className="app-empty-text">
-        Assignments are read-only and no new ones can be created. To run an
-        agent on a repository, build an automation instead.
-      </p>
-      <div className="app-empty-actions">
+    <EmptyState
+      data-testid="assignments-empty-state"
+      titleTag="h2"
+      title="No assignments"
+      text="Assignments are read-only and no new ones can be created. To run an agent on a repository, build an automation instead."
+      actions={
         <Button asChild variant="secondary" size="sm">
           <Link href={scopedHref(scope, "/automations")}>Open automations</Link>
         </Button>
-      </div>
-    </div>
+      }
+    />
   )
 }
 

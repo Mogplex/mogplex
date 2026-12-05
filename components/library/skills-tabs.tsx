@@ -1,7 +1,12 @@
 "use client";
 
+import { Book, Trash } from "iconoir-react";
 import { useSkillCatalog } from "@/hooks/use-skill-catalog";
 import { SkeletonList } from "@/components/skeleton-list";
+import { EmptyState } from "@/components/kit/empty-state";
+import { ListRow } from "@/components/kit/list-row";
+import { Panel, PanelBody, PanelHead } from "@/components/kit/panel";
+import { Button } from "@/components/ui/button";
 import { formatSkillScope } from "@/lib/skills";
 import type { Skill, RegistrySkill, VercelDoc } from "./skills-section-types";
 import { formatInstalls } from "./skills-section-types";
@@ -68,37 +73,39 @@ export function BrowseTab({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <div className="flex gap-2 p-3 border-b border-border">
-        <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === "Enter" && fetchRegistry(search)} placeholder="Search skills.sh..." className="flex-1 border border-border bg-input px-3 py-2 text-sm text-foreground" />
-        <button onClick={() => fetchRegistry(search)} className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary cursor-pointer">Search</button>
-      </div>
-      <div className="max-h-[50vh] overflow-auto divide-y divide-border">
-        {loading && <SkeletonList label="Searching skills" className="p-4" rowClassName="h-12" />}
-        {!loading && registry.length === 0 && <div className="p-4 text-sm text-muted-foreground">No skills found</div>}
-        {registryError && <div className="p-4 text-sm text-destructive">{registryError} <button onClick={() => { setRegistryError(null); fetchRegistry(); }} className="underline">Retry</button></div>}
-        {registry.map((rs, i) => (
-          <div key={rs.id || i} className="px-4 py-3 hover:bg-secondary/50">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <div className="text-sm text-foreground font-medium">{rs.name}</div>
-                <div className="text-[11px] text-muted-foreground">{rs.source}</div>
-                {rs.description && <div className="text-[11px] text-muted-foreground mt-1">{rs.description}</div>}
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="text-[11px] text-muted-foreground">{formatInstalls(rs.installs)} installs</span>
-                <button onClick={() => installFromRegistry(rs)} disabled={installingRegistryId === rs.id} className="border border-border px-2 py-1 text-[11px] text-foreground hover:bg-secondary cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">
-                  {installingRegistryId === rs.id ? "Installing..." : "Install"}
-                </button>
-              </div>
-            </div>
-          </div>
+    <Panel flush data-testid="skills-browse">
+      <PanelHead meta={search ? `Results for “${search}”` : "Sorted by installs"}>
+        {search ? "skills.sh" : "Popular on skills.sh"}
+      </PanelHead>
+      <PanelBody>
+        {loading && <SkeletonList label="Searching skills" className="p-2" rowClassName="h-11 rounded-lg" />}
+        {registryError && (
+          <EmptyState
+            role="alert"
+            title={registryError}
+            actions={<Button type="button" variant="secondary" size="sm" onClick={() => { setRegistryError(null); fetchRegistry(); }}>Retry</Button>}
+          />
+        )}
+        {!loading && !registryError && registry.length === 0 && <EmptyState title="No skills found" text="Try another search, or browse the full registry at skills.sh." />}
+        {!loading && registry.map((rs, i) => (
+          <ListRow
+            key={rs.id || i}
+            tall
+            leading={<Book aria-hidden="true" className="size-3.5 text-[var(--text-4)]" />}
+            title={rs.name}
+            description={rs.description ? `${rs.source} · ${rs.description}` : rs.source}
+            meta={
+              <>
+                <span className="hidden w-24 text-right lg:inline">{formatInstalls(rs.installs)} installs</span>
+                <Button type="button" variant="secondary" size="sm" className="w-[84px]" disabled={installingRegistryId === rs.id} onClick={() => installFromRegistry(rs)}>
+                  {installingRegistryId === rs.id ? "Installing…" : "Install"}
+                </Button>
+              </>
+            }
+          />
         ))}
-      </div>
-      <div className="p-3 border-t border-border text-[11px] text-muted-foreground">
-        <a href="https://skills.sh" target="_blank" rel="noopener noreferrer" className="text-accent-blue hover:underline">Browse more at skills.sh</a>
-      </div>
-    </div>
+      </PanelBody>
+    </Panel>
   );
 }
 
@@ -168,41 +175,38 @@ export function VercelTab({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
-      <div className="flex gap-2 p-3 border-b border-border">
-        <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === "Enter" && fetchVercelDocs(search)} placeholder="Search Vercel docs..." className="flex-1 border border-border bg-input px-3 py-2 text-sm text-foreground" />
-        <button onClick={() => fetchVercelDocs(search)} className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary cursor-pointer">Search</button>
-      </div>
-      <div className="max-h-[50vh] overflow-auto divide-y divide-border">
-        {loading && <SkeletonList label="Searching docs" className="p-4" rowClassName="h-12" />}
-        {!loading && vercelDocs.length === 0 && <div className="p-4 text-sm text-muted-foreground">No docs found</div>}
-        {vercelDocs.map((doc) => (
-          <div key={doc.path} className="px-4 py-3 hover:bg-secondary/50">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <div className="text-sm text-foreground font-medium">{doc.title}</div>
-                <div className="text-[11px] text-muted-foreground">{doc.path}</div>
-                {doc.description && <div className="text-[11px] text-muted-foreground mt-1">{doc.description}</div>}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button onClick={() => previewVercelDoc(doc.path)} className="border border-border px-2 py-1 text-[11px] text-foreground hover:bg-secondary cursor-pointer">
-                  {vercelPreview === doc.path ? "Hide" : "Preview"}
-                </button>
-                <button onClick={() => installVercelDoc(doc)} disabled={installingVercelPath === doc.path} className="border border-border px-2 py-1 text-[11px] text-foreground hover:bg-secondary cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">
-                  {installingVercelPath === doc.path ? "Installing..." : "Install"}
-                </button>
-              </div>
-            </div>
+    <Panel flush data-testid="skills-vercel">
+      <PanelHead meta={<a href="https://vercel.com/docs" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--text-1)]">Powered by vercel.com/docs</a>}>
+        Vercel docs
+      </PanelHead>
+      <PanelBody>
+        {loading && <SkeletonList label="Searching docs" className="p-2" rowClassName="h-11 rounded-lg" />}
+        {!loading && vercelDocs.length === 0 && <EmptyState title="No docs found" text="Try another search term." />}
+        {!loading && vercelDocs.map((doc) => (
+          <div key={doc.path}>
+            <ListRow
+              tall
+              leading={<Book aria-hidden="true" className="size-3.5 text-[var(--text-4)]" />}
+              title={doc.title}
+              description={doc.description ? `${doc.path} · ${doc.description}` : doc.path}
+              meta={
+                <>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => previewVercelDoc(doc.path)}>
+                    {vercelPreview === doc.path ? "Hide" : "Preview"}
+                  </Button>
+                  <Button type="button" variant="secondary" size="sm" className="w-[84px]" disabled={installingVercelPath === doc.path} onClick={() => installVercelDoc(doc)}>
+                    {installingVercelPath === doc.path ? "Installing…" : "Install"}
+                  </Button>
+                </>
+              }
+            />
             {vercelPreview === doc.path && (
-              <pre className="mt-2 p-3 bg-muted text-[11px] text-foreground font-mono overflow-auto max-h-60 whitespace-pre-wrap border border-border rounded">{vercelMarkdown.slice(0, 3000)}{vercelMarkdown.length > 3000 ? "\n..." : ""}</pre>
+              <pre className="mx-3 mb-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--wash)] p-3 font-mono text-xs text-[var(--text-2)]">{vercelMarkdown.slice(0, 3000)}{vercelMarkdown.length > 3000 ? "\n..." : ""}</pre>
             )}
           </div>
         ))}
-      </div>
-      <div className="p-3 border-t border-border text-[11px] text-muted-foreground">
-        Powered by <a href="https://vercel.com/docs" target="_blank" rel="noopener noreferrer" className="text-accent-blue hover:underline">vercel.com/docs</a>
-      </div>
-    </div>
+      </PanelBody>
+    </Panel>
   );
 }
 
@@ -262,39 +266,45 @@ export function InstalledTab({
   }
 
   return (
-    <>
-      <div className="flex items-center gap-2">
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search..." className="flex-1 border border-border bg-input px-3 py-2 text-sm text-foreground" />
-        <button onClick={() => setCreating(true)} className="border border-border px-3 py-2 text-sm text-foreground hover:bg-secondary cursor-pointer">
-          New skill
-        </button>
-      </div>
-
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <Panel flush data-testid="skills-installed">
+      <PanelHead meta={loading ? undefined : `${skills.length} skill${skills.length === 1 ? "" : "s"}`}>Installed</PanelHead>
+      <PanelBody>
         {loading ? (
-          <SkeletonList label="Loading skills" className="space-y-0 divide-y divide-border" rowClassName="h-16 rounded-none" />
+          <SkeletonList label="Loading skills" className="p-2" rowClassName="h-11 rounded-lg" />
         ) : skills.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">No skills yet.</div>
+          <EmptyState
+            title="No skills yet."
+            text="Install one from skills.sh or the Vercel docs, or write your own."
+            actions={<Button type="button" variant="secondary" size="sm" onClick={() => setCreating(true)}>New skill</Button>}
+          />
         ) : (
-          <div className="divide-y divide-border">
-            {skills.map(s => (
-              <div key={s.id} onClick={() => setEditing(s)} className="px-4 py-3 cursor-pointer hover:bg-secondary/50 group">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-foreground">{s.name}</span>
-                  <button onClick={e => { e.stopPropagation(); deleteSkill(s.id); }} className="opacity-0 group-hover:opacity-100 text-[11px] text-muted-foreground hover:text-destructive">Delete</button>
-                </div>
-                {s.description && <div className="text-[11px] text-muted-foreground mt-0.5">{s.description}</div>}
-                <div className="flex gap-3 mt-1 text-[11px] text-muted-foreground">
-                  {handles.has(s.id) && <span data-testid="skill-handle" className="font-mono text-accent-blue" title="Type this in any composer to use the skill">${handles.get(s.id)}</span>}
-                  <span>Scope: {formatSkillScope(s.scope)}</span>
-                  {s.is_public && <span className="text-accent-green">Public</span>}
-                  <span>{s.usage_count} uses</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          skills.map(s => (
+            <ListRow
+              key={s.id}
+              tall
+              role="button"
+              tabIndex={0}
+              className="cursor-pointer"
+              onClick={() => setEditing(s)}
+              onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setEditing(s); } }}
+              leading={<Book aria-hidden="true" className="size-3.5 text-[var(--text-4)]" />}
+              title={s.name}
+              description={s.description || undefined}
+              meta={
+                <>
+                  {handles.has(s.id) && <span data-testid="skill-handle" className="font-mono text-[var(--text-2)]" title="Type this in any composer to use the skill">${handles.get(s.id)}</span>}
+                  <span className="hidden lg:inline">Scope: {formatSkillScope(s.scope)}</span>
+                  {s.is_public && <span className="text-[var(--ok)]">Public</span>}
+                  <span className="hidden lg:inline">{s.usage_count} uses</span>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label="Delete" className="rounded-md" onClick={e => { e.stopPropagation(); deleteSkill(s.id); }}>
+                    <Trash aria-hidden="true" />
+                  </Button>
+                </>
+              }
+            />
+          ))
         )}
-      </div>
-    </>
+      </PanelBody>
+    </Panel>
   );
 }

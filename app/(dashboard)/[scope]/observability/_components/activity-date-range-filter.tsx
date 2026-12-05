@@ -1,5 +1,7 @@
 "use client"
 
+import { SelectField } from "@/components/kit/controls"
+import { Input } from "@/components/ui/input"
 import {
   ACTIVITY_DATE_RANGE_PRESET_OPTIONS,
   type ActivityDateRangePreset,
@@ -56,42 +58,41 @@ export function ActivityDateRangeFilter({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <select
-        aria-label="Date range"
+    <div className="flex flex-wrap items-center gap-2" data-testid="observe-date-range">
+      <SelectField
+        label="Date range"
         value={selection.preset}
         onChange={(e) =>
           handlePresetChange(e.target.value as ActivityDateRangePreset)
         }
-        className="bg-background border border-border rounded px-2 py-1 text-sm text-foreground min-w-[140px]"
       >
         {ACTIVITY_DATE_RANGE_PRESET_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
-      </select>
+      </SelectField>
 
       {selection.preset === "custom" && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          <label className="app-meta flex items-center gap-1.5">
             From
-            <input
+            <Input
               type="datetime-local"
               aria-label="Custom range start"
               value={toLocalInputValue(selection.custom.from)}
               onChange={(e) => handleCustomChange("from", e.target.value)}
-              className="bg-background border border-border rounded px-2 py-1 text-sm text-foreground"
+              className="h-7 w-auto lg:h-7"
             />
           </label>
-          <label className="flex items-center gap-1 text-xs text-muted-foreground">
+          <label className="app-meta flex items-center gap-1.5">
             To
-            <input
+            <Input
               type="datetime-local"
               aria-label="Custom range end"
               value={toLocalInputValue(selection.custom.to)}
               onChange={(e) => handleCustomChange("to", e.target.value)}
-              className="bg-background border border-border rounded px-2 py-1 text-sm text-foreground"
+              className="h-7 w-auto lg:h-7"
             />
           </label>
         </div>

@@ -7,6 +7,7 @@ import { DataTable } from "@/components/ui/data-table"
 import type { AutomationEventsFilters } from "@/hooks/use-observability"
 import type { AutomationDispatchEvent } from "@/lib/types"
 import { PressureOutcomeBadge } from "@/components/observability/badges"
+import { Toolbar } from "@/components/kit/controls"
 import { FilterSelect } from "./filter-select"
 import { formatDispatchReason, timeAgo } from "@/lib/observability/formatters"
 import { GithubEventLinkPanel } from "./github-event-link-panel"
@@ -108,16 +109,14 @@ export function PressureSection({
     <section
       id="pressure"
       tabIndex={-1}
-      className="scroll-mt-4 space-y-3 focus:outline-none"
+      className="scroll-mt-4 focus:outline-none"
     >
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground">Why work started, waited, or was skipped. Counts are events, not failed runs; one run may produce several events.</p>
-        </div>
-        {pressureLoading && <span className="text-sm text-muted-foreground animate-pulse">Loading pressure…</span>}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+        <p className="app-meta m-0">Why work started, waited, or was skipped. Counts are events, not failed runs; one run may produce several events.</p>
+        {pressureLoading && <span className="app-meta animate-pulse">Loading pressure…</span>}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Toolbar>
         <FilterSelect
           label="Outcome"
           value={pressureFilters.outcome || ""}
@@ -137,9 +136,9 @@ export function PressureSection({
           ]}
           onChange={(value) => onUpdatePressureFilter("outcome", value || undefined)}
         />
-      </div>
+      </Toolbar>
 
-      <div className="border border-border rounded-md overflow-hidden">
+      <div className="app-panel app-panel--flush overflow-x-auto">
         <DataTable columns={pressureColumns} data={pressureEvents} renderExpandedRow={(event) => <DispatchExpandedRow event={event} />} />
       </div>
       <PaginationControls

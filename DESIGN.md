@@ -307,6 +307,33 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   (`?tab=`); pull requests are 44px rows with the number, title over
   repository and file count, author with an agent or human chip, +/− changes
   and a GitHub link. Below 1024 every table stacks into cards.
+- **[Observe and Agents](./app/(dashboard)/[scope]/observability/page.tsx):**
+  Observe is a kit page: the date range is the head action (kept on phones),
+  the health strip is a 36px label row (verdict chip, running · pending ·
+  tracked counts) over five stat tiles (run success, then Prevented, Delayed,
+  Start failures and Oldest waiting as drill-down buttons) and the run-history
+  rows; Runs / Needs attention / Automation events / Usage are 28px tabs. Runs
+  is a 44px kit table (status dot, work over agent · source, repository,
+  state, started over duration, cost, an inspect chevron) with 28px filter
+  selects and a Repairable only chip; the inspector is a 400px flush panel
+  beside the table from 1280 (sticky, its own scroll) and replaces the table
+  below that, with a back control, the status badge, title, actions, an
+  Agent / Cost / Duration / Attempts row and 28px Summary / Timeline / AI
+  usage / Diagnostics tabs. Needs attention is three flush panels (approval
+  requests, agent requests, waiting to start) and a collapsed failure-history
+  panel; Usage keeps its summary as five stat tiles over the expanding calls
+  table. Agents share one head (Roster / Skills / Rules / Memories as the
+  sub-nav) with each section's own action. Roster: 28px search, 24px category
+  chips (All first, Needs Category last, each with its count) over ring cards
+  three across at 1280, two at 1024, one below, each a name with state chips,
+  a two-line description and a usage · Customize · Run foot. Skills: 28px
+  source tabs (skills.sh / Vercel docs / Installed) beside the search; results
+  are 44px rows in a flush panel with Install as a secondary pill. Rules: a
+  280px list panel beside the editor panel (stacked below 1024); the row's
+  trailing delete is an icon button. Memories: All / Personal / Team
+  segmented, a project select and the search in the toolbar, 24px lane chips
+  with counts over the lane panel, the composer at its foot. Below 1024 tiles
+  go two-up, tables stack into cards, grids go one-up.
 - **[App shell](./components/dashboard-shell.tsx):** a 44px chrome row (mark,
   scope switcher, 240px search pill with ⌘K, avatar menu) over a 244px sidebar
   and the content pane. The pane is inset on the sidebar surface with 8px
