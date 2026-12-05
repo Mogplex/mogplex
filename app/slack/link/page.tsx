@@ -41,7 +41,7 @@ function SlackLinkNotice({
       role="alert"
       title={title}
       text={description}
-      signedInEmail={await loadSignedInEmail(userId)}
+      signedInEmail={signedInEmail}
       action={
         <Button asChild size="lg">
           <a href="slack://open">Return to Slack</a>
