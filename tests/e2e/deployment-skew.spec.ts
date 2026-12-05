@@ -115,6 +115,14 @@ test("an old page keeps its API release and unsaved form after schema drift", as
   await expect(page.getByRole("dialog")).not.toBeVisible();
   expect(writes).toHaveLength(2);
   expect(writes[1]).toEqual(writes[0]);
+  // A modal opened while the notice is showing must not aria-hide it.
+  await page.getByRole("button", { name: "Add server" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(
+    page.locator('[role="alert"]').filter({ hasText: "Keep this tab open" })
+  ).not.toHaveAttribute("aria-hidden", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
   await page.getByRole("button", { name: "Dismiss", exact: true }).click();
   await expect(
     page.locator('[role="alert"]').filter({ hasText: "Keep this tab open" })

@@ -10,7 +10,10 @@ import { setDeploymentFailure } from "@/lib/deployment-failure-store";
 window.fetch = createDeploymentFetch(window.fetch.bind(window), {
   origin: window.location.origin,
   deploymentId: clientDeploymentId,
-  onSchemaDrift: () => setDeploymentFailure(true),
+  // Only a failed mutation re-announces the notice; failed reads and their
+  // SWR retries coalesce into the notice that is already showing.
+  onSchemaDrift: ({ method }) =>
+    setDeploymentFailure(true, { reannounce: method !== "GET" }),
 });
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;

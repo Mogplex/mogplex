@@ -42,7 +42,7 @@ export function createDeploymentFetch(
   }: {
     origin: string;
     deploymentId: string;
-    onSchemaDrift: () => void;
+    onSchemaDrift: (request: { method: string }) => void;
   }
 ): typeof fetch {
   return async (input, init) => {
@@ -64,7 +64,11 @@ export function createDeploymentFetch(
       .json()
       .catch(() => null);
     if (!isSchemaDriftError(body)) return response;
-    onSchemaDrift();
+    onSchemaDrift({
+      method: (
+        init?.method ?? (input instanceof Request ? input.method : "GET")
+      ).toUpperCase(),
+    });
     const responseHeaders = new Headers(response.headers);
     for (const name of ["content-length", "content-encoding", "etag"])
       responseHeaders.delete(name);

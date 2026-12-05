@@ -112,6 +112,7 @@ describe("deployment fetch", () => {
     });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(onSchemaDrift).toHaveBeenCalledTimes(1);
+    expect(onSchemaDrift).toHaveBeenCalledWith({ method: "POST" });
     expect(result.status).toBe(503);
     expect(result.headers.get("x-request-id")).toBe("request-1");
     expect(result.headers.get("etag")).toBeNull();
@@ -120,6 +121,23 @@ describe("deployment fetch", () => {
       error: SCHEMA_DRIFT_MESSAGE,
       code: SCHEMA_DRIFT_CODE,
     });
+  });
+
+  it("reports the request method so reads and mutations can be told apart", async () => {
+    const { request, fetchImpl, onSchemaDrift } = setup();
+    fetchImpl.mockImplementation(async () =>
+      Response.json(
+        { code: "42703", error: "private_column does not exist" },
+        { status: 500 }
+      )
+    );
+    await request("/api/repos");
+    expect(onSchemaDrift).toHaveBeenLastCalledWith({ method: "GET" });
+    await request(new Request(`${origin}/api/repos`, { method: "POST" }));
+    expect(onSchemaDrift).toHaveBeenLastCalledWith({ method: "POST" });
+    await request("/api/repos", { method: "patch" });
+    expect(onSchemaDrift).toHaveBeenLastCalledWith({ method: "PATCH" });
+    expect(onSchemaDrift).toHaveBeenCalledTimes(3);
   });
 
   it("does not misclassify validation, authorization, malformed JSON, or network errors", async () => {
