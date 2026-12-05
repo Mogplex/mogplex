@@ -266,6 +266,21 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   centers a 16px icon, a one-line title, one sentence and the actions.
   Prefer these over hand-built Tailwind stacks; extend the kit when a screen
   needs a pattern twice.
+- **[Command Center](./components/control):** the Control surface composed
+  from the kit and [components/control/control.css](./components/control/control.css)
+  (components layer). The session rail is 280px (240px beside the icon rail),
+  with a 28px search control, 24px filter chips, a 36px section label, 28px
+  project rows and 44px session rows that ring on the wash when selected; it
+  collapses to a 40px strip and has no drag handle. The session head is one
+  row: 15px title, a 12px repo · branch · model line, and 32px secondary pill
+  menus; below 1024 it is a 44px bar with the sessions-sheet trigger and
+  icon-only menus. The workspace toolbar is 36px with 28px tool tabs
+  (`aria-pressed` on the wash) and scrolls sideways on phones; the tool panel
+  opens at 420px (still resizable) and takes the whole column below 1024 with
+  a back control. Composers are flush panels: 15px textarea, 28px
+  `control-chip` controls (permissions, model, mode), a 32px inverted send
+  pill. Timeline messages use a 24px avatar, 13px medium name and 12px time;
+  plan, command, changed-files and approval blocks are flush panels.
 - **[App shell](./components/dashboard-shell.tsx):** a 44px chrome row (mark,
   scope switcher, 240px search pill with ⌘K, avatar menu) over a 244px sidebar
   and the content pane. The pane is inset on the sidebar surface with 8px
@@ -311,10 +326,10 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   Settings section. Automations has Flows, Triggers, and Assignments tabs
   selected by `?view=`; only Flows shows the automation counts and
   New automation.
-- **[Command Center](./components/control/task-workspace.tsx):** use a compact
-  app navigation rail, a resizable session sidebar, and a persistent conversation.
-  Preview, changes, files, and plan open in a resizable right pane; commands,
-  terminal, and logs open in a bottom drawer. Closing a pane hides its content
+- **[Command Center behavior](./components/control/task-workspace.tsx):** a
+  fixed-width session rail (collapsible, not draggable) and a persistent
+  conversation. Preview, changes, files, and plan open in a resizable right
+  pane; commands, terminal, and logs open in a bottom drawer. Closing a pane hides its content
   without ending execution. At narrow workspace widths, tools fill the available
   space and their close control returns to the same conversation. Sandbox
   selection belongs to the session; ambiguous environments require an explicit

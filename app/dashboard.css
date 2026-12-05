@@ -1180,14 +1180,6 @@
     background: var(--raised);
   }
 
-  .app-control-shell {
-    background: var(--background);
-  }
-
-  .app-chat-column {
-    background: var(--background);
-  }
-
   .app-live-rail {
     background: var(--card);
   }

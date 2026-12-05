@@ -4,8 +4,7 @@ import { createPortal } from "react-dom";
 import { NavArrowDown } from "iconoir-react";
 import { ProviderIcon } from "@/components/provider-icon";
 
-export const CHIP_CLASS =
-  "flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[13px] text-ink-300 transition-colors hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-50";
+export const CHIP_CLASS = "control-chip";
 
 function shortModelName(modelId: string) {
   return modelId.split("/").pop() ?? modelId;
@@ -71,35 +70,35 @@ export function ModelChip({
           });
           setFilter("");
         }}
-        className={`${CHIP_CLASS} font-medium text-ink-200`}
+        className={CHIP_CLASS}
       >
         {modelId ? (
           <ProviderIcon
             provider={modelProvider(modelId)}
-            className="size-4 border-0"
+            className="size-3.5 border-0"
           />
         ) : null}
         {loading ? "Loading models…" : modelId ? shortModelName(modelId) : "Model"}
-        <NavArrowDown className="size-3 text-ink-400" strokeWidth={2} />
+        <NavArrowDown strokeWidth={2} aria-hidden="true" />
       </button>
       {open && !loading &&
         menuPos &&
         createPortal(
           <div
             ref={menuRef}
-            className="fixed z-[9999] flex max-h-56 w-72 flex-col rounded-lg border border-ink-700 bg-ink-850 shadow-2xl shadow-black/50"
+            className="fixed z-[9999] flex max-h-64 w-72 flex-col overflow-hidden rounded-[10px] bg-popover text-popover-foreground shadow-[var(--shadow-float)]"
             style={{ left: menuPos.left, bottom: menuPos.bottom }}
           >
             <input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="Search models..."
-              className="border-b border-ink-700 bg-ink-900 px-2 py-1.5 text-[11px] text-ink-100 outline-none"
+              className="h-9 border-b border-border bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground"
               autoFocus
             />
-            <div className="flex-1 overflow-auto">
+            <div className="flex-1 overflow-auto p-1">
               {filtered.length === 0 && (
-                <div className="px-2 py-1.5 text-[11px] text-ink-400">
+                <div className="px-2 py-1.5 text-sm text-muted-foreground">
                   No models
                 </div>
               )}
@@ -111,8 +110,8 @@ export function ModelChip({
                     setOpen(false);
                     setFilter("");
                   }}
-                  className={`flex w-full items-center gap-2 px-2 py-1.5 text-left text-[11px] hover:bg-ink-800 ${
-                    m === modelId ? "text-ink-100" : "text-ink-300"
+                  className={`flex min-h-7 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-accent ${
+                    m === modelId ? "text-foreground" : "text-muted-foreground"
                   }`}
                 >
                   <ProviderIcon

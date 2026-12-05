@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { MessageResponse } from "@/components/ai-elements/message"
+import { Button } from "@/components/ui/button"
 import {
   User,
   Notes,
@@ -43,40 +44,41 @@ type Props = {
   onToolApprovalResponse?: (response: ToolApprovalResponse) => void
 }
 
-const KIND_STYLES: Record<string, { icon: typeof User; bg: string; fg: string; labelColor: string }> = {
-  user: { icon: User, bg: "bg-ink-800", fg: "text-ink-300", labelColor: "text-ink-300" },
-  assistant: { icon: Cpu, bg: "bg-ink-800", fg: "text-ink-200", labelColor: "text-ink-200" },
-  progress: { icon: CheckCircle, bg: "bg-accent-blue/10", fg: "text-accent-blue", labelColor: "text-accent-blue" },
-  plan: { icon: Notes, bg: "bg-ink-800", fg: "text-ink-300", labelColor: "text-ink-300" },
-  delegate: { icon: Cpu, bg: "bg-ink-800", fg: "text-ink-300", labelColor: "text-ink-300" },
-  tool: { icon: Tools, bg: "bg-ink-800", fg: "text-ink-400", labelColor: "text-ink-400" },
-  diff: { icon: GitBranch, bg: "bg-ink-800", fg: "text-ink-300", labelColor: "text-ink-300" },
-  fail: { icon: XmarkCircle, bg: "bg-accent-red/10", fg: "text-accent-red", labelColor: "text-accent-red" },
-  conflict: { icon: WarningTriangle, bg: "bg-accent-red/10", fg: "text-accent-red", labelColor: "text-accent-red" },
-  compare: { icon: ArrowSeparateVertical, bg: "bg-ink-800", fg: "text-ink-300", labelColor: "text-ink-300" },
-  approval: { icon: CheckCircle, bg: "bg-accent-amber/10", fg: "text-accent-amber", labelColor: "text-accent-amber" },
-  git: { icon: GitBranch, bg: "bg-ink-800", fg: "text-ink-300", labelColor: "text-ink-300" },
-  deploy: { icon: Rocket, bg: "bg-ink-800", fg: "text-ink-300", labelColor: "text-ink-300" },
-  question: { icon: HelpCircle, bg: "bg-accent-amber/10", fg: "text-accent-amber", labelColor: "text-accent-amber" },
-  done: { icon: Check, bg: "bg-ink-800", fg: "text-ink-300", labelColor: "text-ink-300" },
-  env_request: { icon: Key, bg: "bg-accent-amber/10", fg: "text-accent-amber", labelColor: "text-accent-amber" },
+/* The glyph carries the kind; semantic colour only on states that need it. */
+const KIND_STYLES: Record<string, { icon: typeof User; fg: string }> = {
+  user: { icon: User, fg: "" },
+  assistant: { icon: Cpu, fg: "" },
+  progress: { icon: CheckCircle, fg: "text-[var(--info)]" },
+  plan: { icon: Notes, fg: "" },
+  delegate: { icon: Cpu, fg: "" },
+  tool: { icon: Tools, fg: "" },
+  diff: { icon: GitBranch, fg: "" },
+  fail: { icon: XmarkCircle, fg: "text-[var(--bad)]" },
+  conflict: { icon: WarningTriangle, fg: "text-[var(--bad)]" },
+  compare: { icon: ArrowSeparateVertical, fg: "" },
+  approval: { icon: CheckCircle, fg: "text-[var(--warn)]" },
+  git: { icon: GitBranch, fg: "" },
+  deploy: { icon: Rocket, fg: "" },
+  question: { icon: HelpCircle, fg: "text-[var(--warn)]" },
+  done: { icon: Check, fg: "" },
+  env_request: { icon: Key, fg: "text-[var(--warn)]" },
 }
 
 const STATE_COLORS: Record<string, string> = {
-  RUNNING: "text-accent-blue",
-  READY: "text-accent-amber",
-  FAILED: "text-accent-red",
-  BLOCKED: "text-accent-red",
-  HELD: "text-muted-foreground",
+  RUNNING: "text-[var(--info)]",
+  READY: "text-[var(--warn)]",
+  FAILED: "text-[var(--bad)]",
+  BLOCKED: "text-[var(--bad)]",
+  HELD: "text-[var(--text-3)]",
 }
 
 const WORKTREE_STATE_DOT: Record<string, string> = {
-  implementing: "bg-accent-blue",
-  approval: "bg-accent-amber",
-  failed: "bg-accent-red",
-  blocked: "bg-accent-red",
-  paused: "bg-muted-foreground",
-  archived: "bg-muted-foreground/50",
+  implementing: "bg-[var(--info)]",
+  approval: "bg-[var(--warn)]",
+  failed: "bg-[var(--bad)]",
+  blocked: "bg-[var(--bad)]",
+  paused: "bg-[var(--text-4)]",
+  archived: "bg-[var(--text-4)]/50",
 }
 
 function ToolApprovalCard({
@@ -117,18 +119,12 @@ function ToolApprovalCard({
   if (event.resolved) {
     const isDenied = event.resolved.toLowerCase().includes("denied")
     return (
-      <div className="mt-2">
+      <div className="mt-2 space-y-2">
         {event.approvalText && (
-          <p className="mb-2 text-xs text-muted-foreground">{event.approvalText}</p>
+          <p className="text-sm text-[var(--text-3)]">{event.approvalText}</p>
         )}
-        <div
-          className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-[10px] font-medium ${
-            isDenied
-              ? "border-accent-red/30 bg-accent-red/5 text-accent-red"
-              : "border-accent-green/30 bg-accent-green/5 text-accent-green"
-          }`}
-        >
-          {isDenied ? <XmarkCircle className="size-3" /> : <Check className="size-3" />}
+        <div className={`inline-flex items-center gap-2 text-xs font-medium ${isDenied ? "text-[var(--bad)]" : "text-[var(--ok)]"}`}>
+          {isDenied ? <XmarkCircle className="size-3.5" strokeWidth={1.8} aria-hidden="true" /> : <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />}
           {event.resolved}
         </div>
       </div>
@@ -138,16 +134,16 @@ function ToolApprovalCard({
   // Tool approval pending
   if (isToolApproval) {
     return (
-      <div className="mt-2 space-y-2">
+      <div className="mt-2 space-y-3">
         {event.approvalText && (
-          <p className="text-xs text-muted-foreground">{event.approvalText}</p>
+          <p className="text-sm text-[var(--text-3)]">{event.approvalText}</p>
         )}
         {event.toolName && (
-          <div className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-mono text-amber-600 dark:text-amber-400 w-fit">
-            {event.toolName}
+          <div className="control-code">
+            <span className="app-chip">{event.toolName}</span>
           </div>
         )}
-        <div className="flex flex-wrap items-start gap-2">
+        <div className="control-approve-row">
           <input
             type="text"
             value={note}
@@ -155,24 +151,22 @@ function ToolApprovalCard({
             placeholder="Optional note to the agent"
             maxLength={500}
             disabled={responded || submitting !== null}
-            className="flex-1 min-w-32 rounded border border-border bg-background px-2 py-1 text-[10px] placeholder:text-muted-foreground/50 disabled:opacity-50"
           />
-          <div className="flex gap-1.5">
-            <button
-              onClick={() => handleResponse(true)}
-              disabled={responded || submitting !== null}
-              className="rounded bg-primary px-2.5 py-1 text-[10px] font-medium text-primary-foreground hover:bg-brand-accent-hover disabled:opacity-50"
-            >
-              {submitting === "approve" ? "Approving..." : "Approve"}
-            </button>
-            <button
-              onClick={() => handleResponse(false)}
-              disabled={responded || submitting !== null}
-              className="rounded border border-accent-red/30 bg-accent-red/5 px-2.5 py-1 text-[10px] font-medium text-accent-red hover:bg-accent-red/10 disabled:opacity-50"
-            >
-              {submitting === "deny" ? "Denying..." : "Deny"}
-            </button>
-          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => handleResponse(false)}
+            disabled={responded || submitting !== null}
+          >
+            {submitting === "deny" ? "Denying..." : "Deny"}
+          </Button>
+          <Button
+            type="button"
+            onClick={() => handleResponse(true)}
+            disabled={responded || submitting !== null}
+          >
+            {submitting === "approve" ? "Approving..." : "Approve"}
+          </Button>
         </div>
       </div>
     )
@@ -180,17 +174,14 @@ function ToolApprovalCard({
 
   // Legacy approval (non-tool)
   return (
-    <div className="mt-2">
+    <div className="mt-2 space-y-3">
       {event.approvalText && (
-        <p className="mb-2 text-xs text-muted-foreground">{event.approvalText}</p>
+        <p className="text-sm text-[var(--text-3)]">{event.approvalText}</p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          onClick={() => onApprove(eventIndex)}
-          className="rounded bg-primary px-2.5 py-1 text-[10px] font-medium text-primary-foreground hover:bg-brand-accent-hover"
-        >
+        <Button type="button" onClick={() => onApprove(eventIndex)}>
           Approve merge
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -203,22 +194,25 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
   const Icon = inProgress ? RefreshDouble : style.icon
   const isSubdued = event.kind === "tool" || event.kind === "delegate"
   const isUser = event.kind === "user"
+  const isMessage = isUser || event.kind === "assistant"
 
   return (
-    <div className={`${isUser || event.kind === "assistant" ? "" : "rounded-md border border-border bg-card"} ${isSubdued ? "opacity-80" : ""}`}>
+    <div className={`${isMessage ? "" : "app-panel app-panel--flush"} ${isSubdued ? "opacity-80" : ""}`}>
       {/* Header */}
-      <div className={`flex items-center gap-2 ${isUser || event.kind === "assistant" ? "px-0 pb-1" : "border-b border-ink-800 px-4 py-3"}`}>
-        <div className={`flex size-7 items-center justify-center rounded-full ${isUser ? "bg-ink-800" : style.bg}`}>
-          <Icon className={`size-3.5 ${style.fg} ${inProgress ? "motion-safe:animate-spin" : ""}`} strokeWidth={1.8} />
-        </div>
-        <span className={`text-[13px] font-semibold ${isUser ? "text-ink-100" : style.labelColor}`}>
-          {event.label}
-        </span>
-        {event.time !== "now" && <span className="text-xs text-ink-400">{event.time}</span>}
+      <div className={isMessage ? "control-msg-head" : "app-panel-head"}>
+        {isMessage ? (
+          <span className="control-avatar">
+            <Icon aria-hidden="true" strokeWidth={1.8} />
+          </span>
+        ) : (
+          <Icon aria-hidden="true" className={`size-3.5 shrink-0 ${style.fg || "text-[var(--text-3)]"} ${inProgress ? "motion-safe:animate-spin" : ""}`} strokeWidth={1.8} />
+        )}
+        <span className="control-msg-name">{event.label}</span>
+        {event.time !== "now" && <span className="control-msg-time">{event.time}</span>}
       </div>
 
       {/* Body */}
-      <div className={isUser ? "px-9 py-1" : "px-4 py-3"}>
+      <div className={isMessage ? "control-msg-body" : "control-card-body"}>
         {event.body && (event.kind === "assistant" ? (
           <ClampedReport streaming={event.streaming === true && active}>
             <MessageResponse className="text-sm leading-6">{event.body}</MessageResponse>
@@ -231,32 +225,33 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
 
         {/* Plan steps */}
         {event.kind === "plan" && (
-          <div className="mt-3 overflow-hidden rounded-xl border border-ink-800 bg-ink-950">
-            <div className="flex items-center gap-2 border-b border-ink-800 px-4 py-3">
-              <span className="text-[15px] font-semibold">Execution Plan</span>
-              <span className="text-xs text-muted-foreground">
+          <div className="app-panel app-panel--flush mt-3 overflow-hidden">
+            <div className="app-panel-head">
+              Execution Plan
+              <span className="app-meta">
                 {(event as PlanEvent).steps.length} steps
               </span>
             </div>
             {(event as PlanEvent).steps.map((step) => (
-              <div key={step.n} className="flex min-h-10 items-center gap-3 border-b border-ink-800 px-4 last:border-b-0">
-                <span className="grid size-5 place-items-center rounded-full border border-muted-foreground/50 font-mono text-[10px] text-muted-foreground">{step.n}</span>
-                <span className="flex-1 text-sm">{step.text}</span>
-                <span className={`text-xs font-medium ${STATE_COLORS[step.state] || ""}`}>
+              <div key={step.n} className="control-plan-step">
+                <span className="control-plan-n">{step.n}</span>
+                <span className="min-w-0 flex-1">{step.text}</span>
+                <span className={`control-plan-state ${STATE_COLORS[step.state] || "text-[var(--text-3)]"}`}>
                   {step.state}
                 </span>
               </div>
             ))}
             {(event as PlanEvent).approvable && (
-              <div className="flex items-center gap-2 border-t border-ink-800 px-4 py-3">
-                <button type="button" onClick={() => onApprove(eventIndex)} className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+              <div className="flex items-center gap-2 border-t border-[var(--line)] px-3 py-2">
+                <Button type="button" onClick={() => onApprove(eventIndex)}>
                   Approve plan and build
-                </button>
+                </Button>
               </div>
             )}
             {(event as PlanEvent).planApproved && (
-              <div className="flex items-center gap-2 border-t border-ink-800 px-4 py-3">
-                <span className="rounded border border-accent-green/30 bg-accent-green/5 px-2.5 py-1 text-[10px] font-medium text-accent-green">
+              <div className="flex items-center gap-2 border-t border-[var(--line)] px-3 py-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ok)]">
+                  <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />
                   Plan accepted
                 </span>
               </div>
@@ -270,10 +265,7 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
             {(event as DelegateEvent).chips.map((chipId) => {
               const wt = getWorktree(chipId)
               return (
-                <span
-                  key={chipId}
-                  className="flex items-center gap-1.5 rounded border border-ink-700 bg-ink-850 px-2 py-1 text-[10px] font-medium"
-                >
+                <span key={chipId} className="app-chip">
                   <span className={`size-1.5 rounded-full ${WORKTREE_STATE_DOT[wt?.state || "archived"]}`} />
                   {chipId} {wt && `· ${wt.agent}`}
                 </span>
@@ -286,10 +278,10 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
         {event.kind === "diff" && (
           <div className="mt-2 space-y-1">
             {(event as DiffEvent).files.map((file) => (
-              <div key={file.path} className="flex items-center gap-2 font-mono text-[10px]">
-                <span className="truncate text-muted-foreground">{file.path}</span>
-                <span className="ml-auto text-accent-green">{file.add}</span>
-                <span className="text-accent-red">{file.del}</span>
+              <div key={file.path} className="flex items-center gap-2 font-mono text-xs">
+                <span className="truncate text-[var(--text-2)]">{file.path}</span>
+                <span className="ml-auto text-addg">{file.add}</span>
+                <span className="text-delr">{file.del}</span>
               </div>
             ))}
             {(event as DiffEvent).patch ? (
@@ -303,11 +295,9 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
           <CommandBlock command={event.command.command} exitCode={event.command.exitCode} output={commandOutput({ ...event.command, stderr: event.log }, true)} />
         )}
         {event.kind === "fail" && !event.command && (
-          <div className="mt-2">
-            <pre className="overflow-x-auto rounded bg-[var(--terminal-background)] p-2 font-mono text-[10px] leading-relaxed text-[var(--terminal-foreground)]">
-              {(event as FailEvent).log}
-            </pre>
-          </div>
+          <pre className="control-cmd-out mt-2 rounded-md border-0 bg-[var(--wash)]">
+            {(event as FailEvent).log}
+          </pre>
         )}
 
         {/* Compare columns */}
@@ -317,27 +307,27 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
               const wt = getWorktree(colId)
               if (!wt) return null
               return (
-                <div key={colId} className="flex-1 rounded border border-ink-800 p-2">
+                <div key={colId} className="app-panel flex-1 p-3">
                   <div className="mb-2 flex items-center gap-1.5">
                     <span className={`size-1.5 rounded-full ${WORKTREE_STATE_DOT[wt.state]}`} />
-                    <span className="font-mono text-[10px] font-medium">
+                    <span className="font-mono text-xs font-medium">
                       {colId} · {wt.agent}
                     </span>
                   </div>
-                  <div className="space-y-1 text-[10px]">
+                  <div className="space-y-1 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Files changed</span>
+                      <span className="text-[var(--text-3)]">Files changed</span>
                       <span>{wt.files}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Checks</span>
-                      <span className={wt.checks === "14/14" ? "text-accent-green" : "text-accent-amber"}>
+                      <span className="text-[var(--text-3)]">Checks</span>
+                      <span className={wt.checks === "14/14" ? "text-[var(--ok)]" : "text-[var(--warn)]"}>
                         {wt.checks}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Risk</span>
-                      <span className="text-accent-amber">{wt.risk}</span>
+                      <span className="text-[var(--text-3)]">Risk</span>
+                      <span className="text-[var(--warn)]">{wt.risk}</span>
                     </div>
                   </div>
                 </div>

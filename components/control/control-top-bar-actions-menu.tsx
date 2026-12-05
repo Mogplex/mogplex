@@ -64,7 +64,7 @@ export function ControlTopBarActionsMenu({
     >
       <DropdownMenuTrigger asChild>
         <button type="button" data-action-trigger aria-label="Add action" className={TRIGGER_CLASS}>
-          <Plus className="size-3.5" strokeWidth={2} />
+          <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
           <span data-task-header-label>Add action</span>
         </button>
       </DropdownMenuTrigger>

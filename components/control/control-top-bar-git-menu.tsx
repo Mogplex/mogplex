@@ -50,9 +50,9 @@ export function ControlTopBarGitMenu({
           disabled={!hasSession}
           title={hasSession ? undefined : "Select a session to commit from"}
         >
-          <GitCommit className="size-3.5" strokeWidth={1.8} />
+          <GitCommit className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
           <span data-task-header-label>Commit &amp; push</span>
-          <NavArrowDown data-task-header-label className="size-3 text-ink-400" strokeWidth={2} />
+          <NavArrowDown data-task-header-label className="size-3 text-[var(--text-4)]" strokeWidth={2} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className={MENU_CLASS}>

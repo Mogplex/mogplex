@@ -126,7 +126,9 @@ test("Control counts worktrees separately from sandbox compute", async ({
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Worktrees, 1 checkout" }).click();
-  await expect(page.getByRole("heading", { name: "Worktrees" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Worktrees", exact: true })
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
   await expect(
     page.getByText("mogplex/task/separate-worktrees/code")
@@ -182,7 +184,9 @@ test("Control counts worktrees separately from sandbox compute", async ({
       name: "Sandboxes, 0 current sandboxes, 0 previous attempts",
     })
     .click();
-  await expect(page.getByRole("heading", { name: "Sandboxes" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sandboxes", exact: true })
+  ).toBeVisible();
   await expect(page.getByText("No current sandbox")).toBeVisible();
 });
 

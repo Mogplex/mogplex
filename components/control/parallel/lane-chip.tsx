@@ -63,11 +63,11 @@ export function LaneChip({
           <button
             type="button"
             data-testid="parallel-lane-chip"
-            className="flex shrink-0 items-center gap-1 rounded-md border border-ink-700 bg-ink-850 px-2 py-0.5 text-xs font-medium text-ink-200 transition-colors hover:bg-ink-800"
+            className="control-chip control-chip--quiet control-chip--on h-6 px-2 text-xs"
           >
-            <ViewColumns3 className="size-3.5 text-ink-400" strokeWidth={1.8} aria-hidden="true" />
+            <ViewColumns3 strokeWidth={1.8} aria-hidden="true" />
             {label}
-            <NavArrowDown className="size-3 text-ink-400" strokeWidth={2} aria-hidden="true" />
+            <NavArrowDown strokeWidth={2} aria-hidden="true" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className={MENU_CLASS}>
@@ -98,7 +98,7 @@ export function LaneChip({
               onSelect={() => onOpenLane(lane.sessionId)}
             >
               <span className="flex-1">Lane {lane.lane}</span>
-              <span className="text-[11px] text-ink-400">
+              <span className="app-meta">
                 {lane.archived
                   ? "Archived"
                   : (sessionState(lane)?.label ?? "")}

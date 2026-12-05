@@ -19,19 +19,16 @@ import {
 export type ControlView = "chat" | "worktrees" | "sandboxes";
 
 const DOT_CLASS: Record<string, string> = {
-  running: "bg-sky-400 animate-pulse",
-  creating: "bg-sky-400 animate-pulse",
-  installing: "bg-sky-400 animate-pulse",
-  pausing: "bg-ink-400",
-  stopped: "bg-ink-600",
-  paused: "bg-ink-400",
-  error: "bg-delr",
+  running: "bg-[var(--info)] animate-pulse",
+  creating: "bg-[var(--info)] animate-pulse",
+  installing: "bg-[var(--info)] animate-pulse",
+  pausing: "bg-[var(--text-4)]",
+  stopped: "bg-[var(--text-4)]",
+  paused: "bg-[var(--text-4)]",
+  error: "bg-[var(--bad)]",
 };
 
-const TAB_BASE =
-  "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] whitespace-nowrap transition-colors";
-const TAB_ON = "bg-ink-800 font-medium text-white";
-const TAB_OFF = "text-ink-400 hover:bg-ink-850 hover:text-ink-200";
+const TAB_BASE = "control-tool-tab";
 
 function countLabel(count: number, singular: string, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
@@ -114,23 +111,23 @@ function SandboxChoiceContent({
       <span
         aria-hidden="true"
         className={`size-1.5 shrink-0 rounded-full ${
-          DOT_CLASS[choice.sandbox.runtime_summary.status] ?? "bg-ink-600"
+          DOT_CLASS[choice.sandbox.runtime_summary.status] ?? "bg-[var(--text-4)]"
         }`}
       />
       <span className="min-w-0 flex-1 truncate text-left">
         <span className="font-medium">{repositoryName}</span>
-        <span className="text-ink-500 mx-1">·</span>
+        <span className="mx-1 text-[var(--text-4)]">·</span>
         <span className="font-mono">{choice.sandbox.working_branch}</span>
         {choice.sandbox.root_directory ? (
           <>
-            <span className="text-ink-500 mx-1">·</span>
-            <span className="text-ink-400 font-mono">
+            <span className="mx-1 text-[var(--text-4)]">·</span>
+            <span className="font-mono text-[var(--text-3)]">
               {choice.sandbox.root_directory}
             </span>
           </>
         ) : null}
       </span>
-      <span className="text-ink-400 shrink-0 text-[10.5px]">
+      <span className="app-count min-w-0 truncate">
         {choice.runtimeStatus}
         {choice.shortId ? ` · ${choice.shortId}` : ""}
       </span>
@@ -152,7 +149,7 @@ function SandboxChoiceMenu({
   return (
     <DropdownMenuContent
       align="end"
-      className="border-ink-700 bg-ink-900 text-ink-100 w-80 max-w-[calc(100vw-2rem)]"
+      className="w-80 max-w-[calc(100vw-2rem)]"
     >
       {choices.map((choice) => {
         const selected = choice.sandbox.id === selectedSandboxId;
@@ -163,7 +160,7 @@ function SandboxChoiceMenu({
             aria-label={`Select ${sandboxChoiceDescription(choice, repositoryName)}, for chat and preview`}
             title={choice.runtimeId}
             onSelect={() => onSelect(choice.sandbox.id)}
-            className="focus:bg-ink-800 focus:text-white gap-2 text-[12.5px]"
+            className="gap-2"
           >
             <span className="flex min-w-0 flex-1 items-center gap-1.5">
               <SandboxChoiceContent
@@ -174,7 +171,7 @@ function SandboxChoiceMenu({
             {selected ? (
               <Check
                 aria-label="Selected"
-                className="text-flame-400 size-3.5 shrink-0"
+                className="size-3.5 shrink-0 text-[var(--text-1)]"
               />
             ) : null}
           </DropdownMenuItem>
@@ -199,15 +196,15 @@ export function WorkspaceTabs({ view, onViewChange, sandboxes, worktrees, reposi
   const choices = sandboxChoices(selectedHistory ? [selectedHistory, ...current] : current, repositoryName);
   const selectedChoice = choices.find(choice => choice.sandbox.id === selectedSandboxId) ?? null;
   return <div className="flex min-w-0 items-center gap-1" role="group" aria-label="Task environment">
-    <button type="button" data-task-tool="worktrees" aria-label={`Worktrees, ${countLabel(worktrees.length, "checkout")}`} aria-pressed={view === "worktrees"} onClick={() => onViewChange(view === "worktrees" ? "chat" : "worktrees")} className={`${TAB_BASE} ${view === "worktrees" ? TAB_ON : TAB_OFF}`}>
-      <GitBranch className="size-4 shrink-0" aria-hidden="true" /><span className="hidden 2xl:inline">Worktrees</span><span className="text-xs">{worktrees.length}</span>
+    <button type="button" data-task-tool="worktrees" aria-label={`Worktrees, ${countLabel(worktrees.length, "checkout")}`} aria-pressed={view === "worktrees"} onClick={() => onViewChange(view === "worktrees" ? "chat" : "worktrees")} className={TAB_BASE}>
+      <GitBranch aria-hidden="true" /><span className="hidden 2xl:inline">Worktrees</span><span className="app-count">{worktrees.length}</span>
     </button>
-    <button type="button" data-task-tool="sandboxes" aria-label={`Sandboxes, ${countLabel(current.length, "current sandbox", "current sandboxes")}, ${countLabel(history.length, "previous attempt")}`} aria-pressed={view === "sandboxes"} onClick={() => onViewChange(view === "sandboxes" ? "chat" : "sandboxes")} className={`${TAB_BASE} ${view === "sandboxes" ? TAB_ON : TAB_OFF}`}>
-      <Server className="size-4 shrink-0" aria-hidden="true" /><span className="hidden 2xl:inline">Sandboxes</span><span className="text-xs">{current.length}</span>
+    <button type="button" data-task-tool="sandboxes" aria-label={`Sandboxes, ${countLabel(current.length, "current sandbox", "current sandboxes")}, ${countLabel(history.length, "previous attempt")}`} aria-pressed={view === "sandboxes"} onClick={() => onViewChange(view === "sandboxes" ? "chat" : "sandboxes")} className={TAB_BASE}>
+      <Server aria-hidden="true" /><span className="hidden 2xl:inline">Sandboxes</span><span className="app-count">{current.length}</span>
     </button>
     {choices.length > 0 && <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={selectedChoice ? `Selected sandbox ${sandboxChoiceDescription(selectedChoice, repositoryName)}. Choose sandbox for chat and preview` : "Choose sandbox for this task"} title={selectedChoice?.runtimeId} className={`${TAB_BASE} ${TAB_OFF} min-w-0 max-w-80`}>
+        <button type="button" aria-label={selectedChoice ? `Selected sandbox ${sandboxChoiceDescription(selectedChoice, repositoryName)}. Choose sandbox for chat and preview` : "Choose sandbox for this task"} title={selectedChoice?.runtimeId} className={`${TAB_BASE} task-env-choice max-w-80 font-normal`}>
           {selectedChoice ? <SandboxChoiceContent choice={selectedChoice} repositoryName={repositoryName} /> : <span>Choose sandbox</span>}
           <NavArrowDown className="size-3 shrink-0" aria-hidden="true" />
         </button>

@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PatchViewer } from "@/components/diffs/patch-viewer";
+import { Button } from "@/components/ui/button";
 import {
   buildChangedFileTree,
   collectChangedFiles,
@@ -30,9 +31,8 @@ function ChangeCounts({
   deletions: number;
 }) {
   return (
-    <span className="ml-auto shrink-0 font-mono text-[12px]">
-      <span className="text-addg">+{additions}</span>
-      <span className="text-ink-600"> / </span>
+    <span className="ml-auto shrink-0 font-mono text-xs">
+      <span className="text-addg">+{additions}</span>{" "}
       <span className="text-delr">−{deletions}</span>
     </span>
   );
@@ -42,11 +42,11 @@ function FileRow({ file, depth }: { file: ChangedFile; depth: number }) {
   const name = file.path.split("/").pop() ?? file.path;
   return (
     <div
-      className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-ink-850"
+      className="flex h-7 items-center gap-2 rounded-md px-2 hover:bg-[var(--wash)]"
       style={{ paddingLeft: 8 + depth * 20 }}
     >
-      <Page className="size-3.5 shrink-0 text-ink-400" strokeWidth={1.8} />
-      <span className="min-w-0 truncate text-ink-300" title={file.path}>
+      <Page className="size-3.5 shrink-0 text-[var(--text-4)]" strokeWidth={1.8} />
+      <span className="min-w-0 truncate text-[var(--text-2)]" title={file.path}>
         {name}
       </span>
       {file.patch ? (
@@ -84,15 +84,15 @@ function DirSection({
         type="button"
         onClick={() => onToggleDir(node.path)}
         style={{ paddingLeft: 8 + depth * 20 }}
-        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-ink-850"
+        className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left hover:bg-[var(--wash)]"
       >
         {isCollapsed ? (
-          <NavArrowRight className="size-3 shrink-0 text-ink-400" />
+          <NavArrowRight className="size-3 shrink-0 text-[var(--text-4)]" />
         ) : (
-          <NavArrowDown className="size-3 shrink-0 text-ink-400" />
+          <NavArrowDown className="size-3 shrink-0 text-[var(--text-4)]" />
         )}
-        <Folder className="size-3.5 shrink-0 text-ink-400" strokeWidth={1.8} />
-        <span className="min-w-0 truncate text-ink-200">{node.name}</span>
+        <Folder className="size-3.5 shrink-0 text-[var(--text-4)]" strokeWidth={1.8} />
+        <span className="min-w-0 truncate text-[var(--text-1)]">{node.name}</span>
         <ChangeCounts additions={node.additions} deletions={node.deletions} />
       </button>
       {isCollapsed ? null : (
@@ -157,38 +157,29 @@ export function ChangedFilesCard({ messages }: { messages: UIMessage[] }) {
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-ink-800 bg-ink-900">
-      <div className="flex flex-wrap items-center gap-3 border-b border-ink-800 px-5 py-3">
-        <span className="text-[12px] font-semibold tracking-wider text-ink-300 uppercase">
-          Changed files ({files.length})
+    <div className="app-panel app-panel--flush overflow-hidden">
+      <div className="app-panel-head flex-wrap">
+        <span>
+          {files.length} {files.length === 1 ? "file" : "files"} changed
         </span>
-        <span className="font-mono text-[12px]">
+        <span className="app-meta font-mono">
           <span className="text-addg">+{tree.additions}</span>{" "}
-          <span className="text-ink-600">/</span>{" "}
           <span className="text-delr">−{tree.deletions}</span>
         </span>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1">
           {allDirPaths.length > 0 ? (
-            <button
-              type="button"
-              onClick={toggleAll}
-              className="rounded-md border border-ink-700 bg-ink-850 px-3 py-1.5 text-[12.5px] font-medium text-ink-200 transition-colors hover:bg-ink-800"
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={toggleAll}>
               {allCollapsed ? "Expand all" : "Collapse all"}
-            </button>
+            </Button>
           ) : null}
           {combinedPatch ? (
-            <button
-              type="button"
-              onClick={() => setDiffOpen(true)}
-              className="rounded-md border border-ink-700 bg-ink-850 px-3 py-1.5 text-[12.5px] font-medium text-ink-200 transition-colors hover:bg-ink-800"
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={() => setDiffOpen(true)}>
               View diff
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>
-      <div className="px-3 py-2 font-mono text-[13px]">
+      <div className="px-2 py-1.5 font-mono text-xs">
         {tree.dirs.map((dir) => (
           <DirSection
             key={dir.path}

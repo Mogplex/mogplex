@@ -32,18 +32,18 @@ function LaneGroupRow({
         type="button"
         aria-expanded={open}
         onClick={() => setToggled(!open)}
-        className="flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-ink-300 transition-colors hover:bg-ink-800"
+        className="app-list-row app-list-row--tall control-session-row w-full"
       >
-        <ViewColumns3 aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-ink-400" strokeWidth={1.8} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate" title={title}>{title}</span>
-          <span className="block text-xs text-ink-400">
+        <ViewColumns3 aria-hidden="true" className="text-[var(--text-3)]" strokeWidth={1.8} />
+        <span className="app-list-row-main">
+          <span className="app-list-row-title" title={title}>{title}</span>
+          <span className="app-list-row-sub">
             {sessions.length} parallel sessions
           </span>
         </span>
-        <NavArrowRight aria-hidden="true" className={`mt-0.5 size-3 shrink-0 text-ink-400 transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
+        <NavArrowRight aria-hidden="true" className={`size-3 shrink-0 text-[var(--text-4)] transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
       </button>
-      {open ? <div className="ml-3 space-y-px border-l border-ink-800 pl-2">{sessions.map(renderSession)}</div> : null}
+      {open ? <div className="control-group-list ml-3 border-l border-[var(--line)] pl-1">{sessions.map(renderSession)}</div> : null}
     </div>
   );
 }

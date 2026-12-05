@@ -60,7 +60,7 @@ const ActionButton = forwardRef<
       event.stopPropagation();
       onClick?.(event);
     }}
-    className="text-ink-400 hover:bg-ink-700 hover:text-ink-100 focus-visible:ring-ring grid size-7 shrink-0 place-items-center rounded-md outline-none focus-visible:ring-2"
+    className="control-icon-btn control-row-action"
   >
     <MoreHoriz className="size-4" aria-hidden="true" />
   </button>
@@ -85,7 +85,7 @@ export function ProjectRowActions({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <div className="group flex min-w-0 items-center">
+        <div className="control-group-row">
           {children}
           <ProjectActionButton projectName={projectName} onNew={onNew} onArchive={onArchive} archiveDisabled={archiveDisabled} onOpenSettings={onOpenSettings} />
         </div>
@@ -195,7 +195,7 @@ export function SessionRowActions({
     <>
       <ContextMenu>
         <ContextMenuTrigger asChild>
-          <div className="group flex min-w-0 items-center">
+          <div className="control-group-row">
             {children}
             <SessionActionButton
               session={session}

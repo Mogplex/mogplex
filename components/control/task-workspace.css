@@ -1,5 +1,4 @@
 .control-task-column { container-type: inline-size; }
-.task-tool-buttons { flex: 1 1 22rem; }
 .task-workspace { container-type: inline-size; }
 .task-terminal { flex-direction: column; }
 .task-terminal, .task-terminal-space { max-height: 65%; }
@@ -16,15 +15,14 @@
 .task-workspace[data-expanded-pane="terminal"] .task-terminal [role="separator"] { display: none; }
 .task-changes > div:first-child { flex-wrap: wrap; padding: 12px; gap: 12px; }
 .task-changes [data-testid^="changed-file-"] { min-height: 36px; font-size: 12px; }
-@container (max-width: 740px) {
-  .control-task-header [data-task-header-context],
-  .control-task-header [data-task-header-label] { display: none; }
-  .task-header-actions [data-action-trigger] { padding: 8px; }
+/* Below 1024 the shell is in its phone layout: an open tool or drawer takes
+   the whole column and the conversation steps aside. Unlayered on purpose so
+   these beat the utilities on the panes. */
+@media (width <= 1023px) {
   .task-workspace[data-tool-open="true"] .task-conversation { display: none; }
   .task-tools { width: 100% !important; max-width: none; border-left: none; }
-  .task-tools-space, .task-terminal-space { display: none; }
-  .task-tools-resizer { display: none; }
-  .task-expand { display: none; }
+  .task-tools-space, .task-terminal-space, .task-tools-resizer, .task-expand, .task-tools-close { display: none; }
+  .task-tools-back { display: inline-grid; }
   .task-workspace[data-drawer-open="true"] .task-workspace-main { display: none; }
   .task-terminal [role="separator"] { display: none; }
   .task-terminal { height: 100% !important; max-height: none; min-height: 0; }
