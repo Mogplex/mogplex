@@ -18,15 +18,15 @@ export function PaginationControls({
   if (total === 0) return null
 
   return (
-    <div className="flex items-center justify-between text-sm text-muted-foreground">
-      <span>
+    <div className="flex h-9 items-center justify-between gap-3">
+      <span className="app-meta">
         Showing {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total.toLocaleString()}
       </span>
       <div className="flex items-center gap-1">
-        <Button variant="outline" size="sm" className="h-8 text-sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+        <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
           Prev
         </Button>
-        <Button variant="outline" size="sm" className="h-8 text-sm" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>
+        <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>
           Next
         </Button>
       </div>

@@ -1,3 +1,4 @@
+import { StatTile, StatTiles } from "@/components/kit/stat-tiles";
 import {
   STAT_TONE_VALUE_CLASSES,
   type StatTone,
@@ -42,6 +43,9 @@ export function hasAttentionItems({
   return hasCurrentIssue || successNeedsReview;
 }
 
+const ATTENTION_ROW =
+  "block w-full rounded-lg px-3 py-1.5 text-left transition-[background-color] duration-150 hover:bg-[var(--wash)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring";
+
 export function CurrentAttention({
   failedInRange,
   stalePending,
@@ -70,115 +74,87 @@ export function CurrentAttention({
   });
 
   return (
-    <div className="border-border bg-secondary/10 border-t px-4 py-3">
-      <div className="grid gap-2 lg:grid-cols-[9rem_minmax(0,1fr)] lg:items-start">
-        <div className="text-foreground pt-1.5 text-xs font-medium">
-          Run history
-        </div>
-        <div className="grid gap-1 sm:grid-cols-2 xl:grid-cols-3">
-          {failedInRange > 0 ? (
-            <button
-              type="button"
-              className="hover:bg-secondary focus-visible:ring-ring block w-full rounded-sm px-2 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              onClick={() => onInspectRuns("failed")}
-            >
-              <span className="block text-xs font-medium text-[var(--accent-red)]">
-                {countLabel(
-                  failedInRange,
-                  "run remains failed",
-                  "runs remain failed"
-                )}
-              </span>
-              <span className="text-muted-foreground mt-0.5 block text-[11px]">
-                View the run and its latest result.
-              </span>
-            </button>
-          ) : null}
-          {stalePending > 0 ? (
-            <button
-              type="button"
-              className="hover:bg-secondary focus-visible:ring-ring block w-full rounded-sm px-2 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              onClick={() => onInspectRuns("repairable_pending")}
-            >
-              <span className="block text-xs font-medium text-[var(--accent-amber)]">
-                {countLabel(
-                  stalePending,
-                  "delayed run",
-                  "delayed runs"
-                )}
-              </span>
-              <span className="text-muted-foreground mt-0.5 block text-[11px]">
-                Oldest has waited {formatDuration(oldestPendingMs)}.
-              </span>
-            </button>
-          ) : null}
-          {successNeedsReview ? (
-            <button
-              type="button"
-              className="hover:bg-secondary focus-visible:ring-ring block w-full rounded-sm px-2 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              onClick={() => onInspectRuns("failed")}
-            >
-              <span className="block text-xs font-medium text-[var(--accent-red)]">
-                Some runs did not succeed
-              </span>
-              <span className="text-muted-foreground mt-0.5 block text-[11px]">
-                Inspect failed verdicts in the selected range.
-              </span>
-            </button>
-          ) : null}
-          {!hasAttentionItem ? (
-            <div className="rounded-sm px-2 py-1.5">
-              <span className="block text-xs font-medium text-[var(--accent-green)]">
-                No failed or delayed runs
-              </span>
-              <span className="text-muted-foreground mt-0.5 block text-[11px]">
-                {deferredInRange > 0
-                  ? `${countLabel(deferredInRange, "delayed start attempt")} retried automatically.`
-                  : startFailedInRange > 0
-                    ? "Past start failures remain available in operational history."
-                    : "No failed or delayed runs appear in this view."}
-              </span>
-            </div>
-          ) : null}
-        </div>
+    <div className="mt-2" data-testid="observe-run-history">
+      <div className="app-section-label">Run history</div>
+      <div className="grid gap-1 sm:grid-cols-2 xl:grid-cols-3">
+        {failedInRange > 0 ? (
+          <button
+            type="button"
+            className={ATTENTION_ROW}
+            onClick={() => onInspectRuns("failed")}
+          >
+            <span className="block text-xs font-medium text-[var(--accent-red)]">
+              {countLabel(
+                failedInRange,
+                "run remains failed",
+                "runs remain failed"
+              )}
+            </span>
+            <span className="app-meta mt-0.5 block">
+              View the run and its latest result.
+            </span>
+          </button>
+        ) : null}
+        {stalePending > 0 ? (
+          <button
+            type="button"
+            className={ATTENTION_ROW}
+            onClick={() => onInspectRuns("repairable_pending")}
+          >
+            <span className="block text-xs font-medium text-[var(--accent-amber)]">
+              {countLabel(
+                stalePending,
+                "delayed run",
+                "delayed runs"
+              )}
+            </span>
+            <span className="app-meta mt-0.5 block">
+              Oldest has waited {formatDuration(oldestPendingMs)}.
+            </span>
+          </button>
+        ) : null}
+        {successNeedsReview ? (
+          <button
+            type="button"
+            className={ATTENTION_ROW}
+            onClick={() => onInspectRuns("failed")}
+          >
+            <span className="block text-xs font-medium text-[var(--accent-red)]">
+              Some runs did not succeed
+            </span>
+            <span className="app-meta mt-0.5 block">
+              Inspect failed verdicts in the selected range.
+            </span>
+          </button>
+        ) : null}
+        {!hasAttentionItem ? (
+          <div className="px-3 py-1.5">
+            <span className="block text-xs font-medium text-[var(--accent-green)]">
+              No failed or delayed runs
+            </span>
+            <span className="app-meta mt-0.5 block">
+              {deferredInRange > 0
+                ? `${countLabel(deferredInRange, "delayed start attempt")} retried automatically.`
+                : startFailedInRange > 0
+                  ? "Past start failures remain available in operational history."
+                  : "No failed or delayed runs appear in this view."}
+            </span>
+          </div>
+        ) : null}
       </div>
     </div>
   );
 }
 
-export function RunSuccessSummary({
-  rate,
-  tone,
-  concluded,
-  repaired,
-}: {
-  rate: number | null;
-  tone?: StatTone;
-  concluded: number;
-  repaired: number;
-}) {
-  return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 md:ml-auto">
-      <MetricLabel
-        label="Run success"
-        info="Successful runs as a share of runs that reached a verdict inside the selected window. Pending, running, and cancelled runs are excluded."
-      />
-      <span
-        className={`text-sm font-medium tabular-nums ${
-          tone ? STAT_TONE_VALUE_CLASSES[tone] : "text-foreground"
-        }`}
-      >
-        {rate === null ? "No verdicts" : `${rate}%`}
-      </span>
-      <span className="text-muted-foreground text-xs">
-        {countLabel(concluded, "concluded run")} ·{" "}
-        {countLabel(repaired, "repaired run")}
-      </span>
-    </div>
-  );
-}
-
+/**
+ * Five tiles: run success for the range, then the four operational signals,
+ * each a button into the table that explains its number.
+ */
 export function OperationalSignals({
+  runSuccessRate,
+  runSuccessTone,
+  runsConcludedInRange,
+  runsRepairedInRange,
   suppressedInRange,
   deferredInRange,
   startFailedInRange,
@@ -188,6 +164,10 @@ export function OperationalSignals({
   onInspectPressure,
   onInspectRuns,
 }: {
+  runSuccessRate: number | null;
+  runSuccessTone?: StatTone;
+  runsConcludedInRange: number;
+  runsRepairedInRange: number;
   suppressedInRange: number;
   deferredInRange: number;
   startFailedInRange: number;
@@ -198,11 +178,28 @@ export function OperationalSignals({
   onInspectRuns: InspectRuns;
 }) {
   return (
-    <div className="min-w-0">
-      <div className="border-border text-foreground border-b px-4 py-2.5 text-xs font-medium">
-        Operational signals
-      </div>
-      <div className="bg-border grid gap-px sm:grid-cols-2 xl:grid-cols-4">
+    <>
+      <div className="sr-only">Operational signals</div>
+      <StatTiles className="lg:grid-cols-5" data-testid="observe-signals">
+        <StatTile
+          label={
+            <MetricLabel
+              label="Run success"
+              info="Successful runs as a share of runs that reached a verdict inside the selected window. Pending, running, and cancelled runs are excluded."
+            />
+          }
+          value={
+            <span className={runSuccessTone ? STAT_TONE_VALUE_CLASSES[runSuccessTone] : undefined}>
+              {runSuccessRate === null ? "No verdicts" : `${runSuccessRate}%`}
+            </span>
+          }
+          meta={
+            <span className="block truncate">
+              {countLabel(runsConcludedInRange, "concluded run")} ·{" "}
+              {countLabel(runsRepairedInRange, "repaired run")}
+            </span>
+          }
+        />
         <SignalButton
           label="Prevented"
           value={String(suppressedInRange)}
@@ -258,7 +255,7 @@ export function OperationalSignals({
           tone={stalePending > 0 ? "warn" : undefined}
           onClick={() => onInspectRuns("pending")}
         />
-      </div>
-    </div>
+      </StatTiles>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
+import { Chip, Toolbar } from "@/components/kit/controls"
 import type { JobsFilters } from "@/hooks/use-observability"
 import { FilterSelect } from "./filter-select"
 
@@ -17,19 +17,19 @@ export function RunsControls({
 }) {
   return (
     <>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
         <div>
-          <p className="text-sm text-muted-foreground">Inspect work, review its output, or open the workspace to continue.</p>
+          <p className="app-meta m-0">Inspect work, review its output, or open the workspace to continue.</p>
           {isCurrentPendingView ? (
-            <p className="ui-meta text-foreground">
+            <p className="app-meta m-0 text-[var(--text-1)]">
               Current active work across all dates.
             </p>
           ) : null}
         </div>
-        {jobsLoading && <span className="text-sm text-muted-foreground animate-pulse">Loading runs…</span>}
+        {jobsLoading && <span className="app-meta animate-pulse">Loading runs…</span>}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Toolbar data-testid="observe-runs-toolbar">
         <FilterSelect
           label="Run status"
           value={jobFilters.status || ""}
@@ -57,15 +57,13 @@ export function RunsControls({
           ]}
           onChange={(value) => onUpdateJobFilter("sourceKind", value || undefined)}
         />
-        <Button
-          variant={jobFilters.onlyRepairable ? "default" : "outline"}
-          size="sm"
-          className="h-8 text-sm"
+        <Chip
+          pressed={Boolean(jobFilters.onlyRepairable)}
           onClick={() => onUpdateJobFilter("onlyRepairable", !jobFilters.onlyRepairable || undefined)}
         >
           Repairable only
-        </Button>
-      </div>
+        </Chip>
+      </Toolbar>
     </>
   )
 }

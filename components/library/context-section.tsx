@@ -5,6 +5,10 @@ import useSWR from "swr";
 import { Filter } from "iconoir-react";
 import { useActiveTeamId } from "@/components/active-scope-provider";
 import { useRepos } from "@/hooks/use-repos";
+import { AgentsPageHead } from "@/components/agents/agents-page-head";
+import { Toolbar } from "@/components/kit/controls";
+import { Page } from "@/components/kit/page-head";
+import { Panel, PanelHead } from "@/components/kit/panel";
 import type {
   ContextSectionProps,
   MemoryLane,
@@ -252,65 +256,47 @@ export function ContextSection({
   }
 
   return (
-    <div className="flex min-h-[70vh] flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="ui-section-title">Memories</div>
-          <div className="ui-section-caption">
-            What Control recalls at the start of every turn: facts, procedures,
-            and recent events for you and the selected project.{" "}
-            {totalCount} stored.
-          </div>
-        </div>
-        {actions}
+    <Page data-testid="agent-memories">
+      <AgentsPageHead keepActions actions={actions} />
+      <p className="app-meta mb-3">
+        What Control recalls at the start of every turn: facts, procedures, and
+        recent events for you and the selected project. {totalCount} stored.
+      </p>
+
+      <Toolbar>
+        <ScopeControls
+          resourceScope={resourceScope}
+          onScopeChange={setResourceScope}
+          activeTeamId={activeTeamId}
+        />
+        <ProjectSelect
+          projectFilter={projectFilter}
+          onProjectChange={selectProject}
+          projectOptions={projectOptions}
+        />
+        <SearchControls
+          searchDraft={searchDraft}
+          onSearchDraftChange={setSearchDraft}
+          query={query}
+          onSubmitSearch={submitSearch}
+          onClearSearch={clearSearch}
+        />
+      </Toolbar>
+      {errorMessage && (
+        <p role="alert" className="mb-3 text-sm text-[var(--bad)]">
+          {errorMessage}
+        </p>
+      )}
+
+      <div className="mb-2">
+        <LaneTabs lane={lane} onLaneChange={setLane} counts={counts} />
       </div>
 
-      <div className="border-border bg-card grid gap-3 rounded-md border p-3 md:grid-cols-[auto_minmax(180px,280px)_minmax(240px,1fr)]">
-        <div>
-          <div className="ui-label mb-1">Scope</div>
-          <ScopeControls
-            resourceScope={resourceScope}
-            onScopeChange={setResourceScope}
-            activeTeamId={activeTeamId}
-          />
-        </div>
-        <div>
-          <div className="ui-label mb-1">Project</div>
-          <ProjectSelect
-            projectFilter={projectFilter}
-            onProjectChange={selectProject}
-            projectOptions={projectOptions}
-          />
-        </div>
-        <div>
-          <div className="ui-label mb-1">Search</div>
-          <SearchControls
-            searchDraft={searchDraft}
-            onSearchDraftChange={setSearchDraft}
-            query={query}
-            onSubmitSearch={submitSearch}
-            onClearSearch={clearSearch}
-          />
-        </div>
-        {errorMessage && (
-          <div className="text-destructive text-[11px] md:col-span-3">
-            {errorMessage}
-          </div>
-        )}
-      </div>
-
-      <LaneTabs lane={lane} onLaneChange={setLane} counts={counts} />
-
-      <div className="border-border bg-card flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-md border">
-        <div className="border-border border-b px-3 py-2">
-          <div className="text-foreground text-sm">{LANE_INFO[lane].label}</div>
-          <div className="text-muted-foreground text-[11px]">
-            {LANE_INFO[lane].desc}
-          </div>
-        </div>
+      <Panel flush className="flex min-h-[360px] flex-col" data-testid="memories-lane">
+        <PanelHead meta={LANE_INFO[lane].desc}>{LANE_INFO[lane].label}</PanelHead>
         {list}
         {composer}
-      </div>
-    </div>
+      </Panel>
+    </Page>
   );
 }
