@@ -426,18 +426,6 @@
   color: var(--neutral-3);
 }
 
-@keyframes mpx-model-swap {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 .mpx-harness-copy {
   display: flex;
   flex-direction: column;

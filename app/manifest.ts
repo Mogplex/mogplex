@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: DEFAULT_DESCRIPTION,
     start_url: "/",
     display: "standalone",
-    // An installed app opens dark, on the shell's dark ground.
+    // The install and splash chrome take the app shell's dark ground.
     background_color: APP_THEME_COLORS.dark,
     theme_color: APP_THEME_COLORS.dark,
     icons: [
