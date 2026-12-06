@@ -52,7 +52,7 @@ export function NewModelsDialog() {
           container instead of the first button: nothing looks focused on
           first paint, and Tab still reaches every button with its ring. */}
       <DialogContent
-        className="outline-none sm:max-w-[480px]"
+        className="outline-none lg:max-w-[480px]"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           if (event.currentTarget instanceof HTMLElement) {

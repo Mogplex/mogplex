@@ -56,7 +56,7 @@ export function FlowRunDetailsDialog({
       <DialogContent
         layout="custom"
         data-testid="run-details-dialog"
-        className="flows-theme flex h-[92vh] max-h-[960px] !w-[96vw] !max-w-[96vw] flex-col gap-0 overflow-hidden p-0 font-sans sm:!max-w-[1360px]"
+        className="flows-theme flex h-[92vh] max-h-[960px] !w-[96vw] !max-w-[96vw] flex-col gap-0 overflow-hidden p-0 font-sans lg:!max-w-[1360px]"
         showCloseButton={false}
       >
         <RunDetailsHeader runDetail={runDetail} runSummary={runSummary} />
