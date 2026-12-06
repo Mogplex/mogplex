@@ -35,6 +35,9 @@ type OlderPages = {
   nextCursor: string | null;
 };
 
+/** The first page, tagged with the request it answers. */
+type AuditFirstPage = TeamAuditEventsResponse & { requestKey: string };
+
 /** The board opens on the last seven days. */
 const INITIAL_FILTERS: TeamAuditFilters = { ...NO_TEAM_AUDIT_FILTERS, sinceDays: 7 };
 
@@ -50,11 +53,18 @@ export function AuditTabContent({ teamId, members }: AuditTabContentProps) {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const filterKey = teamAuditFilterParams(filters).toString();
   const endpoint = `/api/teams/${teamId}/audit-events`;
-  const { data, error } = useSWR<TeamAuditEventsResponse>(
-    `${endpoint}?${filterKey}`,
-    (url: string) => fetchTeamSettingsJson<TeamAuditEventsResponse>(teamId, url),
+  const requestKey = `${endpoint}?${filterKey}`;
+  const { data, error } = useSWR<AuditFirstPage>(
+    requestKey,
+    async (url: string) => ({
+      ...(await fetchTeamSettingsJson<TeamAuditEventsResponse>(teamId, url)),
+      requestKey: url,
+    }),
     { keepPreviousData: true }
   );
+  // keepPreviousData shows the last filter set's page while the new one
+  // loads; its cursor belongs to that result set, so paging waits.
+  const dataIsCurrent = data?.requestKey === requestKey;
   const [olderState, setOlder] = useState<OlderPages | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState<string | null>(null);
@@ -65,7 +75,11 @@ export function AuditTabContent({ teamId, members }: AuditTabContentProps) {
   const liveFirstPage = data?.events ?? [];
   const firstPage = older ? older.firstPage : liveFirstPage;
   const events = [...firstPage, ...(older?.events ?? [])];
-  const nextCursor = older ? older.nextCursor : data?.nextCursor ?? null;
+  const nextCursor = older
+    ? older.nextCursor
+    : dataIsCurrent
+      ? data.nextCursor ?? null
+      : null;
   const newerEventsArrived =
     older !== null && liveFirstPage[0]?.id !== older.firstPage[0]?.id;
   const memberOptions = useMemo(

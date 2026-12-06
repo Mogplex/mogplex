@@ -71,7 +71,8 @@ export async function mockTeamSettings(page: Page, role: TeamRole = "owner") {
       viewer: { canManage: role === "owner" },
     })
   );
-  await page.route(`**/api/teams/${TEAM.id}/audit-events`, (route) =>
+  // The Audit page always sends its filters as a query string.
+  await page.route(`**/api/teams/${TEAM.id}/audit-events**`, (route) =>
     fulfillJson(route, { events: [] })
   );
   await page.route(`**/api/teams/${TEAM.id}/agent-merges`, (route) =>

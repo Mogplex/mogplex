@@ -295,30 +295,50 @@ test.describe("team Settings on the kit", () => {
       })
     );
     const requests: Array<Record<string, string>> = [];
-    await page.route(`**/api/teams/${TEAM.id}/audit-events**`, (route) => {
-      const params = Object.fromEntries(
-        new URL(route.request().url()).searchParams
-      );
-      requests.push(params);
-      return fulfillJson(
-        route,
-        params.cursor
-          ? {
-              events: [auditEvent("event-3", "team.key.deleted", null)],
-              nextCursor: null,
-              viewer: { canManage: true },
-            }
-          : {
-              events: [
-                auditEvent("event-1", "member.role_changed", null),
-                auditEvent("event-2", "model.denied", "model_not_in_allowlist"),
-              ],
-              nextCursor: "next-page",
-              viewer: { canManage: true },
-              counts: { all: 48, denied: 6, members: 17, keys: 11, github: 14 },
-            }
-      );
+    // Holds the first Denied page so the test can look at the list while
+    // it still shows the previous filter's page.
+    let releaseDenied = () => {};
+    const deniedHeld = new Promise<void>((resolve) => {
+      releaseDenied = resolve;
     });
+    await page.route(
+      `**/api/teams/${TEAM.id}/audit-events**`,
+      async (route) => {
+        const params = Object.fromEntries(
+          new URL(route.request().url()).searchParams
+        );
+        requests.push(params);
+        if (params.category === "denied" && !params.actor) await deniedHeld;
+        return fulfillJson(
+          route,
+          params.cursor
+            ? {
+                events: [auditEvent("event-3", "team.key.deleted", null)],
+                nextCursor: null,
+                viewer: { canManage: true },
+              }
+            : {
+                events: [
+                  auditEvent("event-1", "member.role_changed", null),
+                  auditEvent(
+                    "event-2",
+                    "model.denied",
+                    "model_not_in_allowlist"
+                  ),
+                ],
+                nextCursor: "next-page",
+                viewer: { canManage: true },
+                counts: {
+                  all: 48,
+                  denied: 6,
+                  members: 17,
+                  keys: 11,
+                  github: 14,
+                },
+              }
+        );
+      }
+    );
     await page.goto(`${TEAM_SETTINGS_PATH}/audit`);
 
     const table = page.getByRole("table", { name: "Audit events" });
@@ -356,6 +376,18 @@ test.describe("team Settings on the kit", () => {
     await expect(
       chips.getByRole("button", { name: /^Denied/ })
     ).toHaveAttribute("aria-pressed", "true");
+    // The old page's cursor belongs to the old filters: no paging until
+    // the Denied page arrives.
+    await expect
+      .poll(() => requests.at(-1))
+      .toEqual({ since: "7", category: "denied" });
+    await expect(
+      page.getByRole("button", { name: "Load older events" })
+    ).toHaveCount(0);
+    releaseDenied();
+    await expect(
+      page.getByRole("button", { name: "Load older events" })
+    ).toBeVisible();
     await page.getByLabel("Member", { exact: true }).selectOption("user-2");
     await page.getByLabel("Time range").selectOption("");
     await page
