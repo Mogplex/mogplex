@@ -195,8 +195,9 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   );
 
   // Navigate to Automations through the test scope — the page where the tablet overflow was reported —
-  // and verify the top-bar no longer causes page-level horizontal scroll at 768px.
-  await page.setViewportSize({ width: 768, height: 720 });
+  // and verify the top-bar causes no page-level horizontal scroll at the
+  // narrowest desktop editor (below 1024px a tablet gets the phone layout).
+  await page.setViewportSize({ width: 1024, height: 720 });
   await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
   const tabletPageMetrics = await page.evaluate(() => ({
@@ -215,7 +216,7 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   expect(tabletActionsBox).not.toBeNull();
   expect(tabletCanvasBox).not.toBeNull();
   // The toolbar now measures the editor column rather than the viewport, so at
-  // 768px the tabs share the action row instead of claiming one of their own.
+  // 1024px the tabs share the action row instead of claiming one of their own.
   // Either way they must clear the canvas and must not overlap the actions.
   expect(tabletTabsBox!.y + tabletTabsBox!.height).toBeLessThanOrEqual(
     tabletCanvasBox!.y
@@ -397,8 +398,9 @@ test("workflow assistant docks at the foot of the canvas instead of taking the i
   };
   await inside();
 
-  // Squeezed, it narrows with the canvas rather than spilling past it.
-  await page.setViewportSize({ width: 900, height: 720 });
+  // Squeezed to the narrowest desktop editor, it narrows with the canvas
+  // rather than spilling past it (below 1024px it moves into the sheet).
+  await page.setViewportSize({ width: 1024, height: 720 });
   await expect(composer).toBeVisible();
   await inside();
 });

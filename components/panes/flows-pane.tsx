@@ -52,7 +52,7 @@ import { useFlowPatchSurfaces } from "./flows-pane/flow-patch-surfaces"
 import { LIFECYCLE_LABEL } from "./flows-pane/editor-header-status"
 import { useInspectorReveal } from "./flows-pane/use-inspector-reveal"
 import { inspectorRevealReason } from "@/lib/flows/inspector-reveal"
-import { useIsMobile } from "@/hooks/use-mobile"
+import { useIsCompactShell } from "@/hooks/use-mobile"
 import { PhoneEditorHeader } from "./flows-pane/phone-editor-header"
 import { PhoneCanvasChrome, placeGraphForPhone } from "./flows-pane/phone-canvas-chrome"
 import "./flows-pane/flows-phone.css"
@@ -87,8 +87,9 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const { scope } = useParams<{ scope: string }>()
   const { resolvedTheme } = useTheme()
   const canvasColorMode: ColorMode = resolvedTheme === "dark" ? "dark" : "light"
-  // Phone (board option A): the canvas pans and zooms but is not edited.
-  const phone = useIsMobile()
+  // Phone (board option A, with the compact shell below 1024px): the canvas
+  // pans and zooms but is not edited.
+  const phone = useIsCompactShell()
   const activeTeamId = useActiveTeamId()
   const harnessesKey = activeTeamId
     ? `/api/automations/harnesses?team=${encodeURIComponent(activeTeamId)}`

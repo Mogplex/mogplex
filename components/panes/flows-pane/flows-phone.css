@@ -2,7 +2,7 @@
    canvas that pans and zooms, the inspector as a bottom sheet with the
    assistant composer pinned at its foot, and the replay as a node list over a
    steps sheet. Every rule is scoped to .flows-pane-phone, which FlowsPane sets
-   below the shell's mobile breakpoint. Unlayered on purpose: it has to beat the
+   with the compact shell, below 1024px. Unlayered on purpose: it has to beat the
    layered pane rules in dashboard.css and flows-canvas.css. */
 
 /* No sideways pan: the 560px floors and the library column go away. */
@@ -94,7 +94,7 @@
   opacity: 0.4;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .flows-chrome-publish {
     display: none;
   }

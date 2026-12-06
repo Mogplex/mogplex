@@ -165,7 +165,8 @@ test.describe("Automation editor header", () => {
     await page.goto("/alex/automations/flow-1");
     await expect(page.getByTestId("flow-editor-header")).toBeVisible();
 
-    for (const width of [900, 1024, 1180, 1280, 1366, 1440, 1920]) {
+    // Below 1024px the editor takes the phone header (flows-phone-layout.spec.ts).
+    for (const width of [1024, 1180, 1280, 1366, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       // Each visible control and status must be hit at its own centre, not
       // covered by a neighbour or clipped away: a shrinking breadcrumb used to
