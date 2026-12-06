@@ -48,33 +48,22 @@ export default function PricingPage() {
   return (
     <MarketingSubpageShell
       close={{
-        kicker: "CAPACITY THAT STAYS CLEAR",
-        lines: ["Start with the room you need.", "Add more when work grows."],
-        note: "Self-host with Apache-2.0, or choose a hosted plan.",
+        title: ["Start with the room you need.", "Add more when work grows."],
+        body: "Self-host with Apache-2.0, or choose a hosted plan.",
       }}
     >
       <header className="sub-hero">
-        <div className="hero-annot mono" aria-hidden>
-          <span>MOGPLEX</span>
-          <span className="annot-rule" />
-          <span>PRICING · CAPACITY</span>
-        </div>
         <h1 className="sub-title">Run more work. Know what it costs.</h1>
         <p className="sub-lede">
           Choose an Individual plan by parallel agent runs, Storage, and
           Inference. Add more capacity when you need it. You keep clear limits
           and avoid a surprise usage bill.
         </p>
-        <p className="mono micro">
-          dollar-for-dollar inference · visible limits · purchased credit never
-          expires
-        </p>
       </header>
 
       <CapacityPricingGrid />
 
       <section className="meter-card" aria-labelledby="add-capacity">
-        <p className="meter-kicker mono">CAPACITY ADD-ONS</p>
         <h2 className="meter-title" id="add-capacity">
           Add room. Keep your plan.
         </h2>
@@ -103,32 +92,32 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <section className="ent-card" aria-label="Company plans">
-        <div className="ent-copy">
-          <p className="meter-kicker mono">BUSINESS AND ENTERPRISE</p>
-          <h2 className="meter-title">Give your company shared control.</h2>
-          <p className="ent-lede">
-            Company plans support shared ownership, governed access, custom
-            capacity, invoiced billing, and security review. We shape the
-            contract around your operating needs.
-          </p>
-        </div>
-        <div className="ent-action">
-          <a className="ent-cta mono" href="mailto:enterprise@mogplex.com">
-            Contact sales
-          </a>
-          <p className="ent-note mono">
-            business and enterprise are separate from Individual plans
-          </p>
+      <section className="ent-section" aria-label="Company plans">
+        <div className="ent-card">
+          <div className="ent-copy">
+            <h2 className="meter-title">Give your company shared control.</h2>
+            <p className="ent-lede">
+              Company plans support shared ownership, governed access, custom
+              capacity, invoiced billing, and security review. We shape the
+              contract around your operating needs.
+            </p>
+          </div>
+          <div className="ent-action">
+            <a className="mpx-button" href="mailto:enterprise@mogplex.com">
+              Contact sales
+            </a>
+            <p className="ent-note">
+              Business and Enterprise are separate from Individual plans.
+            </p>
+          </div>
         </div>
       </section>
 
       <section className="meter-card" aria-labelledby="hosted-usage-rates">
-        <p className="meter-kicker mono">INFERENCE AND HOSTING</p>
         <h2 className="meter-title" id="hosted-usage-rates">
           Pay for the managed work you use.
         </h2>
-        <div className="meter-table mono" role="table">
+        <div className="meter-table" role="table">
           {HOSTED_RATES.map((row) => (
             <div className="meter-row" role="row" key={row.meter}>
               <span role="cell" className="meter-name">
@@ -143,7 +132,7 @@ export default function PricingPage() {
             </div>
           ))}
         </div>
-        <p className="meter-foot mono">
+        <p className="meter-foot">
           Bring your own AI key and your AI provider bills those model calls.
           Mogplex lists non-AI hosting costs separately.
         </p>
@@ -152,28 +141,28 @@ export default function PricingPage() {
       <section className="terms" aria-label="Pricing details">
         <div className="terms-row">
           <div className="term">
-            <p className="term-k mono">CLEAR LIMITS</p>
+            <p className="term-k">Clear limits</p>
             <p className="term-v">
               Each plan sets how many agent runs can work at the same time. Work
               waits safely when all run slots are in use.
             </p>
           </div>
           <div className="term">
-            <p className="term-k mono">PURCHASED USAGE</p>
+            <p className="term-k">Purchased usage</p>
             <p className="term-v">
               Pay $1. Get $1 of inference credit. Purchased credit never
               expires. Included credit resets each month.
             </p>
           </div>
           <div className="term">
-            <p className="term-k mono">SELF-HOST</p>
+            <p className="term-k">Self-host</p>
             <p className="term-v">
               The Apache-2.0 application has no license fee. You pay your own
               infrastructure providers when you self-host.
             </p>
           </div>
           <div className="term">
-            <p className="term-k mono">COMPANY CONTROL</p>
+            <p className="term-k">Company control</p>
             <p className="term-v">
               Company plans give teams shared ownership, access controls,
               invoices, and custom capacity.

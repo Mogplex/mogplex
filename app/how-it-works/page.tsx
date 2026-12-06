@@ -80,17 +80,15 @@ export default function HowItWorksPage() {
   return (
     <MarketingSubpageShell
       close={{
-        kicker: "YOUR FIRST PIPELINE",
-        lines: ["Set the rules.", "Let the work run."],
-        note: "Choose a repo, an agent, and the gates every change must pass.",
+        title: ["Set the rules.", "Let the work run."],
+        body: "Choose a repo, an agent, and the gates every change must pass.",
       }}
     >
       <div className="run-guide">
         <header className="sub-hero">
-          <p className="run-kicker mono">HOW IT WORKS</p>
           <h1 className="sub-title">
             From the first event<br />
-            to code you can trust<span className="run-period">.</span>
+            to code you can trust
           </h1>
           <p className="sub-lede">
             You choose the agent and set the rules. Mogplex takes each run from
@@ -133,7 +131,7 @@ export default function HowItWorksPage() {
           <h2 className="terms-title">Your code. Your rules.</h2>
           <div className="terms-row">
             <div className="term">
-              <p className="term-k mono">HARNESSES</p>
+              <p className="term-k">Harnesses</p>
               <p className="term-v">
                 The native Mogplex agent, Claude Code, and Codex. Pick the
                 harness and model per pipeline. Every call is visible
@@ -141,21 +139,21 @@ export default function HowItWorksPage() {
               </p>
             </div>
             <div className="term">
-              <p className="term-k mono">SANDBOX</p>
+              <p className="term-k">Sandbox</p>
               <p className="term-v">
                 Every run gets a fresh, isolated microVM with a separate
                 workspace.
               </p>
             </div>
             <div className="term">
-              <p className="term-k mono">GATES</p>
+              <p className="term-k">Gates</p>
               <p className="term-v">
                 Branch protections, required checks, and required reviews always
                 win. Autonomy is a dial you set per pipeline.
               </p>
             </div>
             <div className="term">
-              <p className="term-k mono">SOURCE</p>
+              <p className="term-k">Source</p>
               <p className="term-v">
                 The <a href="https://github.com/mogplex/mogplex">platform</a> is
                 Apache-2.0. Read what authenticates against your repos before you

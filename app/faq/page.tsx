@@ -94,20 +94,12 @@ export default function FaqPage() {
   return (
     <MarketingSubpageShell
       close={{
-        kicker: "SHEET 04 — END",
-        lines: ["Still skeptical?", "Good. Bring that."],
-        note: "the best feedback comes from people who don't trust us yet.",
+        title: ["Still skeptical?", "Good. Bring that."],
+        body: "The best feedback comes from people who don't trust us yet.",
       }}
     >
       <header className="sub-hero">
-        <div className="hero-annot mono" aria-hidden>
-          <span>MOGPLEX</span>
-          <span className="annot-rule" />
-          <span>SHEET 04 — FAIR QUESTIONS</span>
-        </div>
-        <h1 className="sub-title">
-          Fair <em className="grad">questions</em>.
-        </h1>
+        <h1 className="sub-title">Fair questions</h1>
         <p className="sub-lede">
           The 11 things skeptical engineers ask before they wire an agent into
           their repo. Short answers live here. The long answers live in the{" "}
@@ -117,15 +109,10 @@ export default function FaqPage() {
       </header>
 
       <section className="faq-list" aria-label="Frequently asked questions">
-        {FAQS.map((f, i) => (
+        {FAQS.map((f) => (
           <article className="faq-item" key={f.q}>
-            <p className="faq-idx mono" aria-hidden>
-              Q·{String(i + 1).padStart(2, "0")}
-            </p>
-            <div>
-              <h2 className="faq-q">{f.q}</h2>
-              <p className="faq-a">{f.aRich ?? f.a}</p>
-            </div>
+            <h2 className="faq-q">{f.q}</h2>
+            <p className="faq-a">{f.aRich ?? f.a}</p>
           </article>
         ))}
       </section>
