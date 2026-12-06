@@ -311,6 +311,13 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   only. `ListRow` is a 36px row (44px with a description) with leading glyph,
   title, description and tabular meta, a link when given `href`. `EmptyState`
   centers a 16px icon, a one-line title, one sentence and the actions.
+  `Skeleton` is a static 9px bar of 3px stripes on `--line` with 2px corners
+  (`dot` gives the 14px ring that stands in for a status icon);
+  `SkeletonListRow` and `SkeletonTableRow` (`components/kit/skeleton-row.tsx`)
+  are a loading row (ring, main bar, end bar), and the route loading state
+  is a title bar, a line, three stat tiles (two on phones) and table rows.
+  `Banner` is the 40px inline alert on `--bad-bg` with the fail status icon,
+  a bold lead sentence and one xs action such as Retry.
   `SearchField` is the 28px search on the wash (icon, placeholder, a ring on
   focus); `StatusDot` is the 8px dot that carries a row's state in color
   (`ok`, `bad`, `warn`, `info`, neutral, or an outline for not started) with

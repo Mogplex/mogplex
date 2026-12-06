@@ -7,18 +7,18 @@ function LoadingSection({ rows }: { rows: number }) {
     <div className="app-set-sec">
       <div className="app-set-sec-head">
         <div className="app-set-sec-text">
-          <Skeleton className="h-4 w-28 rounded" />
-          <Skeleton className="mt-1 h-3 w-64 rounded" />
+          <Skeleton className="w-28" />
+          <Skeleton className="mt-1.5 w-64 max-w-full" />
         </div>
       </div>
       <SettingsCard>
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} className="app-set-row">
             <span className="app-set-row-main gap-1.5">
-              <Skeleton className="h-3.5 w-36 rounded" />
-              <Skeleton className="h-3 w-56 rounded" />
+              <Skeleton className="w-36" />
+              <Skeleton className="w-56 max-w-full" />
             </span>
-            <Skeleton className="h-7 w-20 rounded-full" />
+            <Skeleton className="w-14 flex-none" />
           </div>
         ))}
       </SettingsCard>
@@ -26,15 +26,22 @@ function LoadingSection({ rows }: { rows: number }) {
   );
 }
 
-/** Mirrors the settings template: page head, then sections of 44px rows. */
+/**
+ * Mirrors the settings template (page head, then sections of 44px rows) in
+ * kit skeleton bars. It stays separate from the scope loading state so the
+ * settings sidebar holds while a settings page loads.
+ */
 export default function Loading() {
   return (
     <Page narrow className="app-set-page" role="status" aria-label="Loading settings">
+      <span className="sr-only">Loading settings</span>
       <div className="app-page-head app-page-head--plain">
         <div className="app-page-head-row">
           <div className="app-page-head-text">
-            <Skeleton className="h-5 w-32 rounded" />
-            <Skeleton className="mt-1 h-3.5 w-80 rounded" />
+            <div className="app-skel-head">
+              <Skeleton className="app-skel-title" />
+              <Skeleton className="app-skel-sub" />
+            </div>
           </div>
         </div>
       </div>
