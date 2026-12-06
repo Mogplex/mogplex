@@ -1208,12 +1208,16 @@
   }
 
   .app-panel-resizer:hover::after,
-  .app-panel-resizer:focus-visible::after,
   [data-resizing="true"] > .app-panel-resizer::after,
   .sheet-resizer:hover::after,
-  .sheet-resizer:focus-visible::after,
   [data-resizing="true"] > .sheet-resizer::after {
     background: var(--text-3);
+  }
+
+  /* Keyboard focus uses the ring like every other focus indicator. */
+  .app-panel-resizer:focus-visible::after,
+  .sheet-resizer:focus-visible::after {
+    background: var(--ring);
   }
 
   .ui-page-title {
@@ -1354,7 +1358,9 @@
     /* Per-tone hues. The `-bg`/`-border` tints are derived from these with
        color-mix so they layer correctly over whichever surface is active; only
        the readable text colors need an explicit per-theme value. */
-    /* Review was orange; D1 removes every orange, so it reads as a neutral tone. */
+    /* Review was orange. D1 removes every orange, and the automation editor
+       board draws every node neutral, so review deliberately shares the
+       neutral tone; the node's kicker text ("Agent · Review") names it. */
     --flows-tone-review: var(--neutral-6);
     --flows-tone-review-text: var(--neutral-7);
     --flows-tone-edit: oklch(58.76% 0.1389 241.97);

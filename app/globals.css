@@ -54,7 +54,7 @@
   --sidebar: var(--neutral-0);
   --sidebar-foreground: var(--neutral-9);
   --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--neutral-0);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--neutral-2);
   --sidebar-accent-foreground: var(--neutral-9);
   --sidebar-border: var(--neutral-3);
@@ -125,7 +125,7 @@
   --sidebar: var(--neutral-11);
   --sidebar-foreground: var(--neutral-2);
   --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--neutral-0);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--neutral-9);
   --sidebar-accent-foreground: var(--neutral-2);
   --sidebar-border: var(--neutral-7);

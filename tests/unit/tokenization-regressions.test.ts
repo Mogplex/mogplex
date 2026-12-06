@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { glob, readFile } from "node:fs/promises";
+import { sep } from "node:path";
 import test from "node:test";
 
 const dashboardStylesUrl = new URL("../../app/dashboard.css", import.meta.url);
@@ -101,24 +102,44 @@ test("application theme tokens carry the Mogplex paper and neutral primary roles
 
 // D1 (2026-12-05): no orange anywhere in the app. Marketing keeps its own
 // tokens in components/marketing and is checked by its own suite.
-const appTokenFiles = [
-  "../../app/globals.css",
-  "../../app/dashboard.css",
-  "../../app/tailwind-theme.css",
-  "../../app/app-kit.css",
-  "../../components/control/sandbox-card.tsx",
-  "../../components/control/control-top-bar-dialogs.tsx",
-  "../../components/ai-elements/schema-display.tsx",
-  "../../components/ai-elements/tool.tsx",
-];
+const repoRoot = new URL("../../", import.meta.url);
+
+// Project colours are a user-facing palette, not an accent: amber stays.
+const ORANGE_SCAN_EXCLUDED = new Set(["app/control-project-colors.css"]);
+
+async function appSourceFiles(): Promise<string[]> {
+  const [appCss, components] = await Promise.all([
+    Array.fromAsync(glob("app/**/*.css", { cwd: repoRoot })),
+    Array.fromAsync(glob("components/**/*.{ts,tsx,css}", { cwd: repoRoot })),
+  ]);
+  return [...appCss, ...components]
+    .map((file) => file.split(sep).join("/"))
+    .filter(
+      (file) =>
+        !file.startsWith("components/marketing/") &&
+        !ORANGE_SCAN_EXCLUDED.has(file)
+    )
+    .toSorted();
+}
 
 // oklch() with real chroma and a hue between red-orange and yellow-orange.
 const orangeOklch =
   /oklch\(\s*[\d.]+%?\s+0\.(?:0[5-9]|[1-9])\d*\s+[3-5]\d(?:\.\d+)?\s*[/)]/;
 
-test("app theme files carry no orange accent", async () => {
-  for (const relative of appTokenFiles) {
-    const source = await readFile(new URL(relative, import.meta.url), "utf8");
+// Components that carried a Tailwind orange utility before D1.
+const formerOrangeComponents = [
+  "components/control/sandbox-card.tsx",
+  "components/control/control-top-bar-dialogs.tsx",
+  "components/ai-elements/schema-display.tsx",
+  "components/ai-elements/tool.tsx",
+];
+
+test("app styles and components carry no orange accent", async () => {
+  const files = await appSourceFiles();
+  assert.ok(files.includes("app/dashboard.css"));
+  assert.ok(files.includes("app/flows-canvas.css"));
+  for (const relative of files) {
+    const source = await readFile(new URL(relative, repoRoot), "utf8");
     assert.doesNotMatch(
       source,
       /brand-accent/,
@@ -126,21 +147,26 @@ test("app theme files carry no orange accent", async () => {
     );
     assert.doesNotMatch(
       source,
+      /--selection-foreground/,
+      `${relative} reads the removed --selection-foreground`
+    );
+    assert.doesNotMatch(
+      source,
       /#ff4b00/i,
       `${relative} still carries #ff4b00`
     );
-    // dashboard.css legitimately names orange classes to remap them to amber.
-    if (relative.endsWith(".tsx")) {
-      assert.doesNotMatch(
-        source,
-        /\borange-\d/,
-        `${relative} uses a Tailwind orange utility`
-      );
-    }
     assert.doesNotMatch(
       source,
       orangeOklch,
       `${relative} carries an orange oklch()`
+    );
+  }
+  for (const relative of formerOrangeComponents) {
+    const source = await readFile(new URL(relative, repoRoot), "utf8");
+    assert.doesNotMatch(
+      source,
+      /\borange-\d/,
+      `${relative} uses a Tailwind orange utility`
     );
   }
 });
