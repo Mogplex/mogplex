@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { activityCounts, lastRunWords } from "./run-words";
+import { activityCounts, lastRunWords, runRowStatus } from "./run-words";
 
 describe("activityCounts", () => {
   it("should list only the non-zero counters in reading order", () => {
@@ -38,5 +38,36 @@ describe("lastRunWords", () => {
 
   it("should say never run when there is no run", () => {
     expect(lastRunWords(null, null)).toBe("never run");
+  });
+});
+
+describe("runRowStatus", () => {
+  it("should warn when the last run passed but something failed in the last 24h", () => {
+    expect(
+      runRowStatus({
+        enabled: true,
+        status: "success",
+        counts: { failed_24h: 2 },
+      })
+    ).toEqual({
+      state: "warn",
+      label: "Last run ok, failures in the last 24h",
+    });
+  });
+
+  it("should follow the last run otherwise, and pause while disabled", () => {
+    expect(
+      runRowStatus({ enabled: true, status: "success", counts: {} })
+    ).toEqual({ state: "done", label: "Last run ok" });
+    expect(
+      runRowStatus({
+        enabled: true,
+        status: "failed",
+        counts: { failed_24h: 1 },
+      }).state
+    ).toBe("fail");
+    expect(
+      runRowStatus({ enabled: false, status: "failed", counts: {} })
+    ).toEqual({ state: "paused", label: "Disabled" });
   });
 });

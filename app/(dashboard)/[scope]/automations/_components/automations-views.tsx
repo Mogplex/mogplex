@@ -80,6 +80,9 @@ export function AutomationsViews() {
 
   // Keep the rest of the query (`?installation=`) across sections.
   const changeView = (value: string) => {
+    // Leaving Triggers drops the form with its draft, so it never comes back
+    // reopened and blank.
+    if (value !== "triggers") setTriggerFormOpen(false)
     const next = parseAutomationsView(value)
     startTransition(() => {
       setShownView(next)

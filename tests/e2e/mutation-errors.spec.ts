@@ -130,7 +130,10 @@ test("failed assignment actions report errors and restore their controls", async
   );
   await page.goto(scopedPath("automations?view=assignments"));
   // The latest run's actions sit in the row's menu.
-  const menu = page.getByRole("button", { name: "Assignment actions" });
+  // Each row's menu is named for its row.
+  const menu = page.getByRole("button", {
+    name: "Assignment actions for repo-1 → Review agent",
+  });
   await menu.click();
   await page.getByRole("menuitem", { name: "Cancel run", exact: true }).click();
   await expect(
