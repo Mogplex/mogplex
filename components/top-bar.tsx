@@ -34,7 +34,7 @@ import { MobileSheetNav, SidebarBilling } from "@/components/app-sidebar";
 import { useShellChrome } from "@/hooks/use-shell-chrome";
 import "./top-bar-chrome.css";
 
-const DOCS_URL = "https://docs.mogplex.com/";
+import { DOCS_URL } from "@/lib/docs-url";
 
 type SlackInstallationsResponse = {
   installations: Array<{ teamId: string; teamName: string | null }>;

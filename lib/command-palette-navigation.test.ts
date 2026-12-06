@@ -9,7 +9,11 @@ describe("NAVIGATION_ITEMS", () => {
   it("should offer every app navigation destination under its sidebar label", () => {
     for (const item of APP_NAV_ITEM_DEFS) {
       expect(NAVIGATION_ITEMS).toContainEqual(
-        expect.objectContaining({ path: item.path, label: item.label })
+        expect.objectContaining({
+          path: item.path,
+          label: item.label,
+          icon: item.id,
+        })
       );
     }
   });
@@ -49,5 +53,16 @@ describe("getNavigationItems", () => {
     expect(
       NAVIGATION_ITEMS.find((item) => item.label === "Assignments")?.path
     ).toBe("/automations?view=assignments");
+  });
+});
+
+describe("navigation item glyphs", () => {
+  it("should give deeper pages the glyph of the section they sit under", () => {
+    const iconFor = (path: string) =>
+      NAVIGATION_ITEMS.find((item) => item.path === path)?.icon;
+    expect(iconFor("/agents/skills")).toBe("agents");
+    expect(iconFor("/settings/repositories")).toBe("settings");
+    expect(iconFor("/models/configuration")).toBe("models");
+    expect(iconFor("/automations?view=assignments")).toBe("automations");
   });
 });

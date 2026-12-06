@@ -25,6 +25,11 @@ import { ShortcutKeys } from "@/components/keyboard-shortcut-keys";
 import { QUICK_ACTIONS } from "@/components/command-palette-items";
 import { getNavigationItems } from "@/lib/command-palette-navigation";
 import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider";
+import { StatusIcon } from "@/components/kit/status-icon";
+import { NavIcon } from "@/components/nav-icons";
+import { PaletteIcon } from "@/components/palette-icons";
+import { ScopeIcon } from "@/components/scope-icon";
+import { DOCS_URL } from "@/lib/docs-url";
 import {
   paletteBack,
   paletteEsc,
@@ -138,6 +143,7 @@ export function CommandPalette({
       slug: string;
       label: string;
       kind: "personal" | "team";
+      iconUrl: string | null;
     }> = [];
     if (memberships.personal.slug) {
       const label = memberships.personal.name || "Personal";
@@ -146,6 +152,7 @@ export function CommandPalette({
         slug: memberships.personal.slug,
         label,
         kind: "personal",
+        iconUrl: memberships.personal.avatarUrl ?? null,
       });
     }
     for (const team of memberships.teams) {
@@ -154,6 +161,7 @@ export function CommandPalette({
         slug: team.slug,
         label: team.name,
         kind: "team",
+        iconUrl: team.iconUrl ?? null,
       });
     }
     return options
@@ -231,6 +239,10 @@ export function CommandPalette({
       if (action === "keyboard-shortcuts") {
         onOpenShortcuts?.();
       }
+
+      if (action === "open-docs") {
+        window.open(DOCS_URL, "_blank", "noopener,noreferrer");
+      }
     },
     [
       onAssignAgent,
@@ -296,7 +308,7 @@ export function CommandPalette({
         />
 
         {workspaceRepos.length > 0 && (
-          <CommandGroup heading="Open Workspace">
+          <CommandGroup heading="Open workspace">
             {workspaceRepos.map((repo) => {
               const sandbox = sandboxes[repo.id];
 
@@ -306,18 +318,16 @@ export function CommandPalette({
                   value={`open workspace ${repo.full_name}`}
                   onSelect={() => handleSelect("chat", repo.id)}
                 >
-                  <span className="text-muted-foreground">
-                    {repo.is_favorite ? "★" : "◻"}
-                  </span>
+                  <PaletteIcon name="repo" className="text-muted-foreground" />
                   <span className="flex-1 truncate">
                     Open workspace · {repo.full_name}
                   </span>
                   {isSandboxUiRuntimeRunning(
                     resolveSandboxUiState({ session: null, record: sandbox })
                   ) && (
-                    <span role="status" aria-live="polite">
-                      <span aria-hidden="true" className="block h-1.5 w-1.5 rounded-full bg-green-500" />
-                      <span className="sr-only">Running</span>
+                    <span role="status" aria-live="polite" className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs">
+                      <StatusIcon state="run" className="size-3" />
+                      Running
                     </span>
                   )}
                 </CommandItem>
@@ -327,17 +337,14 @@ export function CommandPalette({
         )}
 
         {(runningSandboxes.length > 0 || runningPreviewRepos.length > 0) && (
-          <CommandGroup heading="Running Previews">
+          <CommandGroup heading="Running previews">
             {runningSandboxes.map(({ sandbox, repo }) => (
               <CommandItem
                 key={`switch-${sandbox.id}`}
                 value={`switch workspace ${repo.full_name} ${sandbox.working_branch}`}
                 onSelect={() => handleSelect("switch", sandbox.id)}
               >
-                <span role="status" aria-live="polite">
-                  <span aria-hidden="true" className="block h-1.5 w-1.5 rounded-full bg-green-500" />
-                  <span className="sr-only">Running</span>
-                </span>
+                <StatusIcon state="run" label="Running" />
                 <span className="flex-1 truncate">
                   {repo.full_name}
                   <span className="text-muted-foreground">
@@ -353,7 +360,7 @@ export function CommandPalette({
                 value={`stop preview ${repo.full_name}`}
                 onSelect={() => handleSelect("stop", repo.id)}
               >
-                <span className="text-destructive">■</span>
+                <PaletteIcon name="stop" className="text-destructive" />
                 <span className="flex-1 truncate">
                   Stop preview · {repo.full_name}
                 </span>
@@ -363,14 +370,14 @@ export function CommandPalette({
         )}
 
         {assignableRepos.length > 0 && (
-          <CommandGroup heading="Assign Agent">
+          <CommandGroup heading="Assign agent">
             {assignableRepos.map((repo) => (
               <CommandItem
                 key={`assign-${repo.id}`}
                 value={`assign agent ${repo.full_name}`}
                 onSelect={() => handleSelect("assign", repo.id)}
               >
-                <span className="text-accent-violet">◈</span>
+                <NavIcon id="agents" className="text-muted-foreground" />
                 <span className="flex-1 truncate">
                   Assign agent to {repo.full_name}
                 </span>
@@ -380,14 +387,14 @@ export function CommandPalette({
         )}
 
         {quickActions.length > 0 && (
-          <CommandGroup heading="Quick Actions">
+          <CommandGroup heading="Quick actions">
             {quickActions.map((item) => (
               <CommandItem
                 key={item.key}
                 value={item.value}
                 onSelect={() => handleSelect(item.key)}
               >
-                <span className="text-muted-foreground">{item.icon}</span>
+                <PaletteIcon name={item.icon} className="text-muted-foreground" />
                 <span>{item.label}</span>
                 {item.shortcut ? <ShortcutKeys id={item.shortcut} className="ml-auto" /> : null}
               </CommandItem>
@@ -403,7 +410,7 @@ export function CommandPalette({
                 value={item.value}
                 onSelect={() => handleSelect("navigate", item.path)}
               >
-                <span className="text-muted-foreground">→</span>
+                <NavIcon id={item.icon} className="text-muted-foreground" />
                 <span>{item.label}</span>
                 {item.shortcut ? <ShortcutKeys id={item.shortcut} className="ml-auto" /> : null}
               </CommandItem>
@@ -412,16 +419,14 @@ export function CommandPalette({
         )}
 
         {scopeOptions.length > 0 && (
-          <CommandGroup heading="Switch Scope">
+          <CommandGroup heading="Switch scope">
             {scopeOptions.map((option) => (
               <CommandItem
                 key={option.key}
                 value={`switch scope ${option.label} ${option.slug}`}
                 onSelect={() => handleSelect("switch-scope", option.slug)}
               >
-                <span className="text-muted-foreground">
-                  {option.kind === "personal" ? "◉" : "▣"}
-                </span>
+                <ScopeIcon name={option.label} iconUrl={option.iconUrl} className="size-5 text-[11px]" />
                 <span className="flex-1 truncate">
                   Switch to {option.label}
                 </span>

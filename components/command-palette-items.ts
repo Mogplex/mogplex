@@ -1,10 +1,11 @@
+import type { PaletteIconName } from "@/components/palette-icons";
 import type { ShortcutId } from "@/lib/keyboard/shortcuts";
 
 export type PaletteActionItem = {
   key: string;
   value: string;
   label: string;
-  icon: string;
+  icon: PaletteIconName;
   shortcut?: ShortcutId;
 };
 
@@ -13,19 +14,25 @@ export const QUICK_ACTIONS: PaletteActionItem[] = [
     key: "sync-repos",
     value: "sync github repos",
     label: "Sync GitHub",
-    icon: "↻",
+    icon: "refresh",
   },
   {
     key: "toggle-theme",
     value: "toggle theme dark light",
-    label: "Toggle Theme",
-    icon: "◐",
+    label: "Toggle theme",
+    icon: "sun",
   },
   {
     key: "keyboard-shortcuts",
     value: "keyboard shortcuts hotkeys keys help",
     label: "Keyboard shortcuts",
-    icon: "⌨",
+    icon: "keyboard",
     shortcut: "keyboard-shortcuts",
+  },
+  {
+    key: "open-docs",
+    value: "open docs documentation help guide",
+    label: "Open docs",
+    icon: "external",
   },
 ];
