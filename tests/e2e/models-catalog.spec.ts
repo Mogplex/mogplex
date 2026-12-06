@@ -224,6 +224,14 @@ test("models catalog supports provider, state, pricing filters, and state sortin
   await toggle.click();
   await expect(toggle).toBeChecked();
 
+  // Opened from the keyboard, the menu takes focus; the row's actions stay
+  // visible while it is open.
+  const menuTrigger = page.getByTestId("models-row-menu-openai/gpt-oss-120b");
+  await menuTrigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(menuTrigger.locator("xpath=..")).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Escape");
   await usePrimary("openai/gpt-oss-120b");
   await expect(primaryRole("openai/gpt-oss-120b")).toHaveText("Primary");
   await expect(primaryRole("minimax/minimax-m2.7")).toHaveCount(0);
