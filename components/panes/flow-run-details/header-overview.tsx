@@ -12,6 +12,7 @@ import {
   getRunLatestReason,
   resolveReviewedTargetLink,
 } from "@/lib/flows/run-presentation"
+import { formatRunStamp } from "@/lib/flows/run-timestamps"
 import type { FlowRunDetail, FlowRunRecord } from "@/lib/types"
 import { RunStatusIcon, runStatusIconState } from "../flows-pane/run-status-icon"
 import { DETAILS_PRE_CLASS, DetailsSection, Disclosure, Prop, PropList, SectionLabel } from "./primitives"
@@ -19,9 +20,6 @@ import { DETAILS_PRE_CLASS, DetailsSection, Disclosure, Prop, PropList, SectionL
 const ICON_BUTTON_CLASS =
   "grid size-8 shrink-0 place-items-center rounded-full text-[var(--text-3)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)]"
 
-function formatStamp(value: string | null | undefined) {
-  return value ? new Date(value).toLocaleString() : null
-}
 
 /**
  * One row: back (phone), Run details, the status and trigger chips, where and
@@ -54,7 +52,7 @@ export function RunDetailsHeader({
       ) : null}
       <DialogDescription className="min-w-0 flex-1 truncate text-xs text-[var(--text-3)] max-lg:sr-only">
         {run
-          ? `${run.repo?.full_name || "Flow run"} · started ${new Date(run.started_at || run.created_at).toLocaleString()}`
+          ? `${run.repo?.full_name || "Flow run"} · started ${formatRunStamp(run.started_at || run.created_at, { year: true }) ?? "n/a"}`
           : "Inspect the dispatch timeline, node execution, AI calls, and metadata for this run."}
       </DialogDescription>
       <DialogClose className={`${ICON_BUTTON_CLASS} ml-auto max-lg:hidden`} aria-label="Close">
@@ -88,24 +86,20 @@ function RunInvocationProps({ runDetail }: { runDetail: FlowRunDetail }) {
   )
 }
 
-/** Overview, latest reason, cancellation, and the collapsed technical record. */
+/**
+ * Overview, latest reason, cancellation, and the collapsed technical record
+ * with the raw metadata in it. On a phone the reason scrolls above the overview.
+ */
 export function RunDetailsOverview({ runDetail }: { runDetail: FlowRunDetail }) {
   const reviewedTarget = resolveReviewedTargetLink(runDetail)
   const latestReason = getRunLatestReason(runDetail)
   const cancellationState = getRunCancellationState(runDetail)
   const metadata = formatJson(runDetail.metadata)
-  const started = formatStamp(runDetail.started_at)
-  const completed = formatStamp(runDetail.completed_at)
+  const started = formatRunStamp(runDetail.started_at)
+  const completed = formatRunStamp(runDetail.completed_at)
 
   return (
     <>
-      {latestReason ? (
-        <DetailsSection order={4}>
-          <SectionLabel>Latest reason</SectionLabel>
-          <p className="m-0 px-0.5 text-[13px] leading-5 text-[var(--text-2)]">{latestReason}</p>
-        </DetailsSection>
-      ) : null}
-
       <DetailsSection order={5} testId="run-details-overview">
         <SectionLabel>Overview</SectionLabel>
         <PropList>
@@ -131,6 +125,13 @@ export function RunDetailsOverview({ runDetail }: { runDetail: FlowRunDetail }) 
         </PropList>
       </DetailsSection>
 
+      {latestReason ? (
+        <DetailsSection order={4} testId="run-details-reason">
+          <SectionLabel>Latest reason</SectionLabel>
+          <p className="m-0 px-0.5 text-[13px] leading-5 text-[var(--text-2)]">{latestReason}</p>
+        </DetailsSection>
+      ) : null}
+
       {cancellationState ? (
         <DetailsSection order={6}>
           <SectionLabel>Cancellation</SectionLabel>
@@ -144,22 +145,23 @@ export function RunDetailsOverview({ runDetail }: { runDetail: FlowRunDetail }) 
         </DetailsSection>
       ) : null}
 
-      <DetailsSection order={11}>
+      <DetailsSection order={11} testId="run-details-technical">
         <Disclosure summary="Technical details">
           <PropList>
             <Prop label="Last start source">{runDetail.last_start_source || "n/a"}</Prop>
-            <Prop label="Cancellation requested">{formatStamp(runDetail.cancel_requested_at) ?? "n/a"}</Prop>
-            <Prop label="Cancelled at">{formatStamp(runDetail.cancelled_at) ?? "n/a"}</Prop>
+            <Prop label="Cancellation requested">{formatRunStamp(runDetail.cancel_requested_at) ?? "n/a"}</Prop>
+            <Prop label="Cancelled at">{formatRunStamp(runDetail.cancelled_at) ?? "n/a"}</Prop>
             <Prop label="Cancel reason">
               <span className="font-mono text-xs break-all">{runDetail.cancel_reason || "n/a"}</span>
             </Prop>
           </PropList>
+          {metadata ? (
+            <>
+              <div className="mt-3 mb-1.5 px-0.5 text-xs text-[var(--text-3)]">Raw metadata</div>
+              <pre className={DETAILS_PRE_CLASS}>{metadata}</pre>
+            </>
+          ) : null}
         </Disclosure>
-        {metadata ? (
-          <Disclosure summary="Raw metadata">
-            <pre className={DETAILS_PRE_CLASS}>{metadata}</pre>
-          </Disclosure>
-        ) : null}
       </DetailsSection>
     </>
   )

@@ -42,8 +42,30 @@ test("desktop: one-row header, four tiles across, actions and node count", async
   );
   expect(columns).toBe(4);
 
+  // The board's dates: 24-hour, month first, the year only in the header.
+  await expect(header).toContainText(
+    /started [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{2}:\d{2}:\d{2}/
+  );
+  const overview = dialog.getByTestId("run-details-overview");
+  await expect(
+    overview.getByText(/^[A-Z][a-z]{2} \d{1,2}, \d{2}:\d{2}:\d{2}$/)
+  ).toHaveCount(2);
+
+  // Left column, top to bottom: actions, overview, latest reason, technical.
+  const leftColumn = await Promise.all(
+    [
+      "run-details-actions",
+      "run-details-overview",
+      "run-details-reason",
+      "run-details-technical",
+    ].map((testId) => top(page, testId))
+  );
+  expect(leftColumn).toEqual([...leftColumn].sort((a, b) => a - b));
+
   const actions = dialog.getByTestId("run-details-actions");
-  await expect(actions.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(
+    actions.getByRole("button", { name: "Retry run", exact: true })
+  ).toBeVisible();
   await expect(
     actions.getByRole("link", { name: "Open transcript" })
   ).toBeVisible();

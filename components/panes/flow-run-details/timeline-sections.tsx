@@ -13,6 +13,7 @@ import {
   readNodeRunRole,
   readNodeRunSummary,
 } from "@/lib/flows/run-presentation"
+import { formatRunStamp } from "@/lib/flows/run-timestamps"
 import type { FlowRunDetail } from "@/lib/types"
 import { RunStatusIcon, runStatusIconState } from "../flows-pane/run-status-icon"
 import { DETAILS_PRE_CLASS, DetailsSection, Disclosure, SectionLabel } from "./primitives"
@@ -108,7 +109,7 @@ export function RunDispatchTimelineSection({ runDetail }: { runDetail: FlowRunDe
               <RunStatusIcon state={runStatusIconState(dispatchStatus(event.outcome))} />
               <span className="min-w-0 flex-1 truncate text-[var(--text-2)]">{dispatchOutcomeLabel(event.outcome)}</span>
               <span className={cn(META_CLASS, "min-w-0 truncate")}>
-                {dispatchEventKindLabel(event.event_kind)} · {new Date(event.created_at).toLocaleString()}
+                {dispatchEventKindLabel(event.event_kind)} · {formatRunStamp(event.created_at)}
               </span>
             </div>
             {event.reason ? <p className="m-0 mb-1 pl-8 text-[13px] text-[var(--text-2)]">{event.reason}</p> : null}
@@ -159,7 +160,7 @@ function AiCallDetails({ call }: { call: AiCall }) {
               return (
                 <div key={event.id} className="flex flex-col gap-1">
                   <div className="text-xs text-[var(--text-3)]">
-                    {event.event_type} · {new Date(event.created_at).toLocaleString()}
+                    {event.event_type} · {formatRunStamp(event.created_at)}
                     {event.tool_name ? ` · ${event.tool_name}` : ""}
                   </div>
                   {event.message ? <div className="text-[13px] text-[var(--text-2)]">{event.message}</div> : null}

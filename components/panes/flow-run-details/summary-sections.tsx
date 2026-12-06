@@ -17,16 +17,13 @@ import {
 } from "@/lib/flows/run-presentation"
 import type { FlowRunDetail } from "@/lib/types"
 import { StatTile, StatTiles } from "@/components/kit/stat-tiles"
+import { formatRunClock, formatRunStamp } from "@/lib/flows/run-timestamps"
 import { DetailsSection, SectionLabel } from "./primitives"
-
-function clockTime(value: string | null | undefined) {
-  return value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) : null
-}
 
 export function RunDetailsSummary({ runDetail }: { runDetail: FlowRunDetail }) {
   const statusLabel = flowRunStatusLabel(runDetail)
-  const started = clockTime(runDetail.started_at)
-  const completed = clockTime(runDetail.completed_at)
+  const started = formatRunClock(runDetail.started_at)
+  const completed = formatRunClock(runDetail.completed_at)
   const attempts = runDetail.start_attempts
   return (
     <DetailsSection order={1} testId="run-details-summary">
@@ -79,9 +76,9 @@ export function RunWaitsSection({ runDetail }: { runDetail: FlowRunDetail }) {
               </span>
             </div>
             <div className="mt-2 text-xs text-muted-foreground">
-              Started {new Date(wait.created_at).toLocaleString()}
+              Started {formatRunStamp(wait.created_at)}
               {wait.expires_at
-                ? ` · timeout ${new Date(wait.expires_at).toLocaleString()}`
+                ? ` · timeout ${formatRunStamp(wait.expires_at)}`
                 : " · no timeout"}
             </div>
             {wait.status === "waiting" &&

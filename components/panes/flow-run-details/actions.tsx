@@ -69,7 +69,7 @@ export function RunDetailsActions({
                 ) : descriptor.action === "requeue" ? (
                   <Refresh aria-hidden className="size-3.5" />
                 ) : null}
-                {descriptor.label}
+                {descriptor.action === "requeue" ? "Retry run" : descriptor.label}
               </button>
             ))
           : null}
