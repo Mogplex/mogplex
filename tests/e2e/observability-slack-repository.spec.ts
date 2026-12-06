@@ -104,22 +104,38 @@ for (const width of [390, 1280]) {
         fulfillJson(route, { events: [] })
       );
       await page.goto(scopedPath("observability?call_id=slack-call"));
-      // The Where column and expanded row both show the resolved repository.
+      // The Where column names the resolved repository (its short name, with
+      // the full name on hover) and the expanded row spells it out.
       const whereCell = page.getByTestId("run-repository-location");
       const details = page.getByTestId("run-repository-details");
       const expectedRepo =
         snapshot === "missing" ? "Not recorded" : "webrenew/gtm-supahost";
-      await expect(whereCell).toHaveText(expectedRepo);
+      await expect(whereCell).toHaveText(
+        snapshot === "missing" ? "Not recorded" : "gtm-supahost"
+      );
+      if (snapshot !== "missing") {
+        await expect(whereCell).toHaveAttribute("title", expectedRepo);
+      }
       await expect(details).toContainText(expectedRepo);
       await expect(details).not.toContainText("Mogplex/mogplex");
       // No horizontal scroll, hover, raw event JSON, or open workspace needed.
-      // Both surfaces should be within viewport at all tested widths.
-      for (const label of [whereCell, details]) {
+      // A phone card drops the Where column, so there the expanded detail
+      // carries the repository; every visible surface stays in the viewport.
+      const surfaces = width < 1024 ? [details] : [whereCell, details];
+      if (width < 1024) await expect(whereCell).toBeHidden();
+      for (const label of surfaces) {
         await expect(label).toBeVisible();
         const box = await label.boundingBox();
         expect(box).not.toBeNull();
         expect(box!.x).toBeGreaterThanOrEqual(0);
         expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      }
+      // The Where text is readable in full, not cut off by its column.
+      if (width >= 1024) {
+        const clipped = await whereCell.evaluate(
+          (cell) => cell.scrollWidth > cell.clientWidth
+        );
+        expect(clipped).toBe(false);
       }
     });
   }

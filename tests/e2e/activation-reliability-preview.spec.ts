@@ -223,7 +223,10 @@ test("user-billed sandbox errors stay aligned across preview, health, and observ
   await page.getByRole("tab", { name: /^Usage/ }).click();
 
   const callsSection = page.getByRole("tabpanel");
-  await callsSection.locator("tbody tr").first().click();
+  await callsSection
+    .locator('[role="row"][data-testid^="observe-call-"]')
+    .first()
+    .click();
 
   await expect(callsSection.getByText("Sandbox Billing")).toBeVisible();
   await expect(callsSection.getByText("Compute Billing")).toBeVisible();

@@ -103,7 +103,7 @@ export function CallExpandedRow({
   const slackRunInfo = readSlackRunInfo(call.metadata);
 
   return (
-    <div className="space-y-3 p-4 text-sm">
+    <div className="min-w-0 space-y-3 p-3 text-sm lg:p-4">
       {call.type === "agent" && (
         <div className="max-w-64 whitespace-normal" data-testid="run-repository-details">
           <div className="ui-label mb-0.5">Repository</div>
@@ -119,7 +119,7 @@ export function CallExpandedRow({
         metadata={call.metadata}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div>
           <div className="ui-label mb-0.5">Result</div>
           <div className="text-foreground">{statusPresentation.label}</div>
@@ -145,7 +145,7 @@ export function CallExpandedRow({
       {(hasPositiveTokenCount(call.reasoning_tokens) ||
         call.gateway_generation_id ||
         call.cost_source) && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {hasPositiveTokenCount(call.reasoning_tokens) && (
             <div>
               <div className="ui-label mb-0.5">Reasoning Tokens</div>
@@ -155,7 +155,7 @@ export function CallExpandedRow({
             </div>
           )}
           {call.gateway_generation_id && (
-            <div className="sm:col-span-2">
+            <div className="col-span-2">
               <div className="ui-label mb-0.5">Generation ID</div>
               <div className="text-foreground font-mono break-all">
                 {call.gateway_generation_id}
@@ -184,7 +184,7 @@ export function CallExpandedRow({
       {slackRunInfo && (
         <div className="space-y-2">
           <div className="ui-label">Slack</div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div>
               <div className="ui-label mb-0.5">Mode</div>
               <div className="text-foreground">
@@ -241,7 +241,7 @@ export function CallExpandedRow({
               </Button>
             ) : null}
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {sandboxContext && (
               <>
                 <div>

@@ -24,12 +24,14 @@
     }
   }
 
-  /* The tab strip, the date range and the runs toolbar keep the kit's
-     28px on a phone, as the board draws them; the older observability rule
-     in dashboard.css raises them to 44px. Other selects keep 44px. */
+  /* The tab strip, the date range and the runs and calls toolbars keep
+     the kit's 28px on a phone, as the board draws them; the older
+     observability rule in dashboard.css raises them to 44px. Other selects
+     keep 44px. */
   .observability-work .observe-tabs [role="tab"],
   .observability-work .observe-range .app-select > select,
-  .observability-work .observe-run-filters .app-select > select {
+  .observability-work .observe-run-filters .app-select > select,
+  .observability-work .observe-call-filter .app-select > select {
     min-height: 0;
   }
 
@@ -62,7 +64,8 @@
   }
 
   @media (width <= 1023px) {
-    .observe-run-filters {
+    .observe-run-filters,
+    .observe-call-filter {
       flex-basis: 100%;
       order: 1;
     }
@@ -98,6 +101,36 @@
     gap: 6px;
     font-size: var(--text-xs);
     color: var(--text-3);
+  }
+
+  /* Usage calls: the search grows to 320px; a phone gives it the row. */
+  .app-search.observe-call-search {
+    flex: 1;
+    max-width: 320px;
+  }
+
+  @media (width <= 1023px) {
+    .app-search.observe-call-search {
+      max-width: none;
+    }
+  }
+
+  /* An expanded call: an inset card under its row, indented to the text. */
+  .observe-call-detail {
+    min-width: 0;
+    margin: 2px 0 6px;
+    padding: 0 0 0 26px;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  @media (width <= 1023px) {
+    .observe-call-detail {
+      margin: -4px 0 0;
+      padding: 0;
+      border-radius: 10px;
+    }
   }
 
   /* Usage: one neutral line while gateway costs are still arriving. */
