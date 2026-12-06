@@ -119,8 +119,11 @@
   }
 
   /* ───────────── run inspector: a 400px dock beside the list ───────────── */
-  .app-page.observe-page--docked {
-    padding-right: 432px;
+  /* From 1400 the list keeps every column beside the 400px dock. */
+  @media (width >= 1400px) {
+    .app-page.observe-page--docked {
+      padding-right: 432px;
+    }
   }
 
   .observe-inspector {
@@ -137,7 +140,24 @@
     background: var(--float-bg);
     box-shadow: var(--shadow-float);
     color: var(--text-2);
+    /* Portaled out of .app-shell, so restate its base type. */
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    letter-spacing: -0.01em;
     outline: none;
+  }
+
+  /* From 1024 to 1399 the dock would squeeze the columns, so the run takes
+     the pane: the sheet spans from the sidebar to the pane's right edge. */
+  @media (1024px <= width < 1400px) {
+    .observe-inspector {
+      left: 244px;
+      width: auto;
+    }
+
+    :root:has(.app-sidebar[data-compact="true"]) .observe-inspector {
+      left: 64px;
+    }
   }
 
   .observe-ins-head {

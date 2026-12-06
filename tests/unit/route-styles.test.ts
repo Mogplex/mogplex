@@ -16,14 +16,14 @@ test("dashboard utilities compile independently of the public route exclusions",
     compile("globals.css"),
     compile("dashboard.css"),
   ]);
-  // This app-only utility contains the observability inspector's own scroll
-  // surface. Losing it makes long runs scroll the page instead of the panel.
-  const inspectorHeight = /max-height:\s*calc\(100vh\s*-\s*8rem\)/;
+  // This app-only utility brings the Observe runs list back beside the run
+  // dock from 1400px. Losing it hides the list whenever a run is open.
+  const runsBesideDock = String.raw`min-\[1400px\]\:block`;
   assert.ok(
-    inspectorHeight.test(dashboardStyles.css),
-    "Dashboard retains the inspector height utility"
+    dashboardStyles.css.includes(runsBesideDock),
+    "Dashboard retains the runs-beside-dock utility"
   );
-  assert.equal(inspectorHeight.test(publicStyles.css), false);
+  assert.equal(publicStyles.css.includes(runsBesideDock), false);
   assert.ok(/\.app-shell\s*\{/.test(dashboardStyles.css));
   assert.equal(/\.app-shell\s*\{/.test(publicStyles.css), false);
 });

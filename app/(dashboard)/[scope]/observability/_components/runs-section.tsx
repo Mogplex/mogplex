@@ -63,8 +63,8 @@ export function RunsSection({ jobs, jobsLoading, jobsTotal, jobsPages, jobFilter
     {Boolean(loadError) && <div role="alert" className="app-panel mb-3 flex flex-wrap items-center gap-3 !py-3 text-sm"><p className="m-0">Runs could not be refreshed. Previously loaded results may be out of date.</p><Button variant="secondary" size="sm" onClick={onRefresh}>Try again</Button></div>}
     <div className="min-w-0">
       {/* Below 1024 the inspector covers the screen, so the list leaves the reading order. */}
-      {/* The dock leaves the list room for every column from 1280; below that the run takes the pane. */}
-      <div className={selected ? "hidden min-w-0 xl:block" : "min-w-0"}>
+      {/* The dock leaves the list room for every column from 1400; below that the run takes the pane. */}
+      <div className={selected ? "hidden min-w-0 min-[1400px]:block" : "min-w-0"}>
         <DataTable columns={COLUMNS} data-testid="observe-runs-table">
           <DataTableHead>
             <DataTableHeadCell><span className="sr-only">State</span></DataTableHeadCell>

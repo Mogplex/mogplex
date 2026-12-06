@@ -129,8 +129,14 @@ test.describe("Observe on the kit", () => {
     await px(inspector.getByRole("tab", { name: "Summary" }), "height", 28);
     // The live-update state is pinned under the body, beside the Esc hint.
     await expect(inspector.getByText("Esc", { exact: true })).toBeVisible();
-    // The list keeps every column, and ends before the dock.
+    // The list keeps every column, and ends before the dock with room for
+    // the run title.
     await expect(row).toBeVisible();
+    const workCell = await row
+      .locator(`#work-${run.id}`)
+      .locator("..")
+      .boundingBox();
+    expect(workCell?.width ?? 0).toBeGreaterThanOrEqual(120);
     await expect(row).toContainText("acme/widgets");
     const rowBox = await row.boundingBox();
     expect((rowBox?.x ?? 0) + (rowBox?.width ?? 0)).toBeLessThanOrEqual(
@@ -151,10 +157,17 @@ test.describe("Observe on the kit", () => {
     await page.keyboard.press("Escape");
     await expect(inspector).toHaveCount(0);
 
-    // Below 1280 the dock would squeeze the columns, so the run takes the pane.
+    // Below 1400 the dock would squeeze the columns, so the run takes the
+    // pane: the sheet spans from the sidebar to the pane's right edge.
     await page.setViewportSize({ width: 1100, height: 900 });
     await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
-    await px(inspector, "width", 400);
+    const pane = await inspector.boundingBox();
+    expect(pane).toEqual({
+      x: 244,
+      y: 44,
+      width: 1100 - 244 - 8,
+      height: 900 - 44 - 8,
+    });
     await expect(row).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(1100);
   });

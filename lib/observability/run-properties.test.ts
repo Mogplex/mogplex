@@ -11,6 +11,7 @@ describe("run inspector properties", () => {
   it("should print final, partial and unrecorded cost", () => {
     expect(runCostLabel("success", 1.08)).toBe("$1.08");
     expect(runCostLabel("failed", 2.64)).toBe("$2.64 partial");
+    expect(runCostLabel("cancelled", 0)).toBe("$0.00");
     expect(runCostLabel("success", null)).toBe("—");
   });
 

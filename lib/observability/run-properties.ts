@@ -21,7 +21,8 @@ export function runCostLabel(
 ) {
   if (costUsd == null) return "—";
   if (ACTIVE.has(status)) return `${formatDollars(costUsd)} so far`;
-  if (status === "success") return formatDollars(costUsd);
+  // Nothing spent is nothing partial: a run cancelled before it started reads $0.00.
+  if (status === "success" || costUsd === 0) return formatDollars(costUsd);
   return `${formatDollars(costUsd)} partial`;
 }
 
