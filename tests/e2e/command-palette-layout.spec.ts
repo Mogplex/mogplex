@@ -3,30 +3,7 @@
 // Below 1024px it is a full-screen sheet with a back arrow, 44px rows and a
 // list that runs to the bottom edge (it used to stop at 300px).
 import { expect, test, type Page } from "@playwright/test";
-import { mockActivationFlow } from "./helpers/activation-fixtures";
-import { enableScopedE2EAuth, scopedPath } from "./helpers/auth";
-
-const PLACEHOLDER = "Search projects, settings, and actions...";
-
-async function openPalette(page: Page) {
-  await enableScopedE2EAuth(page);
-  await mockActivationFlow(page);
-  await page.goto(scopedPath("settings"));
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const search = page.getByPlaceholder(PLACEHOLDER);
-  // The heading is server-rendered; retry until the shortcut is wired up.
-  await expect(async () => {
-    if (!(await search.isVisible()))
-      await page.keyboard.press("ControlOrMeta+k");
-    await expect(search).toBeFocused({ timeout: 1000 });
-  }).toPass();
-  const dialog = page.getByRole("dialog").filter({ has: search });
-  // Measure the settled frame, not the zoom-in.
-  await dialog.evaluate((element) =>
-    Promise.all(element.getAnimations().map((animation) => animation.finished))
-  );
-  return dialog;
-}
+import { openPalette, PLACEHOLDER } from "./helpers/command-palette-open";
 
 async function box(page: Page, selector: string) {
   const rect = await page.locator(selector).first().boundingBox();

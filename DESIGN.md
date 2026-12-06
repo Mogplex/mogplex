@@ -169,6 +169,13 @@ full-screen sheet with a 56px input row led by a 44px back arrow, 44px rows and
 a list that runs to the bottom edge. Its layout lives in
 `components/command-palette.css`, unlayered so it beats the shared `Command`
 primitive's utilities; other `CommandDialog` pickers keep the centred frame.
+Group labels are sentence case. Every row leads with a 16px line icon:
+Navigate rows and sessions reuse the sidebar glyphs from
+`components/nav-icons.tsx` (a deeper page takes its section's glyph), and the
+other rows draw from `components/palette-icons.tsx`. A session row carries its
+repository on the right. A running row shows the `StatusIcon` run glyph, and an
+"Open workspace" row also shows "Running" beside it. "Open docs" is a quick
+action.
 
 ## Typography
 
@@ -459,7 +466,9 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   1024px and 1279px the sidebar is the 64px icon rail. Below 1024px the chrome
   grows to 56px with a 44px menu button, the page title and, when the page
   sets one, its primary action as a 28px pill at the right edge; the avatar
-  hides (Settings, the nav sheet and the command palette carry its entries).
+  hides (Settings, the nav sheet and the command palette carry its entries;
+  the nav sheet adds a Docs link under Settings, which desktop keeps in the
+  avatar menu).
   The sidebar moves into a 288px sheet opened from that menu, and the pane
   fills the screen. Only safe-area insets are kept outside the grid. Pages
   fill the phone chrome through

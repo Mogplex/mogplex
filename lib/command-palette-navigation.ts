@@ -6,6 +6,8 @@ export type NavigationItem = {
   /** Search text; also the row's unique cmdk value. */
   value: string;
   label: string;
+  /** The nav glyph the row draws: its own destination, or the section it sits under. */
+  icon: AppNavItemId;
   shortcut?: ShortcutId;
 };
 
@@ -31,24 +33,43 @@ const DEEPER_DESTINATIONS: NavigationItem[] = [
     path: LEGACY_WORKSPACE_PATH,
     value: "go to projects workspace",
     label: "Workspace",
+    icon: "control",
   },
   {
     path: "/settings/repositories",
     value: "go to repository settings sync github",
     label: "Repository settings",
+    icon: "settings",
   },
-  { path: "/agents/skills", value: "go to agent skills", label: "Skills" },
-  { path: "/agents/rules", value: "go to agent rules", label: "Rules" },
-  { path: "/agents/context", value: "go to agent memories", label: "Memories" },
+  {
+    path: "/agents/skills",
+    value: "go to agent skills",
+    label: "Skills",
+    icon: "agents",
+  },
+  {
+    path: "/agents/rules",
+    value: "go to agent rules",
+    label: "Rules",
+    icon: "agents",
+  },
+  {
+    path: "/agents/context",
+    value: "go to agent memories",
+    label: "Memories",
+    icon: "agents",
+  },
   {
     path: "/automations?view=assignments",
     value: "go to assignments",
     label: "Assignments",
+    icon: "automations",
   },
   {
     path: "/models/configuration",
     value: "go to model configuration primary fallback",
     label: "Model configuration",
+    icon: "models",
   },
 ];
 
@@ -60,6 +81,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   ...APP_NAV_ITEM_DEFS.map((item) => ({
     path: item.path,
     label: item.label,
+    icon: item.id,
     value:
       `go to ${item.label.toLowerCase()} ${APP_NAV_KEYWORDS[item.id]}`.trim(),
   })),

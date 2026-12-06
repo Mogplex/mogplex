@@ -911,6 +911,15 @@
     padding: 0;
   }
 
+  /* Docs sits under Settings in the phone nav sheet only (see app-sidebar.tsx). */
+  .app-sidebar-docs {
+    display: none;
+  }
+
+  .app-nav-sheet .app-sidebar-docs {
+    display: flex;
+  }
+
   .app-nav-sheet .app-sidebar {
     gap: 2px;
     width: 100%;

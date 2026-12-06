@@ -11,6 +11,8 @@ import {
 import { useMemberships } from "@/hooks/use-memberships";
 import { SidebarCollapse } from "iconoir-react";
 import { NavIcon } from "@/components/nav-icons";
+import { PaletteIcon } from "@/components/palette-icons";
+import { DOCS_URL } from "@/components/docs-url";
 import {
   buildAppNavItems,
   isAppNavItemActive,
@@ -115,6 +117,23 @@ function PrimaryNav({
                 linkRef={item.id === "settings" ? settingsLinkRef : undefined}
               />
             ))}
+          </nav>
+          {/* Phone nav sheet only: the avatar menu (and its Docs link) is
+              hidden below 1024, so Docs lives here; desktop keeps it there. */}
+          <nav className="app-sidebar-group app-sidebar-docs" aria-label="Help">
+            <a
+              href={DOCS_URL}
+              target="_blank"
+              rel="noreferrer"
+              onClick={onNavigate}
+              data-testid="app-nav-docs"
+              className="app-sidebar-link focus-visible:outline-ring outline-none focus-visible:outline-1"
+            >
+              <PaletteIcon name="external" />
+              {compact ? null : (
+                <span className="app-sidebar-link-label truncate">Docs</span>
+              )}
+            </a>
           </nav>
         </>
       ) : null}
