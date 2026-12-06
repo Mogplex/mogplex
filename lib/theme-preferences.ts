@@ -4,6 +4,14 @@ export const THEME_STORAGE_KEY = "theme";
 
 export const THEME_OPTIONS = ["dark", "light", "system"] as const;
 
+/**
+ * The browser and install chrome colours: the app shell's computed
+ * `--background` in each theme (`--app-main` in app/dashboard.css: the white
+ * ground in light, the panel in dark), so the bar matches where signed-in
+ * users spend their time.
+ */
+export const APP_THEME_COLORS = { light: "#ffffff", dark: "#0f1011" } as const;
+
 export type ThemePreference = (typeof THEME_OPTIONS)[number];
 
 type ThemePreferenceGlobal = typeof globalThis & {

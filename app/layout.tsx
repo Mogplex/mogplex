@@ -16,6 +16,7 @@ import {
   SOCIAL_IMAGE,
 } from '@/lib/seo'
 import {
+  APP_THEME_COLORS,
   THEME_COOKIE_NAME,
   THEME_STORAGE_KEY,
   isThemePreference,
@@ -27,8 +28,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f4f1eb' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b0c0b' },
+    { media: '(prefers-color-scheme: light)', color: APP_THEME_COLORS.light },
+    { media: '(prefers-color-scheme: dark)', color: APP_THEME_COLORS.dark },
   ],
 }
 
