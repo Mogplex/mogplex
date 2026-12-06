@@ -436,6 +436,18 @@ test.describe("Automation assistant patch", () => {
     await expect
       .poll(() => savedNodeIds(getFlow().draft_graph))
       .toEqual(["agent-1", "end", "post-summary", "start"]);
+
+    // The positive control for the ⌘Z above: from the same pane focus, undo
+    // works again once the diff is gone. The first ⌘Z takes the restore back,
+    // the next one the drag made before the diff.
+    await page
+      .locator(".react-flow__pane")
+      .click({ position: { x: 20, y: 20 } });
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(canvasNode(page, "label-pr")).toBeVisible();
+    await expect.poll(() => nodeTransform(page, "start")).toEqual(startMoved);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => nodeTransform(page, "start")).toEqual(startBefore);
   });
 
   test("should close a version diff when the editor switches to another automation", async ({
