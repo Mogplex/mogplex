@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
+import { Refresh, WarningTriangle } from "iconoir-react";
 import { AuthNotice } from "@/components/auth/auth-notice";
 import { EmptyState } from "@/components/kit/empty-state";
 import { Button } from "@/components/ui/button";
@@ -31,10 +32,12 @@ export function RouteError({ error, retry }: RouteErrorProps) {
         role="alert"
         className="w-full max-w-md"
         titleTag="h2"
+        icon={<WarningTriangle aria-hidden="true" />}
         title="Something went wrong"
-        text={error.digest ? `Reference: ${error.digest}` : undefined}
+        reference={error.digest ? `Reference: ${error.digest}` : undefined}
         actions={
-          <Button onClick={retry} variant="secondary">
+          <Button onClick={retry} variant="secondary" size="sm">
+            <Refresh aria-hidden="true" />
             Try again
           </Button>
         }

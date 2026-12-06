@@ -725,6 +725,15 @@
     color: var(--text-3);
   }
 
+  .app-empty-ref {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0;
+    color: var(--text-4);
+    word-break: break-all;
+  }
+
   .app-empty-actions {
     display: flex;
     gap: 8px;

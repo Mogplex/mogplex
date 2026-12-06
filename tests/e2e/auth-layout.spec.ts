@@ -203,9 +203,12 @@ test.describe("auth shell on desktop", () => {
     expect(response?.status()).toBe(404);
     const alert = page.locator(".auth-panel[role='alert']");
     await expect(
-      alert.getByRole("heading", { level: 1, name: "Page not found" })
+      alert.getByRole("heading", {
+        level: 1,
+        name: "This path is not in the foundry.",
+      })
     ).toBeVisible();
-    await expect(alert.getByText(`path · ${path}`)).toBeVisible();
+    await expect(alert.getByText(`missing path · ${path}`)).toBeVisible();
     await expect(
       alert.getByRole("link", { name: "Return to Mogplex" })
     ).toBeVisible();
@@ -244,11 +247,16 @@ test.describe("auth shell on desktop", () => {
     await page.goto(scopedPath("settings/no-such-section"));
     await expect(page.getByTestId("dashboard-shell")).toBeVisible();
     await expect(
-      page.getByRole("heading", { level: 2, name: "Page not found" })
+      page.getByRole("heading", {
+        level: 2,
+        name: "This path is not in the foundry.",
+      })
     ).toBeVisible();
     // The action stays in the current scope; the sidebar has its own link.
     await expect(
-      page.locator(".app-empty").getByRole("link", { name: "Command Center" })
+      page
+        .locator(".app-empty")
+        .getByRole("link", { name: "Return to Mogplex" })
     ).toHaveAttribute("href", scopedPath("control"));
     await expect(page.locator(".auth-panel")).toHaveCount(0);
   });
