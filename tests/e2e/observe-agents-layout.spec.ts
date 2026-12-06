@@ -109,6 +109,13 @@ test.describe("Observe on the kit", () => {
     await px(row, "height", 44);
     await expect(row).toContainText("acme/widgets");
     await expect(row).toContainText("PR Review Agent · pr opened");
+    // A 16px status glyph leads the row; the time stands alone and the cost
+    // prints in cents.
+    const glyph = row.locator('svg[data-state="done"]');
+    await px(glyph, "width", 16);
+    await expect(row.locator("time")).toHaveText(/ago$/);
+    await expect(row).not.toContainText("1m 10s");
+    await expect(row).toContainText("$0.35");
 
     await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
     const inspector = page.getByRole("region", { name: "Run details" });

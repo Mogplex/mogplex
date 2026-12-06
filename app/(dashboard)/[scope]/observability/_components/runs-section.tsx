@@ -12,11 +12,12 @@ import {
   DataTableRow,
 } from "@/components/kit/data-table"
 import { EmptyState } from "@/components/kit/empty-state"
-import { StatusDot, type StatusTone } from "@/components/kit/status-dot"
+import { StatusIcon } from "@/components/kit/status-icon"
 import type { JobsFilters, RealtimeConnection } from "@/hooks/use-observability"
 import type { ObservabilityJob } from "@/lib/types"
 import { presentWork, workDuration } from "@/lib/observability/work-presentation"
-import { AutomationCostCell } from "@/components/observability/automation-presentation-cells"
+import { formatDollars } from "@/lib/observability/observe-format"
+import { runStatusIcon } from "@/lib/observability/run-status-icon"
 import { timeAgo } from "@/lib/observability/formatters"
 import { cn } from "@/lib/utils"
 import { PaginationControls } from "./pagination-controls"
@@ -24,15 +25,8 @@ import { RunsControls } from "./runs-controls"
 import { RunInspector, type RunActionReceipt } from "./run-inspector"
 import type { WorkAction } from "./work-actions"
 
-const STATUS_TONE: Record<string, StatusTone> = {
-  success: "ok",
-  failed: "bad",
-  cancelled: "neutral",
-  running: "info",
-}
-
-/** Dot, work, repository, state, started, cost, inspect. The docked inspector leaves every column in place. */
-const COLUMNS = "14px minmax(0,1fr) 128px 104px 72px 64px 28px"
+/** Glyph, work, repository, state, started, cost, inspect. The docked inspector leaves every column in place. */
+const COLUMNS = "16px minmax(0,1fr) 128px 104px 72px 64px 28px"
 
 export function RunsSection({ jobs, jobsLoading, jobsTotal, jobsPages, jobFilters, isCurrentPendingView, connection, phoneRange, jobActionId, jobActionError, jobActionReceipt, loadError, onRefresh, onUpdateJobFilter, onRunJobAction }: {
   jobs: ObservabilityJob[]; jobsLoading: boolean; jobsTotal: number; jobsPages: number;
@@ -82,7 +76,7 @@ export function RunsSection({ jobs, jobsLoading, jobsTotal, jobsPages, jobFilter
               const status = job.status
               const isSelected = selected === job.id
               return <DataTableRow key={job.id} data-testid={`observe-run-${job.id}`} selected={isSelected} className={cn("transition-[background-color] duration-150 hover:bg-[var(--wash)]", isSelected && "bg-[var(--wash)]")}>
-                <DataCell variant="lead"><StatusDot tone={STATUS_TONE[status] ?? "warn"} pulse={status === "running"} /></DataCell>
+                <DataCell variant="lead"><StatusIcon state={runStatusIcon(status, work.waiting)} className="size-4" /></DataCell>
                 <DataCell variant="main" className="!block">
                   <button id={`work-${job.id}`} type="button" aria-current={isSelected ? "true" : undefined} className="block max-w-full truncate text-left text-sm font-medium text-[var(--text-1)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring" onClick={() => select(job)}>{work.title}</button>
                   <span className="block truncate text-xs text-[var(--text-3)]">{job.agent.name} · {job.source_type.replaceAll("_", " ")}</span>
@@ -90,10 +84,9 @@ export function RunsSection({ jobs, jobsLoading, jobsTotal, jobsPages, jobFilter
                 <DataCell deskOnly className="truncate text-[var(--text-2)]">{job.repo.full_name ?? "Repository unavailable"}</DataCell>
                 <DataCell className="truncate text-[var(--text-2)]">{work.label}</DataCell>
                 <DataCell variant="end" className="text-[var(--text-3)]">
-                  <time dateTime={job.started_at ?? job.created_at} title={new Date(job.started_at ?? job.created_at).toLocaleString()}>{timeAgo(job.started_at ?? job.created_at)}</time>
-                  <span className="block tabular-nums">{workDuration(job)}</span>
+                  <time dateTime={job.started_at ?? job.created_at} title={`${new Date(job.started_at ?? job.created_at).toLocaleString()} · ${workDuration(job)}`}>{timeAgo(job.started_at ?? job.created_at)}</time>
                 </DataCell>
-                <DataCell variant="num" deskOnly><AutomationCostCell status={status} costUsd={job.cost_usd} /></DataCell>
+                <DataCell variant="num" deskOnly>{formatDollars(job.cost_usd)}</DataCell>
                 <DataCell variant="end" className="!overflow-visible"><Button variant="ghost" size="icon-sm" className="rounded-md" aria-label={`Inspect ${work.title}`} onClick={() => select(job)}><NavArrowRight aria-hidden="true" /></Button></DataCell>
               </DataTableRow>
             })}
