@@ -258,7 +258,9 @@ test("on a phone, project settings replace the sessions sheet", async ({
   await expect(settings).toBeVisible();
   // The open settings dialog hides everything else from assistive tech, so
   // check the sessions sheet once settings close: it must not be left behind.
-  await settings.getByRole("button", { name: "Close" }).click();
+  // Below 1024px the full-screen sheet leaves through its back arrow.
+  await expect(settings.getByRole("button", { name: "Close" })).toBeHidden();
+  await settings.getByRole("button", { name: "Back" }).click();
   await expect(settings).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Open sessions" })

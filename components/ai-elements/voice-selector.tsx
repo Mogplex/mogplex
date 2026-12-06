@@ -115,6 +115,7 @@ export const VoiceSelectorContent = ({
   ...props
 }: VoiceSelectorContentProps) => (
   <DialogContent
+        layout="custom"
     aria-describedby={undefined}
     className={cn("p-0", className)}
     {...props}

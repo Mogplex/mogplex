@@ -55,7 +55,7 @@ export function TopBarPromptDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="border-ink-700 bg-ink-900 sm:max-w-md">
+      <DialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)] sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{meta?.title ?? ""}</DialogTitle>
         </DialogHeader>
@@ -74,7 +74,7 @@ export function TopBarPromptDialog({
               className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-950 px-3 py-2 font-mono text-sm text-ink-100 outline-none focus:border-ink-600"
             />
           </label>
-          <DialogFooter className="mt-4">
+          <DialogFooter>
             <button
               type="submit"
               disabled={!value.trim()}
@@ -101,7 +101,7 @@ export function DiscardChangesDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="border-ink-700 bg-ink-900">
+      <AlertDialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)]">
         <AlertDialogHeader>
           <AlertDialogTitle>Discard all changes?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -140,7 +140,7 @@ export function ConfirmCommandDialog({
         if (!open) onCancel();
       }}
     >
-      <AlertDialogContent className="border-ink-700 bg-ink-900">
+      <AlertDialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)]">
         <AlertDialogHeader>
           <AlertDialogTitle>Run this command?</AlertDialogTitle>
           <AlertDialogDescription>{pending?.message}</AlertDialogDescription>

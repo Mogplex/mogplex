@@ -230,7 +230,18 @@ describe("isEditableTarget", () => {
 describe("shortcut labels", () => {
   it("should render platform key caps", () => {
     const changes = getShortcut("control-open-changes");
-    expect(shortcutKeys(changes, "mac")).toEqual(["⌘", "⇧", "C"]);
+    // Apple's menu order on macOS (⌥ ⇧ ⌘, then the key); Ctrl, Alt, Shift elsewhere.
+    expect(shortcutKeys(changes, "mac")).toEqual(["⇧", "⌘", "C"]);
+    expect(shortcutKeys(getShortcut("control-new-session"), "mac")).toEqual([
+      "⌥",
+      "⌘",
+      "N",
+    ]);
+    expect(shortcutKeys(getShortcut("control-new-session"), "other")).toEqual([
+      "Ctrl",
+      "Alt",
+      "N",
+    ]);
     expect(formatShortcut(changes, "other")).toBe("Ctrl+Shift+C");
     expect(formatShortcut(getShortcut("control-jump-session"), "mac")).toBe(
       "⌘1–9"

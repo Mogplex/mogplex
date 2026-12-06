@@ -2,8 +2,13 @@
 
 import * as React from 'react'
 import * as SheetPrimitive from '@radix-ui/react-dialog'
-import { Xmark } from 'iconoir-react'
+import { NavArrowLeft, Xmark } from 'iconoir-react'
 
+import {
+  OVERLAY_BACK,
+  OVERLAY_CLOSE,
+  OVERLAY_PHONE_FULLSCREEN,
+} from '@/components/ui/overlay-layout'
 import { cn } from '@/lib/utils'
 
 const SHEET_SIZE_KEY_PREFIX = 'mogplex.sheet.size'
@@ -11,6 +16,13 @@ const SHEET_DEFAULT_WIDTH = 360
 const SHEET_DEFAULT_HEIGHT = 360
 const SHEET_MIN_WIDTH = 280
 const SHEET_MIN_HEIGHT = 180
+
+/**
+ * Right sheets use the kit layout: a floating 8px-inset panel (420px unless
+ * `--sheet-w` says otherwise) with a 52px head, SheetBody and a footer bar;
+ * full-screen with a back arrow below 1024px. Other sides keep their own frame.
+ */
+const SheetKitContext = React.createContext(false)
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
@@ -59,13 +71,14 @@ function SheetContent({
   children,
   side = 'right',
   style,
-  resizable = true,
+  resizable = false,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: 'top' | 'right' | 'bottom' | 'left'
-  /** Fixed-width sheets pass false: no grip, no stored size. */
+  /** Opt-in grip with a stored width (the project settings drawer). */
   resizable?: boolean
 }) {
+  const kit = side === 'right'
   const horizontal = side === 'left' || side === 'right'
   const storageKey = `${SHEET_SIZE_KEY_PREFIX}.${side}`
   const [size, setSize] = React.useState(
@@ -149,8 +162,8 @@ function SheetContent({
         data-resizing={resizing ? 'true' : 'false'}
         className={cn(
           'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-[var(--shadow-float)] transition-[transform,opacity] ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500',
-          side === 'right' &&
-            'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 sm:max-w-sm',
+          kit &&
+            'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-2 right-2 w-[var(--sheet-w,420px)] max-w-[calc(100vw-16px)] gap-0 overflow-hidden rounded-xl',
           side === 'left' &&
             'data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-3/4 sm:max-w-sm',
           side === 'top' &&
@@ -158,6 +171,7 @@ function SheetContent({
           side === 'bottom' &&
             'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 h-auto rounded-t-xl',
           className,
+          kit && OVERLAY_PHONE_FULLSCREEN,
         )}
         style={sheetStyle}
         {...props}
@@ -174,7 +188,7 @@ function SheetContent({
               setResizing(true)
             }}
             className={cn(
-              'sheet-resizer absolute z-50 touch-none outline-none',
+              'sheet-resizer absolute z-50 touch-none outline-none max-lg:hidden',
               side === 'left' && 'inset-y-0 right-0 w-2 cursor-col-resize',
               side === 'right' && 'inset-y-0 left-0 w-2 cursor-col-resize',
               side === 'top' && 'inset-x-0 bottom-0 h-2 cursor-row-resize',
@@ -182,8 +196,21 @@ function SheetContent({
             )}
           />
         ) : null}
-        {children}
-        <SheetPrimitive.Close className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-full transition-colors outline-none focus-visible:outline-2 disabled:pointer-events-none max-sm:top-2.5 max-sm:right-2.5 max-sm:size-11">
+        <SheetKitContext.Provider value={kit}>{children}</SheetKitContext.Provider>
+        {kit ? (
+          <SheetPrimitive.Close data-slot="sheet-back" className={OVERLAY_BACK}>
+            <NavArrowLeft />
+            <span className="sr-only">Back</span>
+          </SheetPrimitive.Close>
+        ) : null}
+        <SheetPrimitive.Close
+          data-slot="sheet-close"
+          className={
+            kit
+              ? OVERLAY_CLOSE
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-ring absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-full transition-colors outline-none focus-visible:outline-2 disabled:pointer-events-none max-sm:top-2.5 max-sm:right-2.5 max-sm:size-11'
+          }
+        >
           <Xmark className="size-4" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
@@ -193,22 +220,67 @@ function SheetContent({
 }
 
 function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
+  const kit = React.useContext(SheetKitContext)
   return (
     <div
       data-slot="sheet-header"
-      className={cn('flex flex-col gap-1.5 p-4', className)}
+      className={cn(
+        kit
+          ? 'flex min-h-[52px] shrink-0 flex-col justify-center gap-0.5 py-2 pr-12 pl-5 max-lg:mb-4 max-lg:min-h-14 max-lg:border-b max-lg:border-border max-lg:pr-3 max-lg:pl-[58px]'
+          : 'flex flex-col gap-1.5 p-4',
+        className,
+      )}
       {...props}
     />
   )
 }
 
-function SheetFooter({ className, ...props }: React.ComponentProps<'div'>) {
+/** The kit sheet's scrolling body: 20px sides, 16px between blocks. */
+function SheetBody({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="sheet-body"
+      className={cn(
+        'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-5',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+/** Kit footer: `Esc` hint at the left on desktop, actions at the right. */
+function SheetFooter({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<'div'>) {
+  const kit = React.useContext(SheetKitContext)
+  if (!kit) {
+    return (
+      <div
+        data-slot="sheet-footer"
+        className={cn('mt-auto flex flex-col gap-2 p-4', className)}
+        {...props}
+      >
+        {children}
+      </div>
+    )
+  }
   return (
     <div
       data-slot="sheet-footer"
-      className={cn('mt-auto flex flex-col gap-2 p-4', className)}
+      className={cn(
+        'border-border flex shrink-0 items-center justify-end gap-2 border-t px-4 py-3 lg:[&_[data-slot=button]]:h-7 lg:[&_[data-slot=button]]:px-2.5 max-lg:[&>[data-slot=button]]:flex-1 max-lg:[&_[data-slot=button]]:h-10',
+        className,
+      )}
       {...props}
-    />
+    >
+      <kbd className="text-muted-foreground mr-auto rounded-[4px] bg-[var(--wash)] px-[5px] py-0.5 font-mono text-xs leading-none max-lg:hidden">
+        Esc
+      </kbd>
+      {children}
+    </div>
   )
 }
 
@@ -219,7 +291,10 @@ function SheetTitle({
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn('text-foreground text-base font-medium', className)}
+      className={cn(
+        'text-foreground truncate text-[15px] leading-[1.6] font-medium tracking-[-0.011em]',
+        className,
+      )}
       {...props}
     />
   )
@@ -244,6 +319,7 @@ export {
   SheetClose,
   SheetContent,
   SheetHeader,
+  SheetBody,
   SheetFooter,
   SheetTitle,
   SheetDescription,

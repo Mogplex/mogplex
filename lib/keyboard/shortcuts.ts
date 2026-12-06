@@ -278,11 +278,17 @@ export function shortcutKeys(
   shortcut: ShortcutDefinition,
   platform: ShortcutPlatform
 ): string[] {
-  const mac = platform === "mac";
   const caps: string[] = [];
-  if (shortcut.mod) caps.push(mac ? "⌘" : "Ctrl");
-  if (shortcut.alt) caps.push(mac ? "⌥" : "Alt");
-  if (shortcut.shift === true) caps.push(mac ? "⇧" : "Shift");
+  if (platform === "mac") {
+    // Apple's menu order: ⌥ ⇧ ⌘, then the key.
+    if (shortcut.alt) caps.push("⌥");
+    if (shortcut.shift === true) caps.push("⇧");
+    if (shortcut.mod) caps.push("⌘");
+  } else {
+    if (shortcut.mod) caps.push("Ctrl");
+    if (shortcut.alt) caps.push("Alt");
+    if (shortcut.shift === true) caps.push("Shift");
+  }
   const first = shortcut.keys[0] ?? "";
   caps.push(shortcut.keyLabel ?? KEY_LABELS[first] ?? first.toUpperCase());
   return caps;
