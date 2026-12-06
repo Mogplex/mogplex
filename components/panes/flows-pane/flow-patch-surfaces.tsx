@@ -16,8 +16,6 @@ export interface FlowPatchSurfacesParams {
   selectedFlow: Flow | undefined
   /** Whether the inspector has a node to show instead of the review. */
   hasSelectedNode: boolean
-  assistantOpen: boolean
-  setAssistantOpen: (open: boolean) => void
   averageRunCostUsd: number | null
   slackTeamIds: string[]
   githubConnected: boolean
@@ -25,21 +23,23 @@ export interface FlowPatchSurfacesParams {
   lifecycleLabel: string
   /** A run is replayed: the draft is read-only, so versions wait too. */
   replaying: boolean
-  /** Phone: the composer is pinned in the inspector sheet, always there outside a replay. */
+  /** Phone: the composer sits in the inspector sheet as one pill row. */
   sheet?: boolean
+  /** The composer's focus shortcut as the platform writes it, "⌘I" or "Ctrl+I". */
+  shortcutLabel: string
 }
 
 /**
  * The three places a patch or version diff shows up besides the canvas: the
- * assistant composer at the foot of the canvas, the review in the inspector,
- * and the versions menu in the header.
+ * assistant composer pinned at the foot of the inspector, the review in the
+ * inspector above it, and the versions menu in the header.
  */
 export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
   composer: ReactNode
   reviewPanel: ReactNode
   versionMenu: ReactNode
 } {
-  const { model, actions, selectedFlow, assistantOpen, setAssistantOpen } = params
+  const { model, actions, selectedFlow } = params
   const { overlay, patch, draftGraph } = model
   const draftAgentCount = draftGraph?.nodes.filter((node) => node.type === "agent").length ?? 0
 
@@ -65,10 +65,12 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
 
   const closeAssistant = () => {
     if (overlay?.kind === "patch") actions.discard()
-    setAssistantOpen(false)
   }
 
-  const composerShown = params.sheet ? !params.replaying : assistantOpen
+  // The chat is always there except while a run is replayed. It stays mounted
+  // through a version diff, so a half-typed request and the conversation
+  // survive comparing a version.
+  const composerShown = !params.replaying
   const composer = composerShown && selectedFlow && draftGraph ? (
     <FlowAssistantComposer
       key={selectedFlow.id}
@@ -80,7 +82,8 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
       onAccept={actions.accept}
       onDiscard={actions.discard}
       onClose={closeAssistant}
-      variant={params.sheet ? "sheet" : "floating"}
+      variant={params.sheet ? "sheet" : "pinned"}
+      shortcutLabel={params.shortcutLabel}
     />
   ) : null
 

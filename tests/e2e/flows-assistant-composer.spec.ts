@@ -276,7 +276,34 @@ test.describe("Automation assistant composer", () => {
     expect(savedNodeIds(getFlow().draft_graph)).not.toContain("notify-ops");
   });
 
-  test("should clear pending files with Escape before closing", async ({
+  test("should pin the automation chat at the inspector's foot and focus it with the shortcut", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "dark");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/alex/automations/flow-1");
+
+    // There without opening anything, and not stealing focus on load.
+    const composer = page.getByTestId("flow-assistant-composer");
+    const input = page.getByTestId("flow-assistant-input");
+    await expect(composer).toBeVisible();
+    await expect(composer).toContainText("Automation chat");
+    await expect(input).not.toBeFocused();
+    const inspector = (await page.locator(".flows-inspector").boundingBox())!;
+    const box = (await composer.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(inspector.x);
+    expect(box.y + box.height).toBeGreaterThan(
+      inspector.y + inspector.height - 40
+    );
+
+    await page
+      .locator(".react-flow__pane")
+      .click({ position: { x: 20, y: 20 } });
+    await page.keyboard.press("ControlOrMeta+i");
+    await expect(input).toBeFocused();
+  });
+
+  test("should clear pending files with Escape before leaving the pinned chat", async ({
     page,
   }) => {
     await setupPatchEditor(page, "dark");
@@ -291,7 +318,11 @@ test.describe("Automation assistant composer", () => {
     await input.press("Escape");
     await expect(page.getByTestId("flow-assistant-attachment")).toHaveCount(0);
     await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
+    await expect(input).toBeFocused();
+    // On an empty field Escape hands focus back to the canvas; the chat is
+    // pinned in the inspector, so it stays where it is.
     await input.press("Escape");
-    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
+    await expect(input).not.toBeFocused();
+    await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
   });
 });

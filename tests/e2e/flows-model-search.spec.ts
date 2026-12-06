@@ -56,8 +56,11 @@ test("agent model settings lead the sidebar and return to the top on selection",
   const scrollBox = (await page
     .getByTestId("flows-inspector-scroll")
     .boundingBox())!;
-  // Name, then Role and Harness on one row, then Model.
-  expect(modelBox.y - scrollBox.y).toBeLessThan(240);
+  // Name, Role, the task prompt, then Harness and Model on one row: still in
+  // the first screen of the panel without scrolling.
+  const promptBox = (await page.getByLabel("Task prompt").boundingBox())!;
+  expect(modelBox.y).toBeGreaterThan(promptBox.y);
+  expect(modelBox.y - scrollBox.y).toBeLessThan(360);
   await expect(model).toBeInViewport();
 
   await page
@@ -151,8 +154,13 @@ test("model search fits a narrow inspector and keeps long names readable", async
   await expect(model).toContainText(
     "Muse Spark 1.3 Contributor Extended Context"
   );
-  const label = model.locator("span").first();
-  expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+  // The field is one line beside Harness: a long name truncates inside it and
+  // stays readable in full from the field's title.
+  await expect(model).toHaveAttribute(
+    "title",
+    /Muse Spark 1\.3 Contributor Extended Context/
+  );
+  expect(await model.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true
   );
   await page.screenshot({

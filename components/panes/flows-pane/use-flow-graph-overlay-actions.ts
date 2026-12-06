@@ -34,7 +34,7 @@ import type {
   GhostSizes,
 } from "./use-flow-graph-overlay";
 
-/** The composer's root class, so a fit can keep the patch above it. */
+/** The composer's root class, so the editor's keyboard shortcuts can tell a field inside it apart. */
 export const ASSISTANT_COMPOSER_CLASS = "flows-assistant-composer";
 
 type UpdateDraft = (
@@ -64,7 +64,7 @@ export interface FlowGraphOverlayActionsDeps {
   reactFlowRef: RefObject<ReactFlowInstance<FlowCanvasNode> | null>;
   /** A run is replayed: the draft is read-only, so no patch or diff stays open. */
   suspended?: boolean;
-  /** Replaces the fit above the composer (the phone keeps its 60% placement). */
+  /** Replaces the plain fit (the desktop opening view, or the phone's 60% placement). */
   fitGraph?: (instance: ReactFlowInstance<FlowCanvasNode>) => void;
 }
 
@@ -122,20 +122,14 @@ function afterLayout(task: () => void) {
   };
 }
 
-/** Fit the whole graph above the composer at the foot of the canvas. */
-function fitClearOfComposer(
-  instance: ReactFlowInstance<FlowCanvasNode> | null
-) {
-  const composer = document.querySelector<HTMLElement>(
-    `.${ASSISTANT_COMPOSER_CLASS}`
-  );
-  const bottom = (composer?.offsetHeight ?? 0) + 40;
+/** Fit the whole graph inside the canvas with a 40px gutter. */
+function fitWithGutter(instance: ReactFlowInstance<FlowCanvasNode> | null) {
   void instance?.fitView(
     flowFitViewOptions({
       top: "40px",
       left: "40px",
       right: "40px",
-      bottom: `${bottom}px`,
+      bottom: "40px",
     })
   );
 }
@@ -145,7 +139,7 @@ function fitOverlay(
   fitGraph: ((instance: ReactFlowInstance<FlowCanvasNode>) => void) | undefined
 ) {
   if (instance && fitGraph) fitGraph(instance);
-  else fitClearOfComposer(instance);
+  else fitWithGutter(instance);
 }
 
 /**

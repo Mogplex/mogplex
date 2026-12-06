@@ -41,9 +41,10 @@ export function WorkflowModelSelect({
           aria-label={ariaLabel}
           aria-describedby={selectedLabelId}
           data-value={value}
-          className={cn(INSPECTOR_SELECT_CLASS, "flex h-auto min-h-9 items-center justify-between gap-2 py-2 text-left")}
+          title={selected?.label ?? value}
+          className={cn(INSPECTOR_SELECT_CLASS, "flex h-8 items-center justify-between gap-2 text-left")}
         >
-          <span id={selectedLabelId} className="min-w-0 whitespace-normal break-words">{selected?.label ?? value}</span>
+          <span id={selectedLabelId} className="min-w-0 truncate">{selected?.label ?? value}</span>
           <NavArrowDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </button>}
       </PopoverTrigger>

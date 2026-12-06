@@ -6,7 +6,8 @@ import { formatRunClock, formatRunCost, runDurationMs } from "@/lib/flows/node-p
 import { flowRunStatusLabel, formatRunSourceType } from "@/lib/flows/run-presentation"
 import type { ReplayLogLine, RunReplayFrame, RunReplayStep } from "@/lib/flows/run-replay"
 import type { FlowRunRecord } from "@/lib/types"
-import { replayStatusDotClass, runClockTime, shortRunId } from "./run-replay-banner"
+import { runClockTime, shortRunId } from "./run-replay-banner"
+import { RunStatusIcon, runStatusIconState } from "./run-status-icon"
 import { ReplayLogsPanel, ReplayOutputPanel, ReplayScrubber, ReplayStepsPanel } from "./run-replay-panels"
 import type { ReplayDrawerTab } from "./use-run-replay"
 
@@ -54,7 +55,7 @@ function RecentRunsSummary({ runs }: { runs: FlowRunRecord[] }) {
 
 function RunsList({ runs, selectedRunId, onSelectRun }: { runs: FlowRunRecord[]; selectedRunId: string | null; onSelectRun: (runId: string) => void }) {
   return (
-    <ul aria-label="Runs" className="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain border-r border-border p-1.5">
+    <ul aria-label="Runs" className="flex min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-[var(--line)] p-1.5">
       {runs.map((run) => (
         <li key={run.id}>
           <button
@@ -62,17 +63,13 @@ function RunsList({ runs, selectedRunId, onSelectRun }: { runs: FlowRunRecord[];
             data-testid={`flow-replay-run-${run.id}`}
             aria-current={run.id === selectedRunId ? "true" : undefined}
             onClick={() => onSelectRun(run.id)}
-            className={cn(
-              "grid w-full grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent",
-              run.id === selectedRunId && "bg-accent",
-            )}
+            className={cn("app-list-row w-full px-2 text-left text-[13px]", run.id === selectedRunId && "bg-[var(--wash)]")}
           >
-            <span aria-hidden className={cn("size-2 rounded-full", replayStatusDotClass(flowRunStatusLabel(run)))} />
-            <span className="truncate">
-              <span className="font-mono">#{shortRunId(run.id)}</span> · {formatRunSourceType(run.source_type)} · {runClockTime(run)}
+            <RunStatusIcon state={runStatusIconState(flowRunStatusLabel(run))} />
+            <span className="min-w-0 flex-1 truncate text-[var(--text-2)]">
+              <span className="font-mono text-xs">#{shortRunId(run.id)}</span> · {formatRunSourceType(run.source_type)} · {runClockTime(run)}
             </span>
-            <span className="font-mono text-muted-foreground">{formatRunClock(runDurationMs(run)) ?? ""}</span>
-            <span className="min-w-10 text-right font-mono text-muted-foreground">{formatRunCost(run.cost_usd) ?? ""}</span>
+            <span className="app-list-row-meta">{[formatRunClock(runDurationMs(run)), formatRunCost(run.cost_usd)].filter(Boolean).join(" · ")}</span>
           </button>
         </li>
       ))}
@@ -97,7 +94,7 @@ export function RunReplayDrawer(props: RunReplayDrawerProps) {
       data-testid="flow-replay-drawer"
       data-expanded={props.expanded ? "true" : "false"}
       data-variant={phone ? "sheet" : undefined}
-      className={cn("flows-replay-drawer flex flex-none flex-col border-t border-border bg-card", props.expanded && "h-[250px]")}
+      className={cn("flows-replay-drawer flex flex-none flex-col border-t border-[var(--line)] bg-[var(--app-main)]", props.expanded && "h-[232px]")}
     >
       {phone ? (
         <button
@@ -110,7 +107,7 @@ export function RunReplayDrawer(props: RunReplayDrawerProps) {
           <span aria-hidden className="h-1 w-8 rounded-full bg-[var(--line)]" />
         </button>
       ) : null}
-      <div className="flows-replay-drawer-tabs flex h-[38px] flex-none items-center justify-between gap-3 border-b border-border px-3">
+      <div className="flows-replay-drawer-tabs flex h-10 flex-none items-center justify-between gap-2 border-b border-[var(--line)] pr-2 pl-2.5">
         <div role="tablist" aria-label="Run views" className="flex items-center gap-0.5">
           {tabs.map((item) => (
             <button
@@ -122,30 +119,27 @@ export function RunReplayDrawer(props: RunReplayDrawerProps) {
                 props.onTabChange(item.id)
                 props.onExpandedChange(true)
               }}
-              className={cn(
-                "h-7 rounded-md px-2.5 text-[12.5px] font-medium transition-colors",
-                tab === item.id ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
+              className="app-tab"
             >
               {item.label}
             </button>
           ))}
         </div>
-        <div className={cn("flex min-w-0 items-center gap-2.5 text-xs text-muted-foreground", phone && "hidden")}>
+        <div className={cn("flex min-w-0 items-center gap-2 text-xs text-[var(--text-3)]", phone && "hidden")}>
           <RecentRunsSummary runs={props.flowRuns} />
           <button
             type="button"
             aria-expanded={props.expanded}
             aria-label={props.expanded ? "Collapse runs drawer" : "Expand runs drawer"}
             onClick={() => props.onExpandedChange(!props.expanded)}
-            className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="grid size-7 place-items-center rounded-lg text-[var(--text-3)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)]"
           >
             {props.expanded ? <NavArrowDown aria-hidden className="size-4" /> : <NavArrowUp aria-hidden className="size-4" />}
           </button>
         </div>
       </div>
       {props.expanded ? (
-        <div role="tabpanel" aria-label={TABS.find((item) => item.id === tab)?.label} className={cn("grid min-h-0 flex-1", tab === "runs" && "grid-cols-[minmax(240px,380px)_minmax(0,1fr)]")}>
+        <div role="tabpanel" aria-label={TABS.find((item) => item.id === tab)?.label} className={cn("grid min-h-0 flex-1", tab === "runs" && "grid-cols-[340px_minmax(0,1fr)]")}>
           {tab === "runs" ? <RunsList runs={props.flowRuns} selectedRunId={props.run?.id ?? null} onSelectRun={props.onSelectRun} /> : null}
           <div className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain px-3.5 py-2.5">
             {tab === "output" ? null : scrubber}

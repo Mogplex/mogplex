@@ -2,16 +2,15 @@
 
 import { useId, useState } from "react"
 import { NavArrowDown, NavArrowUp } from "iconoir-react"
-import { cn } from "@/lib/utils"
 import {
   flowRunStatusLabel,
   formatRunSourceType,
-  runStatusTone,
   type FlowRunStatusLabel,
 } from "@/lib/flows/run-presentation"
 import { formatRunClock, formatRunCost, summarizeRunForStrip } from "@/lib/flows/node-presentation"
 import type { FlowRunRecord } from "@/lib/types"
 import { Button } from "@/components/ui/button"
+import { RunStatusIcon, runStatusIconState } from "./run-status-icon"
 
 export interface ExecutionBarProps {
   flowRuns: FlowRunRecord[]
@@ -26,31 +25,26 @@ export interface ExecutionBarProps {
   onSelectRun: (runId: string) => void
 }
 
-function runTime(run: FlowRunRecord) {
-  return new Date(run.started_at || run.created_at).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-}
+const RUN_TIME = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
 
-function RunFacts({ run }: { run: FlowRunRecord }) {
+/** "02:00 · Schedule · 4 steps · 4m 12s · $0.42": one run on one line. */
+function runFacts(run: FlowRunRecord) {
   const summary = summarizeRunForStrip(run)
-  const facts = [
+  return [
+    RUN_TIME.format(new Date(run.started_at || run.created_at)),
     formatRunSourceType(run.source_type),
     `${summary.steps} step${summary.steps === 1 ? "" : "s"}`,
     formatRunClock(summary.durationMs),
     formatRunCost(summary.costUsd),
-  ].filter((fact): fact is string => Boolean(fact))
+  ].filter(Boolean).join(" · ")
+}
+
+function RunStatusChip({ status }: { status: string }) {
   return (
-    <>
-      <span className="shrink-0 font-mono">{runTime(run)}</span>
-      {facts.map((fact) => (
-        <span key={fact} className="flex min-w-0 shrink-0 items-center gap-2">
-          <span aria-hidden>·</span>
-          <span className="truncate">{fact}</span>
-        </span>
-      ))}
-    </>
+    <span data-testid="flow-run-status-chip" className="app-chip shrink-0 text-[var(--text-2)]">
+      <RunStatusIcon state={runStatusIconState(status)} className="size-3" />
+      {status}
+    </span>
   )
 }
 
@@ -70,22 +64,18 @@ export function ExecutionBar({
 
   return (
     <div data-testid="flow-execution-log" data-expanded={expanded ? "true" : "false"} className="flows-runs-strip">
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-1.5">
-        <div className="flex min-w-0 items-center gap-2.5 text-xs text-muted-foreground">
-          <span className="font-mono text-[10.5px] font-medium tracking-[0.12em] uppercase">Last run</span>
-          {latestFlowRun ? (
-            <>
-              <span className={cn("flows-runs-strip-chip", runStatusTone(latestFlowRunStatus ?? latestFlowRun.status))}>
-                {latestFlowRunStatus}
-              </span>
-              <RunFacts run={latestFlowRun} />
-            </>
-          ) : (
-            <span>No runs yet · publish and activate to start receiving events</span>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Button type="button" variant="ghost" size="sm" onClick={onViewRuns} className="h-8 px-2.5 text-xs">
+      <div className="flex h-11 min-w-0 items-center gap-2 pr-2 pl-4 text-xs whitespace-nowrap text-[var(--text-3)]">
+        <span className="shrink-0">Last run</span>
+        {latestFlowRun ? (
+          <>
+            <RunStatusChip status={latestFlowRunStatus ?? latestFlowRun.status} />
+            <span className="min-w-0 truncate tabular-nums">{runFacts(latestFlowRun)}</span>
+          </>
+        ) : (
+          <span className="min-w-0 truncate">No runs yet · publish and activate to start receiving events</span>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <Button type="button" variant="ghost" size="sm" onClick={onViewRuns} className="h-7 px-2.5 text-xs">
             Open runs
           </Button>
           <Button
@@ -104,7 +94,7 @@ export function ExecutionBar({
         </div>
       </div>
       {expanded ? (
-        <ul id={listId} aria-label="Recent runs" className="max-h-56 overflow-y-auto overscroll-contain border-t border-border px-1.5 py-1.5">
+        <ul id={listId} aria-label="Recent runs" className="max-h-56 overflow-y-auto overscroll-contain border-t border-[var(--line)] px-1.5 py-1.5">
           {flowRuns.map((run) => {
             const status = flowRunStatusLabel(run)
             return (
@@ -113,12 +103,12 @@ export function ExecutionBar({
                   type="button"
                   data-testid={`flow-runs-strip-run-${run.id}`}
                   onClick={() => onSelectRun(run.id)}
-                  className="flex w-full min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-none"
+                  className="app-list-row w-full text-left text-xs text-[var(--text-3)]"
                 >
-                  <span className={cn("flows-runs-strip-chip shrink-0", runStatusTone(status))}>{status}</span>
-                  <RunFacts run={run} />
+                  <RunStatusIcon state={runStatusIconState(status)} />
+                  <span className="min-w-0 truncate text-[var(--text-2)] tabular-nums">{status} · {runFacts(run)}</span>
                   {run.repo?.full_name ? (
-                    <span className="ml-auto truncate font-mono">{run.repo.full_name}</span>
+                    <span className="ml-auto truncate">{run.repo.full_name}</span>
                   ) : null}
                 </button>
               </li>

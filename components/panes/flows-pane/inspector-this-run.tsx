@@ -1,7 +1,8 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { cn } from "@/lib/utils"
+import { Refresh } from "iconoir-react"
+import { Button } from "@/components/ui/button"
 import { formatRunClock, formatRunCost, runDurationMs } from "@/lib/flows/node-presentation"
 import { flowRunStatusLabel, formatDuration } from "@/lib/flows/run-presentation"
 import { getRunInvocation } from "@/lib/flows/run-presentation-invocation"
@@ -9,21 +10,19 @@ import { formatTokenCount, replayNodeUsage, type RunReplayStep } from "@/lib/flo
 import { buildSandboxObservabilityHref } from "@/lib/sandbox/navigation"
 import type { FlowRunAiCallDetail, FlowRunRecord } from "@/lib/types"
 import { RETRY_TITLE } from "./run-replay-banner"
+import { RunStatusIcon, runStatusIconState } from "./run-status-icon"
 
+/** One property: a text-3 label column and a text-1 value, as the board's props list. */
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="shrink-0">{label}</span>
-      <span className="min-w-0 truncate text-right">{children}</span>
-    </div>
+    <>
+      <dt className="text-[var(--text-3)]">{label}</dt>
+      <dd className="m-0 min-w-0 truncate text-[var(--text-1)]">{children}</dd>
+    </>
   )
 }
 
-function statusTone(status: string) {
-  if (status.startsWith("success")) return "text-[var(--flows-tone-success-text)]"
-  if (status.startsWith("failed")) return "text-[var(--flows-tone-danger-text)]"
-  return "text-foreground"
-}
+const LINK_CLASS = "font-mono text-xs underline-offset-2 hover:underline"
 
 function branchOf(run: FlowRunRecord, workingBranch: string | null) {
   const assigned = run.metadata?.task_working_branch
@@ -72,76 +71,89 @@ export function InspectorThisRun({ run, aiCalls, nodeId, step, scope, canRetry, 
   const branch = branchOf(run, invocation.workingBranch)
   const branchLink = branch ? branchHref(run.repo?.full_name, branch) : null
 
+  const error = nodeId ? step?.error ?? null : null
+
   return (
-    <section data-testid="flows-inspector-this-run" className="flex min-h-full flex-col gap-3 text-xs text-muted-foreground">
-      <div className="flex flex-col gap-1.5">
-        <Row label="Status"><span className={statusTone(status)}>{status}</span></Row>
-        <Row label="Duration"><span className="font-mono text-foreground">{duration ?? "n/a"}</span></Row>
-        <Row label="Tokens">
-          <span className="font-mono text-foreground">
-            {inputTokens || outputTokens ? `${inputTokens ?? "0"} in · ${outputTokens ?? "0"} out` : "n/a"}
+    <section data-testid="flows-inspector-this-run" className="flex min-h-full flex-col gap-[14px] text-[13px]">
+      <dl className="m-0 grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
+        <Row label="Status">
+          <span className="inline-flex items-center gap-1.5">
+            <RunStatusIcon state={runStatusIconState(nodeId ? step?.status ?? "skipped" : run.status)} />
+            {status}
           </span>
         </Row>
-        <Row label="Cost"><span className="font-mono text-foreground">{cost ?? "n/a"}</span></Row>
+        <Row label="Duration"><span className="tabular-nums">{duration ?? "n/a"}</span></Row>
+        <Row label="Tokens">
+          <span className="tabular-nums">
+            {inputTokens || outputTokens ? `${inputTokens ?? "0"} in · ${outputTokens ?? "0"} out` : "—"}
+          </span>
+        </Row>
+        <Row label="Cost"><span className="tabular-nums">{cost ?? "—"}</span></Row>
         <Row label="Sandbox">
           {sandboxHref ? (
-            <a href={sandboxHref} className="font-mono text-foreground underline-offset-2 hover:underline">
+            <a href={sandboxHref} className={LINK_CLASS}>
               {usage.sandboxId ?? usage.sandboxRecordId ?? "sandbox"} ↗
             </a>
           ) : (
-            <span>none</span>
+            <span className="text-[var(--text-3)]">none</span>
           )}
         </Row>
         <Row label="Branch">
           {branch && branchLink ? (
-            <a href={branchLink} target="_blank" rel="noreferrer" className="font-mono text-foreground underline-offset-2 hover:underline">
+            <a href={branchLink} target="_blank" rel="noreferrer" className={LINK_CLASS}>
               {branch} ↗
             </a>
           ) : (
-            <span className="font-mono text-foreground">{branch ?? "n/a"}</span>
+            <span className="font-mono text-xs">{branch ?? "—"}</span>
           )}
         </Row>
+      </dl>
+      {error ? (
+        <pre data-testid="flows-inspector-run-error" className="m-0 overflow-x-auto rounded-lg bg-[var(--wash)] p-3 font-mono text-xs leading-5 whitespace-pre-wrap text-[var(--text-2)] shadow-[inset_0_0_0_1px_var(--line)]">
+          {error}
+        </pre>
+      ) : null}
+      <div>
+        <div className="app-section-label">Last tool calls</div>
+        {usage.toolCalls.length === 0 ? (
+          <p className="m-0 text-xs text-[var(--text-3)]">{aiCalls ? "No tool calls recorded." : "Loading tool calls…"}</p>
+        ) : (
+          <ol className="m-0 flex list-none flex-col p-0">
+            {usage.toolCalls.map((call) => (
+              <li
+                key={call.key}
+                data-testid="flows-inspector-tool-call"
+                className="flex h-9 min-w-0 items-center gap-2 rounded-lg px-2 -mx-2 hover:bg-[var(--wash)]"
+              >
+                <span className="min-w-0 flex-1 truncate font-mono text-xs text-[var(--text-1)]" title={call.detail ?? call.name}>
+                  {call.name}
+                  {call.detail ? <span className="text-[var(--text-3)]"> {call.detail}</span> : null}
+                </span>
+                <span className="shrink-0 text-xs text-[var(--text-3)] tabular-nums">{call.durationMs === null ? "" : formatDuration(call.durationMs)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
-      <div className="mt-1 font-mono text-[10.5px] font-medium tracking-[0.12em] uppercase">Last tool calls</div>
-      {usage.toolCalls.length === 0 ? (
-        <p>{aiCalls ? "No tool calls recorded." : "Loading tool calls…"}</p>
-      ) : (
-        <ol className="flex flex-col gap-1">
-          {usage.toolCalls.map((call) => (
-            <li
-              key={call.key}
-              data-testid="flows-inspector-tool-call"
-              className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 font-mono text-[11.5px] text-foreground"
-            >
-              <span className="min-w-0 flex-1 truncate" title={call.detail ?? call.name}>
-                {call.name}
-                {call.detail ? <span className="text-muted-foreground"> {call.detail}</span> : null}
-              </span>
-              <span className="shrink-0 text-muted-foreground">{call.durationMs === null ? "" : formatDuration(call.durationMs)}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-      <div className="flex-1" />
-      <div className="flex gap-1.5">
-        <button
+      <div className="flex flex-wrap gap-1.5">
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           disabled={!canRetry || retrying}
           title={canRetry ? RETRY_TITLE : "Only a failed run that can be requeued can be retried."}
           onClick={onRetry}
-          className="inline-flex h-8 flex-1 items-center justify-center rounded-md border border-border text-[12.5px] font-medium text-foreground transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-40"
         >
+          <Refresh aria-hidden />
           {retrying ? "Retrying…" : "Retry run"}
-        </button>
+        </Button>
         {invocation.workspaceHref ? (
-          <a
-            href={invocation.workspaceHref}
-            className={cn("inline-flex h-8 flex-1 items-center justify-center rounded-md text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground")}
-          >
-            Open transcript
-          </a>
+          <Button asChild variant="ghost" size="sm">
+            <a href={invocation.workspaceHref}>Open transcript</a>
+          </Button>
         ) : null}
       </div>
+      <p className="m-0 text-xs text-[var(--text-3)]">Read-only while a run is replayed.</p>
     </section>
   )
 }

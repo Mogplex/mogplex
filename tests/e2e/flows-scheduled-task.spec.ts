@@ -142,8 +142,10 @@ test("scheduled Task instructions and role survive save and reload", async ({
     await fulfillJson(route, payload());
   });
   await openAgentInspector(page);
-  await page.getByRole("combobox", { name: "Role" }).click();
-  await page.getByRole("option", { name: "Task", exact: true }).click();
+  await page
+    .getByRole("radiogroup", { name: "Role" })
+    .getByRole("radio", { name: "Task", exact: true })
+    .click();
   await expect(
     page.getByRole("checkbox", { name: /^Auto-fix issues/ })
   ).toHaveCount(0);
@@ -176,7 +178,11 @@ test("scheduled Task instructions and role survive save and reload", async ({
   );
   await page.reload();
   await page.locator('.react-flow__node[data-id="agent-1"]').click();
-  await expect(page.getByRole("combobox", { name: "Role" })).toHaveText("Task");
+  await expect(
+    page
+      .getByRole("radiogroup", { name: "Role" })
+      .getByRole("radio", { name: "Task", exact: true })
+  ).toHaveAttribute("aria-checked", "true");
   await expect(page.getByLabel("Task prompt")).toHaveValue(instructions);
   await expect(
     page.getByRole("checkbox", { name: /^Require approval for tool calls/ })

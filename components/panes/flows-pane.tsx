@@ -16,7 +16,6 @@ import type { Flow, PersonalFlowTemplatePage } from "@/lib/types"
 import type { FlowRunAction } from "@/lib/flows/run-presentation"
 import { FlowRunDetailsDialog } from "./flow-run-details"
 import { useAssistantShortcut } from "@/components/flows/flow-assistant-composer"
-import { useFlowAssistantPanel } from "@/hooks/use-flow-assistant-panel"
 import { automationLifecycle } from "@/lib/flows/automation-list"
 import { FLOW_CANVAS_MIN_ZOOM, FLOW_FIT_VIEW_OPTIONS } from "@/lib/flows/fit-view"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
@@ -190,9 +189,6 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   // A replayed run is read-only: selection and the view still move, edits do not.
   // The assistant edits the draft, so it waits for the replay to end.
   const draftReadOnly = Boolean(selectedRunId)
-  const assistantPanelOpen = useFlowAssistantPanel((s) => s.open) && !draftReadOnly
-  const toggleAssistantPanel = useFlowAssistantPanel((s) => s.toggleOpen)
-  const setAssistantPanelOpen = useFlowAssistantPanel((s) => s.setOpen)
   const {
     sandboxTestRepoId, setSandboxTestRepoId, sandboxTestNodeId, setSandboxTestNodeId,
     sandboxTestResult, setSandboxTestResult, sandboxTestError, setSandboxTestError,
@@ -355,18 +351,6 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     return () => cancelAnimationFrame(raf)
   }, [rightSheetOpen, setRightSheetAnimateOpen])
 
-  // Refit when the assistant opens; selecting a node never moves the view.
-  useEffect(() => {
-    if (!assistantPanelOpen || !selectedFlowId || phone) return
-    const flowId = selectedFlowId
-    let fitRaf: number | null = null
-    const layoutRaf = requestAnimationFrame(() => {
-      fitRaf = requestAnimationFrame(() => {
-        if (hydratedFlowIdRef.current === flowId) void reactFlowRef.current?.fitView(FLOW_FIT_VIEW_OPTIONS)
-      })
-    })
-    return () => { cancelAnimationFrame(layoutRaf); if (fitRaf !== null) cancelAnimationFrame(fitRaf) }
-  }, [assistantPanelOpen, phone, selectedFlowId])
 
   useEffect(() => {
     if (!selectedAgentNode || selectedAgentNode.data.autofixSandbox !== true) {
@@ -397,10 +381,15 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const configureTrigger = () => { if (currentTriggerNode && !editsLocked) selectCanvasNode(currentTriggerNode.id) }
   const lifecycleLabel = selectedFlow ? LIFECYCLE_LABEL[automationLifecycle(selectedFlow)] : ""
   const { composer, reviewPanel, versionMenu } = useFlowPatchSurfaces({ model: overlayModel, actions: overlayActions, selectedFlow, hasSelectedNode: Boolean(selectedNode),
-    assistantOpen: assistantPanelOpen, setAssistantOpen: setAssistantPanelOpen, averageRunCostUsd: estimate.costUsd, slackTeamIds: slackInstallations.map((i) => i.teamId),
+    shortcutLabel: `${primaryModifierLabel}I`, averageRunCostUsd: estimate.costUsd, slackTeamIds: slackInstallations.map((i) => i.teamId),
     githubConnected: (installations?.length ?? 0) > 0, hasUnpublishedChanges: dirty || hasUnpublishedGraphChanges, lifecycleLabel, replaying: draftReadOnly, sheet: phone })
   const HeaderView = phone ? PhoneEditorHeader : EditorHeader
-  useAssistantShortcut(toggleAssistantPanel, Boolean(selectedFlow && draft) && !editsLocked)
+  // The chat is pinned in the inspector: Assistant and ⌘I bring it into view and focus it.
+  const focusAssistant = () => {
+    if (!phone) { inspectorReveal.setCollapsed(false); if (!selectedNode) setAutomationSheetOpen(true) }
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[data-testid="flow-assistant-input"], [data-testid="flow-assistant-refine"]')?.focus())
+  }
+  useAssistantShortcut(focusAssistant, Boolean(selectedFlow && draft) && !editsLocked)
 
   return (
     <div className={cn("flows-pane relative flex h-full min-h-0 flex-col bg-background", phone && "flows-pane-phone")}>
@@ -414,7 +403,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
             onPersist={() => void persistFlow({ reason: "manual" })} estimate={estimate} problems={replayCanvas.problems.length > 0 ? [...problems, ...replayCanvas.problems] : problems}
             activeFlowTab={replay.active ? "runs" : activeFlowTab} onTabChange={(tab) => { if (replay.active) replay.exitReplay(); setActiveFlowTab(tab) }} runsCount={flowRuns.length} lastRunStatus={latestFlowRunStatus}
             editingDisabled={editsLocked} editingDisabledTitle={draftReadOnly ? undefined : "Close the version diff to edit"} layoutMenu={<FlowLayoutMenuItems onLayout={(mode) => { layoutCanvas(mode) }} onStraighten={() => straightenCanvasSelection()} />}
-            assistantOpen={assistantPanelOpen} onToggleAssistant={() => toggleAssistantPanel()} onRunTest={configureTrigger} publishing={publishing} shouldPublishLatestDraft={shouldPublishLatestDraft}
+            onFocusAssistant={focusAssistant} onRunTest={configureTrigger} publishing={publishing} shouldPublishLatestDraft={shouldPublishLatestDraft}
             primaryActionLabel={primaryActionLabel} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()} versionMenu={versionMenu} />
           <EditorToolbarLegacyBanner effectiveLegacyAgentNodes={effectiveLegacyAgentNodes} />
         </>
@@ -444,7 +433,6 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
                     saving={saving} dirty={dirty} draftNodes={draft?.nodes ?? []} runContextMenuAction={runContextMenuAction} addNode={addNode} insertNodeOnEdge={insertNodeOnEdge} appendNodeAfter={appendNodeAfter} tidyCanvasLayout={tidyCanvasLayout} straightenCanvasSelection={straightenCanvasSelection}
                     undoDraft={undoDraft} redoDraft={redoDraft} persistFlow={persistFlow} duplicateSelectedCanvasItems={duplicateSelectedCanvasItems} deleteSelectedCanvasItems={deleteSelectedCanvasItems} selectAllCanvasAgents={selectAllCanvasAgents}
                     clearCanvasSelection={clearCanvasSelection} duplicateContextMenuNode={duplicateContextMenuNode} deleteContextMenuNode={deleteContextMenuNode} />}
-                  {phone ? null : composer}
                 </div>
                 {replay.active ? <ReplayDrawer replay={replay} flowRuns={flowRuns} selectedNodeId={selectedNode?.id ?? null} onSelectNode={selectCanvasNode} phone={phone} />
                   : <ExecutionBar flowRuns={flowRuns} latestFlowRun={latestFlowRun} latestFlowRunStatus={latestFlowRunStatus} onViewRuns={() => setActiveFlowTab("runs")} onSelectRun={replay.enterRun} />}
@@ -458,10 +446,10 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
         {rightSheetOpen && !phone && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { clearCanvasSelection(); setAutomationSheetOpen(false) }} />}
         <FlowInspectorPanel panelWidth={panelWidth} onPanelWidthChange={setPanelWidth} gridRef={paneGridRef} open={rightSheetOpen} animateOpen={rightSheetAnimateOpen}
           assistant={reviewPanel} selectedNodeProposed={overlayModel.selectedNodeProposed} onRemoveProposedNode={overlayActions.removeProposedNode}
-          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} latestFlowRun={latestFlowRun} scrollRef={inspectorScrollRef} onCollapse={() => inspectorReveal.setCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); if (!phone) setAutomationSheetOpen(true) }} sheet={phone} footer={phone ? composer : null}
+          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} scrollRef={inspectorScrollRef} onCollapse={() => inspectorReveal.setCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); if (!phone) setAutomationSheetOpen(true) }} sheet={phone} footer={composer}
           onDuplicateNode={duplicateContextMenuNode} onDeleteNode={deleteContextMenuNode} updateDraft={updateDraft} onFlowNameChange={handleFlowNameChange}
           readOnly={editsLocked} readOnlyNote={draftReadOnly ? undefined : "Read-only while a version is compared."} replayTabs={replayInspectorTabs(replay, { scope, selectedNodeId: selectedNode?.id ?? null, ...replayRetry })}
-          triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={configureTrigger} onOpenAssistant={() => { if (!editsLocked) toggleAssistantPanel() }}
+          triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={configureTrigger}
           nodeInspector={<>
                     {selectedAgentNode && <AgentInspector node={selectedAgentNode} draft={draft} agents={agents ?? []} updateNodeData={inspectorUpdateNodeData} onDelete={inspectorDeleteNode} selectedAgentDefinition={selectedAgentDefinition} availableModelOptions={availableModelOptions} enabledModelIds={enabledModelIds} quickReplaceFlowModelId={quickReplaceFlowModelId} quickReplaceFlowModelName={quickReplaceFlowModelName} canQuickReplaceFlowModel={canQuickReplaceFlowModel} harnessesResponse={harnessesResponse} harnessesLoading={harnessesLoading} harnessesError={harnessesError} apiKeysSettingsHref={apiKeysSettingsHref} sandboxTestRepoId={sandboxTestRepoId} onSandboxTestRepoIdChange={setSandboxTestRepoId} sandboxTestRepos={sandboxTestRepos} sandboxTestResult={sandboxTestResult} sandboxTestError={sandboxTestError} sandboxTestRunning={sandboxTestRunning} onRunSandboxTest={runAutomationSandboxTest} onClearSandboxTest={() => { setSandboxTestResult(null); setSandboxTestError(null) }} selectedStartConfig={selectedStartConfig} errorRouted={selectedAgentErrorRouted} onStopOnError={() => updateDraft((c) => ({ ...c, edges: c.edges.filter((e) => !(e.source === selectedAgentNode.id && e.sourceHandle === FAILURE_HANDLE_ID)) }), { mergeKey: "agent-stop-on-error" })} onAddErrorHandler={(x, y) => openErrorHandlerMenu(selectedAgentNode.id, x, y)} />}
                     {selectedStartNode && selectedFlow && <StartInspector node={selectedStartNode} selectedFlow={selectedFlow} updateNodeData={inspectorUpdateNodeData} installations={installations || []} triggerInstallationIds={triggerInstallationIds} updateTriggerInstallations={updateTriggerInstallations} slackInstallations={slackInstallations} slackChannels={slackChannels} slackChannelsLoading={slackChannelsLoading} slackChannelsLoadingMore={slackChannelsLoadingMore} slackChannelsHaveMore={slackChannelsHaveMore} slackChannelPageCount={slackChannelPageCount} setSlackChannelPageCount={setSlackChannelPageCount} slackConnectionsHref={slackConnectionsHref} selectedSlackTeamId={selectedSlackTeamId} generatedWebhookSecret={generatedWebhookSecret} webhookSecretGenerating={webhookSecretGenerating} generateWebhookSecret={generateWebhookSecret} copyWebhookValue={copyWebhookValue} dirty={dirty} triggerTestRunning={triggerTestRunning} runTriggerTest={runTriggerTest} />}
