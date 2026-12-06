@@ -1,6 +1,5 @@
 "use client";
 
-import { Chip } from "@/components/kit/controls";
 import {
   DataCell,
   DataTable,
@@ -10,16 +9,13 @@ import {
 } from "@/components/kit/data-table";
 import { EmptyState } from "@/components/kit/empty-state";
 import { ProviderIcon } from "@/components/provider-icon";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { ACCOUNT_FALLBACK_MODEL_MAX_COUNT } from "@/lib/models/fallback-limits";
 import { cn } from "@/lib/utils";
-import {
-  addFallback,
-  setChainPrimary,
-  type ModelChain,
-} from "@/components/library/model-chain";
+import type { ModelChain } from "@/components/library/model-chain";
+import { providerLabel } from "@/lib/models/provider-label";
+import { CatalogRoutingCell, chainRole } from "./catalog-routing-cell";
 import {
   formatContextLength,
   formatPerMillion,
@@ -29,7 +25,7 @@ import {
 } from "@/lib/models/model-catalog-view";
 
 /** icon, model, provider, context, input, output, routing, enabled */
-const COLUMNS = "24px minmax(0, 1fr) 104px 64px 84px 84px 200px 40px";
+const COLUMNS = "20px minmax(0, 1fr) 88px 56px 76px 84px 128px 40px";
 
 function SortHeader({
   label,
@@ -69,18 +65,14 @@ function SortHeader({
   );
 }
 
-function chainRole(chain: ModelChain, id: string) {
-  if (chain.primary === id) return "Primary";
-  const index = chain.fallbacks.indexOf(id);
-  return index === -1 ? null : `Fallback ${index + 1}`;
-}
-
 const SKELETON_ROWS = ["a", "b", "c", "d", "e", "f"];
 
 type Props = {
   loadState: "loading" | "loaded" | "failed";
   rows: CatalogRow[];
   chain: ModelChain;
+  /** The saved chain: roles that differ from it carry the draft icon. */
+  savedChain?: ModelChain;
   chainDisabled: boolean;
   chainSaving: boolean;
   sortKey: SortKey;
@@ -93,13 +85,15 @@ type Props = {
 /**
  * The catalog as a 44px kit table: provider icon, name with the model id,
  * provider, context, prices per million, the routing role or the actions
- * that give the row one, and the enabled switch. Below 1024 rows are cards
- * with the switch on the first line.
+ * that give the row one, and the enabled switch. Below 1024 rows are
+ * two-line cards: name and switch, then `Provider · context · in / out`
+ * with the routing chip or menu at its end.
  */
 export function ModelCatalogTable({
   loadState,
   rows,
   chain,
+  savedChain,
   chainDisabled,
   chainSaving,
   sortKey,
@@ -126,7 +120,7 @@ export function ModelCatalogTable({
         <div role="status" aria-label="Loading models" className="flex flex-col">
           {SKELETON_ROWS.map((key) => (
             <DataTableRow key={key} aria-hidden="true">
-              <DataCell variant="lead"><Skeleton className="size-6 rounded-full" /></DataCell>
+              <DataCell variant="lead"><Skeleton className="size-5 rounded-full" /></DataCell>
               <DataCell variant="main"><Skeleton className="h-3.5 w-36" /></DataCell>
               <DataCell><Skeleton className="h-3 w-16" /></DataCell>
               <DataCell variant="num"><Skeleton className="h-3 w-10" /></DataCell>
@@ -150,7 +144,10 @@ export function ModelCatalogTable({
       ) : (
         rows.map((model) => {
           const role = chainRole(chain, model.id);
-          const canSelect = model.is_enabled && model.is_available && !chainDisabled;
+          const provider = providerLabel(model.provider);
+          const context = formatContextLength(model.context_length);
+          const input = formatPerMillion(model.pricing_input);
+          const output = formatPerMillion(model.pricing_output);
           return (
             <DataTableRow
               key={model.id}
@@ -159,51 +156,28 @@ export function ModelCatalogTable({
               className={cn(!model.is_available && "text-[var(--text-3)]")}
             >
               <DataCell variant="lead">
-                <ProviderIcon provider={model.provider} testId={`models-provider-icon-${model.id}`} />
+                <ProviderIcon provider={model.provider} testId={`models-provider-icon-${model.id}`} className="size-5" />
               </DataCell>
               <DataCell variant="main">
                 <span data-testid="models-row-name">{model.name}</span>
                 <span className="hidden font-mono text-xs font-normal text-[var(--text-4)] lg:inline">{model.id}</span>
               </DataCell>
-              <DataCell>{model.provider}</DataCell>
-              <DataCell variant="num">{formatContextLength(model.context_length)}</DataCell>
-              <DataCell variant="num" data-testid="models-row-pricing">
-                <span className="lg:hidden">In </span>
-                {formatPerMillion(model.pricing_input)}
+              <DataCell cardOnly data-testid="models-row-summary">
+                {`${provider} · ${context} · ${input} / ${output}`}
               </DataCell>
-              <DataCell variant="num">
-                <span className="lg:hidden">Out </span>
-                {formatPerMillion(model.pricing_output)}
-              </DataCell>
-              <DataCell className="overflow-visible">
-                {role ? (
-                  <Chip data-testid={`models-chain-role-${model.id}`}>{role}</Chip>
-                ) : !model.is_available ? (
-                  <span>Unavailable</span>
-                ) : (
-                  <span className="app-reveal -ml-2 flex items-center gap-0.5">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="px-2"
-                      data-testid={`models-set-default-${model.id}`}
-                      disabled={!canSelect}
-                      onClick={() => onChainChange(setChainPrimary(chain, model.id))}
-                    >
-                      Use as primary
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="px-2"
-                      data-testid={`models-add-fallback-${model.id}`}
-                      disabled={!canSelect || model.id.startsWith("openrouter/") || fallbacksFull}
-                      onClick={() => onChainChange(addFallback(chain, model.id))}
-                    >
-                      Add as fallback
-                    </Button>
-                  </span>
-                )}
+              <DataCell deskOnly>{provider}</DataCell>
+              <DataCell deskOnly variant="num">{context}</DataCell>
+              <DataCell deskOnly variant="num" data-testid="models-row-pricing">{input}</DataCell>
+              <DataCell deskOnly variant="num">{output}</DataCell>
+              <DataCell className={cn("overflow-visible", !role && "max-lg:ml-auto")}>
+                <CatalogRoutingCell
+                  model={model}
+                  chain={chain}
+                  saved={savedChain}
+                  disabled={chainDisabled}
+                  fallbacksFull={fallbacksFull}
+                  onChainChange={onChainChange}
+                />
               </DataCell>
               <DataCell variant="end" className="overflow-visible">
                 <Switch

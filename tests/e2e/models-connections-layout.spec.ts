@@ -132,6 +132,13 @@ test.describe("Models on the kit", () => {
     const row = page.getByTestId("models-row").first();
     await px(row, "height", 44);
     await expect(row).toContainText(model.id);
+    await expect(row).toContainText("OpenAI");
+    // Board columns: 20 / 1fr / 88 / 56 / 76 / 84 / 128 / 40.
+    const cols = await row.evaluate((element) =>
+      getComputedStyle(element).gridTemplateColumns.split(" ")
+    );
+    expect(cols.at(-2)).toBe("128px");
+    expect(cols[2]).toBe("88px");
 
     await page.getByTestId(`models-add-fallback-${spare.id}`).click();
     const bar = page.getByTestId("models-chain-draft-bar");
@@ -164,9 +171,21 @@ test.describe("Models on the kit", () => {
       .getByRole("listitem");
     await expect(steps).toHaveCount(2);
     await px(steps.first(), "height", 44);
-    await expect(
-      page.getByRole("region", { name: "Defaults by surface" })
-    ).toContainText("1 override");
+    await expect(steps.first()).toContainText("Primary · OpenAI");
+    const surfaces = page.getByRole("region", { name: "Defaults by surface" });
+    await expect(surfaces).toContainText("1 override");
+    // No empty status strip under the last surface.
+    await expect(surfaces.locator(".border-t")).toHaveCount(0);
+
+    // The foot names what the draft changes.
+    await chain
+      .getByRole("button", { name: "Add a fallback", exact: true })
+      .click();
+    await page.getByRole("option", { name: spare.name, exact: true }).click();
+    await expect(chain.getByRole("status")).toHaveText(
+      `Unsaved changes. ${spare.name} added as fallback 2.`
+    );
+    await expect(chain.getByText("2 / 4", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Catalog policy" })
     ).toBeVisible();
@@ -182,7 +201,11 @@ test.describe("Models on the kit", () => {
     expect(await gridColumns(page.getByTestId("models-tiles"))).toBe(2);
     const row = page.getByTestId("models-row").first();
     await expect(row).toHaveCSS("display", "flex");
-    await expect(row).toContainText("In $1.25");
+    // Card: name and switch, then one summary line with display names.
+    await expect(row.getByTestId("models-row-summary")).toHaveText(
+      "OpenAI · 400k · $1.25 / $10.00"
+    );
+    expect((await row.boundingBox())!.height).toBeLessThanOrEqual(70);
     await expect(row.getByText(model.id)).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
     // Tiles show label and value only.
@@ -214,9 +237,10 @@ test.describe("Models on the kit", () => {
       .selectOption("openai");
     await sheet.getByRole("button", { name: "Show results" }).click();
     await expect(sheet).toBeHidden();
-    await expect(filters).toContainText("1");
+    await expect(filters).toHaveAccessibleName("Filters, 1 active");
 
-    await page.getByTestId(`models-add-fallback-${spare.id}`).click();
+    await page.getByTestId(`models-row-menu-${spare.id}`).click();
+    await page.getByTestId(`models-menu-add-fallback-${spare.id}`).click();
     const bounds = await page
       .getByTestId("models-chain-draft-bar")
       .boundingBox();
@@ -248,6 +272,15 @@ test.describe("Models on the kit", () => {
         )
       ).toBe(true);
     }
+    // Each surface is a ringed card with its picker under the name.
+    const chat = page.getByTestId("surface-model-chat");
+    await expect(chat).not.toHaveCSS("box-shadow", "none");
+    const chatPicker = chat.getByRole("button", { name: "Web chat model" });
+    expect((await chatPicker.boundingBox())!.y).toBeGreaterThan(
+      (await chat.getByText("Web chat", { exact: true }).boundingBox())!.y + 20
+    );
+    // Request order is desktop only.
+    await expect(page.getByTestId("models-routing-preview")).toBeHidden();
     // The state word is read out but only the icon shows.
     await px(chain.getByText("Ready", { exact: true }).first(), "width", 1);
     // Foot: text-button Discard, then a right-aligned Save chain pill.

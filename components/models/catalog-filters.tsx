@@ -110,7 +110,7 @@ export function CatalogFilterControls(props: Props) {
       </div>
       <Sheet>
         <SheetTrigger asChild>
-          <button type="button" data-testid="models-filters-open" className="inline-flex h-7 flex-none items-center gap-1.5 rounded-lg bg-[var(--wash)] px-2.5 text-sm font-medium text-[var(--text-2)] hover:text-[var(--text-1)] focus-visible:outline-2 focus-visible:outline-[var(--ring)] lg:hidden">
+          <button type="button" data-testid="models-filters-open" aria-label={active > 0 ? `Filters, ${active} active` : undefined} className="inline-flex h-7 flex-none items-center gap-1.5 rounded-lg bg-[var(--wash)] px-2.5 text-sm font-medium text-[var(--text-2)] hover:text-[var(--text-1)] focus-visible:outline-2 focus-visible:outline-[var(--ring)] lg:hidden">
             <FilterList aria-hidden="true" className="size-3.5 text-[var(--text-3)]" />
             Filters
             {active > 0 ? <span className="app-count">{active}</span> : null}

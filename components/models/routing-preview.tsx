@@ -1,7 +1,7 @@
 "use client";
 
 import { Panel, PanelHead } from "@/components/kit/panel";
-import { StatusDot, type StatusTone } from "@/components/kit/status-dot";
+import { StatusIcon, type StatusIconState } from "@/components/kit/status-icon";
 
 export type RoutingStep = {
   id: string;
@@ -18,17 +18,20 @@ const STATE_LABEL: Record<RoutingStep["state"], string> = {
   empty: "Not set",
 };
 
-const STATE_TONE: Record<RoutingStep["state"], StatusTone> = {
-  ready: "ok",
+const STATE_ICON: Record<RoutingStep["state"], StatusIconState> = {
+  ready: "done",
   disabled: "warn",
   unavailable: "warn",
-  empty: "empty",
+  empty: "queued",
 };
 
-/** The order requests try models in, one 44px row per step. */
+/**
+ * The order requests try models in, one 44px row per step. Desktop only, as
+ * on the board: on phones the chain editor above already lists the order.
+ */
 export function RoutingPreview({ steps }: { steps: RoutingStep[] }) {
   return (
-    <Panel flush aria-labelledby="routing-preview-heading">
+    <Panel flush aria-labelledby="routing-preview-heading" className="max-lg:hidden">
       <PanelHead meta={`${steps.length} ${steps.length === 1 ? "step" : "steps"}`}>
         <h2 id="routing-preview-heading" className="m-0 text-sm font-medium">Request order</h2>
       </PanelHead>
@@ -46,7 +49,7 @@ export function RoutingPreview({ steps }: { steps: RoutingStep[] }) {
               </span>
             </span>
             <span className="app-list-row-meta">
-              <StatusDot tone={STATE_TONE[step.state]} />
+              <StatusIcon state={STATE_ICON[step.state]} className="size-3" />
               {STATE_LABEL[step.state]}
             </span>
           </li>

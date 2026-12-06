@@ -140,6 +140,7 @@ export function ModelCatalog() {
         loadState={loading ? "loading" : error && catalog.length === 0 ? "failed" : "loaded"}
         rows={rows}
         chain={chain.value}
+        savedChain={chain.saved}
         chainDisabled={chain.disabled}
         chainSaving={chain.saving}
         sortKey={sortKey}

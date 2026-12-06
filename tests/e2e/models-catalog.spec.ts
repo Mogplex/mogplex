@@ -182,9 +182,14 @@ test("models catalog supports provider, state, pricing filters, and state sortin
 
   const primaryRole = (id: string) =>
     page.getByTestId(`models-chain-role-${id}`);
+  // "Use as primary" lives in the row's routing menu.
+  const usePrimary = async (id: string) => {
+    await page.getByTestId(`models-row-menu-${id}`).click();
+    await page.getByTestId(`models-set-default-${id}`).click();
+  };
   await expect(primaryRole("minimax/minimax-m2.7")).toHaveText("Primary");
   await expect(
-    page.getByTestId("models-set-default-minimax/minimax-m2.7")
+    page.getByTestId("models-row-menu-minimax/minimax-m2.7")
   ).toHaveCount(0);
   await expect(page.getByTestId("app-nav-models")).toHaveAttribute(
     "aria-current",
@@ -210,7 +215,7 @@ test("models catalog supports provider, state, pricing filters, and state sortin
   );
 
   await expect(
-    page.getByTestId("models-set-default-openai/gpt-oss-120b")
+    page.getByTestId("models-row-menu-openai/gpt-oss-120b")
   ).toBeDisabled();
   const toggle = page.getByTestId("models-toggle-openai/gpt-oss-120b");
   // Same shared switch as every other toggle, not a bespoke pill.
@@ -219,7 +224,7 @@ test("models catalog supports provider, state, pricing filters, and state sortin
   await toggle.click();
   await expect(toggle).toBeChecked();
 
-  await page.getByTestId("models-set-default-openai/gpt-oss-120b").click();
+  await usePrimary("openai/gpt-oss-120b");
   await expect(primaryRole("openai/gpt-oss-120b")).toHaveText("Primary");
   await expect(primaryRole("minimax/minimax-m2.7")).toHaveCount(0);
   expect(defaultModel).toBe("minimax/minimax-m2.7");
@@ -233,8 +238,9 @@ test("models catalog supports provider, state, pricing filters, and state sortin
   await page.setViewportSize({ width: 1920, height: 1000 });
   await expectFullRouteWidth(page, page.getByTestId("models-content"));
   await page.screenshot({ path: testInfo.outputPath("models-catalog.png") });
-  await expect(page.getByText("In $2.50")).toBeVisible();
-  await expect(page.getByText("Out $75")).toBeVisible();
+  // Prices always carry two decimals.
+  await expect(page.getByText("$2.50", { exact: true })).toBeVisible();
+  await expect(page.getByText("$75.00", { exact: true })).toBeVisible();
 
   await page.getByTestId("models-provider-filter").selectOption("openai");
   let visibleNames = await page
@@ -275,7 +281,7 @@ test("models catalog supports provider, state, pricing filters, and state sortin
   visibleNames = await page.getByTestId("models-row-name").allTextContents();
   expect(visibleNames).toEqual(["Minimax M2.7"]);
 
-  await page.getByTestId("models-set-default-minimax/minimax-m2.7").click();
+  await usePrimary("minimax/minimax-m2.7");
   await expect(primaryRole("minimax/minimax-m2.7")).toHaveText("Primary");
   await page.getByRole("button", { name: "Discard", exact: true }).click();
   await page.getByTestId("models-search").fill("");

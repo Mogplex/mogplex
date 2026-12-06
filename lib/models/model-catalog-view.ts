@@ -29,23 +29,18 @@ export function formatContextLength(value: number | null | undefined) {
   return `${Math.round(value / 1000)}k`;
 }
 
-/** Formats a per-token USD price as a per-million-token price. */
+/**
+ * Formats a per-token USD price as a per-million-token price: always two
+ * decimals (`$25.00`, `$0.40`), a third or fourth only for sub-dollar and
+ * sub-cent prices (`$0.075`).
+ */
 export function formatPerMillion(value: number | null | undefined) {
   if (value == null) return "—";
   const perMillion = value * 1_000_000;
-  const minimumFractionDigits = perMillion >= 0.1 && perMillion < 10 ? 2 : 0;
   const maximumFractionDigits =
-    perMillion >= 100
-      ? 0
-      : perMillion >= 10
-        ? 1
-        : perMillion >= 1
-          ? 2
-          : perMillion >= 0.01
-            ? 3
-            : 4;
+    perMillion >= 1 ? 2 : perMillion >= 0.01 ? 3 : 4;
   return `$${perMillion.toLocaleString(undefined, {
-    minimumFractionDigits,
+    minimumFractionDigits: 2,
     maximumFractionDigits,
   })}`;
 }
