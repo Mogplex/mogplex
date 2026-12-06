@@ -1,9 +1,10 @@
 "use client"
 
-import { Xmark } from "iconoir-react"
+import { Refresh, Xmark } from "iconoir-react"
 import { cn } from "@/lib/utils"
 import { flowRunStatusLabel } from "@/lib/flows/run-presentation"
 import type { FlowRunRecord } from "@/lib/types"
+import { RunStatusIcon, runStatusIconState } from "./run-status-icon"
 
 const BANNER_TOOL_CLASS =
   "inline-flex h-[26px] shrink-0 items-center gap-1 rounded-md px-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
@@ -41,6 +42,11 @@ export type RunReplayBannerProps = {
   onRetry: () => void
   onOpenDetails: () => void
   onExit: () => void
+  /**
+   * Phone: a static 44px bar over the node list. The title opens the run's
+   * details; Canvas in the header (or Esc) leaves the replay.
+   */
+  phone?: boolean
 }
 
 function describe(run: FlowRunRecord, stepLabel: string | null) {
@@ -56,6 +62,7 @@ function describe(run: FlowRunRecord, stepLabel: string | null) {
  */
 export function RunReplayBanner(props: RunReplayBannerProps) {
   const { run } = props
+  if (props.phone) return <PhoneReplayBanner {...props} />
   return (
     <div
       role="region"
@@ -97,6 +104,51 @@ export function RunReplayBanner(props: RunReplayBannerProps) {
       </button>
       <button type="button" data-testid="flow-replay-exit" onClick={props.onExit} aria-label="Exit replay" title="Exit replay (Esc)" className={cn(BANNER_TOOL_CLASS, "w-[26px] justify-center px-0")}>
         <Xmark aria-hidden className="size-4" />
+      </button>
+    </div>
+  )
+}
+
+function PhoneReplayBanner(props: RunReplayBannerProps) {
+  const { run } = props
+  const status = run ? flowRunStatusLabel(run) : ""
+  return (
+    <div
+      role="region"
+      aria-label="Run replay"
+      data-testid="flow-replay-banner"
+      data-variant="phone"
+      className={cn(
+        "flex h-11 w-full flex-none items-center gap-2 border-b border-[var(--line)] pr-2 pl-4 font-sans text-[13px] whitespace-nowrap text-[var(--text-2)]",
+        status === "failed" ? "bg-[var(--bad-bg)]" : "bg-[var(--app-main)]",
+      )}
+    >
+      <RunStatusIcon state={runStatusIconState(status)} className="size-4" />
+      <button
+        type="button"
+        data-testid="flow-replay-details"
+        disabled={!run}
+        onClick={props.onOpenDetails}
+        title="Run details"
+        className="min-w-0 flex-1 truncate text-left"
+      >
+        {run ? (
+          <>
+            Replaying run <span className="font-mono text-[12px]">#{shortRunId(run.id)}</span> · {describe(run, props.stepLabel)}
+          </>
+        ) : (
+          (props.loadError ?? "Loading run…")
+        )}
+      </button>
+      <button
+        type="button"
+        disabled={!props.canRetry || props.retrying}
+        onClick={props.onRetry}
+        title={props.canRetry ? RETRY_TITLE : "Only a failed run that can be requeued can be retried."}
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 font-medium text-[var(--text-2)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)] disabled:opacity-40"
+      >
+        <Refresh aria-hidden className="size-3.5" />
+        {props.retrying ? "Retrying…" : "Retry run"}
       </button>
     </div>
   )

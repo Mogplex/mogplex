@@ -164,11 +164,11 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
     "Laptop rename"
   );
 
-  // Phone widths still scroll the pane horizontally — the editor has a floor
-  // below which its controls cannot honestly coexist. The floor is 560px, not
-  // the old 760px, so tablets and half-width desktop windows now fit. The
-  // header shares that floor, so its actions stay reachable by scrolling.
+  // A phone gets the board's option A instead of the 560px desktop floor: no
+  // sideways pan, no node library, a 48px header row, and Publish in the top
+  // bar where a thumb reaches it.
   await page.setViewportSize({ width: 390, height: 720 });
+  await expect(page.locator(".flows-pane")).toHaveClass(/flows-pane-phone/);
   const scrollMetrics = await page.locator(".flows-pane").evaluate((pane) => {
     const scrollContainer = pane.parentElement?.parentElement;
     return {
@@ -176,28 +176,28 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
       scrollWidth: scrollContainer?.scrollWidth ?? 0,
     };
   });
-  const gridBox = await page.locator(".flows-pane-grid").boundingBox();
+  expect(scrollMetrics.scrollWidth).toBeLessThanOrEqual(
+    scrollMetrics.clientWidth
+  );
+  await expect(page.getByTestId("flow-node-library")).toHaveCount(0);
   const narrowHeaderBox = await page
     .getByTestId("flow-editor-header")
     .boundingBox();
   const publishButtonBox = await page
     .getByTestId("flow-publish-button")
     .boundingBox();
-  expect(gridBox).not.toBeNull();
   expect(narrowHeaderBox).not.toBeNull();
   expect(publishButtonBox).not.toBeNull();
-  expect(scrollMetrics.scrollWidth).toBeGreaterThan(scrollMetrics.clientWidth);
-  expect(gridBox!.width).toBeGreaterThanOrEqual(560);
-  expect(gridBox!.width).toBeLessThan(760);
-  expect(narrowHeaderBox!.width).toBeGreaterThanOrEqual(560);
+  expect(narrowHeaderBox!.width).toBeLessThanOrEqual(390);
   expect(narrowHeaderBox!.height).toBe(48);
   expect(publishButtonBox!.x + publishButtonBox!.width).toBeLessThanOrEqual(
-    narrowHeaderBox!.x + narrowHeaderBox!.width
+    390
   );
 
   // Navigate to Automations through the test scope — the page where the tablet overflow was reported —
-  // and verify the top-bar no longer causes page-level horizontal scroll at 768px.
-  await page.setViewportSize({ width: 768, height: 720 });
+  // and verify the top-bar causes no page-level horizontal scroll at the
+  // narrowest desktop editor (below 1024px a tablet gets the phone layout).
+  await page.setViewportSize({ width: 1024, height: 720 });
   await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
   const tabletPageMetrics = await page.evaluate(() => ({
@@ -216,7 +216,7 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   expect(tabletActionsBox).not.toBeNull();
   expect(tabletCanvasBox).not.toBeNull();
   // The toolbar now measures the editor column rather than the viewport, so at
-  // 768px the tabs share the action row instead of claiming one of their own.
+  // 1024px the tabs share the action row instead of claiming one of their own.
   // Either way they must clear the canvas and must not overlap the actions.
   expect(tabletTabsBox!.y + tabletTabsBox!.height).toBeLessThanOrEqual(
     tabletCanvasBox!.y
@@ -398,8 +398,9 @@ test("workflow assistant docks at the foot of the canvas instead of taking the i
   };
   await inside();
 
-  // Squeezed, it narrows with the canvas rather than spilling past it.
-  await page.setViewportSize({ width: 900, height: 720 });
+  // Squeezed to the narrowest desktop editor, it narrows with the canvas
+  // rather than spilling past it (below 1024px it moves into the sheet).
+  await page.setViewportSize({ width: 1024, height: 720 });
   await expect(composer).toBeVisible();
   await inside();
 });

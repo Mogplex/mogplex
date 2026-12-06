@@ -13,6 +13,7 @@ import {
 } from "@/lib/flows/run-replay"
 import type { FlowRunRecord } from "@/lib/types"
 import { replayStatusDotClass } from "./run-replay-banner"
+import { RunStatusIcon, runStatusIconState } from "./run-status-icon"
 
 const STEP_KICKERS: Record<string, string> = {
   start: "Trigger",
@@ -85,7 +86,7 @@ export function ReplayScrubber({
   }
   return (
     <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
-      <span className="font-mono text-[10.5px] font-medium tracking-[0.12em] uppercase">Steps</span>
+      <span className="font-sans text-xs">Steps</span>
       <div
         className="flows-replay-scrubber relative h-4 flex-1 cursor-pointer touch-none"
         onPointerDown={(event) => {
@@ -154,12 +155,12 @@ export function ReplayStepsPanel({
           aria-current={index === frame.cursor - 1 ? "step" : undefined}
           onClick={() => onSelectStep(index)}
           className={cn(
-            "grid w-full grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent",
+            "grid w-full grid-cols-[14px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent",
             index === frame.cursor - 1 && "bg-accent",
             index >= frame.cursor && "opacity-50",
           )}
         >
-          <span aria-hidden className={cn("size-2 rounded-full", replayStatusDotClass(step.status))} />
+          <RunStatusIcon state={runStatusIconState(step.status)} />
           <span className="truncate">
             {STEP_KICKERS[step.nodeType] ?? "Node"} · {step.label}
             {step.error ? <span className="text-[var(--flows-tone-danger-text)]"> · {step.error.split("\n")[0]}</span> : null}

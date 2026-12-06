@@ -45,6 +45,8 @@ export type FlowCanvasHandlersDeps = {
     | null;
   // While a run is replayed the draft takes only selection and view changes.
   readOnly?: boolean;
+  /** Replaces the first fit of a measured graph (the phone places it at 60%). */
+  fitGraph?: (instance: ReactFlowInstance<FlowCanvasNode>) => void;
 };
 
 export type FlowCanvasHandlers = {
@@ -82,6 +84,7 @@ export function useFlowCanvasHandlers(
     installations,
     selectedStartNode,
     readOnly = false,
+    fitGraph,
   } = deps;
 
   const updateDraft = useCallback(
@@ -186,12 +189,15 @@ export function useFlowCanvasHandlers(
           ) {
             (fittedFlowIdRef as React.MutableRefObject<string | null>).current =
               flowId;
-            void reactFlowRef.current?.fitView(FLOW_FIT_VIEW_OPTIONS);
+            const instance = reactFlowRef.current;
+            if (instance && fitGraph) fitGraph(instance);
+            else void instance?.fitView(FLOW_FIT_VIEW_OPTIONS);
           }
         });
       }
     },
     [
+      fitGraph,
       fittedFlowIdRef,
       hydratedFlowIdRef,
       reactFlowRef,

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import type { FlowAssistantResultData } from "@/lib/flows/assistant-chat-payload"
 import { FlowAssistantDiff } from "./flow-assistant-diff"
 import type { FlowGraphPatch } from "@/lib/flows/graph-patch"
-import { ArrowUp, Attachment, Sparks, Square, Xmark } from "iconoir-react"
+import { ArrowUp, Attachment, Plus, Sparks, Square, Xmark } from "iconoir-react"
 import { MessageContent } from "@/components/message-content"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -49,6 +49,12 @@ export interface FlowAssistantComposerProps {
   onAccept: () => void
   onDiscard: () => void
   onClose: () => void
+  /**
+   * floating: the card over the canvas, opened from the header. sheet: pinned
+   * at the foot of the phone inspector sheet as one pill row, never focused on
+   * mount so opening the sheet does not raise the keyboard.
+   */
+  variant?: "floating" | "sheet"
 }
 
 function ConnectionChip({ check }: { check: PatchConnectionCheck }) {
@@ -130,7 +136,8 @@ function PatchReview({ review }: { review: FlowAssistantPatchReview }) {
 }
 
 /** The chat stays open while users discuss, preview, and apply draft edits. */
-export function FlowAssistantComposer({ flowId, graph, review, onPropose, onApply, onAccept, onDiscard, onClose }: FlowAssistantComposerProps) {
+export function FlowAssistantComposer({ flowId, graph, review, onPropose, onApply, onAccept, onDiscard, onClose, variant = "floating" }: FlowAssistantComposerProps) {
+  const sheet = variant === "sheet"
   const model = useFlowAssistantModel()
   const { busy, messages, error, stop, send, recordOutcome } = useFlowAssistantChat({ flowId, graph, pending: review !== null, onPropose, onApply, modelId: model.modelId })
   const attachments = useFlowAssistantAttachments(busy)
@@ -158,14 +165,17 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
       ref={rootRef}
       data-testid="flow-assistant-composer"
       data-state={busy ? "busy" : pending ? "pending" : "idle"}
+      data-variant={variant}
       onPointerDownCapture={(event) => event.stopPropagation()}
       {...attachments.dropZoneProps}
       className={cn(
-        "max-h-[calc(100%-32px)] overflow-y-auto overscroll-contain",
+        "overflow-y-auto overscroll-contain",
         ASSISTANT_COMPOSER_CLASS,
-        // Clears the zoom controls and minimap in the corners while there is
-        // room; useClearOfMinimap sets the shift that keeps the gutter.
-        "nodrag nopan absolute bottom-5 left-1/2 z-20 ml-[var(--composer-shift,0px)] flex w-[640px] max-w-[max(min(480px,calc(100%-32px)),calc(100%-400px))] -translate-x-1/2 flex-col rounded-[10px] border border-border bg-card font-sans text-[13px] shadow-[var(--app-shadow-panel)]",
+        sheet
+          ? "flex max-h-[50vh] flex-col font-sans text-[13px]"
+          : // Clears the zoom controls and minimap in the corners while there is
+            // room; useClearOfMinimap sets the shift that keeps the gutter.
+            "nodrag nopan absolute bottom-5 left-1/2 z-20 ml-[var(--composer-shift,0px)] flex max-h-[calc(100%-32px)] w-[640px] max-w-[max(min(480px,calc(100%-32px)),calc(100%-400px))] -translate-x-1/2 flex-col rounded-[10px] border border-border bg-card font-sans text-[13px] shadow-[var(--app-shadow-panel)]",
       )}
     >
       <Conversation messages={messages} onClose={onClose} />
@@ -199,7 +209,7 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
           <Textarea
             data-testid={pending ? "flow-assistant-refine" : "flow-assistant-input"}
             aria-label={pending ? "Ask about or refine the patch" : "Ask about this automation or request a change"}
-            autoFocus
+            autoFocus={!sheet}
             rows={1}
             value={input}
             disabled={busy}
@@ -224,7 +234,7 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
           <div className="flex items-center gap-1 px-1.5 pb-1.5">
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Attach files" title="Attach files or images" data-testid="flow-assistant-attach"
               disabled={busy} onClick={() => fileInputRef.current?.click()} className={ICON_BUTTON_CLASS}>
-              <Attachment className="size-4" />
+              {sheet ? <Plus className="size-4" /> : <Attachment className="size-4" />}
             </Button>
             <input ref={fileInputRef} type="file" multiple className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="flow-assistant-file-input"
               onChange={(event) => void attachments.addFiles(consumeControlFileInput(event.currentTarget))} />

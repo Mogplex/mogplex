@@ -1,0 +1,359 @@
+/* Automation editor and run replay on a phone (board option A): a read-only
+   canvas that pans and zooms, the inspector as a bottom sheet with the
+   assistant composer pinned at its foot, and the replay as a node list over a
+   steps sheet. Every rule is scoped to .flows-pane-phone, which FlowsPane sets
+   with the compact shell, below 1024px. Unlayered on purpose: it has to beat the
+   layered pane rules in dashboard.css and flows-canvas.css. */
+
+/* No sideways pan: the 560px floors and the library column go away. */
+.flows-pane-phone .flows-pane-grid,
+.flows-pane-phone .flows-pane-grid-sidebar-collapsed {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.flows-pane-phone .flows-editor-column,
+.flows-pane-phone .flows-editor-column * {
+  font-family: var(--font-sans);
+}
+
+.flows-pane-phone .flows-editor-column :is(.font-mono, code, pre) {
+  font-family: var(--font-mono);
+}
+
+/* ───────────── header row: version chip · Saved · Canvas | Runs ───────────── */
+.flows-phone-header {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--app-main);
+  font-family: var(--font-sans);
+}
+
+.flows-phone-header [data-testid="flow-version-menu"] {
+  display: inline-flex;
+  height: var(--control-h);
+  padding: 0 10px 0 12px;
+  gap: 6px;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: 450;
+  color: var(--text-2);
+}
+
+.flows-phone-header [data-testid="flow-save-status"] {
+  display: inline-flex;
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+
+.flows-phone-header [data-testid="flow-save-status"] > .sr-only {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: nowrap;
+}
+
+.flows-phone-header .flows-phone-tabs .app-seg {
+  height: 24px;
+  padding: 0 10px;
+}
+
+.flows-phone-header .flows-phone-tabs .app-seg > .flows-phone-count {
+  color: var(--text-4);
+}
+
+/* Publish rides in the phone chrome, at the right edge of the top bar. */
+.flows-chrome-publish {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: var(--control-h);
+  padding: 0 12px;
+  border-radius: 9999px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.flows-chrome-publish:disabled {
+  opacity: 0.4;
+}
+
+@media (min-width: 1024px) {
+  .flows-chrome-publish {
+    display: none;
+  }
+}
+
+/* ───────────── canvas: read-only chip, zoom control ───────────── */
+.flows-pane-phone .react-flow__panel.flows-phone-panel {
+  margin: 12px;
+}
+
+.flows-phone-readonly {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-h);
+  padding: 0 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: var(--app-main);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.flows-phone-zoom {
+  background: var(--app-main);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.flows-phone-zoom .app-seg {
+  min-width: 28px;
+  justify-content: center;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The kit marks a pressed segment; tabs and the zoom value are not toggles. */
+.flows-phone-header .flows-phone-tabs .app-seg[aria-selected="true"],
+.flows-phone-zoom .flows-phone-zoom-value {
+  color: var(--text-1);
+  background: var(--app-main);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* ───────────── inspector: 420px bottom sheet, no backdrop ───────────── */
+.flows-pane-phone .flows-inspector-open {
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  max-width: none;
+  height: min(420px, calc(100% - 48px));
+  border-left: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--float-bg);
+  box-shadow: var(--shadow-float);
+  transform: translateY(100%);
+}
+
+.flows-pane-phone .flows-inspector-open[data-state="open"] {
+  transform: translateY(0);
+}
+
+.flows-pane-phone .flows-inspector-open[data-state="closed"] {
+  transform: translateY(100%);
+}
+
+.flows-pane-phone .flows-inspector .flows-panel-shell {
+  background: transparent;
+}
+
+/* The sheet's views fill the space above the pinned composer. */
+.flows-pane-phone .flows-phone-body > .flows-panel-shell {
+  flex: 1;
+  height: auto;
+}
+
+.flows-sheet-grab {
+  display: none;
+}
+
+.flows-pane-phone .flows-sheet-grab {
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 9999px;
+  background: var(--line);
+}
+
+.flows-pane-phone [data-testid="flows-inspector-header"] {
+  align-items: flex-start;
+  min-height: 0;
+  padding: 6px 8px 8px 16px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.flows-pane-phone [data-testid="flows-inspector-kicker"] {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 450;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-3);
+}
+
+.flows-pane-phone [data-testid="flows-inspector-title"] {
+  margin-top: 2px;
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.flows-pane-phone [data-testid="flows-inspector-scroll"] {
+  padding: 4px 16px 16px;
+}
+
+.flows-pane-phone [data-testid="flows-inspector-scroll"] :is(input:not([type="checkbox"]):not([type="radio"]), select, [role="combobox"]) {
+  min-height: 40px;
+}
+
+/* The assistant composer, pinned at the sheet's foot as one pill row. */
+.flows-phone-composer {
+  flex: none;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.flows-phone-composer [data-testid="flow-assistant-composer"] {
+  position: static;
+  width: auto;
+  max-width: none;
+  max-height: 50vh;
+  margin: 0;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.flows-phone-composer [data-testid="flow-assistant-composer"] > header {
+  display: none;
+}
+
+.flows-phone-composer [data-testid="flow-assistant-composer"] > div:last-child {
+  padding: 0;
+}
+
+.flows-phone-composer [data-testid="flow-assistant-input-box"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  border-color: var(--line);
+  background: var(--app-sidebar);
+}
+
+.flows-phone-composer [data-testid="flow-assistant-input-box"] > div:last-child {
+  display: contents;
+}
+
+.flows-phone-composer [data-testid="flow-assistant-attach"] {
+  order: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+}
+
+.flows-phone-composer :is([data-testid="flow-assistant-input"], [data-testid="flow-assistant-refine"]) {
+  order: 2;
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  max-height: 32px;
+  padding: 6px 4px;
+  overflow: hidden;
+  font-size: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.flows-phone-composer [data-testid="flow-assistant-input-box"] > div:last-child > div {
+  order: 3;
+  margin-left: 0;
+}
+
+.flows-phone-composer [data-testid="flow-assistant-send"] {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-1);
+}
+
+.flows-phone-composer [data-testid="flow-assistant-send"]:disabled {
+  background: var(--wash);
+  color: var(--text-3);
+}
+
+.flows-phone-composer [data-testid="flow-assistant-model"] {
+  display: none;
+}
+
+/* ───────────── run replay: node list over a steps sheet ───────────── */
+.flows-pane-phone .flows-replay-drawer[data-variant="sheet"] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  height: auto;
+  border-top: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--float-bg);
+  box-shadow: var(--shadow-float);
+}
+
+.flows-pane-phone .flows-replay-drawer[data-variant="sheet"][data-expanded="true"] {
+  height: 300px;
+}
+
+.flows-pane-phone .flows-replay-drawer[data-variant="sheet"] .flows-replay-drawer-tabs {
+  height: 44px;
+  padding: 4px 12px 0;
+  border-bottom-color: var(--line);
+}
+
+.flows-pane-phone .flows-replay-drawer[data-variant="sheet"] [role="tab"] {
+  height: 28px;
+  padding: 0 10px;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+.flows-pane-phone .flows-replay-drawer[data-variant="sheet"] [role="tab"][aria-selected="true"] {
+  color: var(--text-1);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.flows-pane-phone .flows-replay-drawer[data-variant="sheet"] [data-testid^="flow-replay-step-"] {
+  min-height: 36px;
+  font-size: var(--text-sm);
+}
+
+/* The last-run strip keeps to one line and clips its facts. */
+.flows-pane-phone [data-testid="flow-execution-log"] > div:first-child {
+  flex-wrap: nowrap;
+}
+
+.flows-pane-phone [data-testid="flow-execution-log"] > div:first-child > div:first-child {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}

@@ -33,6 +33,11 @@ type UseRunReplayParams = {
   selectCanvasNode: (nodeId: string) => void;
   /** The canvas viewport, kept across a replay (see useReplayViewport). */
   viewport: ReplayViewport;
+  /**
+   * Select the failed node when a run opens, so the inspector starts on what
+   * went wrong. Off on a phone, where the inspector would cover the run.
+   */
+  focusFailedNode?: boolean;
 };
 
 /**
@@ -66,6 +71,7 @@ export function useRunReplay(params: UseRunReplayParams) {
     edges,
     selectCanvasNode,
     viewport,
+    focusFailedNode = true,
   } = params;
   const [cursor, setCursor] = useState<number | null>(null);
   const [drawerTab, setDrawerTab] = useState<ReplayDrawerTab>("runs");
@@ -156,8 +162,14 @@ export function useRunReplay(params: UseRunReplayParams) {
     }
     if (steps.length === 0 || focusedRunRef.current === selectedRunId) return;
     focusedRunRef.current = selectedRunId;
-    if (failedNodeId) selectCanvasNode(failedNodeId);
-  }, [failedNodeId, selectCanvasNode, selectedRunId, steps.length]);
+    if (failedNodeId && focusFailedNode) selectCanvasNode(failedNodeId);
+  }, [
+    failedNodeId,
+    focusFailedNode,
+    selectCanvasNode,
+    selectedRunId,
+    steps.length,
+  ]);
 
   const active = Boolean(selectedRunId);
 
