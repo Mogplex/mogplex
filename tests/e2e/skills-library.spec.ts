@@ -34,6 +34,7 @@ type SaveSkillPayload = Omit<
   "id" | "scope" | "tags" | "usage_count" | "created_at"
 > & {
   scope?: SkillScope;
+  tags?: string[];
 };
 
 async function fulfillJson(route: Route, data: unknown, status = 200) {
@@ -68,7 +69,8 @@ test("registry install saves the skill and takes the user to the installed list"
   );
   await page.route("**/api/skills/registry/acme/toolbox/review-bot", (route) =>
     fulfillJson(route, {
-      name: "Review Bot",
+      // SKILL.md names it differently from the listing.
+      name: "Code Review Bot",
       description: "Review incoming pull requests",
       installs: 42,
       source: "acme/toolbox",
@@ -130,7 +132,7 @@ test("registry install saves the skill and takes the user to the installed list"
         scope: payload.scope ?? GLOBAL_SKILL_SCOPE,
         content: payload.content,
         is_public: payload.is_public,
-        tags: [],
+        tags: payload.tags ?? [],
         usage_count: 0,
         created_at: new Date().toISOString(),
       };
@@ -152,15 +154,24 @@ test("registry install saves the skill and takes the user to the installed list"
   await expect(
     page.getByText("Skill installed", { exact: true })
   ).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Installed (2)" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Installed 2" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Installed 2" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
   await expect(
-    page.getByRole("tab", { name: "Installed (2)" })
-  ).toHaveAttribute("aria-selected", "true");
-  await expect(
-    page.getByText("Review Bot", { exact: true }).first()
+    page.getByText("Code Review Bot", { exact: true }).first()
   ).toBeVisible();
   await expect(page.getByText("Scope: Global", { exact: true })).toBeVisible();
   await expect(
     page.getByText("Scope: Project-specific", { exact: true })
   ).toBeVisible();
+  // Back on skills.sh the listing reads Installed, though the names differ.
+  await page.getByRole("tab", { name: "skills.sh" }).click();
+  const row = page
+    .getByTestId("skills-browse")
+    .locator(".app-list-row")
+    .filter({ hasText: "Review Bot" });
+  await expect(row.getByTestId("skills-registry-installed")).toBeVisible();
+  await expect(row.getByRole("button", { name: "Install" })).toHaveCount(0);
 });

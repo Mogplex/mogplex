@@ -243,7 +243,11 @@ test.describe("Agents on the kit", () => {
       "aria-current",
       "page"
     );
-    await px(page.getByRole("tab", { name: "skills.sh" }), "height", 28);
+    // The source switch is the kit's segmented track: 24px segments.
+    await px(page.getByRole("tab", { name: "skills.sh" }), "height", 24);
+    await expect(page.getByRole("tab", { name: /^Installed/ })).toHaveText(
+      /^Installed\s*1$/
+    );
     await expect(page.getByRole("tab", { name: "skills.sh" })).toHaveAttribute(
       "aria-selected",
       "true"
@@ -258,6 +262,21 @@ test.describe("Agents on the kit", () => {
       "height",
       28
     );
+    // Name and "source · description" share one baseline on desktop.
+    const title = await registryRow
+      .locator(".app-list-row-title")
+      .boundingBox();
+    const sub = await registryRow.locator(".app-list-row-sub").boundingBox();
+    expect(Math.abs((title?.y ?? 0) - (sub?.y ?? 0))).toBeLessThan(4);
+    // A skill already in the library reads Installed instead of Install.
+    const installedRow = page
+      .getByTestId("skills-browse")
+      .locator(".app-list-row")
+      .filter({ hasText: "Deploy checklist" });
+    await expect(
+      installedRow.getByTestId("skills-registry-installed")
+    ).toHaveText("Installed");
+    await expect(installedRow.getByRole("button")).toHaveCount(0);
     await page.getByRole("tab", { name: /^Installed/ }).click();
     await expect(page.getByTestId("skill-handle")).toHaveText([
       "$deploy-checklist",
@@ -329,6 +348,34 @@ test.describe("Agents on the kit", () => {
     ).toBeVisible();
     await search.fill("");
     await expect(memoryRow).toBeVisible();
+  });
+
+  test("phone skills: full-width source switch, search on its own row, installs under the name", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockAgentsShell(page);
+    await page.goto(scopedPath("agents/skills"));
+    const sources = page.getByRole("tablist", { name: "Skill source" });
+    await px(sources, "width", 390 - 32);
+    const search = page.getByRole("searchbox", { name: "Search skills" });
+    const sourceBox = await sources.boundingBox();
+    const searchBox = await search.locator("..").boundingBox();
+    expect(searchBox?.y ?? 0).toBeGreaterThan(
+      (sourceBox?.y ?? 0) + (sourceBox?.height ?? 0)
+    );
+    expect(Math.round(searchBox?.width ?? 0)).toBe(390 - 32);
+    await expect(
+      page.getByRole("link", { name: /Browse more at skills\.sh/ })
+    ).toBeHidden();
+    const row = page
+      .getByTestId("skills-browse")
+      .locator(".app-list-row")
+      .filter({ hasText: "Review Bot" });
+    // Under the name: the source and installs; the description is desktop-only.
+    await expect(row.getByText("· 42 installs")).toBeVisible();
+    await expect(row.getByText("Review incoming pull requests")).toBeHidden();
+    expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 
   test("phone memories: toolbar wraps, search takes its row, maintenance follows the lane", async ({

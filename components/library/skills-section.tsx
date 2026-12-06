@@ -1,9 +1,10 @@
 "use client";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import useSWR, { mutate as mutateCache } from "swr";
 import { OpenNewWindow, Plus } from "iconoir-react";
 import { toast } from "@/hooks/use-toast";
 import { skillCatalogKey } from "@/hooks/use-skill-catalog";
+import { installedSkillNames, registrySkillTag } from "@/lib/skills-registry/installed";
 import { AgentsPageHead } from "@/components/agents/agents-page-head";
 import { SearchField, Toolbar } from "@/components/kit/controls";
 import { Page } from "@/components/kit/page-head";
@@ -52,6 +53,10 @@ export function SkillsSection({ compact }: Props) {
     : "/api/skills";
   const { data: skills = [], mutate: mutateSkills, isLoading: skillsLoading } = useSWR<Skill[]>(skillsKey, skillsFetcher);
   const { data: allSkills = [], mutate: mutateAllSkills, isLoading: allSkillsLoading } = useSWR<Skill[]>("/api/skills", skillsFetcher);
+  // Best effort: built from the same /api/skills list as the Installed tab, so
+  // it is empty until that loads and sees only the newest 200 skills. Names
+  // and registry tags both count (lib/skills-registry/installed.ts).
+  const installedNames = useMemo(() => installedSkillNames(allSkills), [allSkills]);
   const installedLabel = allSkillsLoading ? "Installed" : `Installed (${allSkills.length})`;
 
   const fetchRegistry = useCallback(async (q?: string) => {
@@ -175,6 +180,8 @@ export function SkillsSection({ compact }: Props) {
         content,
         is_public: false,
         description: detailData?.description || rs.description || null,
+        // The registry identity, so the row reads Installed whatever SKILL.md names it.
+        tags: [registrySkillTag(rs)],
       });
       showInstalledSkills();
       toast({ variant: "success", title: "Skill installed", description: detailData?.name || rs.name });
@@ -213,7 +220,7 @@ export function SkillsSection({ compact }: Props) {
             {installedLabel}
           </button>
         </div>
-        {tab === "browse" && <BrowseTab compact search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} />}
+        {tab === "browse" && <BrowseTab compact search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} installedNames={installedNames} />}
         {tab === "vercel" && <VercelTab compact search={search} setSearch={setSearch} fetchVercelDocs={fetchVercelDocs} loading={loading} vercelDocs={vercelDocs} vercelPreview={vercelPreview} vercelMarkdown={vercelMarkdown} previewVercelDoc={previewVercelDoc} installingVercelPath={installingVercelPath} installVercelDoc={installVercelDoc} />}
         {tab === "installed" && <InstalledTab compact search={search} setSearch={setSearch} setCreating={setCreating} skills={skills} loading={skillsLoading} setEditing={setEditing} deleteSkill={deleteSkill} />}
       </div>
@@ -251,7 +258,7 @@ export function SkillsSection({ compact }: Props) {
       aria-selected={tab === value}
       aria-controls={panelId(value)}
       tabIndex={tab === value ? 0 : -1}
-      className="app-tab"
+      className="app-seg justify-center aria-selected:bg-[var(--app-main)] aria-selected:text-[var(--text-1)] aria-selected:shadow-[0_0_0_1px_var(--line)] max-lg:flex-1"
       onClick={() => { setSearch(""); setTab(value); }}
       onKeyDown={onTabKeyDown}
     >
@@ -271,12 +278,12 @@ export function SkillsSection({ compact }: Props) {
         }
       />
       <Toolbar>
-        <div role="tablist" aria-label="Skill source" className="app-subnav pb-0">
+        <div role="tablist" aria-label="Skill source" className="app-segmented max-lg:w-full">
           {sourceTab("browse", "skills.sh")}
           {sourceTab("vercel", "Vercel docs")}
           {sourceTab(
             "installed",
-            allSkillsLoading ? "Installed" : <>Installed <span className="app-count">({allSkills.length})</span></>,
+            allSkillsLoading ? "Installed" : <>Installed <span className="text-[var(--text-4)]">{allSkills.length}</span></>,
           )}
         </div>
         <SearchField
@@ -284,10 +291,10 @@ export function SkillsSection({ compact }: Props) {
           placeholder={SEARCH_PLACEHOLDER[tab]}
           value={search}
           onChange={setSearch}
-          className="w-full max-w-[360px]"
+          className="w-full max-lg:max-w-none lg:max-w-[360px] lg:flex-1"
           inputProps={{ onKeyDown: (event) => { if (event.key === "Enter") submitSearch(); } }}
         />
-        <Button asChild variant="ghost" size="sm" className="ml-auto">
+        <Button asChild variant="ghost" size="sm" className="ml-auto max-lg:hidden">
           <a href="https://skills.sh" target="_blank" rel="noopener noreferrer">
             Browse more at skills.sh
             <OpenNewWindow aria-hidden="true" />
@@ -295,13 +302,11 @@ export function SkillsSection({ compact }: Props) {
         </Button>
       </Toolbar>
       <p className="app-meta mb-3">
-        Global: applies to every space unless excluded in that space&apos;s settings.
-        {" "}
-        {allSkillsLoading ? "" : `${allSkills.length} installed skills. `}Project-specific skills are managed in each space&apos;s settings.
+        Global: applies to every space unless excluded in that space&apos;s settings. Project-specific skills are managed in each space&apos;s settings.
       </p>
 
       <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)}>
-        {tab === "browse" && <BrowseTab search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} />}
+        {tab === "browse" && <BrowseTab search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} installedNames={installedNames} />}
         {tab === "vercel" && <VercelTab search={search} setSearch={setSearch} fetchVercelDocs={fetchVercelDocs} loading={loading} vercelDocs={vercelDocs} vercelPreview={vercelPreview} vercelMarkdown={vercelMarkdown} previewVercelDoc={previewVercelDoc} installingVercelPath={installingVercelPath} installVercelDoc={installVercelDoc} />}
         {tab === "installed" && <InstalledTab search={search} setSearch={setSearch} setCreating={setCreating} skills={skills} loading={skillsLoading} setEditing={setEditing} deleteSkill={deleteSkill} />}
       </div>
