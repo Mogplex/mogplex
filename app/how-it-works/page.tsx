@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
+import {
+  RunStageCrop,
+  type RunStageId,
+} from "@/components/marketing/how-it-works-crops";
 import { MarketingSubpageShell } from "@/components/marketing/subpage-shell";
 import { buildMarketingMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildMarketingMetadata({
   title: "How Mogplex works — anatomy of a run",
   description:
-    "From trigger to merged PR: how a Mogplex run catches an event, boots a per-run sandbox, does the work with your chosen agent, and ships through the gates you set.",
+    "From trigger to merged PR: how a Mogplex run catches an event, boots an isolated sandbox, does the work with your chosen agent, and ships through the gates you set.",
   path: "/how-it-works",
 });
 
 type Stage = {
   num: string;
-  id: string;
+  id: RunStageId;
   label: string;
   name: string;
   desc: string;
@@ -43,9 +47,9 @@ const STAGES: Stage[] = [
     id: "sandbox",
     label: "Isolate",
     name: "A sandbox boots",
-    desc: "The run gets an isolated microVM with a clone of your repo. The agent can change files and run commands there. Your machine stays free.",
+    desc: "The run works in an isolated cloud microVM with a clone of your repo. The agent can change files and run commands there. Your machine stays free.",
     control: "A separate place to work",
-    fact: "Each run has its own sandbox. Hosted sandbox time draws from your usage balance.",
+    fact: "Each repo and branch gets its own sandbox, and idle sandboxes stop on their own. Hosted sandbox time draws from your usage balance.",
   },
   {
     num: "04",
@@ -70,9 +74,9 @@ const STAGES: Stage[] = [
     id: "trace",
     label: "Trace",
     name: "Reconcile, then loop",
-    desc: "Trace a deployed change back to its run and the event that started it. The pipeline stays ready for the next feature, failed check, or maintenance task.",
+    desc: "Trace a merged change back to its run and the event that started it. The pipeline stays ready for the next feature, failed check, or maintenance task.",
     control: "Keep the full history",
-    fact: "See what requested the work, which agent did it, what it cost, and who approved it.",
+    fact: "See what started the work, which agent did it, and what it cost.",
   },
 ];
 
@@ -118,11 +122,12 @@ export default function HowItWorksPage() {
               <div className="stage-body">
                 <h2 className="stage-name">{s.name}</h2>
                 <p className="stage-desc">{s.desc}</p>
+                <div className="stage-control">
+                  <h3>{s.control}</h3>
+                  <p className="stage-fact">{s.fact}</p>
+                </div>
               </div>
-              <div className="stage-control">
-                <h3>{s.control}</h3>
-                <p className="stage-fact">{s.fact}</p>
-              </div>
+              <RunStageCrop id={s.id} />
             </article>
           ))}
         </section>
@@ -141,8 +146,8 @@ export default function HowItWorksPage() {
             <div className="term">
               <p className="term-k">Sandbox</p>
               <p className="term-v">
-                Every run gets a fresh, isolated microVM with a separate
-                workspace.
+                Runs execute in an isolated cloud microVM with a clone of your
+                repo, kept separate for each user, repo, and branch.
               </p>
             </div>
             <div className="term">

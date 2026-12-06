@@ -322,7 +322,7 @@
   padding: 48px 0;
   border-bottom: 1px solid var(--line);
   gap: 32px;
-  grid-template-columns: 48px minmax(0, 1fr) 320px;
+  grid-template-columns: 48px minmax(0, 1fr) 520px;
   align-items: start;
 }
 
@@ -352,11 +352,13 @@
   line-height: 1.6;
 }
 
+/* The stage's control note sits under its description; the product crop
+   (how-it-works.css) takes the right-hand column. */
 .mpx-sub .stage-control {
-  padding: 20px 24px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
+  max-width: 540px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 
 .mpx-sub .stage-control h3 {
