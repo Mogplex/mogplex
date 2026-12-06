@@ -1,0 +1,181 @@
+/*
+  Command palette (⌘K), board ov-palette. Deliberately unlayered: the shared
+  CommandDialog/CommandItem primitives size their input, groups and rows with
+  Tailwind utilities, and only unlayered rules beat the utilities layer
+  without !important. The phone full-screen frame (OVERLAY_PHONE_FULLSCREEN)
+  uses !important and still wins below 1024px.
+
+  Desktop: 640px dialog anchored 56px from the top, 52px input row, 36px rows,
+  footer with key hints. Below 1024px: full-screen sheet, 56px input row with
+  a back arrow, 44px rows, list running to the bottom edge, no footer.
+*/
+
+.mogplex-command-palette {
+  gap: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  overflow: hidden;
+}
+
+@media (width >= 1024px) {
+  .mogplex-command-palette {
+    top: 56px;
+    width: min(640px, calc(100vw - 48px));
+    max-width: none;
+    max-height: calc(100dvh - 72px);
+    translate: -50% 0;
+    box-shadow: var(--shadow-float);
+  }
+}
+
+.mogplex-command-palette-command {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 0;
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+
+.mogplex-command-palette [data-slot="command-input-wrapper"] {
+  flex: none;
+  gap: 10px;
+  height: 52px;
+  padding: 0 14px 0 18px;
+  border-bottom: 1px solid var(--line, var(--border));
+  background: transparent;
+}
+
+.mogplex-command-palette [data-slot="command-input-wrapper"] > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-3, var(--muted-foreground));
+  opacity: 1;
+}
+
+.mogplex-command-palette [data-slot="command-input"] {
+  height: 100%;
+  padding: 0;
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 1.6;
+  letter-spacing: -0.011em;
+}
+
+.mogplex-command-palette [data-slot="command-input"]::placeholder {
+  color: var(--text-4, var(--muted-foreground));
+}
+
+.mogplex-command-palette [data-slot="command-list"] {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  padding: 4px 8px 8px;
+  background: var(--popover);
+}
+
+.mogplex-command-palette [data-slot="command-group"] {
+  padding: 0;
+  overflow: visible;
+  color: var(--foreground);
+}
+
+.mogplex-command-palette [cmdk-group-heading] {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  margin-top: 4px;
+  padding: 0 12px;
+  color: var(--text-4, var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.mogplex-command-palette [data-slot="command-item"] {
+  gap: 10px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--text-2, var(--foreground));
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+
+.mogplex-command-palette [data-slot="command-item"] svg {
+  width: 16px;
+  height: 16px;
+}
+
+.mogplex-command-palette [data-slot="command-item"][data-selected="true"] {
+  background: var(--wash, var(--accent));
+  color: var(--foreground);
+}
+
+.mogplex-command-palette [data-slot="command-item"] .text-muted-foreground {
+  color: var(--text-3, var(--muted-foreground));
+}
+
+.mogplex-command-palette [data-slot="command-item"][data-selected="true"] .text-muted-foreground {
+  color: var(--foreground);
+}
+
+.mogplex-command-palette [data-slot="command-item"] .text-destructive {
+  color: var(--destructive);
+}
+
+.mogplex-command-palette [data-slot="command-empty"] {
+  color: var(--muted-foreground);
+}
+
+.mogplex-command-palette-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line, var(--border));
+}
+
+.mogplex-command-palette-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-3, var(--muted-foreground));
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.mogplex-command-palette-hint:last-child {
+  margin-left: auto;
+}
+
+.mogplex-command-palette-hint [data-slot="kbd"]:last-of-type {
+  margin-right: 2px;
+}
+
+@media (width <= 1023px) {
+  .mogplex-command-palette [data-slot="command-input-wrapper"] {
+    gap: 6px;
+    height: 56px;
+    padding: 0 12px 0 6px;
+  }
+
+  .mogplex-command-palette [data-slot="command-list"] {
+    padding: 4px 4px 16px;
+  }
+
+  .mogplex-command-palette [data-slot="command-item"] {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .mogplex-command-palette-foot,
+  .mogplex-command-palette-esc {
+    display: none;
+  }
+}

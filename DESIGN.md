@@ -161,6 +161,15 @@ hovering or focusing a notification. Routine updates, including warnings, use
 polite screen-reader announcements; failures interrupt by default. Override
 the announcement type only when a specific message requires urgency.
 
+**The command palette (⌘K) is anchored, not centred.** On desktop it is a
+640px dialog 56px from the top (16px clear of the bottom) with a 52px input row,
+an `Esc` key cap, 28px group labels, 36px rows on the wash when selected, no
+separators between groups, and a footer of key hints. Below 1024px it is a
+full-screen sheet with a 56px input row led by a 44px back arrow, 44px rows and
+a list that runs to the bottom edge. Its layout lives in
+`components/command-palette.css`, unlayered so it beats the shared `Command`
+primitive's utilities; other `CommandDialog` pickers keep the centred frame.
+
 ## Typography
 
 Use `font-sans` for human-readable text and `font-mono` for code, paths, commands,

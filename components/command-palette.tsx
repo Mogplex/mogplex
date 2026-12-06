@@ -12,7 +12,6 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@/components/ui/command";
 import { useSandboxStore } from "@/hooks/use-sandbox";
 import {
@@ -26,6 +25,12 @@ import { ShortcutKeys } from "@/components/keyboard-shortcut-keys";
 import { QUICK_ACTIONS } from "@/components/command-palette-items";
 import { getNavigationItems } from "@/lib/command-palette-navigation";
 import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider";
+import {
+  paletteBack,
+  paletteEsc,
+  paletteFoot,
+} from "@/components/command-palette-chrome";
+import "./command-palette.css";
 
 interface Props {
   open: boolean;
@@ -274,9 +279,13 @@ export function CommandPalette({
       }}
     >
       <CommandInput
+        // The phone back arrow comes first in the row; keep focus on search.
+        autoFocus
         placeholder="Search projects, settings, and actions..."
         value={search}
         onValueChange={setSearch}
+        leading={paletteBack}
+        trailing={paletteEsc}
       />
       <CommandList>
         {!showAnyItems && <CommandEmpty>No results found.</CommandEmpty>}
@@ -318,141 +327,113 @@ export function CommandPalette({
         )}
 
         {(runningSandboxes.length > 0 || runningPreviewRepos.length > 0) && (
-          <>
-            {workspaceRepos.length > 0 && <CommandSeparator />}
-            <CommandGroup heading="Running Previews">
-              {runningSandboxes.map(({ sandbox, repo }) => (
-                <CommandItem
-                  key={`switch-${sandbox.id}`}
-                  value={`switch workspace ${repo.full_name} ${sandbox.working_branch}`}
-                  onSelect={() => handleSelect("switch", sandbox.id)}
-                >
-                  <span role="status" aria-live="polite">
-                    <span aria-hidden="true" className="block h-1.5 w-1.5 rounded-full bg-green-500" />
-                    <span className="sr-only">Running</span>
+          <CommandGroup heading="Running Previews">
+            {runningSandboxes.map(({ sandbox, repo }) => (
+              <CommandItem
+                key={`switch-${sandbox.id}`}
+                value={`switch workspace ${repo.full_name} ${sandbox.working_branch}`}
+                onSelect={() => handleSelect("switch", sandbox.id)}
+              >
+                <span role="status" aria-live="polite">
+                  <span aria-hidden="true" className="block h-1.5 w-1.5 rounded-full bg-green-500" />
+                  <span className="sr-only">Running</span>
+                </span>
+                <span className="flex-1 truncate">
+                  {repo.full_name}
+                  <span className="text-muted-foreground">
+                    {" "}
+                    — {sandbox.working_branch}
                   </span>
-                  <span className="flex-1 truncate">
-                    {repo.full_name}
-                    <span className="text-muted-foreground">
-                      {" "}
-                      — {sandbox.working_branch}
-                    </span>
-                  </span>
-                </CommandItem>
-              ))}
-              {runningPreviewRepos.map((repo) => (
-                <CommandItem
-                  key={`stop-${repo.id}`}
-                  value={`stop preview ${repo.full_name}`}
-                  onSelect={() => handleSelect("stop", repo.id)}
-                >
-                  <span className="text-destructive">■</span>
-                  <span className="flex-1 truncate">
-                    Stop preview · {repo.full_name}
-                  </span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </>
+                </span>
+              </CommandItem>
+            ))}
+            {runningPreviewRepos.map((repo) => (
+              <CommandItem
+                key={`stop-${repo.id}`}
+                value={`stop preview ${repo.full_name}`}
+                onSelect={() => handleSelect("stop", repo.id)}
+              >
+                <span className="text-destructive">■</span>
+                <span className="flex-1 truncate">
+                  Stop preview · {repo.full_name}
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
         )}
 
         {assignableRepos.length > 0 && (
-          <>
-            {(workspaceRepos.length > 0 ||
-              runningSandboxes.length > 0 ||
-              runningPreviewRepos.length > 0) && <CommandSeparator />}
-            <CommandGroup heading="Assign Agent">
-              {assignableRepos.map((repo) => (
-                <CommandItem
-                  key={`assign-${repo.id}`}
-                  value={`assign agent ${repo.full_name}`}
-                  onSelect={() => handleSelect("assign", repo.id)}
-                >
-                  <span className="text-accent-violet">◈</span>
-                  <span className="flex-1 truncate">
-                    Assign agent to {repo.full_name}
-                  </span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </>
+          <CommandGroup heading="Assign Agent">
+            {assignableRepos.map((repo) => (
+              <CommandItem
+                key={`assign-${repo.id}`}
+                value={`assign agent ${repo.full_name}`}
+                onSelect={() => handleSelect("assign", repo.id)}
+              >
+                <span className="text-accent-violet">◈</span>
+                <span className="flex-1 truncate">
+                  Assign agent to {repo.full_name}
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
         )}
 
         {quickActions.length > 0 && (
-          <>
-            {(workspaceRepos.length > 0 ||
-              runningSandboxes.length > 0 ||
-              runningPreviewRepos.length > 0 ||
-              assignableRepos.length > 0) && <CommandSeparator />}
-            <CommandGroup heading="Quick Actions">
-              {quickActions.map((item) => (
-                <CommandItem
-                  key={item.key}
-                  value={item.value}
-                  onSelect={() => handleSelect(item.key)}
-                >
-                  <span className="text-muted-foreground">{item.icon}</span>
-                  <span>{item.label}</span>
-                  {item.shortcut ? <ShortcutKeys id={item.shortcut} className="ml-auto" /> : null}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </>
+          <CommandGroup heading="Quick Actions">
+            {quickActions.map((item) => (
+              <CommandItem
+                key={item.key}
+                value={item.value}
+                onSelect={() => handleSelect(item.key)}
+              >
+                <span className="text-muted-foreground">{item.icon}</span>
+                <span>{item.label}</span>
+                {item.shortcut ? <ShortcutKeys id={item.shortcut} className="ml-auto" /> : null}
+              </CommandItem>
+            ))}
+          </CommandGroup>
         )}
 
         {navigationItems.length > 0 && (
-          <>
-            {(workspaceRepos.length > 0 ||
-              runningSandboxes.length > 0 ||
-              runningPreviewRepos.length > 0 ||
-              assignableRepos.length > 0 ||
-              quickActions.length > 0) && <CommandSeparator />}
-            <CommandGroup heading="Navigate">
-              {navigationItems.map((item) => (
-                <CommandItem
-                  key={item.path}
-                  value={item.value}
-                  onSelect={() => handleSelect("navigate", item.path)}
-                >
-                  <span className="text-muted-foreground">→</span>
-                  <span>{item.label}</span>
-                  {item.shortcut ? <ShortcutKeys id={item.shortcut} className="ml-auto" /> : null}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </>
+          <CommandGroup heading="Navigate">
+            {navigationItems.map((item) => (
+              <CommandItem
+                key={item.path}
+                value={item.value}
+                onSelect={() => handleSelect("navigate", item.path)}
+              >
+                <span className="text-muted-foreground">→</span>
+                <span>{item.label}</span>
+                {item.shortcut ? <ShortcutKeys id={item.shortcut} className="ml-auto" /> : null}
+              </CommandItem>
+            ))}
+          </CommandGroup>
         )}
 
         {scopeOptions.length > 0 && (
-          <>
-            {(workspaceRepos.length > 0 ||
-              runningSandboxes.length > 0 ||
-              runningPreviewRepos.length > 0 ||
-              assignableRepos.length > 0 ||
-              quickActions.length > 0 ||
-              navigationItems.length > 0) && <CommandSeparator />}
-            <CommandGroup heading="Switch Scope">
-              {scopeOptions.map((option) => (
-                <CommandItem
-                  key={option.key}
-                  value={`switch scope ${option.label} ${option.slug}`}
-                  onSelect={() => handleSelect("switch-scope", option.slug)}
-                >
-                  <span className="text-muted-foreground">
-                    {option.kind === "personal" ? "◉" : "▣"}
-                  </span>
-                  <span className="flex-1 truncate">
-                    Switch to {option.label}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    /{option.slug}
-                  </span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </>
+          <CommandGroup heading="Switch Scope">
+            {scopeOptions.map((option) => (
+              <CommandItem
+                key={option.key}
+                value={`switch scope ${option.label} ${option.slug}`}
+                onSelect={() => handleSelect("switch-scope", option.slug)}
+              >
+                <span className="text-muted-foreground">
+                  {option.kind === "personal" ? "◉" : "▣"}
+                </span>
+                <span className="flex-1 truncate">
+                  Switch to {option.label}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  /{option.slug}
+                </span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
         )}
       </CommandList>
+      {paletteFoot}
     </CommandDialog>
   );
 }
