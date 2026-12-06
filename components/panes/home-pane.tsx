@@ -238,7 +238,7 @@ export function HomePane() {
         ) : null}
 
         {hasRepos ? (
-          <div className="mt-6 grid gap-3 md:grid-cols-2">
+          <div className="mt-6 grid gap-3 lg:grid-cols-2">
             {repos.map((repo) => (
               <button
                 key={repo.id}

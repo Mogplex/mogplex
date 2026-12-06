@@ -241,7 +241,7 @@ export function SandboxHealthPanel({
         </div>
       ) : null}
 
-      <div className="grid gap-3 border-b border-border px-4 py-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-3 border-b border-border px-4 py-4 lg:grid-cols-2 xl:grid-cols-5">
         <div className="space-y-1">
           <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Last Preview Error</div>
           <div className="text-xs text-foreground whitespace-pre-wrap break-words">

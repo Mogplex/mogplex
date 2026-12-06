@@ -237,7 +237,7 @@ export function CompareView({
           ) : loading && !group ? (
             <p role="status" className="text-sm text-ink-400">Loading lanes…</p>
           ) : (
-            <div className="grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
+            <div className="grid gap-3 lg:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
               {lanes.map((lane) => (
                 <LaneCard
                   key={lane.sessionId}

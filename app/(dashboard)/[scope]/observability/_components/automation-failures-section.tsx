@@ -96,7 +96,7 @@ function AutomationFailureExpandedRow({
         metadata={record.metadata}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
         <div>
           <div className="ui-label mb-0.5">Failure</div>
           <div className="text-foreground">{record.diagnostics.failureLabel || "Other"}</div>
@@ -115,7 +115,7 @@ function AutomationFailureExpandedRow({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
         <div>
           <div className="ui-label mb-0.5">Reason</div>
           <div className="text-foreground">{record.reasonLabel}</div>
@@ -144,7 +144,7 @@ function AutomationFailureExpandedRow({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div>
           <div className="ui-label mb-1">Failure Message</div>
           <div className="rounded bg-accent-red/5 px-2 py-1 font-mono text-accent-red break-words">
@@ -339,7 +339,7 @@ export function AutomationFailuresSection({
         />
         <div className="rounded-[10px] p-2 shadow-[inset_0_0_0_1px_var(--line)] lg:col-span-3">
           <div className="app-stat-label mb-2">Failure Types</div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
             <FailureStatCard
               label="Timeout"
               value={String(summary?.timeoutFailures ?? 0)}

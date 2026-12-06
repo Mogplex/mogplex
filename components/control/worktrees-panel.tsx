@@ -93,7 +93,7 @@ function WorktreeRow({
           {worktree.status.charAt(0).toUpperCase() + worktree.status.slice(1)}
         </span>
       </div>
-      <dl className="mt-3 grid gap-2 text-[11.5px] sm:grid-cols-[7rem_minmax(0,1fr)]">
+      <dl className="mt-3 grid gap-2 text-[11.5px] lg:grid-cols-[7rem_minmax(0,1fr)]">
         <dt className="text-ink-500">Branch</dt>
         <dd
           className="text-ink-300 truncate font-mono"
@@ -267,7 +267,7 @@ export function WorktreesPanel({
   onDiff: (id: string) => Promise<string>;
 }) {
   return (
-    <div className="mx-auto w-full max-w-5xl flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl flex-1 overflow-y-auto px-4 py-6 lg:px-6">
       <div className="border-ink-800 border-b pb-4">
         <div className="flex items-center gap-2">
           <h2 className="text-ink-300 text-xs font-semibold tracking-wider uppercase">

@@ -39,7 +39,7 @@ export function CoordinatorFollowup({sessionId}:{sessionId:string|null}) {
   return <section aria-label="Coordinator follow-up" className="border-border mt-4 min-w-0 border-t py-4">
     {visible.map((ticket) => {
       const view = presentControlContinuation(ticket);
-      return <div key={ticket.id} className="flex flex-col gap-3 py-2 sm:flex-row sm:items-start sm:justify-between">
+      return <div key={ticket.id} className="flex flex-col gap-3 py-2 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 max-w-prose">
           <p role="status" className="text-foreground text-sm font-medium">{view.label}</p>
           <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{view.description}</p>

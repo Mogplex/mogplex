@@ -1,40 +1,34 @@
 import * as React from "react";
 
-const MOBILE_BREAKPOINT = 768;
-
-export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState<boolean | undefined>();
-
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    };
-    mql.addEventListener("change", onChange);
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    return () => mql.removeEventListener("change", onChange);
-  }, []);
-
-  return Boolean(isMobile);
-}
-
-/** Below 1024px the app shell collapses to its phone layout (menu sheet, summary status row). */
+/**
+ * Below 1024px the app shell collapses to its phone layout (menu sheet,
+ * summary status row). The design has one compact breakpoint, so every
+ * "is this a phone" check in the app uses it.
+ */
 const COMPACT_SHELL_BREAKPOINT = 1024;
 
-export function useIsCompactShell() {
-  const [compact, setCompact] = React.useState<boolean | undefined>();
+function useBelow(breakpoint: number) {
+  const [below, setBelow] = React.useState<boolean | undefined>();
 
   React.useEffect(() => {
-    const mql = window.matchMedia(
-      `(max-width: ${COMPACT_SHELL_BREAKPOINT - 1}px)`
-    );
+    const mql = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
     const onChange = () => {
-      setCompact(window.innerWidth < COMPACT_SHELL_BREAKPOINT);
+      setBelow(window.innerWidth < breakpoint);
     };
     mql.addEventListener("change", onChange);
-    setCompact(window.innerWidth < COMPACT_SHELL_BREAKPOINT);
+    setBelow(window.innerWidth < breakpoint);
     return () => mql.removeEventListener("change", onChange);
-  }, []);
+  }, [breakpoint]);
 
-  return Boolean(compact);
+  return Boolean(below);
+}
+
+/** True below the app's compact breakpoint (1024px), where the shell is the phone layout. */
+export function useIsMobile() {
+  return useBelow(COMPACT_SHELL_BREAKPOINT);
+}
+
+/** The app shell's phone layout: the same 1024px breakpoint as `useIsMobile`. */
+export function useIsCompactShell() {
+  return useBelow(COMPACT_SHELL_BREAKPOINT);
 }

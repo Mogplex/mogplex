@@ -249,7 +249,7 @@ export function ConnectionsPane() {
                     value={presetMcpUrl}
                     onChange={e => setPresetMcpUrl(e.target.value)}
                     placeholder={activePreset.mcp_url_field.placeholder}
-                    className="h-auto w-full px-2 py-1 bg-input border border-border text-[11px] md:text-[11px] text-foreground rounded"
+                    className="h-auto w-full px-2 py-1 bg-input border border-border text-[11px] text-foreground rounded"
                     autoFocus
                   />
                 </div>
@@ -265,7 +265,7 @@ export function ConnectionsPane() {
                   value={presetCredential}
                   onChange={e => setPresetCredential(e.target.value)}
                   placeholder={activePreset.auth_fields[0]?.placeholder ?? "Credential"}
-                  className="h-auto px-2 py-1 bg-input border border-border text-[11px] md:text-[11px] text-foreground rounded"
+                  className="h-auto px-2 py-1 bg-input border border-border text-[11px] text-foreground rounded"
                   autoFocus
                 />
               )}

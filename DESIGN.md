@@ -623,6 +623,10 @@ keyboard flow and narrow layouts when changing UI.
 - Do explain unavailable actions and errors in language the operator can act on.
 - Do preserve light/dark behavior, visible focus, and reduced-motion support.
 - Do update this document when shared defaults change, with code as evidence.
+- Do use one compact breakpoint: below 1024px is the phone layout. Use
+  `lg:` / `max-lg:` for layout switches and `useIsMobile` (1024px, the same
+  as `useIsCompactShell`) in code; don't add `sm:` or `md:` switches, which
+  leave 640–1023px with a desktop arrangement inside the phone chrome.
 - Don't resemble a decorative AI demo, a disconnected chatbot, or a Git client
   that obscures runtime behavior, as described in PRODUCT.md.
 - Don't add ornamental motion, novelty controls, or broad visual churn.

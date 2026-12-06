@@ -179,7 +179,7 @@ export function InlineAddForm({ repoId, onCreated, onCancel }: {
       {authType === "oauth" ? (
         <>
           <input value={oauthClientId} onChange={(e) => setOauthClientId(e.target.value)} placeholder={type === "mcp_server" ? "Client ID (optional, registered automatically)" : "Client ID"} className="w-full px-2 py-1 bg-input border border-border text-[11px] text-foreground rounded" />
-          <PasswordInput label={`${name.trim() || "Connection"} client secret`} value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} placeholder={type === "mcp_server" ? "Client Secret (optional)" : "Client Secret"} type="password" className="h-auto w-full px-2 py-1 bg-input border border-border text-[11px] md:text-[11px] text-foreground rounded" />
+          <PasswordInput label={`${name.trim() || "Connection"} client secret`} value={clientSecret} onChange={(e) => setClientSecret(e.target.value)} placeholder={type === "mcp_server" ? "Client Secret (optional)" : "Client Secret"} type="password" className="h-auto w-full px-2 py-1 bg-input border border-border text-[11px] text-foreground rounded" />
           <input value={oauthAuthorizeUrl} onChange={(e) => setOauthAuthorizeUrl(e.target.value)} placeholder={type === "mcp_server" ? "Authorize URL (optional, discovered)" : "Authorize URL"} className="w-full px-2 py-1 bg-input border border-border text-[11px] text-foreground rounded" />
           <input value={oauthTokenUrl} onChange={(e) => setOauthTokenUrl(e.target.value)} placeholder={type === "mcp_server" ? "Token URL (optional, discovered)" : "Token URL"} className="w-full px-2 py-1 bg-input border border-border text-[11px] text-foreground rounded" />
           <input value={oauthScopes} onChange={(e) => setOauthScopes(e.target.value)} placeholder="Scopes (space-separated, optional)" className="w-full px-2 py-1 bg-input border border-border text-[11px] text-foreground rounded" />
@@ -191,7 +191,7 @@ export function InlineAddForm({ repoId, onCreated, onCancel }: {
           onChange={(e) => setCredentials(e.target.value)}
           placeholder={authType === "api_key" ? "API Key" : authType === "basic" ? "base64 user:pass" : "Token"}
           type="password"
-          className="h-auto w-full px-2 py-1 bg-input border border-border text-[11px] md:text-[11px] text-foreground rounded"
+          className="h-auto w-full px-2 py-1 bg-input border border-border text-[11px] text-foreground rounded"
         />
       ) : null}
 

@@ -126,7 +126,7 @@ function SlackPolicyControls({
           {policy.saving ? "Saving…" : "Save controls"}
         </button>
       </div>
-      <div className="grid gap-2 md:grid-cols-[1fr_120px]">
+      <div className="grid gap-2 lg:grid-cols-[1fr_120px]">
         <label className="space-y-1 text-[11px] text-muted-foreground">
           <span>Allowed Slack user IDs</span>
           <textarea

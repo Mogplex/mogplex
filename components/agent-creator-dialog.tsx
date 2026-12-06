@@ -225,7 +225,7 @@ export function AgentCreatorDialog({ onClose, onCreated }: Props) {
               className="w-full px-2 py-1.5 bg-input border border-border rounded text-xs text-foreground mt-1 resize-none placeholder:text-muted-foreground/60"
             />
             {!generated && (
-              <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-end">
+              <div className="mt-1.5 flex flex-col gap-2 lg:flex-row lg:items-end">
                 <div className="flex-1">
                   <label className="text-[10px] text-muted-foreground">Generator model</label>
                   <select
@@ -252,7 +252,7 @@ export function AgentCreatorDialog({ onClose, onCreated }: Props) {
                 <button
                   onClick={generate}
                   disabled={generating || !description.trim() || !generatorModel}
-                  className="shrink-0 rounded bg-primary px-3 py-1 text-xs text-primary-foreground disabled:opacity-50 sm:self-auto"
+                  className="shrink-0 rounded bg-primary px-3 py-1 text-xs text-primary-foreground disabled:opacity-50 lg:self-auto"
                 >
                   {generating ? "Generating..." : "Generate"}
                 </button>
