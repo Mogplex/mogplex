@@ -23,11 +23,13 @@ const ToastViewport = React.forwardRef<
     ref={ref}
     data-slot="toast-viewport"
     className={cn(
-      // Board kit.css `.toasts`: a 360px stack 16px in from the right and 40px
-      // up from the bottom of the pane (12px insets and 48px up on a phone).
-      // In Control the toaster passes a measured top and max height instead,
-      // so the stack clears the task toolbar and the composer.
-      'group/viewport pointer-events-none fixed right-4 bottom-10 z-[100] flex max-h-[min(50dvh,calc(100dvh-6rem))] w-[min(360px,calc(100vw-32px))] flex-col gap-2 overflow-y-auto overscroll-y-contain max-lg:right-3 max-lg:bottom-[calc(env(safe-area-inset-bottom)+48px)] max-lg:left-3 max-lg:w-auto data-[compact]:left-auto data-[compact]:right-3 data-[compact]:w-[min(360px,calc(100vw-24px))]',
+      // Board kit.css `.toasts`: a 360px stack 16px in from the pane's right
+      // edge and 40px up from its bottom, clear of the status bar. The desktop
+      // pane is inset 8px from the window, hence 24px and 48px here; on a phone
+      // the pane is the screen (12px insets, 48px up). In Control the toaster
+      // passes a measured top and max height instead, so the stack clears the
+      // task toolbar and the composer.
+      'group/viewport pointer-events-none fixed right-6 bottom-12 z-[100] flex max-h-[min(50dvh,calc(100dvh-6rem))] w-[min(360px,calc(100vw-32px))] flex-col gap-2 overflow-y-auto overscroll-y-contain max-lg:right-3 max-lg:bottom-[calc(env(safe-area-inset-bottom)+48px)] max-lg:left-3 max-lg:w-auto data-[compact]:left-auto data-[compact]:right-3 data-[compact]:w-[min(360px,calc(100vw-24px))]',
       className,
     )}
     {...props}
@@ -42,7 +44,7 @@ ToastViewport.displayName = ToastPrimitives.Viewport.displayName
  * label, never in the surface.
  */
 const toastVariants = cva(
-  'group pointer-events-auto relative flex min-h-11 w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-[10px] bg-popover py-1.5 pr-1.5 pl-3 text-sm text-secondary-foreground shadow-[var(--shadow-float)] transition-[transform,opacity] duration-200 ease-out data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-right-2 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2 data-[state=open]:motion-reduce:animate-none data-[state=closed]:motion-reduce:animate-none data-[swipe=end]:motion-reduce:animate-none motion-reduce:transition-none',
+  'group pointer-events-auto relative flex min-h-11 w-full shrink-0 items-center gap-2.5 overflow-hidden rounded-[10px] bg-popover py-1.5 pr-1.5 pl-3 text-sm text-secondary-foreground shadow-[var(--shadow-float)] transition-[transform,opacity] duration-200 ease-out data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-right-2 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-right-2 data-[state=open]:motion-reduce:animate-none data-[state=closed]:motion-reduce:animate-none data-[swipe=end]:motion-reduce:animate-none motion-reduce:transition-none',
   {
     variants: {
       variant: {
@@ -69,16 +71,31 @@ const toastIcons: Record<
     className: string
   } | null
 > = {
+  // Board status tokens (`--ok` and friends live under the app shell); the
+  // fallbacks are the board's own values for toasts shown outside it.
   default: null,
-  success: { Icon: CheckCircle, label: 'Success', className: 'text-accent-green' },
-  info: { Icon: InfoCircle, label: 'Info', className: 'text-accent-blue' },
-  // The light warn token sits just under 3:1 on white; a touch of ink lifts it.
+  success: {
+    Icon: CheckCircle,
+    label: 'Success',
+    className: 'text-[var(--ok,#16a34a)] dark:text-[var(--ok,#4cb782)]',
+  },
+  info: {
+    Icon: InfoCircle,
+    label: 'Info',
+    className: 'text-[var(--info,#2563eb)] dark:text-[var(--info,#6e9fff)]',
+  },
+  // The light warn yellow sits just under 3:1 on white; a touch of ink lifts it.
   warning: {
     Icon: WarningCircle,
     label: 'Warning',
-    className: 'text-[color-mix(in_oklch,var(--accent-amber)_80%,var(--foreground))]',
+    className:
+      'text-[color-mix(in_oklch,var(--warn,#ca8a04)_85%,var(--foreground))] dark:text-[var(--warn,#f0bf00)]',
   },
-  destructive: { Icon: XmarkCircle, label: 'Error', className: 'text-destructive' },
+  destructive: {
+    Icon: XmarkCircle,
+    label: 'Error',
+    className: 'text-[var(--bad,#dc2626)] dark:text-[var(--bad,#eb5757)]',
+  },
 }
 
 /** 14px status icon for a toast variant. Renders nothing for `default`. */

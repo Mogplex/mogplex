@@ -429,7 +429,7 @@ test.describe("touch notifications", () => {
   });
 });
 
-test("outside Control the stack sits bottom-right, 360px wide and 40px up", async ({
+test("outside Control the stack sits 16px in and 40px up from the pane corner, 360px wide", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -452,7 +452,8 @@ test("outside Control the stack sits bottom-right, 360px wide and 40px up", asyn
         }
       );
     })
-    .toEqual({ right: 16, bottom: 40, width: 360 });
+    // The desktop pane is inset 8px from the window.
+    .toEqual({ right: 24, bottom: 48, width: 360 });
   const first = await page.locator("[data-variant]").first().boundingBox();
   expect(first?.height).toBeGreaterThanOrEqual(44);
 });
