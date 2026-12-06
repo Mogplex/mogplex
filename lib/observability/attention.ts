@@ -1,4 +1,5 @@
 import type { PendingApproval } from "@/lib/flows/approvals-client";
+import { formatCount } from "@/lib/observability/observe-format";
 
 /**
  * How long an approval has left, as the board prints it: "expires in 48m",
@@ -97,5 +98,5 @@ export function queueCount<T>(
 
 /** A count with a trailing "+" when the queue holds more than it returned. */
 export function formatQueueCount(count: { total: number; more: boolean }) {
-  return `${count.total.toLocaleString("en-US")}${count.more ? "+" : ""}`;
+  return `${formatCount(count.total)}${count.more ? "+" : ""}`;
 }
