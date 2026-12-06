@@ -7,6 +7,7 @@ import { mutateJson } from "@/lib/client-fetch"
 import { toast } from "@/hooks/use-toast"
 import { useAssignments } from "@/hooks/use-assignments"
 import { getActiveTeamRequestHeaders, useActiveTeamId } from "@/components/active-scope-provider"
+import { useActionDialog } from "@/components/action-dialog-provider"
 import { EmptyState } from "@/components/kit/empty-state"
 import { SettingsNote } from "@/components/kit/settings"
 import { StatusIcon } from "@/components/kit/status-icon"
@@ -57,8 +58,18 @@ export function AssignmentsPane() {
   const teamId = useActiveTeamId()
   const { assignments, repos, agents, isLoading, error, mutate } = useAssignments()
   const [jobActionId, setJobActionId] = useState<string | null>(null)
+  const { confirmAction } = useActionDialog()
 
-  const deleteAssignment = async (id: string) => {
+  const getName = (id: string, list: { id: string; name?: string; full_name?: string }[]) => list.find(x => x.id === id)?.name || list.find(x => x.id === id)?.full_name || id
+
+  const deleteAssignment = async (assignment: Assignment) => {
+    const id = assignment.id
+    const confirmed = await confirmAction({
+      title: `Delete ${getName(assignment.repo_id, repos)} → ${getName(assignment.agent_id, agents)}?`,
+      description: "The assignment stops running and cannot be restored. Build new work as an automation.",
+      actionLabel: "Delete assignment",
+    })
+    if (!confirmed) return
     try {
       await mutateJson(`/api/assignments?id=${encodeURIComponent(id)}`, { method: "DELETE", headers: getActiveTeamRequestHeaders(undefined, teamId) })
       await mutate()
@@ -79,7 +90,6 @@ export function AssignmentsPane() {
     }
   }
 
-  const getName = (id: string, list: { id: string; name?: string; full_name?: string }[]) => list.find(x => x.id === id)?.name || list.find(x => x.id === id)?.full_name || id
 
   // The latest run's Repair, Cancel and Requeue live in the row's menu.
   const jobActions = (a: Assignment) => {
@@ -149,7 +159,7 @@ export function AssignmentsPane() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-40">
                     {jobActions(a)}
-                    <DropdownMenuItem disabled={a.can_manage === false} variant="destructive" onSelect={() => void deleteAssignment(a.id)}>
+                    <DropdownMenuItem disabled={a.can_manage === false} variant="destructive" onSelect={() => void deleteAssignment(a)}>
                       Delete
                     </DropdownMenuItem>
                   </DropdownMenuContent>

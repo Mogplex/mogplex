@@ -12,6 +12,7 @@ import type {
   TriggerWithAgent,
 } from "./triggers-pane-types";
 import {
+  EVENT_BADGES,
   fetcher,
   getInstallationAccountScope,
   getInstallationLabel,
@@ -21,6 +22,7 @@ import { InlineTriggerForm } from "./inline-trigger-form";
 import { TriggersEmptyState } from "./triggers-empty-state";
 import { TriggerRow } from "./trigger-row";
 import { SkeletonList } from "@/components/skeleton-list";
+import { useActionDialog } from "@/components/action-dialog-provider";
 import { SectionLabel } from "@/components/kit/controls";
 
 /**
@@ -47,6 +49,7 @@ export function TriggersPane({
   const { repos, mutate: mutateRepos } = useRepos();
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const { confirmAction } = useActionDialog();
 
   const realtimeSpecs = useMemo(
     () => [
@@ -89,7 +92,14 @@ export function TriggersPane({
     }
   };
 
-  const deleteTrigger = async (id: string) => {
+  const deleteTrigger = async (trigger: TriggerWithAgent) => {
+    const id = trigger.id;
+    const confirmed = await confirmAction({
+      title: `Delete the ${EVENT_BADGES[trigger.event].label} trigger for ${trigger.agents?.name || "Unknown agent"}?`,
+      description: "The agent stops running on this event. This cannot be undone.",
+      actionLabel: "Delete trigger",
+    });
+    if (!confirmed) return;
     setDeletingId(id);
     try {
       await mutateJson(`/api/triggers?id=${id}`, { method: "DELETE" });
@@ -165,7 +175,7 @@ export function TriggersPane({
                 key={trigger.id}
                 trigger={trigger}
                 onToggle={() => void toggleEnabled(trigger)}
-                onDelete={() => void deleteTrigger(trigger.id)}
+                onDelete={() => void deleteTrigger(trigger)}
                 isToggling={togglingId === trigger.id}
                 isDeleting={deletingId === trigger.id}
               />

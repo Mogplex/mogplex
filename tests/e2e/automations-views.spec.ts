@@ -146,8 +146,13 @@ test("should draw triggers and assignments as kit rows with status icons", async
     is_default: false,
     agents: { id: "agent-1", name: "Reviewer", slug: "reviewer", model: null },
   };
-  await page.route("**/api/triggers", (route) =>
-    fulfillJson(route, [
+  const deletes: string[] = [];
+  await page.route("**/api/triggers**", (route) => {
+    if (route.request().method() === "DELETE") {
+      deletes.push(route.request().url());
+      return fulfillJson(route, { ok: true });
+    }
+    return fulfillJson(route, [
       {
         ...trigger,
         id: "t1",
@@ -165,8 +170,8 @@ test("should draw triggers and assignments as kit rows with status icons", async
         last_run_status: null,
         last_run_started_at: null,
       },
-    ])
-  );
+    ]);
+  });
   let assignmentsFail = true;
   await page.route("**/api/assignments**", (route) =>
     assignmentsFail
@@ -187,6 +192,24 @@ test("should draw triggers and assignments as kit rows with status icons", async
     .soft(rows.nth(0))
     .toContainText("PR · 4m ago · failed · 2 failed / 24h");
   await expect.soft(rows.nth(1)).toContainText("Push · never run");
+
+  // Deleting a trigger asks first, naming it; Cancel sends nothing.
+  await rows
+    .nth(1)
+    .getByRole("button", { name: "Delete Push trigger for Reviewer" })
+    .click();
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toContainText("Delete the Push trigger for Reviewer?");
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toHaveCount(0);
+  expect(deletes).toEqual([]);
+  await rows
+    .nth(1)
+    .getByRole("button", { name: "Delete Push trigger for Reviewer" })
+    .click();
+  await confirm.getByRole("button", { name: "Delete trigger" }).click();
+  await expect.poll(() => deletes.length).toBe(1);
+  expect(deletes[0]).toContain("id=t2");
   // The head's New trigger opens the form; there is no toolbar under the tabs.
   await page
     .getByTestId("automations-page-header")

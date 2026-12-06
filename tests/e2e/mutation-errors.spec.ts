@@ -143,6 +143,10 @@ test("failed assignment actions report errors and restore their controls", async
   await page.keyboard.press("Escape");
   await menu.click();
   await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete assignment" })
+    .click();
   await expect(
     page.getByText("Assignment access denied", { exact: true })
   ).toBeVisible();
