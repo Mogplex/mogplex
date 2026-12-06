@@ -186,6 +186,41 @@ test.describe("Observe usage calls", () => {
 });
 
 test.describe("Observe needs attention", () => {
+  test("one realtime stream keeps all three attention queues live", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const urls: string[] = [];
+      Object.defineProperty(window, "streamUrls", { value: urls });
+      const NativeEventSource = window.EventSource;
+      window.EventSource = class extends NativeEventSource {
+        constructor(url: string | URL, options?: EventSourceInit) {
+          super(url, options);
+          urls.push(String(url));
+        }
+      };
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openObserve(page, "?view=usage");
+    await expect(page.getByTestId("observe-needs-attention")).toContainText(
+      "2 open"
+    );
+    const streams = await page.evaluate(
+      () => (window as unknown as { streamUrls: string[] }).streamUrls
+    );
+    const tables = streams.map(
+      (url) => new URL(url, "https://local").searchParams.get("tables") ?? ""
+    );
+    // Approvals, agent requests and waiting runs share one flow_waits +
+    // job_runs stream; the only runs-query stream is the Runs tab's own.
+    expect(tables.filter((set) => set.includes("flow_waits"))).toEqual([
+      "flow_waits,job_runs",
+    ]);
+    expect(
+      tables.filter((set) => set.includes("external_agent_runs"))
+    ).toHaveLength(1);
+  });
+
   test("desktop: a 340px column beside the calls with approvals, requests and failure history", async ({
     page,
   }) => {

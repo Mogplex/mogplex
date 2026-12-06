@@ -2,15 +2,24 @@
 
 import { useId, type ReactNode } from "react"
 import { Panel, PanelHead } from "@/components/kit/panel"
+import { useRealtimeRouteRefresh } from "@/hooks/use-realtime-route-refresh"
 import { attentionOpenCount, formatQueueCount } from "@/lib/observability/attention"
 import { AttentionRunList, useAttentionRuns } from "./attention-runs"
 import { PendingApprovals, usePendingApprovals } from "./pending-approvals-section"
+
+const ATTENTION_REALTIME_SPECS = [{ table: "flow_waits", filter: "user_id=eq.$USER_ID" }, { table: "job_runs" }]
 
 /** The three queues behind Needs attention, loaded once for the tab and the Usage column. */
 export function useNeedsAttention() {
   const approvals = usePendingApprovals()
   const requests = useAttentionRuns("awaiting_input")
   const waiting = useAttentionRuns("pending")
+  // One stream for all three queues: a wait or run change refetches each of them.
+  useRealtimeRouteRefresh({
+    channelName: "observability-attention",
+    specs: ATTENTION_REALTIME_SPECS,
+    onInvalidate: () => Promise.all([approvals.refresh(), requests.refresh(), waiting.refresh()]),
+  })
   const approvalsCount = approvals.data ? { total: approvals.data.approvals.length, more: approvals.data.hasMore === true } : undefined
   const requestsCount = requests.data ? { total: requests.data.total, more: false } : undefined
   const waitingCount = waiting.data ? { total: waiting.data.total, more: false } : undefined

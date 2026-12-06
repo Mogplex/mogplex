@@ -316,7 +316,14 @@ export function useAiCallEvents(aiCallId: string | null) {
 
 export type RealtimeConnection = "connecting" | "connected" | "disconnected";
 
-export function useObservabilityJobs(filters: JobsFilters | null) {
+/**
+ * A page of runs, kept live by its own `job_runs` stream unless `live` is
+ * false, for callers that share one stream across several queries.
+ */
+export function useObservabilityJobs(
+  filters: JobsFilters | null,
+  { live = true }: { live?: boolean } = {}
+) {
   const url = filters ? buildJobsUrl(filters) : null;
   const { data, error, mutate, isLoading } = useSWR<JobsResponse>(url, fetcher);
   const [connection, setConnection] =
@@ -325,7 +332,7 @@ export function useObservabilityJobs(filters: JobsFilters | null) {
     channelName: `observability-jobs:${url ?? "disabled"}`,
     specs: OBSERVABILITY_JOBS_REALTIME_SPECS,
     onInvalidate: mutate,
-    enabled: Boolean(url),
+    enabled: Boolean(url) && live,
     onConnectionChange: setConnection,
   });
   // A disabled subscription streams nothing, whatever it last reported.

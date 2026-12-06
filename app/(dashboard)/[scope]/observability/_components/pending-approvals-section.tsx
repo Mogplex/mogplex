@@ -5,7 +5,6 @@ import useSWR from "swr"
 import { Chip } from "@/components/kit/controls"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { useRealtimeRouteRefresh } from "@/hooks/use-realtime-route-refresh"
 import { presentApproval } from "@/lib/observability/attention"
 import {
   fetchPendingApprovals,
@@ -13,14 +12,13 @@ import {
   type PendingApproval,
 } from "@/lib/flows/approvals-client"
 
-/** Workflow approvals waiting on the viewer, kept live by the realtime feed. */
+/** Workflow approvals waiting on the viewer; Needs attention keeps them live. */
 export function usePendingApprovals() {
   const { data, mutate, error, isLoading } = useSWR(
     PENDING_APPROVALS_KEY,
     fetchPendingApprovals,
     { shouldRetryOnError: false }
   )
-  useRealtimeRouteRefresh({ channelName: "observability-approvals", specs: [{ table: "flow_waits", filter: "user_id=eq.$USER_ID" }, { table: "job_runs" }], onInvalidate: mutate })
   return { data, error, isLoading, refresh: mutate }
 }
 

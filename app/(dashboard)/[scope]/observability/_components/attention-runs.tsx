@@ -9,9 +9,9 @@ import { presentWork } from "@/lib/observability/work-presentation"
 
 export type AttentionStatus = "pending" | "awaiting_input"
 
-/** The oldest 25 runs in one waiting state, across all dates. */
+/** The oldest 25 runs in one waiting state, across all dates; Needs attention keeps them live. */
 export function useAttentionRuns(status: AttentionStatus) {
-  return useObservabilityJobs({ page: 1, limit: 25, sort: "created_at", order: "asc", status })
+  return useObservabilityJobs({ page: 1, limit: 25, sort: "created_at", order: "asc", status }, { live: false })
 }
 
 export type AttentionRunsState = ReturnType<typeof useAttentionRuns>
