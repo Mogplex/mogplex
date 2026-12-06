@@ -1,4 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import {
+  notifyPatchGraph,
+  setupPatchEditor,
+  stubAssistantTurns,
+} from "./helpers/flows-assistant-patch-fixtures";
 import { stubFlowsPage } from "./helpers/flows-pane-keyboard-fixtures";
 import {
   buildFailedRunDetail,
@@ -151,6 +156,14 @@ for (const width of COMPACT_WIDTHS) {
         "true"
       );
 
+      // The grab handle folds the sheet to its tabs and opens it again.
+      await drawer
+        .getByRole("button", { name: "Collapse runs drawer" })
+        .click();
+      await expect(drawer).toHaveAttribute("data-expanded", "false");
+      await drawer.getByRole("button", { name: "Expand runs drawer" }).click();
+      await expect(drawer).toHaveAttribute("data-expanded", "true");
+
       // Details open from the banner title.
       await page.getByTestId("flow-replay-details").click();
       await expect(page.getByRole("dialog")).toBeVisible();
@@ -176,4 +189,61 @@ test("from 1024px the editor keeps its desktop layout", async ({ page }) => {
   await expect(page.locator(".flows-pane")).not.toHaveClass(/flows-pane-phone/);
   await expect(page.getByTestId("flow-node-library")).toBeVisible();
   await expect(page.getByTestId("flow-header-actions")).toBeVisible();
+});
+
+test.describe("Version diffs and proposals on a phone", () => {
+  const sheet = (page: Page) => page.getByTestId("flows-right-sheet");
+
+  async function openPatchEditor(page: Page) {
+    await setupPatchEditor(page, "dark");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/alex/automations/flow-1");
+    await expect(page.locator(".flows-pane")).toHaveClass(/flows-pane-phone/);
+    await expect(canvasNode(page, "agent-1")).toBeVisible();
+  }
+
+  test("a version opened from the chip shows its review in the sheet, and Close ends it", async ({
+    page,
+  }) => {
+    await openPatchEditor(page);
+    await page.getByTestId("flow-version-menu").click();
+    await page.getByTestId("flow-version-1").click();
+
+    await expect(sheet(page)).toHaveAttribute("data-state", "open");
+    const review = sheet(page).getByTestId("flow-patch-review");
+    await expect(review).toContainText("v1 vs draft");
+    await review.getByRole("button", { name: "Close", exact: true }).click();
+
+    await expect(sheet(page)).toHaveAttribute("data-state", "closed");
+    await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
+  });
+
+  test("a proposal keeps its review and the composer's Apply in the sheet after X", async ({
+    page,
+  }) => {
+    await stubAssistantTurns(page, [
+      { summary: "Notify #ops on failure.", graph: notifyPatchGraph },
+    ]);
+    await openPatchEditor(page);
+    await canvasNode(page, "agent-1").click();
+    const input = sheet(page).getByTestId("flow-assistant-input");
+    await input.fill("Post to #ops when the review fails.");
+    await input.press("Enter");
+    await expect(
+      sheet(page).getByTestId("flow-assistant-composer")
+    ).toHaveAttribute("data-state", "pending");
+
+    await sheet(page).getByRole("button", { name: "Close inspector" }).click();
+    await expect(sheet(page)).toHaveAttribute("data-state", "open");
+    await expect(sheet(page).getByTestId("flow-patch-review")).toContainText(
+      "Patch · 2 changes"
+    );
+    await sheet(page).getByTestId("flow-assistant-accept").click();
+
+    await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
+    await expect(sheet(page)).toHaveAttribute("data-state", "closed");
+    await expect(
+      page.locator('.react-flow__node[data-id="notify-ops"]')
+    ).toHaveCount(1);
+  });
 });

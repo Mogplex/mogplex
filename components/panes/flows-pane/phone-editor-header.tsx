@@ -20,7 +20,11 @@ export function runPrimaryAction(props: Pick<EditorHeaderProps, "selectedFlow" |
 
 const subscribeNever = () => () => {}
 
-/** The phone shell's top bar, once it has mounted on the client. */
+/**
+ * The phone shell's top bar, read when the header renders. The shell mounts
+ * its chrome before any route, so it is there on the editor's first render.
+ * Publish moves into the shell's action slot once kit ships one.
+ */
 function useChrome() {
   return useSyncExternalStore(
     subscribeNever,
@@ -74,7 +78,6 @@ export function PhoneEditorHeader({ headerRef, ...props }: EditorHeaderProps) {
             type="button"
             role="tab"
             aria-selected={props.activeFlowTab === tab}
-            aria-pressed={props.activeFlowTab === tab}
             data-testid={tab === "runs" ? "flows-runs-tab" : "flows-canvas-tab"}
             onClick={() => props.onTabChange(tab)}
             className="app-seg"

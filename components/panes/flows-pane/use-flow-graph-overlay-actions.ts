@@ -64,6 +64,8 @@ export interface FlowGraphOverlayActionsDeps {
   reactFlowRef: RefObject<ReactFlowInstance<FlowCanvasNode> | null>;
   /** A run is replayed: the draft is read-only, so no patch or diff stays open. */
   suspended?: boolean;
+  /** Replaces the fit above the composer (the phone keeps its 60% placement). */
+  fitGraph?: (instance: ReactFlowInstance<FlowCanvasNode>) => void;
 }
 
 function selectOnly(
@@ -138,6 +140,14 @@ function fitClearOfComposer(
   );
 }
 
+function fitOverlay(
+  instance: ReactFlowInstance<FlowCanvasNode> | null,
+  fitGraph: ((instance: ReactFlowInstance<FlowCanvasNode>) => void) | undefined
+) {
+  if (instance && fitGraph) fitGraph(instance);
+  else fitClearOfComposer(instance);
+}
+
 /**
  * What you can do with the overlay: tune proposed nodes, accept, discard,
  * compare a version, restore it. The draft changes only on Accept or
@@ -156,6 +166,7 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     setSidebarCollapsed,
     reactFlowRef,
     suspended = false,
+    fitGraph,
   } = deps;
   const { overlay, setOverlay, setGhostSizes, patch, ghostIds, proposedIds } =
     model;
@@ -305,8 +316,9 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
     }
     updateDraft(clearSelectedNodeId, { recordHistory: false });
     // The palette is back and the graph may have grown: show all of it.
-    afterLayout(() => fitClearOfComposer(reactFlowRef.current));
+    afterLayout(() => fitOverlay(reactFlowRef.current, fitGraph));
   }, [
+    fitGraph,
     reactFlowRef,
     setGhostSizes,
     setOverlay,
@@ -457,8 +469,8 @@ export function useFlowGraphOverlayActions(deps: FlowGraphOverlayActionsDeps) {
       : null;
   useEffect(() => {
     if (!overlayKey) return;
-    return afterLayout(() => fitClearOfComposer(reactFlowRef.current));
-  }, [overlayKey, reactFlowRef]);
+    return afterLayout(() => fitOverlay(reactFlowRef.current, fitGraph));
+  }, [fitGraph, overlayKey, reactFlowRef]);
 
   return {
     handleNodesChange,

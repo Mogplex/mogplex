@@ -255,7 +255,8 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   // "Back to automation" keeps it open on the automation's own settings.
   const [automationSheetOpen, setAutomationSheetOpen] = useState(false)
   if (selectedNode && automationSheetOpen) setAutomationSheetOpen(false)
-  const inspectorOpen = Boolean(selectedFlow && (selectedNode || automationSheetOpen))
+  // A phone has no docked panel, so a version diff or patch review opens the sheet.
+  const inspectorOpen = Boolean(selectedFlow && (selectedNode || automationSheetOpen || (phone && overlayModel.overlay)))
   const rightSheetOpen = inspectorOpen
   // A version diff, pending patch or replay holds its way out in the inspector,
   // so it shows while one is open; the saved preference comes back after.
@@ -310,7 +311,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     applyGraphPatch, restoreGraph } = useFlowGraphOperations({
     draft, updateDraft, agents, selectedStartConfigEvent: selectedStartConfig?.event, reactFlowRef,
   })
-  const overlayActions = useFlowGraphOverlayActions({ model: overlayModel, renderedEdges, updateDraft, onNodesChange, applyGraphPatch, restoreGraph, sidebarCollapsed, setSidebarCollapsed, reactFlowRef, suspended: draftReadOnly })
+  const overlayActions = useFlowGraphOverlayActions({ model: overlayModel, renderedEdges, updateDraft, onNodesChange, applyGraphPatch, restoreGraph, sidebarCollapsed, setSidebarCollapsed, reactFlowRef, suspended: draftReadOnly, fitGraph: phone ? fitGraphForPhone : undefined })
   const inspectorUpdateNodeData = overlayActions.routeUpdateNodeData(updateNodeData)
   const inspectorDeleteNode = () => { if (overlayModel.selectedNodeProposed && selectedNode) overlayActions.removeProposedNode(selectedNode.id); else deleteSelectedNode() }
   const { runFlowJobAction, createReviewFindingIssue } = useFlowRunHandlers({
@@ -348,7 +349,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
 
   // Refit when the assistant opens; selecting a node never moves the view.
   useEffect(() => {
-    if (!assistantPanelOpen || !selectedFlowId) return
+    if (!assistantPanelOpen || !selectedFlowId || phone) return
     const flowId = selectedFlowId
     let fitRaf: number | null = null
     const layoutRaf = requestAnimationFrame(() => {
@@ -357,7 +358,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
       })
     })
     return () => { cancelAnimationFrame(layoutRaf); if (fitRaf !== null) cancelAnimationFrame(fitRaf) }
-  }, [assistantPanelOpen, selectedFlowId])
+  }, [assistantPanelOpen, phone, selectedFlowId])
 
   useEffect(() => {
     if (!selectedAgentNode || selectedAgentNode.data.autofixSandbox !== true) {

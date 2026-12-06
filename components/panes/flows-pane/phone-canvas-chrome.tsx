@@ -52,8 +52,7 @@ export function PhoneCanvasChrome() {
           </button>
           <button
             type="button"
-            className="app-seg"
-            aria-pressed="true"
+            className="app-seg flows-phone-zoom-value"
             aria-label="Reset zoom to 60%"
             onClick={() => void reactFlow.zoomTo(PHONE_CANVAS_ZOOM)}
           >

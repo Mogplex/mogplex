@@ -136,7 +136,17 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
     >
       <FlowPanelResizer width={props.panelWidth} onWidthChange={props.onPanelWidthChange} gridRef={gridRef} />
       <span aria-hidden="true" className="flows-sheet-grab" />
-      {props.assistant ?? (!selectedFlow || !draft ? (
+      {props.assistant ? (
+        props.footer ? (
+          // Phone: the review keeps the pinned composer under it, where its Apply and Discard live.
+          <div className="flows-panel-shell">
+            <div className="flex min-h-0 flex-1 flex-col">{props.assistant}</div>
+            <div className="flows-phone-composer">{props.footer}</div>
+          </div>
+        ) : (
+          props.assistant
+        )
+      ) : !selectedFlow || !draft ? (
         <div data-testid="flows-inspector-empty" className="flows-panel-shell">
           <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
             Select or create an automation to see its settings.
@@ -241,7 +251,7 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
           {props.footer ? <div className="flows-phone-composer">{props.footer}</div> : null}
           {props.replayTabs || props.sheet ? null : <InspectorRunSummary run={props.latestFlowRun} nodeId={selectedNode?.id ?? null} />}
         </div>
-      ))}
+      )}
     </aside>
   )
 }

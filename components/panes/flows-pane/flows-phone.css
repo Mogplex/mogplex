@@ -130,6 +130,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The kit marks a pressed segment; tabs and the zoom value are not toggles. */
+.flows-phone-header .flows-phone-tabs .app-seg[aria-selected="true"],
+.flows-phone-zoom .flows-phone-zoom-value {
+  color: var(--text-1);
+  background: var(--app-main);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
 /* ───────────── inspector: 420px bottom sheet, no backdrop ───────────── */
 .flows-pane-phone .flows-inspector-open {
   top: auto;
