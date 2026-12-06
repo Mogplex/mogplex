@@ -1,8 +1,8 @@
 "use client";
 
-import { Minus, Plus, ViewColumns3 } from "iconoir-react";
+import { Minus, Plus } from "iconoir-react";
 import { resizeLaneModels } from "@/lib/control/parallel-runs";
-import { ModelChip } from "../model-chip";
+import { ModelChip, shortModelName } from "../model-chip";
 
 const STEP_CLASS = "control-icon-btn";
 
@@ -34,7 +34,6 @@ export function ParallelLanesControl({
   const count = Math.max(1, laneModels.length);
   const setCount = (next: number) =>
     onChange(resizeLaneModels(laneModels, next));
-  const label = count === 1 ? "1 session" : `${count} sessions`;
 
   return (
     <div className="contents">
@@ -43,14 +42,7 @@ export function ParallelLanesControl({
         aria-label="Parallel sessions"
         className="control-stepper"
       >
-        <span className="inline-flex items-center">
-          <ViewColumns3
-            className="mr-1.5 size-3.5 text-[var(--text-3)]"
-            strokeWidth={1.6}
-            aria-hidden="true"
-          />
-          Parallel
-        </span>
+        <span>Parallel</span>
         <button
           type="button"
           className={STEP_CLASS}
@@ -60,12 +52,9 @@ export function ParallelLanesControl({
         >
           <Minus className="size-3.5" strokeWidth={1.8} />
         </button>
-        <output
-          aria-live="polite"
-          data-testid="parallel-lane-count"
-          className="min-w-[4.5rem] text-center text-sm font-medium tabular-nums text-[var(--text-1)]"
-        >
-          {label}
+        {/* The board shows the number; the noun is for assistive tech. */}
+        <output aria-live="polite" data-testid="parallel-lane-count" className="control-stepper-count">
+          {count}<span className="sr-only">{count === 1 ? " session" : " sessions"}</span>
         </output>
         <button
           type="button"
@@ -79,13 +68,9 @@ export function ParallelLanesControl({
         </button>
       </div>
       {count > 1 ? (
-        <p
-          id="parallel-lanes-cost"
-          data-testid="parallel-lanes-cost"
-          className="app-meta w-full"
-        >
-          {count} agent runs will start now, each billed separately.
-        </p>
+        <span className="control-lane-chip">
+          Lane 1{modelId ? ` · ${shortModelName(modelId)}` : ""}
+        </span>
       ) : null}
       {laneModels.slice(1).map((laneModel, offset) => {
         const lane = offset + 2;
@@ -94,9 +79,9 @@ export function ParallelLanesControl({
             key={lane}
             role="group"
             aria-label={`Lane ${lane} model`}
-            className="flex items-center gap-1"
+            className="control-lane-chip"
           >
-            <span className="app-meta">Lane {lane}</span>
+            <span>Lane {lane} ·</span>
             <ModelChip
               modelId={laneModel ?? modelId}
               modelIds={modelIds}
@@ -113,6 +98,15 @@ export function ParallelLanesControl({
           </div>
         );
       })}
+      {count > 1 ? (
+        <p
+          id="parallel-lanes-cost"
+          data-testid="parallel-lanes-cost"
+          className="app-meta w-full"
+        >
+          {count} agent runs will start now, each billed separately.
+        </p>
+      ) : null}
     </div>
   );
 }

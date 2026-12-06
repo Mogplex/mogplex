@@ -6,7 +6,8 @@ import { ProviderIcon } from "@/components/provider-icon";
 
 export const CHIP_CLASS = "control-chip";
 
-function shortModelName(modelId: string) {
+/** The model's name without its provider. */
+export function shortModelName(modelId: string) {
   return modelId.split("/").pop() ?? modelId;
 }
 
@@ -78,7 +79,9 @@ export function ModelChip({
             className="size-3.5 border-0"
           />
         ) : null}
-        {loading ? "Loading models…" : modelId ? shortModelName(modelId) : "Model"}
+        <span className="control-chip-text">
+          {loading ? "Loading models…" : modelId ? shortModelName(modelId) : "Model"}
+        </span>
         <NavArrowDown strokeWidth={2} aria-hidden="true" />
       </button>
       {open && !loading &&

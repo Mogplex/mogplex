@@ -315,8 +315,6 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
         sessions={displaySessions}
         sessionId={sessionId}
         workingIds={runningSessionIds}
-        canCancel={Boolean(sessionId)}
-        onCancel={closeNewSession}
         onCreate={handleCreateSessions}
         onSelectSession={handleSelectSession}
         onNewSession={startNewSession}

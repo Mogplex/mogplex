@@ -1254,7 +1254,6 @@
 
     .control-new .control-composer-opts > .control-composer-end > [data-slot="button"] {
       flex: 1;
-      height: var(--btn-md);
     }
 
     .control-tool-tab {
@@ -1403,9 +1402,54 @@
   }
 }
 
-.control-new-project > button {
+/* The board's 28px project select, as wide as the project name. The New
+   project owner select keeps its own size. */
+.control-new-project > button:not([data-slot="select-trigger"]) {
   width: auto;
-  min-width: 16rem;
+  min-width: 0;
+  max-width: 16rem;
+  height: var(--control-h);
   flex: 0 1 auto;
+}
+
+/* New project's owner select matches the 28px project select on desktop. */
+@media (width >= 1024px) {
+  .control-new-project > [data-slot="select-trigger"] {
+    height: var(--control-h);
+  }
+}
+
+/* Phones: project and model share the row in halves; Start is a 44px pill
+   across the composer. */
+@media (width <= 1023px) {
+  .control-new-project > button:not([data-slot="select-trigger"]) {
+    max-width: none;
+    flex: 1 1 0;
+  }
+
+  /* New project adds the owner select and the name. Every control has a 40%
+     basis, so two fit a line: project and model keep the first line in
+     halves, and the owner and name (ordered after them) share the next. */
+  .control-new-project:has([data-slot="select-trigger"]) {
+    flex-wrap: wrap;
+  }
+
+  .control-new-project:has([data-slot="select-trigger"])
+    > button:not([data-slot="select-trigger"]),
+  .control-new-project:has([data-slot="select-trigger"]) > .control-new-model {
+    flex: 1 1 40%;
+  }
+
+  .control-new-project > [data-slot="select-trigger"],
+  .control-new-project:has([data-slot="select-trigger"]) > input {
+    order: 1;
+    width: auto;
+    min-width: 0;
+    flex: 1 1 40%;
+  }
+
+  .control-new .control-composer-end > [data-slot="button"] {
+    height: 44px;
+  }
 }
 

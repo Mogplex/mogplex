@@ -74,7 +74,7 @@ export function NewProjectFields({
         placeholder={namePlaceholder}
         aria-label="New project name"
         aria-invalid={availability === "invalid" || availability === "taken"}
-        className="border-border bg-secondary text-secondary-foreground placeholder:text-muted-foreground focus-visible:ring-ring/50 h-10 w-56 max-w-full min-w-0 flex-1 rounded-md border px-2 text-xs outline-none focus-visible:ring-2 lg:h-8"
+        className="border-border bg-secondary text-secondary-foreground placeholder:text-muted-foreground focus-visible:ring-ring/50 h-10 w-56 max-w-full min-w-0 flex-1 rounded-md border px-2 text-xs outline-none focus-visible:ring-2 lg:h-7"
       />
     </>
   );
