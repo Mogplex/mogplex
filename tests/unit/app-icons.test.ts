@@ -11,8 +11,9 @@ import { pathExtents } from "../support/path-extents";
 import { pngSize as pngFileSize } from "../support/png-size";
 
 const root = path.join(import.meta.dirname, "..", "..");
-// The dark app ground, as in viewport.themeColor in app/layout.tsx.
-const APP_DARK_GROUND = "#0b0c0b";
+// The app shell's dark --background (--panel in app/dashboard.css), as in
+// viewport.themeColor in app/layout.tsx.
+const APP_DARK_GROUND = "#0f1011";
 
 /** Width and height of a PNG under the repo root. */
 function pngSize(file: string) {
