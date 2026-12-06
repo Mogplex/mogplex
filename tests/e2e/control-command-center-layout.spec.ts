@@ -97,6 +97,44 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
   await expect(panel).toContainText("Update welcome copy");
 });
 
+test("expanded Files: tree 220px, read-only editor with its change summary, preview docked at 360px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockControlWorkspace(page);
+  const panel = page.getByRole("complementary", { name: "Task tools" });
+  await panel.getByRole("button", { name: "Open files", exact: true }).click();
+  await panel.getByRole("button", { name: "Expand task tools" }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Ask for follow-up changes" })
+  ).toBeHidden();
+  const tree = panel.locator(".task-files-tree");
+  await px(tree, "width", 220);
+  await expect(panel.locator(".task-files-empty")).toHaveText(
+    "Select a file to view it."
+  );
+  const preview = panel.locator('[data-task-pane="preview"]');
+  await px(preview, "width", 360);
+  await expect(
+    preview.getByTitle("Sandbox Preview", { exact: true })
+  ).toHaveAttribute("src", "https://preview.example.test/one");
+
+  await tree.getByRole("treeitem", { name: "page.tsx", exact: true }).click();
+  const head = panel.locator(".task-files-head");
+  await px(head, "height", 36);
+  await expect(head).toHaveText(
+    /app\/page\.tsx\s*Modified · \+1 \u22121\s*Read only/
+  );
+  await expect(tree).toBeVisible();
+  await expect(panel.locator(".monaco-editor")).toContainText("Welcome home");
+
+  await panel.getByRole("button", { name: "Restore task tools size" }).click();
+  await expect(preview).toBeHidden();
+  await expect(tree).toBeHidden();
+  await panel.getByRole("button", { name: "Back to files" }).click();
+  await expect(tree).toBeVisible();
+});
+
 test("1200px: the session rail narrows to 240px beside the icon rail", async ({
   page,
 }) => {

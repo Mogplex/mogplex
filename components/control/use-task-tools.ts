@@ -141,10 +141,25 @@ export function useTaskTools(sessionId: string) {
   );
   const toggleExpanded = useCallback(
     (pane: "tools" | "terminal") =>
-      update((previous) => ({
-        expanded: previous.expanded === pane ? null : pane,
-      })),
-    [update]
+      update((previous) => {
+        const expanding = previous.expanded !== pane;
+        // Files expands into tree, editor and a docked preview; keep that preview mounted.
+        const docksPreview =
+          expanding &&
+          pane === "tools" &&
+          resolveTaskTool(previous, desktop) === "files";
+        return {
+          expanded: expanding ? pane : null,
+          ...(docksPreview
+            ? {
+                openedTools: [
+                  ...new Set([...previous.openedTools, "preview" as const]),
+                ],
+              }
+            : {}),
+        };
+      }),
+    [update, desktop]
   );
   const restoreSize = useCallback(() => update({ expanded: null }), [update]);
   return {

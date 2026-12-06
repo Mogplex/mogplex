@@ -160,8 +160,8 @@ type Props = {
   presentation?: "inline" | "panel";
   /** Opens the review view; shown in panel mode when files changed. */
   onReview?: () => void;
-  /** Reports how many files the working tree has changed, once it is read. */
-  onFileCount?: (count: number) => void;
+  /** Reports the working tree's changed files each time they are read. */
+  onFilesChange?: (files: SandboxChangedFile[]) => void;
 };
 
 export function ChangedFilesBar(props: Props) {
@@ -175,14 +175,14 @@ function SandboxChangedFilesBar({
   defaultCommitMessage,
   presentation = "inline",
   onReview,
-  onFileCount,
+  onFilesChange,
 }: Props) {
   const { changes, loading, busy, error, refresh, loadDiff, revert, commit } =
     useSandboxChanges({ sandboxId, refreshToken });
-  const fileCount = changes?.files.length;
+  const changedFiles = changes?.files;
   useEffect(() => {
-    if (fileCount !== undefined) onFileCount?.(fileCount);
-  }, [fileCount, onFileCount]);
+    if (changedFiles) onFilesChange?.(changedFiles);
+  }, [changedFiles, onFilesChange]);
   const [expanded, setExpanded] = useState(presentation === "panel");
   const [committing, setCommitting] = useState(false);
   const [confirmRevertAll, setConfirmRevertAll] = useState(false);

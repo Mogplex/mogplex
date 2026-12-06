@@ -1,0 +1,46 @@
+/* Files tool: tree, then a read-only editor under a 36px head. */
+.task-files { display: flex; height: 100%; min-height: 0; flex-direction: column; }
+.task-files-tree { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.task-files-tree[hidden] { display: none; }
+.task-files-editor { display: flex; min-width: 0; min-height: 0; flex: 1; flex-direction: column; }
+.task-files-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: var(--row-group);
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.task-files-head > .control-icon-btn { margin-left: -6px; }
+.task-files-path {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-1);
+}
+.task-files-meta {
+  flex: none;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.task-files-empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+@media (width >= 1024px) {
+  .task-files[data-split] { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+  .task-files[data-split] > .task-files-tree { border-right: 1px solid var(--line); }
+}
+@media (width >= 1024px) and (width <= 1279px) {
+  .task-files[data-split] { grid-template-columns: 200px minmax(0, 1fr); }
+}
