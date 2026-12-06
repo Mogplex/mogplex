@@ -211,7 +211,9 @@ test("sandbox health can open exact sandbox-scoped observability calls", async (
   await expect(callsSection.getByText("claude-sonnet-4")).toBeVisible();
   await expect(callsSection.getByText("gpt-5-mini")).toHaveCount(0);
   await expect(callsSection.getByText(/^gpt-5$/)).toHaveCount(0);
-  await expect(callsSection.getByText("Sandbox Billing")).toBeVisible();
+  await expect(
+    callsSection.getByText("Sandbox billing", { exact: true })
+  ).toBeVisible();
   await expect(
     callsSection.getByRole("button", { name: "Open sandbox health" })
   ).toBeVisible();
@@ -231,7 +233,9 @@ test("sandbox health can open exact sandbox-scoped observability calls", async (
   const reloadedCallsSection = page.getByRole("tabpanel");
   await expect(reloadedCallsSection.getByText("claude-sonnet-4")).toBeVisible();
   await expect(reloadedCallsSection.getByText("gpt-5-mini")).toHaveCount(0);
-  await expect(reloadedCallsSection.getByText("Sandbox Billing")).toBeVisible();
+  await expect(
+    reloadedCallsSection.getByText("Sandbox billing", { exact: true })
+  ).toBeVisible();
   await expect(
     reloadedCallsSection.getByText("sandbox-record-repo-1", { exact: true })
   ).toBeVisible();

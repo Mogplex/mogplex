@@ -190,6 +190,7 @@ export function ActivitySection({
                   <button
                     type="button"
                     aria-expanded={isExpanded}
+                    id={`observe-call-toggle-${call.id}`}
                     aria-controls={`observe-call-detail-${call.id}`}
                     className="block w-full min-w-0 text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                     onClick={(event) => { event.stopPropagation(); toggle() }}
@@ -213,6 +214,11 @@ export function ActivitySection({
                       repository={repository}
                       canOpenSandboxHealth={canOpenSandboxHealth(call)}
                       onOpenSandboxHealth={onOpenSandboxHealth}
+                      onCollapse={() => {
+                        toggle()
+                        // The detail and its Collapse button unmount; keep the reader on the row.
+                        document.getElementById(`observe-call-toggle-${call.id}`)?.focus()
+                      }}
                     />
                   </div>
                 </div>

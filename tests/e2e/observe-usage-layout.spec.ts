@@ -50,6 +50,7 @@ const call = {
   output_tokens: 18_400,
   cost_usd: 0.38,
   duration_ms: 108_000,
+  cache_read_input_tokens: 986_000,
 };
 
 const approval = {
@@ -114,6 +115,24 @@ async function openObserve(page: Page, query: string) {
   await page.route("**/api/flows/approvals", (route) =>
     fulfillJson(route, { approvals: [approval], hasMore: false })
   );
+  await page.route("**/api/observability/call-events*", (route) =>
+    fulfillJson(route, {
+      events: ["read_file", "edit_file", "run_tests", "write_file"].map(
+        (tool, index) => ({
+          id: `event-${index}`,
+          ai_call_id: call.id,
+          user_id: "user-1",
+          conversation_id: null,
+          repo_id: "repo-1",
+          event_type: "tool_finished",
+          tool_name: tool,
+          message: null,
+          payload: {},
+          created_at: `2026-12-05T14:0${index}:07`,
+        })
+      ),
+    })
+  );
   await page.route("**/api/observability/calls?*", (route) =>
     fulfillJson(route, { calls: [call], total: 1, page: 1, limit: 25 })
   );
@@ -143,6 +162,31 @@ test.describe("Observe usage calls", () => {
     await expect(
       page.getByTestId("observe-call-detail").getByRole("cell")
     ).toHaveAttribute("aria-colspan", "8");
+    // The detail: a property grid beside a 240px event timeline, then
+    // Collapse at the foot.
+    const detail = page.getByTestId("observe-call-detail");
+    await expect(detail.getByText("Cost state", { exact: true })).toBeVisible();
+    await expect(
+      detail.getByText("Cached input", { exact: true })
+    ).toBeVisible();
+    await expect(detail.getByText("986K of 1.24M")).toBeVisible();
+    const timeline = detail.getByTestId("observe-call-timeline");
+    await px(timeline, "width", 240);
+    await expect(timeline).toContainText("3 of 4 events");
+    await expect(timeline).toContainText("Tool call: write_file");
+    await expect(timeline).not.toContainText("Tool call: read_file");
+    await timeline.getByRole("button", { name: "Show all 4" }).click();
+    await expect(timeline).toContainText("Tool call: read_file");
+    // Without a gateway-reconciled source the cost is recorded, not reconciled.
+    await expect(detail.getByText("Recorded", { exact: true })).toBeVisible();
+    await expect(detail.getByText("Reconciled", { exact: true })).toHaveCount(
+      0
+    );
+    await detail.getByRole("button", { name: "Collapse" }).click();
+    await expect(detail).toHaveCount(0);
+    // Focus returns to the row that opened the card.
+    await expect(row.getByRole("button", { expanded: false })).toBeFocused();
+    await row.getByRole("button", { expanded: false }).click();
     // Table navigation reaches the detail: it is a row with one cell.
     await expect(page.getByTestId("observe-call-detail")).toHaveAttribute(
       "role",

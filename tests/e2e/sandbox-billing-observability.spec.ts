@@ -81,10 +81,12 @@ test("observability surfaces sandbox compute and AI billing details", async ({
     .first()
     .click();
 
-  await expect(activitySection.getByText("Sandbox Billing")).toBeVisible();
-  await expect(activitySection.getByText("Compute Billing")).toBeVisible();
+  await expect(
+    activitySection.getByText("Sandbox billing", { exact: true })
+  ).toBeVisible();
+  await expect(activitySection.getByText("Compute billing")).toBeVisible();
   await expect(activitySection.getByText("user billing")).toBeVisible();
-  await expect(activitySection.getByText("AI Billing Source")).toBeVisible();
+  await expect(activitySection.getByText("AI billing source")).toBeVisible();
   await expect(activitySection.getByText("user ai gateway")).toBeVisible();
   await expect(activitySection.getByText("proj_user_123")).toBeVisible();
   await expect(activitySection.getByText("team-acme")).toBeVisible();

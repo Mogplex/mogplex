@@ -115,11 +115,12 @@
     }
   }
 
-  /* An expanded call: an inset card under its row, indented to the text. */
+  /* An expanded call: an inset card under its row; its content indents to
+     the row's text (38px) inside the card. */
   .observe-call-detail {
     min-width: 0;
     margin: 2px 0 6px;
-    padding: 0 0 0 26px;
+    padding: 0;
     overflow: hidden;
     border-radius: 8px;
     box-shadow: inset 0 0 0 1px var(--line);

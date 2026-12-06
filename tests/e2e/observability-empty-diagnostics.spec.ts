@@ -42,6 +42,8 @@ test("successful command output does not display a failure for empty stderr", as
   await expect(
     page.getByRole("heading", { name: "Observe", level: 1 })
   ).toBeVisible();
+  // Tool output sits in the call's folded raw details.
+  await page.getByText("Raw details", { exact: true }).click();
   await expect(page.getByText(/command completed/)).toBeVisible();
   await expect(page.getByText(/internal service error/)).toHaveCount(0);
   await expect(page.getByText(/"stderr": ""/)).toBeVisible();
