@@ -66,7 +66,7 @@ export function PersonalAccountPage() {
             ? "Upgrade GitHub from OAuth to the App"
             : "Install GitHub App next"
       const description = githubState === "app_installed"
-        ? "Open Projects and sync the repositories covered by your GitHub App installation into Mogplex."
+        ? "Sync the repositories your GitHub App installation covers in Settings → Repositories. They then show up in Command Center's project picker."
         : user?.github_status_detail || "GitHub powers repo sync, trigger coverage, and automation."
       return {
         title,
@@ -79,7 +79,7 @@ export function PersonalAccountPage() {
     if (!user?.github_connected) {
       return {
         title: user?.github_app_available ? "Install GitHub App next" : "Connect GitHub next",
-        description: "GitHub is required to import repositories and make Open Workspace useful.",
+        description: "GitHub is required to sync repositories into Mogplex.",
         href: "/api/auth/github",
         label: user?.github_app_available ? "Install GitHub App" : "Connect GitHub",
       }

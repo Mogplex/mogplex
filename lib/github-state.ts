@@ -77,7 +77,7 @@ export function deriveGithubState(input: {
     case "app_installed":
       githubStatusLabel = "App installed";
       githubStatusDetail =
-        "The GitHub App is installed, but no covered repositories are synced into Projects yet.";
+        "The GitHub App is installed, but no covered repositories are synced into Mogplex yet.";
       githubPrimaryAction = {
         kind: "open_spaces",
         label: "Sync repositories",
@@ -123,7 +123,7 @@ export function deriveRepoGithubCoverage(input: {
 
   let githubCoverageLabel = "Synced only";
   let githubCoverageDetail =
-    "This repo is visible in Projects, but it is not covered by a GitHub App installation yet.";
+    "This repo is synced into Mogplex, but it is not covered by a GitHub App installation yet.";
 
   if (githubAppCovered) {
     githubCoverageLabel = "Trigger-ready";

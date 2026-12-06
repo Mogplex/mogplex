@@ -1,0 +1,180 @@
+/* Settings → Repositories on the settings template: toolbar widths, the
+   owner header, one-line repository rows with a branch column, the "Show N
+   more" fold and the not-connected card. Components layer, so a Tailwind
+   utility on a call site still wins. Below 1024 the toolbar stacks (search,
+   then owner + removed toggle, then a full-width Sync GitHub) and rows stay
+   on one line. */
+@layer components {
+  .set-repos-toolbar {
+    margin-top: 12px;
+  }
+
+  .set-repos-toolbar > .app-search {
+    width: 256px;
+    flex: none;
+  }
+
+  .set-repos-toolbar > .set-repos-removed-toggle {
+    margin-left: auto;
+  }
+
+  .set-repos-removed-toggle[aria-pressed="true"] {
+    color: var(--text-1);
+  }
+
+  .set-repos-group > .app-set-sec-head {
+    align-items: center;
+    min-height: 36px;
+    padding: 0 0 6px 2px;
+  }
+
+  .set-repos-owner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .set-repos-tile::before {
+    content: attr(data-initial);
+  }
+
+  .set-repos-runs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .set-repos-name {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .set-repos-name:hover {
+    text-decoration: underline;
+  }
+
+  .set-repos-name--removed {
+    color: var(--text-3);
+  }
+
+  .set-repos-name-icon {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    color: var(--text-4);
+    opacity: 0;
+    transition: opacity var(--quick) var(--ease);
+  }
+
+  .set-repos-name:hover > .set-repos-name-icon,
+  .set-repos-name:focus-visible > .set-repos-name-icon {
+    opacity: 1;
+  }
+
+  .set-repos-branch {
+    display: inline-flex;
+    width: 88px;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .set-repos-branch > svg {
+    width: 12px;
+    height: 12px;
+    flex: none;
+    color: var(--text-4);
+  }
+
+  .set-repos-more {
+    width: 100%;
+    min-height: 36px;
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+    color: var(--text-3);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .set-repos-more:hover {
+    color: var(--text-1);
+  }
+
+  .set-repos-more:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .set-repos-nc-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .set-repos-nc {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    padding: 8px 16px 8px 42px;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    letter-spacing: 0;
+    color: var(--text-3);
+    overflow-wrap: anywhere;
+  }
+
+  .set-repos-nc + .set-repos-nc {
+    border-top: 1px solid var(--line);
+  }
+
+  .set-repos-nc-name {
+    color: var(--text-2);
+  }
+
+  @media (width <= 1023px) {
+    .set-repos-toolbar {
+      margin-top: 4px;
+    }
+
+    .set-repos-toolbar > .app-search {
+      width: auto;
+      flex-basis: 100%;
+    }
+
+    .set-repos-toolbar > .app-select,
+    .set-repos-toolbar > .set-repos-removed-toggle {
+      flex: 1;
+      margin-left: 0;
+    }
+
+    .set-repos-toolbar > .app-select > select {
+      width: 100%;
+    }
+
+    .set-repos-group > .app-set-sec-head {
+      flex-wrap: nowrap;
+      gap: 8px;
+    }
+
+    .set-repos-group > .app-set-sec-head > .app-set-sec-text {
+      flex: 1;
+      flex-basis: auto;
+    }
+
+    .set-repos-runs {
+      display: none;
+    }
+
+    .set-repos-branch {
+      width: auto;
+    }
+
+    .set-repos-nc {
+      padding-left: 12px;
+    }
+  }
+}

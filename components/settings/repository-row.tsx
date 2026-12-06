@@ -11,9 +11,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { OpenNewWindow } from "iconoir-react";
+import { GitBranch, OpenNewWindow } from "iconoir-react";
 import { SettingsRow } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
 import { Button } from "@/components/ui/button";
 import type { Repo } from "@/lib/types";
 
@@ -25,6 +24,7 @@ export function ConfirmRemoveButton({
   confirmLabel,
   description = "Removed repositories disappear from Command Center and project pickers. Nothing changes on GitHub, and you can restore them from Show removed.",
   disabled,
+  variant = "ghost",
   onConfirm,
 }: {
   label: string;
@@ -34,6 +34,8 @@ export function ConfirmRemoveButton({
   /** What removal means for this set, including how to undo it. */
   description?: string;
   disabled?: boolean;
+  /** The trigger is neutral; the dialog's confirm button carries the danger tone. */
+  variant?: "ghost" | "secondary";
   onConfirm: () => void;
 }) {
   return (
@@ -41,11 +43,10 @@ export function ConfirmRemoveButton({
       <AlertDialogTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
+          variant={variant}
           size="sm"
           aria-label={ariaLabel}
           disabled={disabled}
-          className="text-[var(--bad)] hover:text-[var(--bad)]"
         >
           {label}
         </Button>
@@ -70,8 +71,9 @@ export function ConfirmRemoveButton({
 }
 
 /**
- * One repository in Settings → Repositories. Connected rows open project
- * settings or remove (after confirmation); removed rows restore at once.
+ * One repository in Settings → Repositories: a one-line 44px row with the
+ * name (opening GitHub), the default branch, and Settings / Remove. Removed
+ * rows show the full name dimmed and restore at once.
  */
 export function RepositoryRow({
   repo,
@@ -88,28 +90,29 @@ export function RepositoryRow({
   onOpenSettings: (repo: Repo) => void;
 }) {
   const removed = Boolean(repo.is_hidden);
-  return (
-    <SettingsRow
-      as="li"
-      lead={<StatusDot tone={removed ? "empty" : "ok"} />}
-      label={
-        <a
-          href={`https://github.com/${repo.full_name}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Open ${repo.full_name} on GitHub`}
-          className="group inline-flex max-w-full items-center gap-1.5 hover:underline"
-        >
-          <span className="truncate">{label}</span>
-          <OpenNewWindow
-            aria-hidden="true"
-            className="size-3 shrink-0 text-[var(--text-4)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-          />
-        </a>
+  const name = (
+    <a
+      href={`https://github.com/${repo.full_name}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Open ${repo.full_name} on GitHub`}
+      className={
+        removed
+          ? "set-repos-name set-repos-name--removed"
+          : "set-repos-name"
       }
-      description={label === repo.full_name ? undefined : repo.full_name}
-      end={
-        removed ? (
+    >
+      <span className="truncate">{label}</span>
+      <OpenNewWindow aria-hidden="true" className="set-repos-name-icon" />
+    </a>
+  );
+  if (removed) {
+    return (
+      <SettingsRow
+        as="li"
+        nowrap
+        label={name}
+        end={
           <Button
             type="button"
             variant="ghost"
@@ -120,27 +123,43 @@ export function RepositoryRow({
           >
             Restore
           </Button>
-        ) : (
-          <>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label={`Settings for ${repo.full_name}`}
-              onClick={() => onOpenSettings(repo)}
-            >
-              Settings
-            </Button>
-            <ConfirmRemoveButton
-              label="Remove"
-              ariaLabel={`Remove ${repo.full_name}`}
-              title={`Remove ${repo.full_name}?`}
-              confirmLabel="Remove repository"
-              disabled={pending}
-              onConfirm={() => onToggle(repo)}
-            />
-          </>
-        )
+        }
+      />
+    );
+  }
+  return (
+    <SettingsRow
+      as="li"
+      nowrap
+      label={name}
+      meta={
+        repo.default_branch ? (
+          <span className="set-repos-branch" title="Default branch">
+            <GitBranch aria-hidden="true" />
+            <span className="truncate">{repo.default_branch}</span>
+          </span>
+        ) : undefined
+      }
+      end={
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Settings for ${repo.full_name}`}
+            onClick={() => onOpenSettings(repo)}
+          >
+            Settings
+          </Button>
+          <ConfirmRemoveButton
+            label="Remove"
+            ariaLabel={`Remove ${repo.full_name}`}
+            title={`Remove ${repo.full_name}?`}
+            confirmLabel="Remove repository"
+            disabled={pending}
+            onConfirm={() => onToggle(repo)}
+          />
+        </>
       }
     />
   );

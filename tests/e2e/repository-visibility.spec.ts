@@ -312,9 +312,11 @@ test("Show removed counts only the removed repositories the filters would show",
 }) => {
   await dashboard(page);
   await page.getByLabel("Owner", { exact: true }).selectOption("team");
-  await expect(page.getByRole("button", { name: /Show removed/ })).toHaveCount(
-    0
-  );
+  // The toggle stays in the toolbar (as the board draws it) but has nothing
+  // to show for this owner.
+  await expect(
+    page.getByRole("button", { name: "Show removed (0)" })
+  ).toBeDisabled();
   await page.getByLabel("Owner", { exact: true }).selectOption("alex");
   await expect(
     page.getByRole("button", { name: "Show removed (1)" })
