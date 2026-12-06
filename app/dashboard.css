@@ -990,6 +990,13 @@
      on the boards: its menu's entries live in the nav sheet, Settings and
      the command palette. */
   @media (width <= 1023px) {
+    /* The schema-drift notice (components/deployment-failure-notice.tsx) is
+       fixed to the viewport top; in the phone shell it sits 8px below the
+       chrome so the menu, title and page action stay usable while it shows. */
+    body:has(.app-shell) {
+      --app-drift-notice-top: calc(56px + 8px + env(safe-area-inset-top));
+    }
+
     .app-shell {
       grid-template-areas:
         "chrome"
