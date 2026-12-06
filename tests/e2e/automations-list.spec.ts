@@ -4,7 +4,9 @@ import {
   listFlow,
 } from "./helpers/automations-list-fixtures";
 import {
+  connectedUser,
   flowPayload,
+  flowRun,
   fulfillJson,
   setupWorkflowsPage,
 } from "./helpers/flows-pane-theme-fixtures";
@@ -204,7 +206,32 @@ test.describe("Automations list", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
+    // The viewer owns PR review, so the card names them as its owner.
+    const flows = automationsListFixture().map((flow) =>
+      flow.id === "flow-1" ? { ...flow, user_id: connectedUser.id } : flow
+    );
+    await setupWorkflowsPage(page, "dark", { flows });
+    const prRun = (id: string, number: number, title: string) => ({
+      ...flowRun,
+      id,
+      repo: { id: "repo-1", full_name: "acme/web" },
+      metadata: { pr_number: number, pr_title: title },
+    });
+    await page.route(/\/api\/flows\/flow-1\/runs\?limit=4$/, (route) =>
+      fulfillJson(route, {
+        runs: [
+          prRun("run-pr-1308", 1308, "bump next 16.4.1"),
+          {
+            ...flowRun,
+            id: "7c1e08b2aa",
+            source_type: "schedule",
+            metadata: null,
+          },
+          prRun("run-pr-1307", 1307, "fix flaky login test"),
+          prRun("run-pr-1306", 1306, "update readme"),
+        ],
+      })
+    );
     await page.goto("/alex/automations");
 
     // The first row the table draws is selected to start with.
@@ -234,9 +261,27 @@ test.describe("Automations list", () => {
     await expect(card).toContainText("HarnessMogplex");
     await expect(card).toContainText("ModelDefault from settings");
     await expect(card).toContainText("Average run~$0.42 / run");
-    await expect(
-      card.getByTestId("automation-detail-runs").locator(".app-list-row")
-    ).toHaveCount(1);
+    await expect.soft(card).toContainText("OwnerAlex");
+
+    // Runs name their pull request, or their source and a short id.
+    const runs = card.getByTestId("automation-detail-run");
+    await expect(runs).toHaveCount(4);
+    await expect
+      .soft(runs.nth(0))
+      .toContainText("acme/web#1308 bump next 16.4.1");
+    await expect.soft(runs.nth(1)).toContainText("Schedule · 7c1e08b");
+    // The card runs beside everything under the tabs, as on the board, so
+    // the whole card, Open editor included, fits a 1440 x 900 window.
+    const cardTop = (await card.boundingBox())?.y ?? 0;
+    const templatesTop =
+      (await page.getByTestId("automations-templates").boundingBox())?.y ?? 0;
+    expect.soft(cardTop).toBeLessThan(templatesTop);
+    const open = card.getByTestId("automation-detail-open");
+    await expect.soft(open).toBeInViewport({ ratio: 1 });
+    // In a shorter window the card overflows, and its foot stays on screen.
+    await page.setViewportSize({ width: 1440, height: 720 });
+    await expect.soft(open).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await expect(card.getByRole("link", { name: "View runs" })).toHaveAttribute(
       "href",
       /\/alex\/automations\/flow-1\?tab=runs|\/alex\/automations\/flow-1\/runs/

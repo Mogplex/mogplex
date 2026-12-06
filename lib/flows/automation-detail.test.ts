@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FlowGraph } from "@/lib/types";
 import {
   automationAgentRuntime,
+  automationRunLabel,
   automationRunsLast7d,
   formatAutomationAverageRun,
   formatAutomationRepositories,
@@ -92,5 +93,62 @@ describe("automationAgentRuntime", () => {
       harness: null,
       model: null,
     });
+  });
+});
+
+describe("automationRunLabel", () => {
+  const run = (
+    metadata: Record<string, unknown>,
+    extra: {
+      repo?: string | null;
+      source_type?: string;
+      source_kind?: "flow" | "manual_retry";
+    } = {}
+  ) => ({
+    id: "9f3a21c4e1b0",
+    repo: {
+      id: null,
+      full_name: extra.repo === undefined ? "acme/web" : extra.repo,
+    },
+    metadata,
+    source_type: extra.source_type ?? "pull_request.opened",
+    source_kind: extra.source_kind ?? ("flow" as const),
+  });
+
+  it("should name a pull request run by repo, number and title", () => {
+    expect(
+      automationRunLabel(run({ pr_number: 1308, pr_title: "bump next 16.4.1" }))
+    ).toBe("acme/web#1308 bump next 16.4.1");
+  });
+
+  it("should read the repo from the PR URL when the run has none", () => {
+    expect(
+      automationRunLabel(
+        run(
+          { pr_number: 7, pr_url: "https://github.com/acme/api/pull/7" },
+          { repo: null }
+        )
+      )
+    ).toBe("acme/api#7");
+  });
+
+  it("should use an issue's number and title", () => {
+    expect(
+      automationRunLabel(run({ issue_number: 42, issue_title: "Login loops" }))
+    ).toBe("acme/web#42 Login loops");
+  });
+
+  it("should fall back to the source in words and a short id without a PR", () => {
+    expect(automationRunLabel(run({}, { source_type: "schedule" }))).toBe(
+      "Schedule · 9f3a21c"
+    );
+    expect(
+      automationRunLabel(
+        run({}, { source_type: "schedule", source_kind: "manual_retry" })
+      )
+    ).toBe("Manual · 9f3a21c");
+    expect(automationRunLabel(run({}, { source_type: "slack.mention" }))).toBe(
+      "Slack mention · 9f3a21c"
+    );
   });
 });

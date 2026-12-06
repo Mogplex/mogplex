@@ -1,10 +1,15 @@
 import { flowAgentHarnessLabel } from "@/lib/flows/graph-helpers";
 import { formatRunClock } from "@/lib/flows/node-presentation";
 import { formatRunCostUsd } from "@/lib/flows/automation-list";
+import {
+  isRecord,
+  toOptionalTrimmedString,
+} from "@/lib/flows/run-presentation-parsing";
 import type {
   FlowAgentHarness,
   FlowGraph,
   FlowRunActivityDay,
+  FlowRunRecord,
 } from "@/lib/types";
 
 /** Runs in the seven-day window. */
@@ -75,4 +80,71 @@ export function automationAgentRuntime(graph: FlowGraph | null | undefined): {
         : `${harnesses.size} harnesses`,
     model: models.size === 1 ? [...models][0] : `${models.size} models`,
   };
+}
+
+const PULL_REQUEST_URL =
+  /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:pull|issues)\/\d+/;
+
+const RUN_SOURCE_WORDS: Record<string, string> = {
+  schedule: "Schedule",
+  cron: "Schedule",
+  api: "API",
+  manual: "Manual",
+  manual_retry: "Manual",
+  test: "Manual",
+  push: "Push",
+  webhook: "Webhook",
+  flow: "Run",
+};
+
+function positiveInteger(value: unknown): number | null {
+  const number = typeof value === "number" ? value : Number(value);
+  return Number.isInteger(number) && number > 0 ? number : null;
+}
+
+function runSourceWords(
+  run: Pick<FlowRunRecord, "source_type" | "source_kind">
+): string {
+  if (run.source_kind === "manual_retry") return "Manual";
+  const sourceType = run.source_type.trim().toLowerCase();
+  const known = RUN_SOURCE_WORDS[sourceType];
+  if (known) return known;
+  const words = sourceType.replaceAll(/[._]/g, " ");
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Run";
+}
+
+function runRepoName(
+  run: Pick<FlowRunRecord, "repo">,
+  metadata: Record<string, unknown>
+): string | null {
+  return (
+    toOptionalTrimmedString(run.repo?.full_name) ??
+    toOptionalTrimmedString(metadata.pr_url)?.match(PULL_REQUEST_URL)?.[1] ??
+    null
+  );
+}
+
+/**
+ * One line naming what a run worked on, as the automations-list card shows
+ * it: `acme/web#1308 bump next 16.4.1` for a pull request or issue, else its
+ * source in words and a short id (`Schedule · 9f3a21c`).
+ */
+export function automationRunLabel(
+  run: Pick<
+    FlowRunRecord,
+    "id" | "repo" | "metadata" | "source_type" | "source_kind"
+  >
+): string {
+  const metadata = isRecord(run.metadata) ? run.metadata : {};
+  const number =
+    positiveInteger(metadata.pr_number) ??
+    positiveInteger(metadata.issue_number);
+  const repo = runRepoName(run, metadata);
+  if (number === null || !repo) {
+    return `${runSourceWords(run)} · ${run.id.slice(0, 7)}`;
+  }
+  const title =
+    toOptionalTrimmedString(metadata.pr_title) ??
+    toOptionalTrimmedString(metadata.issue_title);
+  return title ? `${repo}#${number} ${title}` : `${repo}#${number}`;
 }
