@@ -316,34 +316,34 @@
   }
 }
 
-/* MogplexFace: pupils are painted in the background color so they read as
-   dark filled eyes against the mark, whatever the current foreground color
-   is. Two nested groups keep transforms from clobbering each other — the
-   outer `-pupils` group owns gaze (translate), the inner `-lids` group owns
-   hatch/blink/squint (scale). Moods are driven by `data-mood` on the svg. */
+/* MogplexFace: the eyes are painted in the background color on top of the
+   solid body, so they read as the mark's cut-outs whatever the foreground
+   color is. The geometry is the mark's cell grid, so every move is a whole
+   cell (1px here is one cell of the view box) and every keyframe steps
+   instead of easing, to keep the pixel art crisp. Two nested groups keep
+   transforms apart: the outer `-pupils` group owns gaze (translate), the
+   inner `-lids` group owns the hatch (scale). Blinks and squints swap
+   between the open, wide and shut eye shapes. Moods come from `data-mood`. */
+/* Idle gaze: ahead, left, right, down, ahead. */
 @keyframes mogplex-look {
   0%,
-  14% {
-    transform: translate(0, 0);
-  }
-  24%,
-  34% {
-    transform: translate(-0.9px, 0.2px);
-  }
-  44%,
-  54% {
-    transform: translate(0.9px, -0.3px);
-  }
-  64%,
-  74% {
-    transform: translate(0, 0.7px);
-  }
-  84%,
   100% {
     transform: translate(0, 0);
   }
+  24% {
+    transform: translate(-1px, 0);
+  }
+  44% {
+    transform: translate(1px, 0);
+  }
+  64% {
+    transform: translate(0, 1px);
+  }
+  84% {
+    transform: translate(0, 0);
+  }
 }
-/* Pupils pop in with an overshoot when the face mounts — the "spawn" beat. */
+/* Eyes pop in with an overshoot when the face mounts — the "spawn" beat. */
 @keyframes mogplex-hatch {
   0% {
     transform: scale(0);
@@ -355,37 +355,57 @@
     transform: scale(1);
   }
 }
-/* One quick blink per cycle; eyes held open the rest of the time. */
-@keyframes mogplex-blink {
+/* One 22.4s cycle holds four blinks, 5.6s apart, each 0.5% (112ms) long.
+   The eyes widen behind the first blink and return behind the second, so
+   the swap reads as a wink, not a glitch. */
+@keyframes mogplex-eyes-open {
   0%,
-  91%,
-  97%,
+  48.75%,
+  73.75%,
+  98.75%,
   100% {
-    transform: scaleY(1);
+    opacity: 1;
   }
-  93%,
-  95% {
-    transform: scaleY(0.12);
+  23.25%,
+  73.25%,
+  98.25% {
+    opacity: 0;
   }
 }
-/* Thinking: eyes scan side to side faster than the idle drift… */
+@keyframes mogplex-eyes-wide {
+  0%,
+  48.25%,
+  100% {
+    opacity: 0;
+  }
+  23.75% {
+    opacity: 1;
+  }
+}
+@keyframes mogplex-eyes-shut {
+  0%,
+  23.75%,
+  48.75%,
+  73.75%,
+  98.75%,
+  100% {
+    opacity: 0;
+  }
+  23.25%,
+  48.25%,
+  73.25%,
+  98.25% {
+    opacity: 1;
+  }
+}
+/* Thinking: the eyes scan one cell each way, faster than the idle drift… */
 @keyframes mogplex-scan {
   0%,
   100% {
-    transform: translate(-0.7px, 0.15px);
+    transform: translate(-1px, 0);
   }
   50% {
-    transform: translate(0.7px, 0.15px);
-  }
-}
-/* …while held in a concentrating squint that pulses slightly… */
-@keyframes mogplex-squint {
-  0%,
-  100% {
-    transform: scaleY(0.5);
-  }
-  50% {
-    transform: scaleY(0.38);
+    transform: translate(1px, 0);
   }
 }
 /* …and the whole mark bobs like it's mid-effort. */
@@ -398,110 +418,58 @@
     transform: translateY(-4%);
   }
 }
-/* Pupils occasionally shape-shift: triangle → circle → triangle → square.
-   The cycle is four blink periods (4 × 5.6s) on the same 0.9s delay, and
-   every swap percent sits at a blink midpoint (23.5% + 25% steps) so the
-   change happens behind closed lids and reads as a wink, not a glitch. */
-@keyframes mogplex-shape-tri {
-  0%,
-  23.5%,
-  48.51%,
-  73.5%,
-  98.51%,
-  100% {
-    opacity: 1;
-  }
-  23.51%,
-  48.5%,
-  73.51%,
-  98.5% {
-    opacity: 0;
-  }
-}
-@keyframes mogplex-shape-circle {
-  0%,
-  23.5%,
-  48.51%,
-  100% {
-    opacity: 0;
-  }
-  23.51%,
-  48.5% {
-    opacity: 1;
-  }
-}
-@keyframes mogplex-shape-square {
-  0%,
-  73.5%,
-  98.51%,
-  100% {
-    opacity: 0;
-  }
-  73.51%,
-  98.5% {
-    opacity: 1;
-  }
-}
 .mogplex-face-pupils {
   fill: var(--background, Canvas);
-  animation: mogplex-look 7s ease-in-out infinite;
+  animation: mogplex-look 7s step-end infinite;
   transform-box: fill-box;
 }
-.mogplex-eyes-circle,
-.mogplex-eyes-square {
-  opacity: 0;
-}
-.mogplex-eyes-tri {
-  animation: mogplex-shape-tri 22.4s linear 0.9s infinite;
-}
-.mogplex-eyes-circle {
-  animation: mogplex-shape-circle 22.4s linear 0.9s infinite;
-}
-.mogplex-eyes-square {
-  animation: mogplex-shape-square 22.4s linear 0.9s infinite;
-}
 .mogplex-face-lids {
-  /* Blink starts after the hatch settles; both animate transform on this
-     group, so the delayed infinite blink takes over once it begins. */
-  animation:
-    mogplex-hatch 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    mogplex-blink 5.6s ease-in-out 0.9s infinite;
+  animation: mogplex-hatch 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   transform-box: fill-box;
   transform-origin: center;
 }
-/* Listening (user is typing): gaze drops to the input and holds; the blink
-   cycle keeps running so the face stays alive. */
+.mogplex-eyes-open {
+  animation: mogplex-eyes-open 22.4s step-end 0.9s infinite;
+}
+.mogplex-eyes-wide,
+.mogplex-eyes-shut {
+  opacity: 0;
+}
+.mogplex-eyes-wide {
+  animation: mogplex-eyes-wide 22.4s step-end 0.9s infinite;
+}
+.mogplex-eyes-shut {
+  animation: mogplex-eyes-shut 22.4s step-end 0.9s infinite;
+}
+/* Listening (user is typing): gaze drops one cell to the input and holds;
+   the blink cycle keeps running so the face stays alive. */
 .mogplex-face[data-mood="listening"] .mogplex-face-pupils {
   animation: none;
-  transform: translate(0, 0.55px);
+  transform: translate(0, 1px);
 }
+/* Thinking: a held squint (the shut row) that scans, while the mark bobs. */
 .mogplex-face[data-mood="thinking"] {
   animation: mogplex-bob 1.4s ease-in-out infinite;
 }
 .mogplex-face[data-mood="thinking"] .mogplex-face-pupils {
-  animation: mogplex-scan 1.6s ease-in-out infinite;
+  animation: mogplex-scan 1.6s step-end infinite;
 }
-.mogplex-face[data-mood="thinking"] .mogplex-face-lids {
-  animation: mogplex-squint 1.6s ease-in-out infinite;
-}
-/* Thinking squints instead of blinking, so there's no closed-lid moment to
-   hide a swap behind — pin the triangles while concentrating. */
-.mogplex-face[data-mood="thinking"] .mogplex-eyes-tri {
-  animation: none;
-  opacity: 1;
-}
-.mogplex-face[data-mood="thinking"] .mogplex-eyes-circle,
-.mogplex-face[data-mood="thinking"] .mogplex-eyes-square {
+.mogplex-face[data-mood="thinking"] .mogplex-eyes-open,
+.mogplex-face[data-mood="thinking"] .mogplex-eyes-wide {
   animation: none;
   opacity: 0;
+}
+.mogplex-face[data-mood="thinking"] .mogplex-eyes-shut {
+  animation: none;
+  opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .mogplex-face,
   .mogplex-face-pupils,
   .mogplex-face-lids,
-  .mogplex-eyes-tri,
-  .mogplex-eyes-circle,
-  .mogplex-eyes-square {
+  .mogplex-eyes-open,
+  .mogplex-eyes-wide,
+  .mogplex-eyes-shut {
     animation: none !important;
   }
   .mogplex-face[data-mood="listening"] .mogplex-face-pupils {
