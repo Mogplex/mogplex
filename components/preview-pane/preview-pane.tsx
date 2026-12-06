@@ -1,14 +1,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { CursorPointer } from "iconoir-react";
+import { useState } from "react";
 import { useSandboxStore } from "@/hooks/use-sandbox";
 import { resolveSandboxLaunchIntentFromUiState } from "@/lib/sandbox/launch-intent";
 import { ensureSessionSandboxBinding } from "@/hooks/session-retarget";
 import { useSandboxLaunchActions } from "@/components/sandbox-launch-provider";
 import type { Repo } from "@/lib/types";
 import type { PreviewPaneProps } from "./types";
-import { formatPreviewToolbarStatus } from "./utils";
+import {
+  PreviewFooter,
+  PreviewHead,
+  PreviewUrlRow,
+  type PreviewDevice,
+} from "./preview-chrome";
 import { StatusOverlay } from "./status-overlay";
 import { GrabOverlay } from "./grab-overlay";
 import { FeedbackForm } from "./feedback-form";
@@ -75,91 +80,54 @@ export function PreviewPane(props: PreviewPaneProps) {
   } = usePreviewPane(props);
 
   const { launchRepoSandbox } = useSandboxLaunchActions();
+  const [device, setDevice] = useState<PreviewDevice>("desktop");
+  const tabs = [
+    { id: "preview" as const, label: "Preview" },
+    ...(sandboxId && !props.hideCodeTab ? [{ id: "code" as const, label: "Code" }] : []),
+    ...(sandboxRecordId ? [{ id: "health" as const, label: "Health" }] : []),
+  ];
   const stopSandbox = useSandboxStore((s) => s.stop);
 
   return (
     <div className="flex h-full flex-col">
-      {/* Tab bar + toolbar */}
-      <div className="border-border-dim flex h-7 items-center gap-1 border-b px-2 text-[10px]">
-        <button
-          onClick={() => handleTabChange("preview")}
-          className={`rounded px-2 py-0.5 font-mono transition-colors ${
-            activeTab === "preview"
-              ? "bg-muted text-foreground"
-              : "text-muted-foreground hover:text-secondary-foreground hover:bg-muted"
-          }`}
-        >
-          Preview
-        </button>
-        {sandboxId && !props.hideCodeTab && (
+      <PreviewHead
+        tabs={tabs}
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        device={device}
+        onDeviceChange={setDevice}
+      >
+        {activeTab === "code" && activeFile ? (
+          <span className="text-muted-foreground max-w-[200px] truncate font-mono text-xs">
+            {activeFile}
+          </span>
+        ) : null}
+        {activeTab === "code" && props.onPopOut ? (
           <button
-            onClick={() => handleTabChange("code")}
-            className={`rounded px-2 py-0.5 font-mono transition-colors ${
-              activeTab === "code"
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:text-secondary-foreground hover:bg-muted"
-            }`}
+            type="button"
+            onClick={handlePopOut}
+            className="text-muted-foreground hover:text-foreground hover:bg-muted rounded px-1.5 py-0.5 text-xs transition-colors"
+            title="Pop out into separate panes"
           >
-            Code
+            Pop out
           </button>
-        )}
-        {sandboxRecordId && (
-          <button
-            onClick={() => handleTabChange("health")}
-            className={`rounded px-2 py-0.5 font-mono transition-colors ${
-              activeTab === "health"
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:text-secondary-foreground hover:bg-muted"
-            }`}
-          >
-            Health
-          </button>
-        )}
-
-        <div className="flex-1" />
-
-        {/* Preview tab toolbar */}
-        {activeTab === "preview" && (
-          <PreviewToolbar
-            isRunning={isRunning}
-            isPaused={isPaused}
-            grabMode={grabMode}
-            previewUrl={previewUrl}
-            overlayStatus={overlayStatus}
-            sandboxRecord={sandboxRecord}
-            onPause={handlePause}
-            onResume={handleResume}
-            onStop={handleStop}
-            onToggleGrab={handleToggleGrab}
-            onRefresh={handleRefresh}
-          />
-        )}
-
-        {/* Code tab toolbar */}
-        {activeTab === "code" && (
-          <>
-            {activeFile && (
-              <span className="text-muted-foreground max-w-[200px] truncate font-mono">
-                {activeFile}
-              </span>
-            )}
-            {props.onPopOut && (
-              <button
-                onClick={handlePopOut}
-                className="text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors"
-                title="Pop out into separate panes"
-              >
-                ⧉ Pop out
-              </button>
-            )}
-          </>
-        )}
-      </div>
+        ) : null}
+      </PreviewHead>
+      {activeTab === "preview" ? (
+        <PreviewUrlRow
+          isRunning={isRunning}
+          previewUrl={previewUrl}
+          overlayStatus={overlayStatus}
+          onRefresh={handleRefresh}
+        />
+      ) : null}
 
       {/* Preview content */}
       {activeTab === "preview" && (
+        <div className="preview-stage-shell">
         <div
-          className="relative flex-1 overflow-hidden"
+          className="preview-frame"
+          data-device={device}
           data-testid="preview-stage"
         >
           {previewUrl && overlayStatus !== "paused" && overlayStatus !== "stopped" ? (
@@ -265,7 +233,20 @@ export function PreviewPane(props: PreviewPaneProps) {
             />
           )}
         </div>
+        </div>
       )}
+      {activeTab === "preview" ? (
+        <PreviewFooter
+          isRunning={isRunning}
+          isPaused={isPaused}
+          persistent={Boolean(sandboxRecord?.runtime_summary.persistent)}
+          grabMode={grabMode}
+          onPause={handlePause}
+          onResume={handleResume}
+          onStop={handleStop}
+          onToggleGrab={handleToggleGrab}
+        />
+      ) : null}
 
       {/* Code content */}
       {activeTab === "code" && sandboxId && (
@@ -330,166 +311,5 @@ export function PreviewPane(props: PreviewPaneProps) {
         </div>
       )}
     </div>
-  );
-}
-
-function PreviewToolbar({
-  isRunning,
-  isPaused,
-  grabMode,
-  previewUrl,
-  overlayStatus,
-  sandboxRecord,
-  onPause,
-  onResume,
-  onStop,
-  onToggleGrab,
-  onRefresh,
-}: {
-  isRunning: boolean;
-  isPaused: boolean;
-  grabMode: boolean;
-  previewUrl?: string;
-  overlayStatus: string;
-  sandboxRecord: {
-    runtime_summary: { persistent?: boolean | null };
-  } | null;
-  onPause: () => Promise<void>;
-  onResume: () => Promise<void>;
-  onStop: () => Promise<void>;
-  onToggleGrab: () => void;
-  onRefresh: () => void;
-}) {
-  return (
-    <>
-      {isRunning && previewUrl ? (
-        <a
-          href={previewUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary max-w-[200px] truncate hover:underline"
-        >
-          {previewUrl}
-        </a>
-      ) : (
-        <span className="text-muted-foreground truncate">
-          {formatPreviewToolbarStatus(overlayStatus as Parameters<typeof formatPreviewToolbarStatus>[0])}
-        </span>
-      )}
-      {sandboxRecord?.runtime_summary.persistent && (
-        <span
-          data-testid="preview-persistent-badge"
-          className="text-muted-foreground/80 border-border/50 rounded-sm border px-1.5 py-[1px] font-mono text-[9px] tracking-wide uppercase"
-          title="Pause saves this development environment so you can resume it later."
-        >
-          Persistent
-        </span>
-      )}
-      {isRunning && (
-        <button
-          onClick={() => {
-            void onPause();
-          }}
-          data-testid="preview-pause-button"
-          className="text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors"
-          title={
-            sandboxRecord?.runtime_summary.persistent
-              ? "Pause sandbox — state is auto-saved; Resume picks up where you left off"
-              : "Pause sandbox — snapshot state and stop the VM"
-          }
-        >
-          <svg
-            className="h-3 w-3"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect x="6" y="4" width="4" height="16" rx="1" />
-            <rect x="14" y="4" width="4" height="16" rx="1" />
-          </svg>
-          <span>Pause</span>
-        </button>
-      )}
-      {isPaused && (
-        <button
-          onClick={() => {
-            void onResume();
-          }}
-          data-testid="preview-resume-button"
-          className="text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors"
-          title="Resume sandbox from saved snapshot"
-        >
-          <svg
-            className="h-3 w-3"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          >
-            <polygon points="6 4 20 12 6 20" />
-          </svg>
-          <span>Resume</span>
-        </button>
-      )}
-      {(isRunning || isPaused) && (
-        <button
-          onClick={() => {
-            void onStop();
-          }}
-          data-testid="preview-stop-button"
-          className="text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors"
-          title="Stop sandbox — destroy the VM (state not preserved)"
-        >
-          <svg
-            className="h-3 w-3"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          >
-            <rect x="6" y="6" width="12" height="12" rx="1" />
-          </svg>
-          <span>Stop</span>
-        </button>
-      )}
-      <button
-        onClick={onToggleGrab}
-        data-testid="preview-grab-button"
-        className={`flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors ${
-          grabMode
-            ? "bg-blue-400/10 text-blue-400"
-            : isRunning
-              ? "text-muted-foreground hover:text-foreground hover:bg-muted"
-              : "text-muted-foreground/40 cursor-not-allowed"
-        }`}
-        disabled={!isRunning}
-        title="Grab region to send feedback to agent"
-      >
-        <CursorPointer className="h-3 w-3" />
-        <span>Grab</span>
-      </button>
-      <button
-        onClick={onRefresh}
-        className={`${isRunning ? "text-muted-foreground hover:text-foreground" : "text-muted-foreground/40 cursor-not-allowed"}`}
-        disabled={!isRunning}
-      >
-        ↻
-      </button>
-      {previewUrl && (
-        <a
-          href={previewUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${isRunning ? "text-muted-foreground hover:text-foreground" : "text-muted-foreground/40 pointer-events-none"}`}
-        >
-          ↗
-        </a>
-      )}
-    </>
   );
 }
