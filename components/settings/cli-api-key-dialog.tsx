@@ -86,7 +86,7 @@ export function CliApiKeyDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="lg:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>Generate Mogplex key</DialogTitle>
           <DialogDescription>

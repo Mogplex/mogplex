@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react"
 import { Button } from "@/components/ui/button"
-import { usePhoneStatusBarOptOut, useShellChromeOverride } from "@/hooks/use-shell-chrome"
+import { useShellChromeOverride } from "@/hooks/use-shell-chrome"
 import { automationLifecycle } from "@/lib/flows/automation-list"
 import type { EditorHeaderProps } from "./editor-toolbar"
 import { EditorSaveState, EditorVersionMenu } from "./editor-header-status"
@@ -46,7 +46,6 @@ export function PhoneEditorHeader({ headerRef, ...props }: EditorHeaderProps) {
   )
   // The live draft name, as the desktop breadcrumb shows it.
   useShellChromeOverride(props.draftName || selectedFlow.name, publish)
-  usePhoneStatusBarOptOut()
 
   return (
     <div ref={headerRef} data-testid="flow-editor-header" className="flows-phone-header">

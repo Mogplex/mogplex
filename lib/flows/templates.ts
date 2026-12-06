@@ -19,7 +19,8 @@ export type FlowStarterTemplate = {
   id: FlowStarterTemplateId;
   name: string;
   description: string;
-  trigger: string;
+  /** The event its start node listens for; pickers name it with `eventLabel`. */
+  event: TriggerEvent;
 };
 
 /**
@@ -32,25 +33,25 @@ export const FLOW_STARTER_TEMPLATES: readonly FlowStarterTemplate[] = [
     id: "pr-review",
     name: "PR review",
     description: "Review every new pull request and post the findings.",
-    trigger: "PR opened",
+    event: "pr_opened",
   },
   {
     id: "dependabot-autopilot",
     name: "Dependabot triage",
     description: "Pick up new Dependabot alerts and work out the fix.",
-    trigger: "Dependabot alert",
+    event: "dependabot_alert",
   },
   {
     id: "issue-triage",
     name: "Issue triage",
     description: "Read each new issue and recommend the next step.",
-    trigger: "Issue opened",
+    event: "issue_opened",
   },
   {
     id: "blank",
     name: "Blank canvas",
     description: "A trigger and one agent to build on.",
-    trigger: "@mention",
+    event: "mention",
   },
 ] as const;
 
@@ -308,14 +309,14 @@ export function buildFlowStarterTemplateGraph(input: {
   switch (input.templateId) {
     case "pr-review":
       return createStarterGraph({
-        event: "pr_opened",
+        event: getFlowStarterTemplate("pr-review").event,
         agentId: input.agentId,
         agentName: input.agentName,
         modelId: input.modelId,
       });
     case "dependabot-autopilot":
       return createStarterGraph({
-        event: "dependabot_alert",
+        event: getFlowStarterTemplate("dependabot-autopilot").event,
         startData: {
           dependabotAlertActions: ["created"],
         },
@@ -328,14 +329,14 @@ export function buildFlowStarterTemplateGraph(input: {
       });
     case "issue-triage":
       return createStarterGraph({
-        event: "issue_opened",
+        event: getFlowStarterTemplate("issue-triage").event,
         agentId: input.agentId,
         agentName: input.agentName,
         modelId: input.modelId,
       });
     case "blank":
       return createStarterGraph({
-        event: "mention",
+        event: getFlowStarterTemplate("blank").event,
         agentId: input.agentId,
         agentName: input.agentName,
         modelId: input.modelId,

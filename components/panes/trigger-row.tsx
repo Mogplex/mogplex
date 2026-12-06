@@ -5,8 +5,7 @@ import { Chip } from "@/components/kit/controls";
 import { StatusIcon } from "@/components/kit/status-icon";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { runOutcomeIcon } from "@/lib/flows/automation-list";
-import { activityCounts, lastRunWords } from "@/lib/flows/run-words";
+import { activityCounts, lastRunWords, runRowStatus } from "@/lib/flows/run-words";
 import type { TriggerWithAgent } from "./triggers-pane-types";
 import { EVENT_BADGES } from "./triggers-pane-types";
 
@@ -32,13 +31,7 @@ export function TriggerRow({
 }: TriggerRowProps) {
   const badge = EVENT_BADGES[trigger.event];
   const agentName = trigger.agents?.name || "Unknown agent";
-  const outcome = runOutcomeIcon(trigger.last_run_status);
-  // A healthy last run with failures earlier in the day still warns.
-  const icon = !trigger.enabled
-    ? "paused"
-    : outcome === "done" && (trigger.failed_24h || trigger.suppressed_24h)
-      ? "warn"
-      : outcome;
+  const status = runRowStatus({ enabled: trigger.enabled, status: trigger.last_run_status, counts: trigger });
   const pressure = trigger.last_pressure_reason ? `Pressure: ${trigger.last_pressure_reason}` : null;
   const detail = [badge.label, lastRunWords(trigger.last_run_status, trigger.last_run_started_at), ...activityCounts(trigger), ...(pressure ? [pressure] : [])].join(" · ");
 
@@ -46,8 +39,8 @@ export function TriggerRow({
     <div data-testid="trigger-row" className="app-list-row app-list-row--tall">
       <span className="app-list-row-lead">
         <StatusIcon
-          state={icon}
-          label={trigger.enabled ? `Last run ${trigger.last_run_status ?? "none"}` : "Disabled"}
+          state={status.state}
+          label={status.label}
           data-testid="trigger-status"
         />
       </span>

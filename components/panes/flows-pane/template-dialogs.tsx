@@ -44,7 +44,7 @@ export function SaveTemplateDialog({
       <DialogContent
         layout="custom"
         data-testid="flow-save-template-dialog"
-        className="overflow-hidden border-border bg-popover p-0 shadow-2xl sm:max-w-md"
+        className="overflow-hidden border-border bg-popover p-0 shadow-2xl lg:max-w-md"
       >
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
           <div className="mb-1 text-xs text-[var(--text-3)]">
@@ -170,7 +170,7 @@ export function DeleteTemplateDialog({
       }}
     >
       <DialogContent
-        layout="custom" className="overflow-hidden border-border bg-popover p-0 shadow-2xl sm:max-w-sm">
+        layout="custom" className="overflow-hidden border-border bg-popover p-0 shadow-2xl lg:max-w-sm">
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
           <div className="mb-1 text-xs text-[var(--bad)]">
             Delete template

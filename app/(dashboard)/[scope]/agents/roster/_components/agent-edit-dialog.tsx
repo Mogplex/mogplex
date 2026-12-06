@@ -35,7 +35,7 @@ const NEW_CATEGORY_SENTINEL = "__new_category__";
 // (or the 64px one the user collapsed to). The kit makes it a full-screen
 // sheet below 1024px.
 const DIALOG_CLASS =
-  "sm:w-[calc(100%-48px)] sm:max-w-[960px] sm:max-h-[calc(100dvh-48px)] lg:left-[calc(50%+32px)] lg:w-[min(960px,calc(100%-112px))] xl:left-[calc(50%+122px)] xl:w-[min(960px,calc(100%-292px))] [:root:has(.app-sidebar[data-compact=true])_&]:xl:left-[calc(50%+32px)] [:root:has(.app-sidebar[data-compact=true])_&]:xl:w-[min(960px,calc(100%-112px))]";
+  "lg:max-w-[960px] lg:max-h-[calc(100dvh-48px)] lg:left-[calc(50%+32px)] lg:w-[min(960px,calc(100%-112px))] xl:left-[calc(50%+122px)] xl:w-[min(960px,calc(100%-292px))] [:root:has(.app-sidebar[data-compact=true])_&]:xl:left-[calc(50%+32px)] [:root:has(.app-sidebar[data-compact=true])_&]:xl:w-[min(960px,calc(100%-112px))]";
 
 const SELECT_CLASS =
   "h-10 w-full appearance-none truncate rounded-lg border-0 bg-input pr-8 pl-2.5 text-sm text-foreground shadow-[inset_0_0_0_1px_var(--line)] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring lg:h-8";

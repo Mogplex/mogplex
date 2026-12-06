@@ -55,7 +55,7 @@ export function TopBarPromptDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)] sm:max-w-md">
+      <DialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)] lg:max-w-md">
         <DialogHeader>
           <DialogTitle>{meta?.title ?? ""}</DialogTitle>
         </DialogHeader>

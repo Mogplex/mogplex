@@ -18,6 +18,8 @@ import {
 } from "@/components/kit/data-table"
 import { EmptyState } from "@/components/kit/empty-state"
 import {
+  ACTIVE_SANDBOX_STATUSES,
+  isActiveSandboxStatus,
   SANDBOX_COLUMNS,
   SandboxRow,
   type SandboxRowActions,
@@ -36,7 +38,6 @@ import {
 import type { SandboxRecord } from "@/lib/types"
 
 type StatusFilter = "active" | "all"
-const ACTIVE_STATUSES = new Set(["running", "creating", "installing"])
 type LoadState = "loading" | "loaded" | "failed"
 
 const STATUS_OPTIONS: Array<{ value: StatusFilter; label: string }> = [
@@ -44,17 +45,10 @@ const STATUS_OPTIONS: Array<{ value: StatusFilter; label: string }> = [
   { value: "all", label: "All" },
 ]
 
+/** Live and pending sandboxes first, in `ACTIVE_SANDBOX_STATUSES` order. */
 function rankRuntimeStatus(value: string | null) {
-  switch (value) {
-    case "running":
-      return 0
-    case "installing":
-      return 1
-    case "creating":
-      return 2
-    default:
-      return 3
-  }
+  const index = (ACTIVE_SANDBOX_STATUSES as readonly string[]).indexOf(value ?? "")
+  return index === -1 ? ACTIVE_SANDBOX_STATUSES.length : index
 }
 
 // Compare on a precomputed runtimeStatus so Array.sort does not re-run the
@@ -140,7 +134,7 @@ export default function SandboxManagementPage() {
       .sort(compareRankedSandboxes)
   }, [repoMap, sandboxesById, search])
   const activeSandboxes = useMemo(
-    () => searchedSandboxes.filter(({ runtimeStatus }) => ACTIVE_STATUSES.has(runtimeStatus ?? "")),
+    () => searchedSandboxes.filter(({ runtimeStatus }) => isActiveSandboxStatus(runtimeStatus)),
     [searchedSandboxes]
   )
   const filteredSandboxes = useMemo(

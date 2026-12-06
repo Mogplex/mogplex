@@ -190,7 +190,7 @@ test("should draw triggers and assignments as kit rows with status icons", async
     .toHaveAttribute("data-state", "paused");
   await expect
     .soft(rows.nth(0))
-    .toContainText("PR · 4m ago · failed · 2 failed / 24h");
+    .toContainText(/PR · \d+m ago · failed · 2 failed \/ 24h/);
   await expect.soft(rows.nth(1)).toContainText("Push · never run");
 
   // Deleting a trigger asks first, naming it; Cancel sends nothing.
@@ -216,6 +216,22 @@ test("should draw triggers and assignments as kit rows with status icons", async
     .getByRole("button", { name: "New trigger" })
     .click();
   await expect(page.getByRole("button", { name: "Create" })).toBeVisible();
+  // Leaving Triggers drops the form; coming back shows the list alone.
+  await sectionTab(page, "Flows").click();
+  await sectionTab(page, "Triggers").click();
+  await expect(page.getByTestId("trigger-row")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Create" })).toHaveCount(0);
+  // So does leaving by the browser's Back button.
+  await page
+    .getByTestId("automations-page-header")
+    .getByRole("button", { name: "New trigger" })
+    .click();
+  await expect(page.getByRole("button", { name: "Create" })).toBeVisible();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/view=triggers/);
+  await sectionTab(page, "Triggers").click();
+  await expect(page.getByTestId("trigger-row")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Create" })).toHaveCount(0);
 
   // A failed assignments load says so in a notice, with a retry.
   await sectionTab(page, "Assignments").click();

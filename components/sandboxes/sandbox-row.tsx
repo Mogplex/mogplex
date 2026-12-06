@@ -23,6 +23,17 @@ import {
 import type { Repo, SandboxRecord } from "@/lib/types"
 import "./sandboxes.css"
 
+/**
+ * Runtime statuses that count as live or pending, in display order: they
+ * make up the "Live + pending" filter, sort first, and can be stopped.
+ */
+export const ACTIVE_SANDBOX_STATUSES = ["running", "installing", "creating"] as const
+
+/** Whether a runtime status is live or pending. */
+export function isActiveSandboxStatus(status: string | null | undefined) {
+  return (ACTIVE_SANDBOX_STATUSES as readonly string[]).includes(status ?? "")
+}
+
 /** Columns come from `sandboxes.css`, which drops Last active below 1280. */
 export const SANDBOX_COLUMNS = "var(--sbx-cols)"
 
@@ -96,7 +107,7 @@ export function SandboxRow({
     launchFailed && currentError?.toLowerCase().includes("git clone failed")
       ? "The repository could not be cloned for this launch."
       : currentError
-  const canStop = ["running", "creating", "installing"].includes(runtimeStatus ?? "")
+  const canStop = isActiveSandboxStatus(runtimeStatus)
   // The workspace path matters only when the sandbox runs at a subdirectory.
   const sandboxPath = resolveSandboxRootDirectory(sandbox, repo)
   const repoName = repo?.full_name || sandbox.repo_id
@@ -116,6 +127,8 @@ export function SandboxRow({
               href,
               linkLabel: `Open workspace for ${name}`,
               onClick: (event) => {
+                // A modified click opens the URL in a new tab or window, as links do.
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                 event.preventDefault()
                 actions.openWorkspace(sandbox)
               },
@@ -124,7 +137,8 @@ export function SandboxRow({
       }
     >
       <DataCell variant="lead">
-        <StatusIcon state={sandboxStatusIcon(uiState)} label={statusLabel} data-testid="sandbox-status" />
+        {/* Decorative: the status text is visible beside it on rows and cards. */}
+        <StatusIcon state={sandboxStatusIcon(uiState)} data-testid="sandbox-status" />
       </DataCell>
       <DataCell variant="main" title={details}>
         <span className="flex-none">{repoName}</span>

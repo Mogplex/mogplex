@@ -1,3 +1,7 @@
+import {
+  runOutcomeIcon,
+  type AutomationRowIcon,
+} from "@/lib/flows/automation-list";
 import { timeAgo } from "@/lib/observability/formatters";
 
 /** Counters a trigger or assignment row may carry about its recent runs. */
@@ -32,4 +36,28 @@ export function lastRunWords(
   const word = status === "success" ? "ok" : status;
   if (!startedAt) return word ?? "never run";
   return `${timeAgo(startedAt)} · ${word ?? "queued"}`;
+}
+
+/**
+ * The status glyph and its spoken name for a trigger or assignment row:
+ * paused while disabled, otherwise the latest run's outcome, except that a
+ * healthy last run with failures in the last 24 hours warns.
+ */
+export function runRowStatus(input: {
+  enabled: boolean;
+  status: string | null | undefined;
+  counts: RunActivityCounts;
+}): { state: AutomationRowIcon; label: string } {
+  if (!input.enabled) return { state: "paused", label: "Disabled" };
+  const outcome = runOutcomeIcon(input.status);
+  if (
+    outcome === "done" &&
+    (input.counts.failed_24h || input.counts.suppressed_24h)
+  ) {
+    return { state: "warn", label: "Last run ok, failures in the last 24h" };
+  }
+  return {
+    state: outcome,
+    label: `Last run ${input.status === "success" ? "ok" : (input.status ?? "none")}`,
+  };
 }

@@ -65,7 +65,7 @@ export function McpServerDialog(props: McpServerDialogProps) {
   return (
     <Dialog open={props.open} onOpenChange={props.onClose}>
       <DialogContent
-        className="sm:max-w-[720px]"
+        className="lg:max-w-[720px]"
         // Radix selects the first field's text on open; an edit opens on the
         // dialog itself, so nothing is selected and a phone keeps its keyboard
         // down until a field is chosen.

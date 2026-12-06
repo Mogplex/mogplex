@@ -11,8 +11,7 @@ import { useActionDialog } from "@/components/action-dialog-provider"
 import { EmptyState } from "@/components/kit/empty-state"
 import { SettingsNote } from "@/components/kit/settings"
 import { StatusIcon } from "@/components/kit/status-icon"
-import { runOutcomeIcon } from "@/lib/flows/automation-list"
-import { activityCounts, lastRunWords } from "@/lib/flows/run-words"
+import { activityCounts, lastRunWords, runRowStatus } from "@/lib/flows/run-words"
 import { Button } from "@/components/ui/button"
 import { SkeletonList } from "@/components/skeleton-list"
 import { scopedHref } from "@/lib/scoped-href"
@@ -137,10 +136,7 @@ export function AssignmentsPane() {
           return (
             <div key={a.id} data-testid="assignment-row" className="app-list-row app-list-row--tall">
               <span className="app-list-row-lead">
-                <StatusIcon
-                  state={a.enabled ? runOutcomeIcon(a.last_run_status) : "paused"}
-                  label={a.enabled ? `Last run ${a.last_run_status ?? "none"}` : "Disabled"}
-                />
+                <StatusIcon {...runRowStatus({ enabled: a.enabled, status: a.last_run_status, counts: a })} />
               </span>
               <span className="app-list-row-main">
                 <span className="app-list-row-title">
@@ -153,7 +149,7 @@ export function AssignmentsPane() {
               <span className="app-list-row-meta">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon-sm" aria-label="Assignment actions">
+                    <Button variant="ghost" size="icon-sm" aria-label={`Assignment actions for ${getName(a.repo_id, repos)} → ${getName(a.agent_id, agents)}`}>
                       <MoreHoriz className="size-4" />
                     </Button>
                   </DropdownMenuTrigger>

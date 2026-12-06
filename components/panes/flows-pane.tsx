@@ -52,6 +52,7 @@ import { LIFECYCLE_LABEL } from "./flows-pane/editor-header-status"
 import { useInspectorReveal } from "./flows-pane/use-inspector-reveal"
 import { inspectorRevealReason } from "@/lib/flows/inspector-reveal"
 import { useIsCompactShell } from "@/hooks/use-mobile"
+import { usePhoneStatusBarOptOut } from "@/hooks/use-shell-chrome"
 import { PhoneEditorHeader } from "./flows-pane/phone-editor-header"
 import { PhoneCanvasChrome } from "./flows-pane/phone-canvas-chrome"
 import { useGraphPlacement } from "./flows-pane/use-graph-placement"
@@ -407,6 +408,10 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     if (!rightSheetAnimateOpen) assistantFocusPending.current = false
     else if (assistantFocusPending.current && focusAssistantInput()) assistantFocusPending.current = false
   }, [rightSheetAnimateOpen])
+  // The phone editor is full screen: on an editor route from its first frame,
+  // while the flow still loads, and in pane mode (no route) once a flow shows.
+  // The not-found page keeps the status bar.
+  usePhoneStatusBarOptOut(phone && !routeFlowMissing && (Boolean(flowId) || Boolean(selectedFlow && draft)))
   useAssistantShortcut(focusAssistant, Boolean(selectedFlow && draft) && !editsLocked)
 
   return (

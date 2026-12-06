@@ -245,3 +245,18 @@ test("team workflow templates remove private agent bindings", () => {
     { valid: true, errors: [] }
   );
 });
+
+test("every starter's graph listens for the event its picker row names", () => {
+  for (const template of FLOW_STARTER_TEMPLATES) {
+    const graph = buildFlowStarterTemplateGraph({
+      templateId: template.id,
+      agentId: null,
+      agentName: "Agent",
+    });
+    const start = graph.nodes.find((node) => node.type === "start");
+    assert.equal(
+      (start?.data as { event?: string } | undefined)?.event,
+      template.event
+    );
+  }
+});

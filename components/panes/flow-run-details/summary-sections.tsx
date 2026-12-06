@@ -115,7 +115,7 @@ export function RunEditDiffsSection({ runDetail }: { runDetail: FlowRunDetail })
 
           return (
             <div key={edit.id} className="rounded-lg border border-border bg-card/50 p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded border border-accent-green/20 bg-accent-green/[0.08] px-2 py-0.5 text-[10px] uppercase tracking-[0.18em] text-accent-green">
