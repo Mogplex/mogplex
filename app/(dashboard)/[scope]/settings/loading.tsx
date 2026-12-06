@@ -34,6 +34,7 @@ function LoadingSection({ rows }: { rows: number }) {
 export default function Loading() {
   return (
     <Page narrow className="app-set-page" role="status" aria-label="Loading settings">
+      <span className="sr-only">Loading settings</span>
       <div className="app-page-head app-page-head--plain">
         <div className="app-page-head-row">
           <div className="app-page-head-text">

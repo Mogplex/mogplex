@@ -79,6 +79,7 @@ test("the route loading state draws the board skeleton, two-up on a phone", asyn
     await page.getByTestId("app-nav-models").last().click();
     const loading = page.getByRole("status", { name: "Please wait" });
     await expect(loading).toBeVisible();
+    await expect(loading).toHaveText("Please wait");
     await expect(loading.locator(".app-skel-title")).toHaveCSS(
       "width",
       "160px"
@@ -113,21 +114,27 @@ test("the settings loading state keeps the sidebar and uses kit bars", async ({
       teams: [],
     })
   );
+  const isKeys = (url: URL) => url.pathname.endsWith("/settings/keys");
+  await page.route(isKeys, async (route) => {
+    const headers = route.request().headers();
+    if (headers.rsc && !headers["next-router-prefetch"]) return;
+    await route.fallback();
+  });
+  const prefetched = page.waitForResponse(
+    (response) =>
+      isKeys(new URL(response.url())) &&
+      Boolean(response.request().headers()["next-router-prefetch"])
+  );
   await page.goto(scopedPath("settings/account"));
   const nav = page.getByRole("navigation", { name: "Settings", exact: true });
   await expect(nav).toBeVisible();
-  await page.route(
-    (url) => url.pathname.endsWith("/settings/keys"),
-    async (route) => {
-      const headers = route.request().headers();
-      if (headers.rsc && !headers["next-router-prefetch"]) return;
-      await route.fallback();
-    }
-  );
+  await prefetched;
   await nav.getByRole("link", { name: "Provider Keys" }).click();
 
   const loading = page.getByRole("status", { name: "Loading settings" });
   await expect(loading).toBeVisible();
+  // The region carries its message as text, not only as its name.
+  await expect(loading).toHaveText("Loading settings");
   await expect(nav).toBeVisible();
   const bar = loading.locator(".app-set-row .app-skel").first();
   await expect(bar).toHaveCSS("height", "9px");
