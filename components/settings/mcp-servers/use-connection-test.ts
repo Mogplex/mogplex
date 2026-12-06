@@ -67,12 +67,5 @@ export function useMcpConnectionTest(
     }
   }
 
-  function reset() {
-    activeTest.current?.abort();
-    setTesting(false);
-    setResult(null);
-    setError(null);
-  }
-
-  return { testing, result, error, run, reset };
+  return { testing, result, error, run };
 }

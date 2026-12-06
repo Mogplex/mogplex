@@ -41,7 +41,7 @@ interface McpServerDialogProps {
   open: boolean;
   editingServer: McpServer | null;
   form: FormState;
-  /** The form differs from the saved server; a test would not cover the edits. */
+  /** The form was edited since it opened; a test would not cover the edits. */
   dirty: boolean;
   formError: string | null;
   saving: boolean;
@@ -290,6 +290,8 @@ function testStatusLine(
   dirty: boolean
 ): { state: StatusIconState; text: string } | null {
   if (test.testing) return { state: "run", text: "Testing the saved settings. Lists tools without running them." };
+  // An earlier result no longer describes the form once it has been edited.
+  if (dirty) return { state: "queued", text: "Save your changes to test them." };
   if (test.error) return { state: "fail", text: test.error };
   if (test.result?.status === "error") return { state: "fail", text: diagnosticMessages[test.result.code] };
   if (test.result?.status === "success") {
@@ -299,7 +301,6 @@ function testStatusLine(
       text: `Connection test passed. ${count} ${count === 1 ? "tool" : "tools"} found${count > 0 ? ", listed under Tool permissions" : ""}.`,
     };
   }
-  if (dirty) return { state: "queued", text: "Save your changes to test them." };
   return null;
 }
 

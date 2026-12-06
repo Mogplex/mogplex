@@ -125,6 +125,10 @@ test.describe("MCP server dialog", () => {
       row.getByRole("button", { name: "Keep Authorization" })
     ).toBeVisible();
     await expect(test).toBeDisabled();
+    // The earlier result gives way to why the test is unavailable.
+    await expect(dialog.getByRole("status")).toHaveText(
+      "Save your changes to test them."
+    );
 
     // Saving deletes the secret: the X used to drop the row from the form
     // only, so the PATCH carried no operation and the secret stayed saved.
@@ -175,7 +179,7 @@ test.describe("MCP server dialog", () => {
   });
 });
 
-async function openNewModels(page: Page) {
+async function openNewModels(page: Page, patches: unknown[] = []) {
   await enableScopedE2EAuth(page);
   await mockSettingsShell(page);
   const opus = {
@@ -188,9 +192,13 @@ async function openNewModels(page: Page) {
     pricing_output: 0.000025,
     is_enabled: true,
   };
-  await page.route("**/api/models", (route) =>
-    fulfillJson(route, { models: [opus], catalog: [opus] })
-  );
+  await page.route("**/api/models", (route) => {
+    if (route.request().method() === "PATCH") {
+      patches.push(route.request().postDataJSON());
+      return fulfillJson(route, { ok: true });
+    }
+    return fulfillJson(route, { models: [opus], catalog: [opus] });
+  });
   await page.route("**/api/models/new-arrivals", (route) =>
     fulfillJson(route, {
       autoEnable: true,
@@ -213,14 +221,21 @@ test.describe("New models dialog", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const dialog = await openNewModels(page);
+    const patches: unknown[] = [];
+    const dialog = await openNewModels(page, patches);
 
     await expect(
       dialog.getByTestId("new-model-anthropic/claude-opus-5-5")
     ).toContainText("Anthropic · 200k context · $5.00 in / $25.00 out per 1M");
-    await expect(
-      dialog.getByRole("switch", { name: "Claude Opus 5.5 enabled" })
-    ).toBeChecked();
+    const opusSwitch = dialog.getByRole("switch", {
+      name: "Claude Opus 5.5 enabled",
+    });
+    await expect(opusSwitch).toBeChecked();
+    // Turning a model off saves its preference in place.
+    await opusSwitch.click();
+    await expect
+      .poll(() => patches)
+      .toEqual([{ model_id: "anthropic/claude-opus-5-5", is_enabled: false }]);
     await expect(dialog.getByTestId("new-model-zai/glm-5-3")).toContainText(
       "Z.ai"
     );
