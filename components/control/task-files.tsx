@@ -27,7 +27,7 @@ export function TaskFiles({ sandboxId, rootLabel, split = false, changes = null 
   const change = path ? describeFileChange(changes?.find(file => file.path === path)) : null;
   return <div className="task-files" data-split={split || undefined}>
     <div className="task-files-tree" hidden={!split && Boolean(path)}>
-      <FileTreePane sandboxId={sandboxId} rootLabel={rootLabel} activeFilePath={path} onOpenFile={setPath}
+      <FileTreePane sandboxId={sandboxId} rootLabel={rootLabel} activeFilePath={path} changes={changes} onOpenFile={setPath}
         onRetargetFilePath={(from, to) => setPath(current => current === from || current?.startsWith(`${from}/`) ? `${to}${current.slice(from.length)}` : current)}
         onClearFilePath={target => setPath(current => current === target || current?.startsWith(`${target}/`) ? null : current)} />
     </div>

@@ -1,0 +1,68 @@
+/* File tree on the app's tokens. @pierre/trees reads its colors from
+   --trees-*-override on the host, and would otherwise follow the OS scheme. */
+.file-tree-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: var(--row-group);
+  padding: 0 4px 0 12px;
+}
+.file-tree-root {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+.file-tree-icon-btn {
+  display: inline-grid;
+  flex: none;
+  width: var(--row-nav);
+  height: var(--row-nav);
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-3);
+}
+.file-tree-icon-btn:hover { color: var(--text-1); background: var(--wash); }
+.file-tree-icon-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.app-file-tree {
+  color-scheme: inherit;
+  --trees-bg-override: transparent;
+  --trees-bg-muted-override: var(--wash);
+  --trees-fg-override: var(--text-2);
+  --trees-fg-muted-override: var(--text-4);
+  --trees-border-color-override: var(--line);
+  --trees-input-bg-override: var(--app-main);
+  --trees-search-bg-override: var(--app-main);
+  --trees-search-fg-override: var(--text-1);
+  --trees-selected-bg-override: var(--wash);
+  --trees-selected-fg-override: var(--text-1);
+  --trees-selected-focused-border-color-override: var(--line);
+  --trees-accent-override: var(--text-1);
+  --trees-focus-ring-color-override: var(--ring);
+  --trees-indent-guide-bg-override: var(--line);
+  --trees-font-family-override: var(--font-sans);
+  --trees-font-size-override: var(--text-sm);
+  --trees-border-radius-override: 6px;
+  --trees-padding-inline-override: 6px;
+  --trees-icon-width-override: 14px;
+  --trees-git-added-color-override: var(--text-4);
+  --trees-git-modified-color-override: var(--text-4);
+  --trees-git-renamed-color-override: var(--text-4);
+  --trees-git-untracked-color-override: var(--text-4);
+  --trees-git-deleted-color-override: var(--text-4);
+  --trees-status-added-override: var(--text-4);
+  --trees-status-modified-override: var(--text-4);
+  --trees-status-renamed-override: var(--text-4);
+  --trees-status-untracked-override: var(--text-4);
+  --trees-status-deleted-override: var(--text-4);
+}
+@media (width <= 1023px) {
+  .file-tree-head { height: var(--row-list, 44px); padding-left: 16px; }
+  .file-tree-icon-btn { width: 36px; height: 36px; }
+  .app-file-tree { --trees-padding-inline-override: 8px; }
+}

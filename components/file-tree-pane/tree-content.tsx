@@ -58,7 +58,7 @@ export function TreeContent({
       model={model}
       header={null}
       renderContextMenu={renderContextMenu}
-      className="h-full w-full bg-transparent"
+      className="app-file-tree h-full w-full bg-transparent"
       onClick={onTreeClick}
       onKeyDown={onTreeKeyDown}
     />
