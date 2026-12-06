@@ -32,7 +32,7 @@ const server: McpServer = {
   updatedAt: "2026-09-22T01:00:00Z",
 };
 
-async function openEditDialog(page: Page) {
+async function openEditDialog(page: Page, patches: unknown[] = []) {
   await enableScopedE2EAuth(page);
   await mockSettingsShell(page);
   await page.route("**/api/mcp-servers", (route) =>
@@ -50,6 +50,10 @@ async function openEditDialog(page: Page) {
       ],
     })
   );
+  await page.route(`**/api/mcp-servers/${server.id}`, (route) => {
+    patches.push(route.request().postDataJSON());
+    return fulfillJson(route, { server });
+  });
   await page.goto(scopedPath("connections?tab=mcp"));
   await page
     .getByTestId(`mcp-server-${server.id}`)
@@ -65,7 +69,8 @@ test.describe("MCP server dialog", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const dialog = await openEditDialog(page);
+    const patches: unknown[] = [];
+    const dialog = await openEditDialog(page, patches);
 
     // Opens on the dialog itself; the name is not pre-selected.
     await expect(dialog).toBeFocused();
@@ -120,6 +125,15 @@ test.describe("MCP server dialog", () => {
       row.getByRole("button", { name: "Keep Authorization" })
     ).toBeVisible();
     await expect(test).toBeDisabled();
+
+    // Saving deletes the secret: the X used to drop the row from the form
+    // only, so the PATCH carried no operation and the secret stayed saved.
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect
+      .poll(() => patches)
+      .toEqual([
+        expect.objectContaining({ headerSecrets: { Authorization: null } }),
+      ]);
   });
 
   test("phone: the saved secret spans the row, transport halves, Test connection and Save share the foot", async ({
