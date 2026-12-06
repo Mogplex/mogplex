@@ -45,6 +45,9 @@
   --border: var(--neutral-3);
   --input: var(--neutral-2);
   --ring: var(--foreground);
+  /* Floating surfaces (toasts, dialogs) outside the app shell; app/dashboard.css
+     restates it from its --line inside the shell. */
+  --shadow-float: 0 0 0 1px rgb(18 24 38 / 9%), 0 8px 32px rgb(18 24 38 / 8%);
   --chart-1: var(--primary);
   --chart-2: oklch(72.25% 0.192 149.58);
   --chart-3: oklch(76.86% 0.1647 70.08);
@@ -117,6 +120,7 @@
   --border: var(--neutral-7);
   --input: var(--neutral-9);
   --ring: var(--foreground);
+  --shadow-float: 0 0 0 1px rgb(255 255 255 / 8%), 0 2px 32px rgb(0 0 0 / 25%);
   --chart-1: var(--primary);
   --chart-2: oklch(72.25% 0.192 149.58);
   --chart-3: oklch(76.86% 0.1647 70.08);

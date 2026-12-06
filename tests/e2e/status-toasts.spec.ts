@@ -33,7 +33,7 @@ async function dragTouch(
 }
 
 for (const theme of ["light", "dark"] as const) {
-  test(`status cards in ${theme} have real tints, readable icons, and visible controls`, async ({
+  test(`status cards in ${theme} share the neutral surface, carry coloured icons, and keep visible controls`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -43,6 +43,7 @@ for (const theme of ["light", "dark"] as const) {
       .click();
     await expect(page.locator("[data-variant]")).toHaveCount(4);
     const icons: string[] = [];
+    const iconColors: string[] = [];
     for (const variant of ["success", "info", "warning", "destructive"]) {
       const toast = page.locator(`[data-variant="${variant}"]`);
       await expect(toast).toHaveCSS("opacity", "1");
@@ -100,6 +101,14 @@ for (const theme of ["light", "dark"] as const) {
         return {
           background,
           popover,
+          iconColor: getComputedStyle(icon).color,
+          titleColor: getComputedStyle(
+            element.querySelector('[data-slot="toast-title"]')!
+          ).color,
+          iconSize: icon.getBoundingClientRect().width,
+          radius: getComputedStyle(element).borderTopLeftRadius,
+          shadow: getComputedStyle(element).boxShadow,
+          borderLeft: getComputedStyle(element).borderLeftWidth,
           icon: contrast(icon),
           title: contrast(title),
           close: contrast(close),
@@ -110,7 +119,16 @@ for (const theme of ["light", "dark"] as const) {
           ).join("|"),
         };
       });
-      expect(measured.background).not.toEqual(measured.popover);
+      // Board kit.css `.toast`: one neutral float surface for every status,
+      // 10px corners, no accent bar; the 14px icon carries the colour.
+      expect(measured.background).toEqual(measured.popover);
+      // The float shadow is the only edge, including outside the app shell.
+      expect(measured.shadow).not.toBe("none");
+      expect(measured.radius).toBe("10px");
+      expect(measured.borderLeft).toBe("0px");
+      expect(measured.iconSize).toBe(14);
+      expect(measured.iconColor).not.toBe(measured.titleColor);
+      iconColors.push(measured.iconColor);
       expect(measured.icon).toBeGreaterThanOrEqual(3);
       expect(measured.title).toBeGreaterThanOrEqual(4.5);
       expect(measured.close).toBeGreaterThanOrEqual(3);
@@ -119,6 +137,7 @@ for (const theme of ["light", "dark"] as const) {
       icons.push(measured.iconMarkup);
     }
     expect(new Set(icons).size).toBe(4);
+    expect(new Set(iconColors).size).toBe(4);
     const screenshot = testInfo.outputPath(`toasts-${theme}.png`);
     await page
       .locator('[data-slot="toast-viewport"]')

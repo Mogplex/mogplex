@@ -145,11 +145,15 @@ accessible indicator. Confirm text and focus contrast in both themes.
 (created, saved, connected, copied), `toast.info()` for neutral state changes
 (archived, paused, removed, queued), `toast.warning()` for partial success or
 something that needs attention, and `toast.error()` (variant `destructive`) for
-failed actions. Each variant tints the surface, adds an accent bar, and
-shows a distinct, high-contrast icon with a screen-reader label.
-Notifications use the measured space between workspace tools and the composer.
-When that space is short, a compact row keeps text scrollable and actions fixed
-at 44px. Stop remains above the footer on short landscape screens.
+failed actions. Every toast is the same 44px row on the neutral float surface
+(shadow only, no border, no tint, no accent bar); status lives in a distinct
+14px icon in the semantic colour with a screen-reader label. The title runs
+inline as a bold lead before the description, a `View`-style text action and a
+28px dismiss sit at the right (44px on a phone). The stack is 360px wide, 16px
+in from the pane's right edge and 40px up from its bottom, clear of the status
+bar (12px insets, 48px up on a phone). In Control, notifications instead use the measured space between
+workspace tools and the composer. When that space is short, a compact row keeps
+text scrollable and actions fixed at 44px. Stop remains above the footer on short landscape screens.
 They never take focus when they appear. Bursts preserve every open message and action in a scrollable stack; newly
 added messages release already-dismissed cards and their removal timers.
 Respect reduced motion, and let users pause expiry by
