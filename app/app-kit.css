@@ -1507,7 +1507,7 @@
     padding: 0 12px;
   }
 
-  .app-skel-row > .app-skel:not(.app-skel--dot) {
+  .app-skel-row > .app-skel:not(.app-skel--dot, .app-skel--main) {
     width: 56px;
   }
 

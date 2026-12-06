@@ -82,6 +82,9 @@ test("the route loading state draws the board skeleton, two-up on a phone", asyn
       "height",
       "15px"
     );
+    // The placeholder table is drawn but hidden from assistive technology.
+    await expect(loading.locator('[role="table"]')).toHaveCount(1);
+    await expect(loading.getByRole("table")).toHaveCount(0);
     await expect(loading.locator(".app-stat-tile:visible")).toHaveCount(tiles);
     await expect(loading.locator('[role="row"]:visible')).toHaveCount(rows);
     await expect(
@@ -92,6 +95,40 @@ test("the route loading state draws the board skeleton, two-up on a phone", asyn
       await expect(loading).toHaveCount(0);
     }
   }
+});
+
+test("the settings loading state keeps the sidebar and uses kit bars", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await enableScopedE2EAuth(page);
+  await page.route("**/api/memberships", (route) =>
+    fulfillJson(route, {
+      personal: { slug: "alex", name: "Alex", avatarUrl: null },
+      teams: [],
+    })
+  );
+  await page.goto(scopedPath("settings/account"));
+  const nav = page.getByRole("navigation", { name: "Settings", exact: true });
+  await expect(nav).toBeVisible();
+  await page.route(
+    (url) => url.pathname.endsWith("/settings/keys"),
+    async (route) => {
+      const headers = route.request().headers();
+      if (headers.rsc && !headers["next-router-prefetch"]) return;
+      await route.fallback();
+    }
+  );
+  await nav.getByRole("link", { name: "Provider Keys" }).click();
+
+  const loading = page.getByRole("status", { name: "Loading settings" });
+  await expect(loading).toBeVisible();
+  await expect(nav).toBeVisible();
+  const bar = loading.locator(".app-set-row .app-skel").first();
+  await expect(bar).toHaveCSS("height", "9px");
+  expect(
+    await bar.evaluate((element) => getComputedStyle(element).backgroundImage)
+  ).toMatch(/^repeating-linear-gradient/u);
 });
 
 test("a failed connections load shows the kit banner, and Retry reloads", async ({
