@@ -4,6 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockActivationFlow } from "./helpers/activation-fixtures";
 import { enableScopedE2EAuth, scopedPath } from "./helpers/auth";
+import { fulfillJson } from "./helpers/automation-control-plane-fixtures";
 
 type Theme = "light" | "dark";
 
@@ -88,6 +89,78 @@ for (const theme of ["light", "dark"] as const) {
       width: "2px",
       color: RING[theme],
     });
+  });
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`${theme}: an input inside a portalled dialog selects with the neutral ink`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await enableScopedE2EAuth(page);
+    await page.addInitScript(
+      (stored) => localStorage.setItem("theme", stored),
+      theme
+    );
+    await page.emulateMedia({ colorScheme: theme });
+    await page.route(/\/api\/settings(?:\?.*)?$/, (route) =>
+      route.fulfill({ json: { default_model: null, theme } })
+    );
+    await page.route(/\/api\/repos(?:\?.*)?$/, (route) =>
+      fulfillJson(route, [])
+    );
+    await page.route(/\/api\/mcp-servers(?:\/[^/?]+)?(?:\?.*)?$/, (route) =>
+      fulfillJson(route, {
+        servers: [
+          {
+            id: "s1",
+            name: "Linear",
+            enabled: true,
+            transport: "http",
+            command: null,
+            args: [],
+            envPlain: {},
+            envSecretNames: [],
+            url: "https://mcp.linear.app/mcp",
+            headerPlain: {},
+            headerSecretNames: [],
+            extra: {},
+            createdAt: "2026-11-01T00:00:00Z",
+            updatedAt: "2026-12-02T00:00:00Z",
+          },
+        ],
+      })
+    );
+    await page.goto(scopedPath("connections?tab=mcp"));
+    await expect(page.locator("html")).toHaveClass(new RegExp(theme));
+    await page
+      .getByTestId("mcp-server-s1")
+      .getByRole("button", { name: "Edit" })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Edit MCP server" });
+    const name = dialog.getByRole("textbox", { name: "Name", exact: true });
+    await expect(name).toHaveValue("Linear");
+    await name.selectText();
+
+    // The dialog portals to <body>, outside the page tree; its fields must
+    // still read the app's selection, text-1 at 20%, never a hue.
+    const selection = await name.evaluate((element) => {
+      const probe = document.createElement("span");
+      probe.style.backgroundColor =
+        "color-mix(in lch, var(--foreground), transparent 80%)";
+      element.parentElement?.append(probe);
+      const expected = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return {
+        actual: getComputedStyle(element, "::selection").backgroundColor,
+        expected,
+      };
+    });
+    expect(selection.actual).toBe(selection.expected);
+    const chroma = Number(/lch\([\d.]+ ([\d.]+)/.exec(selection.actual)?.[1]);
+    // The light ink #121826 carries a trace of blue (chroma ~11); the old
+    // orange #ff4b00 sat near 100.
+    expect(chroma).toBeLessThan(20);
   });
 }
 
