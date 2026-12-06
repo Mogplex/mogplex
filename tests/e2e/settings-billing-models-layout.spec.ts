@@ -175,6 +175,12 @@ test.describe("desktop", () => {
       )
     ).toBeVisible();
     await search.fill("");
+    // Below 1024px the select is hidden, so its choice stops filtering.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(
+      page.getByRole("switch", { name: "Claude Sonnet 5" })
+    ).toHaveCount(1);
+    await page.setViewportSize({ width: 1440, height: 900 });
     // Ghost buttons, not bordered chips.
     const allowNone = page.getByRole("button", { name: "Allow none" });
     await expect(allowNone).toHaveAttribute("data-slot", "button");

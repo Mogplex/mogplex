@@ -14,6 +14,7 @@ import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { providerLabel } from "@/lib/models/provider-label";
+import { useIsCompactShell } from "@/hooks/use-mobile";
 import "./models-allowlist.css";
 
 type ModelCatalogItem = {
@@ -97,8 +98,11 @@ export function ModelsTabContent({
     () => [...new Set(catalog.map((model) => model.provider))].sort(),
     [catalog]
   );
-  // A provider that left the catalog (a refetch) stops filtering.
-  const activeProvider = providers.includes(provider) ? provider : "all";
+  // The Provider select only shows from 1024px, so below that it never
+  // filters; nor does a provider that left the catalog (a refetch).
+  const compact = useIsCompactShell();
+  const activeProvider =
+    !compact && providers.includes(provider) ? provider : "all";
   const visible = useMemo(
     () =>
       catalog.filter(
