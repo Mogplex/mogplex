@@ -63,6 +63,26 @@ test("buildCombinedTimeline maps approval-requested tool part to approval event"
   }
 });
 
+test("an approval request carries what the tool would run", async () => {
+  const { buildCombinedTimeline } =
+    await import("../../components/control/build-combined-timeline");
+
+  const toolPart = createMockToolPart({
+    state: "approval-requested",
+    toolName: "run_command",
+    input: { command: "git push --force-with-lease origin work/one" },
+    approval: { id: "ap-1" },
+  });
+  const [event] = buildCombinedTimeline([], [createMockMessage([toolPart])]);
+
+  assert.equal(event?.kind, "approval");
+  if (event?.kind === "approval")
+    assert.equal(
+      event.inputSummary,
+      "git push --force-with-lease origin work/one"
+    );
+});
+
 test("buildCombinedTimeline maps approval-responded (approved) to resolved approval event", async () => {
   const { buildCombinedTimeline } =
     await import("../../components/control/build-combined-timeline");

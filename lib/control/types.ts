@@ -238,6 +238,8 @@ export type ApprovalEvent = BaseTimelineEvent & {
   approvalId?: string;
   toolCallId?: string;
   toolName?: string;
+  /** What the tool would do (its command, path or input), shown before approving. */
+  inputSummary?: string;
 };
 
 export type GitEvent = BaseTimelineEvent & {

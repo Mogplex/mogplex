@@ -1,0 +1,47 @@
+/* Timeline cards on the board: initials or the brand mark in the avatar,
+   round plan-step marks with a word, and the approval's command beside the
+   tool chip. */
+@layer components {
+  .control-avatar {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .control-avatar--brand {
+    background: var(--text-1);
+    color: var(--app-main);
+  }
+
+  .control-avatar--brand > svg {
+    width: 14px;
+    height: 13px;
+  }
+
+  .control-plan-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-3);
+  }
+
+  .control-plan-state[data-step-state="done"] > svg {
+    color: var(--ok);
+  }
+
+  .control-plan-state[data-step-state="run"] > svg {
+    color: var(--info);
+  }
+
+  .control-plan-state[data-step-state="pending"] > svg,
+  .control-plan-state[data-step-state="skip"] > svg {
+    color: var(--text-4);
+  }
+
+  .control-code-text {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+    color: var(--text-1);
+  }
+}

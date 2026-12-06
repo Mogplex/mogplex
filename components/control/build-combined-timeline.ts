@@ -20,6 +20,7 @@ import { commandFields } from "./command-evidence";
 import { envRequestEvent } from "./env-request-event";
 import { operatorCheckEvents, verificationEvent } from "./verification-event";
 import { planTimelineEvent } from "./plan/plan-timeline";
+import { summarizeApprovalInput } from "@/lib/control/approval-input";
 import {
   controlToolOutcome,
   controlToolFailureDetail,
@@ -348,6 +349,10 @@ export function buildCombinedTimeline(
               approvalId: approvalInfo?.id,
               toolCallId,
               toolName,
+              inputSummary:
+                summarizeApprovalInput(
+                  "input" in part ? part.input : undefined
+                ) ?? undefined,
             });
           } else if (
             state === "approval-responded" ||
