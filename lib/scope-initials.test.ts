@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scopeInitials } from "./scope-initials";
+import { scopeInitial, scopeInitials } from "./scope-initials";
 
 describe("scopeInitials", () => {
   it("should use the first letters of the first and last words", () => {
@@ -17,5 +17,17 @@ describe("scopeInitials", () => {
   it("should keep an emoji whole when it starts a word", () => {
     expect(scopeInitials("🚀 Launch")).toBe("🚀L");
     expect(scopeInitials("🚀")).toBe("🚀");
+  });
+});
+
+describe("scopeInitial", () => {
+  it("should return the first letter, uppercased", () => {
+    expect(scopeInitial("acme")).toBe("A");
+    expect(scopeInitial("  dokafor")).toBe("D");
+  });
+
+  it("should keep an emoji whole and fall back for a blank name", () => {
+    expect(scopeInitial("🚀 Launch")).toBe("🚀");
+    expect(scopeInitial("   ")).toBe("?");
   });
 });

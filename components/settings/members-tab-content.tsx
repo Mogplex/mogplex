@@ -9,8 +9,15 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/kit/settings";
+import { MoreHoriz, Send } from "iconoir-react";
 import { StatusDot } from "@/components/kit/status-dot";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { TeamMembersResponse } from "@/lib/team-api-types";
 import { formatTeamRole } from "@/lib/team-role-label";
 import type { TeamRole } from "@/lib/team-capabilities";
@@ -74,13 +81,80 @@ export function MembersTabContent({
       <SettingsSection
         title="Members"
         count={members.length > 0 ? members.length : undefined}
-        description="Team roles control model, tool, and sandbox permissions."
       >
         {membersError && (
           <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>
             Unable to load members.
           </SettingsNote>
         )}
+        <SettingsCard>
+          {members.map((member) => {
+            const options = membersData
+              ? roleOptions(membersData.viewer.role, member.role)
+              : [];
+            const canEdit = canManageMembers && !member.isCurrentUser && options.length > 0;
+            return (
+              <SettingsRow
+                key={member.userId}
+                nowrap
+                lead={<SettingsAvatar name={memberLabel(member)} src={member.avatarUrl} round />}
+                label={
+                  <>
+                    {memberLabel(member)}
+                    {member.isCurrentUser ? <span className="set-members-you">you</span> : null}
+                  </>
+                }
+                description={`${member.email ?? "No email"} · joined ${formatDate(member.joinedAt)}`}
+                end={
+                  canEdit ? (
+                    <>
+                      <SelectField
+                        label={`Role for ${memberLabel(member)}`}
+                        className="set-members-role"
+                        value={member.role}
+                        disabled={busyKey === `role:${member.userId}`}
+                        onChange={(event) =>
+                          void updateMemberRole(
+                            member.userId,
+                            event.target.value as TeamRole
+                          )
+                        }
+                      >
+                        {options.map((role) => (
+                          <option key={role} value={role}>{formatTeamRole(role)}</option>
+                        ))}
+                      </SelectField>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="max-lg:hidden"
+                        disabled={busyKey === `remove:${member.userId}`}
+                        onClick={() => void removeMember(member.userId)}
+                      >
+                        Remove
+                      </Button>
+                      <MemberMoreMenu
+                        label={memberLabel(member)}
+                        disabled={busyKey === `remove:${member.userId}`}
+                        onRemove={() => void removeMember(member.userId)}
+                      />
+                    </>
+                  ) : (
+                    <Chip>{formatTeamRole(member.role)}</Chip>
+                  )
+                }
+              />
+            );
+          })}
+        </SettingsCard>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Pending invites"
+        count={invites.length > 0 ? invites.length : undefined}
+        description="Unused invitation links for this team."
+      >
         <SettingsCard>
           {canManageMembers && (
             <SettingsForm>
@@ -120,67 +194,6 @@ export function MembersTabContent({
               </span>
             </SettingsForm>
           )}
-          {members.map((member) => {
-            const options = membersData
-              ? roleOptions(membersData.viewer.role, member.role)
-              : [];
-            const canEdit = canManageMembers && !member.isCurrentUser && options.length > 0;
-            return (
-              <SettingsRow
-                key={member.userId}
-                stack
-                lead={<SettingsAvatar name={memberLabel(member)} src={member.avatarUrl} round />}
-                label={
-                  <>
-                    {memberLabel(member)}
-                    {member.isCurrentUser ? <Chip>you</Chip> : null}
-                  </>
-                }
-                description={`${member.email ?? "No email"} · joined ${formatDate(member.joinedAt)}`}
-                end={
-                  canEdit ? (
-                    <>
-                      <SelectField
-                        label={`Role for ${memberLabel(member)}`}
-                        value={member.role}
-                        disabled={busyKey === `role:${member.userId}`}
-                        onChange={(event) =>
-                          void updateMemberRole(
-                            member.userId,
-                            event.target.value as TeamRole
-                          )
-                        }
-                      >
-                        {options.map((role) => (
-                          <option key={role} value={role}>{formatTeamRole(role)}</option>
-                        ))}
-                      </SelectField>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={busyKey === `remove:${member.userId}`}
-                        onClick={() => void removeMember(member.userId)}
-                      >
-                        Remove
-                      </Button>
-                    </>
-                  ) : (
-                    <Chip>{formatTeamRole(member.role)}</Chip>
-                  )
-                }
-              />
-            );
-          })}
-        </SettingsCard>
-      </SettingsSection>
-
-      <SettingsSection
-        title="Pending invites"
-        count={invites.length > 0 ? invites.length : undefined}
-        description="Unused invitation links for this team."
-      >
-        <SettingsCard>
           {invites.length === 0 && (
             <SettingsRow
               label={<span className="font-normal text-[var(--text-3)]">No pending invites.</span>}
@@ -190,7 +203,13 @@ export function MembersTabContent({
             <SettingsRow
               key={invite.id}
               stack
-              lead={<StatusDot tone="warn" />}
+              lead={
+                <SettingsAvatar
+                  name={invite.email}
+                  round
+                  icon={<Send aria-hidden="true" className="set-members-send" />}
+                />
+              }
               label={invite.email}
               description={`${formatTeamRole(invite.role)} · expires ${formatDate(invite.expiresAt)}`}
               end={
@@ -262,5 +281,40 @@ export function MembersTabContent({
         </SettingsSection>
       )}
     </>
+  );
+}
+
+/**
+ * Phone-only "more" button for a member row: the role select stays inline
+ * and Remove moves into this menu so the row keeps one line.
+ */
+function MemberMoreMenu({
+  label,
+  disabled,
+  onRemove,
+}: {
+  label: string;
+  disabled: boolean;
+  onRemove: () => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="lg:hidden"
+          aria-label={`More for ${label}`}
+        >
+          <MoreHoriz aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuItem disabled={disabled} onSelect={onRemove}>
+          Remove from team
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
