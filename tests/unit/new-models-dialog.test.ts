@@ -16,7 +16,24 @@ type Posted = { action: string };
 function installArrivalsRoute() {
   const posted: Posted[] = [];
   const original = globalThis.fetch;
-  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    // The dialog's rows read the models catalog for context and prices.
+    if (String(url).endsWith("/api/models")) {
+      return Response.json({
+        models: [],
+        catalog: [
+          {
+            id: "anthropic/one",
+            name: "One",
+            provider: "anthropic",
+            context_length: 200_000,
+            pricing_input: 0.000005,
+            pricing_output: 0.000025,
+            is_enabled: true,
+          },
+        ],
+      });
+    }
     if ((init?.method ?? "GET") === "POST") {
       posted.push(JSON.parse(String(init?.body)) as Posted);
       return Response.json({ ok: true });
@@ -65,7 +82,9 @@ async function renderDialog() {
     async cleanup() {
       const { cleanup } = await import("@testing-library/react");
       cleanup();
-      await new Promise((resolve) => setImmediate(resolve));
+      // Radix's focus scope fires its unmount event from a 0ms timer; let it
+      // run while the JSDOM Event classes are still installed.
+      await new Promise((resolve) => setTimeout(resolve, 0));
       route.restore();
     },
   };
@@ -117,6 +136,33 @@ test("should only acknowledge the current models when Got it is clicked", async 
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
     await waitFor(() =>
       assert.deepEqual(view.route.posted, [{ action: "dismiss" }])
+    );
+  } finally {
+    await view.cleanup();
+  }
+});
+
+test("should list each model with its provider, context and prices and an enabled switch", async () => {
+  const view = await renderDialog();
+  try {
+    const { screen, waitFor } = await import("@testing-library/react");
+    await waitFor(() =>
+      assert.ok(
+        screen.queryByText(
+          "Anthropic · 200k context · $5.00 in / $25.00 out per 1M"
+        )
+      )
+    );
+    const known = screen.getByRole("switch", { name: "One enabled" });
+    assert.equal(known.getAttribute("aria-checked"), "true");
+    assert.equal(known.hasAttribute("disabled"), false);
+    // Not in the catalog: the provider alone, and no switch to act on.
+    assert.ok(screen.getByText("OpenAI"));
+    assert.equal(
+      screen
+        .getByRole("switch", { name: "Two enabled" })
+        .hasAttribute("disabled"),
+      true
     );
   } finally {
     await view.cleanup();

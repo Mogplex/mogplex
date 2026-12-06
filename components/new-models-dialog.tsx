@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useState } from "react";
+import { NewModelsList } from "@/components/new-models-list";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,15 +14,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useNewModels } from "@/hooks/use-new-models";
+import { scopedHref } from "@/lib/scoped-href";
 
 /**
- * Announces models the gateway auto-enabled: one row per model, then
- * Don't show again, Stop auto-adding and Got it. Opens on its own, so focus
+ * Announces models the gateway auto-enabled: one row per model with its
+ * provider, context and prices and an enabled switch, then Don't show again,
+ * Stop auto-adding and Got it. Opens on its own, so focus
  * lands on the container rather than the first button.
  */
 export function NewModelsDialog() {
   const { newModels, autoEnable, dismiss, disable, hide } = useNewModels();
   const [busy, setBusy] = useState(false);
+  // Absent outside a [scope] route (and in unit tests); the link then reads
+  // as plain text.
+  const scope = useParams<{ scope?: string }>()?.scope;
 
   const open = autoEnable && newModels.length > 0;
   const count = newModels.length;
@@ -61,45 +69,45 @@ export function NewModelsDialog() {
           <DialogDescription>
             We automatically enabled{" "}
             {count === 1 ? "this model" : "these models"} for you. You can
-            disable {count === 1 ? "it" : "any of them"} anytime in the{" "}
-            <span className="font-medium text-[var(--text-1)]">Models catalog</span>.
+            disable {count === 1 ? "it" : "any of them"} anytime in{" "}
+            {scope ? (
+              <Link
+                href={scopedHref(scope, "/models/configuration")}
+                className="font-medium text-[var(--text-1)] underline-offset-2 hover:underline"
+                onClick={() => void handle("dismiss")}
+              >
+                Models → Configuration
+              </Link>
+            ) : (
+              <span className="font-medium text-[var(--text-1)]">Models → Configuration</span>
+            )}
+            .
           </DialogDescription>
         </DialogHeader>
 
-        <ul className="-mx-2 my-0 max-h-[272px] list-none overflow-auto p-0">
-          {newModels.map((model) => (
-            <li key={model.id} className="app-list-row app-list-row--tall px-2 hover:bg-transparent">
-              <span className="app-list-row-main">
-                <span className="app-list-row-title">{model.name}</span>
-                <span className="app-list-row-sub">{model.provider}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <NewModelsList models={newModels} />
 
-        <DialogFooter className="gap-2 sm:items-center sm:justify-between">
+        {/* Desktop: Don't show again on the left, the two actions right. A
+            phone stacks all three full width with Got it on top. */}
+        <DialogFooter className="max-lg:flex-col-reverse max-lg:items-stretch max-lg:[&>[data-slot=button]]:w-full max-lg:[&>[data-slot=button]]:flex-none">
           <Button
             variant="ghost"
-            size="sm"
             disabled={busy}
             onClick={() => void handle("hide")}
-            className="text-[var(--text-3)] sm:-ml-2"
+            className="text-[var(--text-3)] lg:mr-auto lg:-ml-1"
           >
             Don&apos;t show again
           </Button>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => void handle("disable")}
-              className="text-[var(--text-3)]"
-            >
-              Stop auto-adding new models
-            </Button>
-            <Button disabled={busy} onClick={() => void handle("dismiss")}>
-              Got it
-            </Button>
-          </div>
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void handle("disable")}
+          >
+            Stop auto-adding new models
+          </Button>
+          <Button disabled={busy} onClick={() => void handle("dismiss")}>
+            Got it
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

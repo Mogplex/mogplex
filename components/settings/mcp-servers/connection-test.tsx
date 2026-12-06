@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { SectionLabel } from "@/components/kit/controls";
 import { StatusDot } from "@/components/kit/status-dot";
 import { Button } from "@/components/ui/button";
-import { diagnosticMessages, diagnosticResultSchema, type McpDiagnosticResult } from "@/lib/mcp-servers/diagnostic-result";
+import { diagnosticMessages, type McpDiagnosticResult } from "@/lib/mcp-servers/diagnostic-result";
 import type { McpServer } from "./types";
+import { useMcpConnectionTest } from "./use-connection-test";
 
 const approvalLabel = (approval: string) =>
   approval === "deny" ? "Blocked" : approval === "prompt" ? "Control only: approval required" : "Runs automatically";
@@ -20,38 +21,7 @@ export function ConnectionTest({ server, onResult, actions }: {
   onResult: (result: McpDiagnosticResult) => void;
   actions?: ReactNode;
 }) {
-  const [testing, setTesting] = useState(false);
-  const [result, setResult] = useState<McpDiagnosticResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const activeTest = useRef<AbortController | null>(null);
-  useEffect(() => () => activeTest.current?.abort(), []);
-  async function testConnection() {
-    const controller = new AbortController();
-    activeTest.current = controller;
-    setTesting(true);
-    setResult(null);
-    setError(null);
-    try {
-      const response = await fetch(`/api/mcp-servers/${server.id}/test`, { method: "POST", signal: controller.signal });
-      if (controller.signal.aborted) return;
-      if (!response.ok) {
-        setError(response.status === 401 ? "Sign in again to test this connection." : response.status === 404 ? "This server no longer exists. Refresh the page." : "The test could not complete. Try again.");
-        return;
-      }
-      const data = diagnosticResultSchema.parse(await response.json());
-      if (controller.signal.aborted) return;
-      if (data.serverUpdatedAt && data.serverUpdatedAt !== server.updatedAt) {
-        setError("The saved settings changed. Refresh the page, then test again.");
-        return;
-      }
-      setResult(data);
-      onResult(data);
-    } catch {
-      if (!controller.signal.aborted) setError("The test could not complete. Check your connection and try again.");
-    } finally {
-      if (!controller.signal.aborted) setTesting(false);
-    }
-  }
+  const { testing, result, error, run } = useMcpConnectionTest(server, onResult);
   if (server.transport === "stdio") return null;
   const success = result?.status === "success" ? result : null;
   const available = success?.tools.filter((tool) => tool.approval !== "deny") ?? [];
@@ -88,7 +58,7 @@ export function ConnectionTest({ server, onResult, actions }: {
       {result && <p className="app-meta m-0 mt-2">Last test: {new Date(result.checkedAt).toLocaleString()}. Availability can change.</p>}
     </div>
     <div className="flex min-h-11 flex-wrap items-center gap-2 border-t border-[var(--line)] py-1.5 pr-2 pl-4 max-lg:pl-3">
-      <Button type="button" size="sm" variant="secondary" disabled={testing} onClick={() => void testConnection()}>{testing ? "Testing connection..." : "Test connection"}</Button>
+      <Button type="button" size="sm" variant="secondary" disabled={testing} onClick={() => void run()}>{testing ? "Testing connection..." : "Test connection"}</Button>
       <span className="app-meta max-lg:hidden">Lists tools without running them.</span>
       {actions !== undefined && <span className="ml-auto flex items-center gap-1">{actions}</span>}
     </div>

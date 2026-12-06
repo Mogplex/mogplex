@@ -88,7 +88,9 @@ test("tests saved connections on demand and edits approval rules without losing 
     page.getByText("publish: Control only: approval required")
   ).toBeVisible();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(page.getByPlaceholder("Overwrite saved secret")).toHaveValue("");
+  await expect(
+    page.getByPlaceholder("Saved secret · enter a value to overwrite")
+  ).toHaveValue("");
   await page
     .getByRole("combobox", { name: "Default approval", exact: true })
     .click();
@@ -408,7 +410,15 @@ for (const variant of [
     await page.screenshot({
       path: `/tmp/mcp-controls-${variant.name}-permissions.png`,
     });
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    // A phone has no Cancel in the foot; the back arrow leaves the dialog.
+    await page
+      .getByRole("dialog")
+      .getByRole("button", {
+        name: variant.width < 1024 ? "Back" : "Cancel",
+        exact: true,
+      })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 }
 
