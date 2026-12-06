@@ -83,6 +83,18 @@ export function attentionOpenCount(queues: QueueState[]) {
   return { total, more };
 }
 
+/**
+ * One queue's count, only while it loaded cleanly. SWR keeps the last data
+ * through a failed refetch; that stale number must not show beside an error.
+ */
+export function queueCount<T>(
+  queue: { data?: T; error?: unknown },
+  read: (data: T) => { total: number; more: boolean }
+) {
+  if (queue.error !== undefined || queue.data === undefined) return undefined;
+  return read(queue.data);
+}
+
 /** A count with a trailing "+" when the queue holds more than it returned. */
 export function formatQueueCount(count: { total: number; more: boolean }) {
   return `${count.total.toLocaleString("en-US")}${count.more ? "+" : ""}`;

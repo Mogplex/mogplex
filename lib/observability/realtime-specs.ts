@@ -47,3 +47,14 @@ export const OBSERVABILITY_JOBS_REALTIME_SPECS = [
 export const OBSERVABILITY_ACTIVITY_REALTIME_SPECS = [
   USER_AI_CALLS_REALTIME_SPEC,
 ] satisfies RealtimeRefreshSpec[];
+
+export const USER_FLOW_WAITS_REALTIME_SPEC = {
+  table: "flow_waits",
+  filter: "user_id=eq.$USER_ID",
+} satisfies RealtimeRefreshSpec;
+
+/** Needs attention: approvals wait on flow_waits; requests and waiting runs on job_runs. */
+export const ATTENTION_REALTIME_SPECS = [
+  USER_FLOW_WAITS_REALTIME_SPEC,
+  JOB_RUNS_REALTIME_SPEC,
+] satisfies RealtimeRefreshSpec[];

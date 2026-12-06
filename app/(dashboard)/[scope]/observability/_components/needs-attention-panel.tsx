@@ -3,11 +3,10 @@
 import { useId, type ReactNode } from "react"
 import { Panel, PanelHead } from "@/components/kit/panel"
 import { useRealtimeRouteRefresh } from "@/hooks/use-realtime-route-refresh"
-import { attentionOpenCount, formatQueueCount } from "@/lib/observability/attention"
+import { attentionOpenCount, formatQueueCount, queueCount } from "@/lib/observability/attention"
+import { ATTENTION_REALTIME_SPECS } from "@/lib/observability/realtime-specs"
 import { AttentionRunList, useAttentionRuns } from "./attention-runs"
 import { PendingApprovals, usePendingApprovals } from "./pending-approvals-section"
-
-const ATTENTION_REALTIME_SPECS = [{ table: "flow_waits", filter: "user_id=eq.$USER_ID" }, { table: "job_runs" }]
 
 /** The three queues behind Needs attention, loaded once for the tab and the Usage column. */
 export function useNeedsAttention() {
@@ -20,9 +19,9 @@ export function useNeedsAttention() {
     specs: ATTENTION_REALTIME_SPECS,
     onInvalidate: () => Promise.all([approvals.refresh(), requests.refresh(), waiting.refresh()]),
   })
-  const approvalsCount = approvals.data ? { total: approvals.data.approvals.length, more: approvals.data.hasMore === true } : undefined
-  const requestsCount = requests.data ? { total: requests.data.total, more: false } : undefined
-  const waitingCount = waiting.data ? { total: waiting.data.total, more: false } : undefined
+  const approvalsCount = queueCount(approvals, (data) => ({ total: data.approvals.length, more: data.hasMore === true }))
+  const requestsCount = queueCount(requests, (data) => ({ total: data.total, more: false }))
+  const waitingCount = queueCount(waiting, (data) => ({ total: data.total, more: false }))
   const open = attentionOpenCount([
     { settled: approvals.data !== undefined || approvals.error !== undefined, failed: approvals.error !== undefined, ...(approvalsCount ?? { total: 0 }) },
     { settled: requests.data !== undefined || requests.error !== undefined, failed: requests.error !== undefined, total: requestsCount?.total ?? 0 },

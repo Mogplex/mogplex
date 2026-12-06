@@ -4,6 +4,7 @@ import {
   approvalExpiry,
   attentionOpenCount,
   formatQueueCount,
+  queueCount,
   presentApproval,
 } from "./attention";
 
@@ -105,5 +106,23 @@ describe("attentionOpenCount", () => {
     expect(open).toEqual({ total: 52, more: true });
     expect(formatQueueCount(open ?? { total: 0, more: false })).toBe("52+");
     expect(formatQueueCount({ total: 1200, more: false })).toBe("1,200");
+  });
+});
+
+describe("queueCount", () => {
+  const read = (data: { n: number }) => ({ total: data.n, more: false });
+
+  it("should count a queue that loaded cleanly", () => {
+    expect(queueCount({ data: { n: 3 } }, read)).toEqual({
+      total: 3,
+      more: false,
+    });
+  });
+
+  it("should drop a stale count when a refetch failed", () => {
+    expect(
+      queueCount({ data: { n: 3 }, error: new Error("500") }, read)
+    ).toBeUndefined();
+    expect(queueCount({}, read)).toBeUndefined();
   });
 });
