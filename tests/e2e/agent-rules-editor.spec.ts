@@ -14,6 +14,8 @@ async function mockRules(page: Page, initial: Rule[]) {
     if (method === "PUT") {
       const body = request.postDataJSON() as Rule;
       state.puts.push(body);
+      // Slow enough to see the form locked while it saves.
+      await new Promise((resolve) => setTimeout(resolve, 300));
       state.rules = state.rules.map((rule) =>
         rule.id === body.id
           ? { ...rule, name: body.name, content: body.content }
@@ -52,6 +54,12 @@ const second: Rule = {
   content: "Conventional commits.",
   type: "rules",
 };
+const third: Rule = {
+  id: "rule-3",
+  name: "limits.md",
+  content: "Files stay under 500 lines.",
+  type: "rules",
+};
 
 test.describe("Rules editor", () => {
   test.beforeEach(async ({ page }) => {
@@ -68,6 +76,8 @@ test.describe("Rules editor", () => {
     await editor.getByLabel("Title").fill("review-policy.md");
     await editor.getByLabel("Body").fill("Review every PR twice.");
     await editor.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(editor.getByLabel("Title")).toBeDisabled();
+    await expect(editor.getByLabel("Body")).toBeDisabled();
     await expect(
       editor.getByRole("button", { name: "Save", exact: true })
     ).toBeDisabled();
@@ -116,6 +126,31 @@ test.describe("Rules editor", () => {
     ).toBeFocused();
   });
 
+  test("should reopen the adjacent rule after deleting the last one on desktop", async ({
+    page,
+  }) => {
+    await mockRules(page, [first, second, third]);
+    await page.goto(scopedPath("agents/rules"));
+    await page
+      .getByTestId("rules-layout")
+      .locator(".app-list-row")
+      .filter({ hasText: "limits.md" })
+      .click();
+    const editor = page.getByTestId("rule-editor");
+    await editor.getByRole("button", { name: "Delete", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete rule" })
+      .click();
+    await expect(editor.getByLabel("Title")).toHaveValue("commits.md");
+    await expect(
+      page
+        .getByTestId("rules-layout")
+        .locator(".app-list-row")
+        .filter({ hasText: "commits.md" })
+    ).toHaveAttribute("aria-current", "true");
+  });
+
   test("should open a newly created rule in the editor", async ({ page }) => {
     const api = await mockRules(page, [first]);
     await page.goto(scopedPath("agents/rules"));
@@ -138,6 +173,13 @@ test.describe("Rules editor", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mockRules(page, [first, second]);
     await page.goto(scopedPath("agents/rules"));
+    // Nothing is current while the list stands alone.
+    await expect(
+      page.getByTestId("rules-layout").locator(".app-list-row").first()
+    ).toBeVisible();
+    await expect(
+      page.getByTestId("rules-layout").locator('[aria-current="true"]')
+    ).toHaveCount(0);
     await page
       .getByTestId("rules-layout")
       .locator(".app-list-row")
