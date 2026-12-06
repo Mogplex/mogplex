@@ -150,13 +150,13 @@
 .auth-logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   color: var(--text-1);
 }
 
+/* The lockup's own height: 24px draws the cat at two pixels per cell. */
 .auth-logo svg {
   display: block;
-  height: 20px;
+  height: 24px;
   width: auto;
 }
 

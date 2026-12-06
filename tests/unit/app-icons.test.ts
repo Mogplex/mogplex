@@ -7,16 +7,15 @@ import {
   MOGPLEX_MARK_VIEWBOX,
 } from "../../components/brand/mogplex-mark";
 import { SOCIAL_IMAGE } from "../../lib/seo";
+import { pngSize as pngFileSize } from "../support/png-size";
 
 const root = path.join(import.meta.dirname, "..", "..");
 // The dark app ground, as in viewport.themeColor in app/layout.tsx.
 const APP_DARK_GROUND = "#0b0c0b";
 
-/** Width and height from a PNG's IHDR chunk. */
+/** Width and height of a PNG under the repo root. */
 function pngSize(file: string) {
-  const bytes = readFileSync(path.join(root, file));
-  assert.equal(bytes.toString("ascii", 1, 4), "PNG", `${file} is not a PNG`);
-  return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
+  return pngFileSize(path.join(root, file));
 }
 
 /** The square sizes stored in an ICO directory (a 0 byte means 256). */

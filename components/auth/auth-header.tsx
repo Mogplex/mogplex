@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MogplexMark } from "@/components/brand/mogplex-mark";
-import { MogplexWordmark } from "@/components/brand/mogplex-wordmark";
+import { MogplexLockup } from "@/components/brand/mogplex-lockup";
 import { GITHUB_URL } from "@/components/marketing/mpx-chrome-constants";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/better-auth/client";
@@ -31,8 +30,7 @@ export function AuthHeader({
     <header className="auth-nav">
       <div className="auth-col">
         <Link href="/" className="auth-logo" aria-label="Mogplex home">
-          <MogplexMark style={{ height: 22 }} />
-          <MogplexWordmark height={18} />
+          <MogplexLockup />
         </Link>
         <nav className="auth-links" aria-label="Main">
           {LINKS.map((link) =>
