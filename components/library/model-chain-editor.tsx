@@ -94,10 +94,10 @@ export function ModelChainEditor({ value, saved, catalog, onChange, onSave, onDi
             <span className="text-xs text-[var(--text-4)] tabular-nums">{count} / {ACCOUNT_FALLBACK_MODEL_MAX_COUNT}</span>
           </div>
         </div>
-        <div className="flex min-h-11 flex-wrap items-center gap-2 border-t border-[var(--line)] py-1.5 pr-2 pl-4 max-lg:pl-2">
+        <div className="flex min-h-11 flex-wrap items-center gap-2 border-t border-[var(--line)] py-1.5 pr-2 pl-4 max-lg:justify-end max-lg:pl-2">
           <p role="status" aria-live="polite" className={cn("app-meta m-0 min-w-0 flex-1", status ? "max-lg:basis-full" : "max-lg:sr-only")}>{status || (dirty ? "Unsaved changes." : "")}</p>
-          <Button size="sm" variant="ghost" className="max-lg:h-10 max-lg:flex-1" disabled={!dirty || saving} onClick={onDiscard}>Discard</Button>
-          <Button size="sm" className="max-lg:h-10 max-lg:flex-1" disabled={!dirty || saving || invalid} onClick={onSave}>{saving ? "Saving..." : "Save chain"}</Button>
+          <Button size="sm" variant="ghost" className="max-lg:h-10 max-lg:px-4" disabled={!dirty || saving} onClick={onDiscard}>Discard</Button>
+          <Button size="sm" className="max-lg:h-10 max-lg:px-5" disabled={!dirty || saving || invalid} onClick={onSave}>{saving ? "Saving..." : "Save chain"}</Button>
         </div>
       </>}
   </Panel>;

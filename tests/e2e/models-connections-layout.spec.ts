@@ -245,7 +245,19 @@ test.describe("Models on the kit", () => {
     }
     // The state word is read out but only the icon shows.
     await px(chain.getByText("Ready", { exact: true }).first(), "width", 1);
-    await px(chain.getByRole("button", { name: "Save chain" }), "height", 40);
+    // Foot: text-button Discard, then a right-aligned Save chain pill.
+    const save = chain.getByRole("button", { name: "Save chain" });
+    const discard = chain.getByRole("button", { name: "Discard", exact: true });
+    await px(save, "height", 40);
+    await px(discard, "height", 40);
+    const saveBox = (await save.boundingBox())!;
+    const discardBox = (await discard.boundingBox())!;
+    expect(saveBox.width).toBeLessThan(130);
+    expect(discardBox.x + discardBox.width).toBeLessThanOrEqual(saveBox.x);
+    const panel = (await chain.boundingBox())!;
+    expect(
+      panel.x + panel.width - (saveBox.x + saveBox.width)
+    ).toBeLessThanOrEqual(12);
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 });
