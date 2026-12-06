@@ -124,10 +124,25 @@ test.describe("Repositories on desktop", () => {
       name: "Remove all not-connected repositories",
     });
     await expect(removeAll).toBeVisible();
-    // Neutral secondary, not destructive: it takes the page's text colour,
-    // the same as a repository name.
-    const name = page.getByRole("link", { name: "Open alex/alpha on GitHub" });
-    expect(await color(removeAll)).toBe(await color(name));
+    // Neutral secondary, not destructive: the same colour as the page's
+    // other secondary button (the phone Sync GitHub, hidden at this width),
+    // and not the danger colour.
+    const [secondary, danger] = await page.evaluate(() => {
+      const phoneSync = [...document.querySelectorAll("button")].find(
+        (button) =>
+          button.textContent?.includes("Sync GitHub") &&
+          button.className.includes("lg:hidden")
+      );
+      const probe = document.createElement("span");
+      probe.style.color = "var(--bad)";
+      document.body.append(probe);
+      const bad = getComputedStyle(probe).color;
+      probe.remove();
+      return [phoneSync ? getComputedStyle(phoneSync).color : "", bad];
+    });
+    expect(secondary).not.toBe("");
+    expect(await color(removeAll)).toBe(secondary);
+    expect(await color(removeAll)).not.toBe(danger);
     await expect(
       notice.getByRole("listitem").filter({ hasText: "skhard99/docs" })
     ).toHaveText("skhard99/docs · GitHub App not installed for this owner");
