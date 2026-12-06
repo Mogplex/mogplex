@@ -1,0 +1,61 @@
+/* Sandboxes table, after the sandboxes board: one 44px row per sandbox with
+   the actions as text buttons. From 1024 to 1279 the Last active column
+   drops out. Below 1024 the kit turns rows into cards: repository over its
+   branch, the "…" menu beside it, then status and last activity, then the
+   preview URL on its own line. Components layer, so a utility still wins. */
+@layer components {
+  .sbx-table {
+    --sbx-cols: 14px minmax(0, 1fr) 96px minmax(0, 248px) 120px 288px;
+  }
+
+  .sbx-url {
+    color: var(--text-3);
+  }
+
+  .sbx-err {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: var(--text-xs--line-height);
+    font-size: var(--text-xs);
+    color: var(--text-2);
+    white-space: normal;
+  }
+
+  .sbx-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    overflow: visible;
+  }
+
+  @media (1024px <= width <= 1279px) {
+    .sbx-table {
+      --sbx-cols: 14px minmax(0, 1fr) 96px minmax(0, 200px) 288px;
+    }
+
+    .sbx-table .sbx-time {
+      display: none;
+    }
+  }
+
+  @media (width <= 1023px) {
+    .sbx-table .app-cell--main {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    .sbx-table .app-cell--end {
+      align-self: flex-start;
+      margin: -4px -6px 0 0;
+    }
+
+    .sbx-table .sbx-url {
+      flex-basis: 100%;
+      order: 4;
+    }
+  }
+}
