@@ -64,9 +64,8 @@ test("mobile tools use a full-width view and return to the same conversation", a
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockControlWorkspace(page);
-  await expect(page.locator(".app-statusbar")).toContainText(
-    "sandbox: running"
-  );
+  // Phones show the one-line summary row.
+  await expect(page.locator(".app-statusbar")).toContainText("sandbox running");
   await expect(page.locator(".app-statusbar")).not.toContainText("next:");
   const composer = page.getByRole("textbox", {
     name: "Ask for follow-up changes",

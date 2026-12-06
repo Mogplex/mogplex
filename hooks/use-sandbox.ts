@@ -384,13 +384,18 @@ export const useSandboxStore = create<SandboxStore>((set, get) => ({
     hasCreatingLaunchForRepo(get().creating, repoId),
 }));
 
-export function useSandboxSync() {
+/**
+ * Loads the sandbox list for the signed-in user and keeps it current through
+ * realtime table events. Pass `enabled: false` where another mount on the
+ * route already syncs it.
+ */
+export function useSandboxSync({ enabled = true }: { enabled?: boolean } = {}) {
   const { user, isLoading: userLoading } = useUser();
   const [initialSyncComplete, setInitialSyncComplete] = useState(false);
   const refresh = useSandboxStore((state) => state.refresh);
 
   useEffect(() => {
-    if (userLoading) return;
+    if (!enabled || userLoading) return;
     if (!user?.id) {
       setInitialSyncComplete(true);
       return;
@@ -403,15 +408,15 @@ export function useSandboxSync() {
     return () => {
       active = false;
     };
-  }, [user?.id, userLoading, refresh]);
+  }, [enabled, user?.id, userLoading, refresh]);
 
   useTableEvents({
     tables: ["sandboxes"],
-    enabled: Boolean(user?.id),
+    enabled: enabled && Boolean(user?.id),
     onEvent: () => {
       void refresh();
     },
   });
 
-  return { loading: userLoading || !initialSyncComplete };
+  return { loading: enabled && (userLoading || !initialSyncComplete) };
 }

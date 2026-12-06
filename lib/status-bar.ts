@@ -31,7 +31,12 @@ export type StatusSegment = {
   id: StatusSegmentId;
   label: string;
   tone: StatusTone;
+  /** Short phrase for the phone summary row, set only when it needs a look. */
+  summary?: string;
 };
+
+/** Board status glyphs used by the bar (a subset of the kit `StatusIcon`). */
+export type StatusGlyph = "done" | "warn" | "fail" | "run" | "queued";
 
 export type StatusBarInput = {
   /** Command Center (or its repository workspace) owns the current route. */
@@ -68,8 +73,19 @@ const SANDBOX_TONES: Record<SandboxRuntimeState, StatusTone> = {
 const REALTIME_SEGMENTS: Record<RealtimeState, Omit<StatusSegment, "id">> = {
   connected: { label: "updates: live", tone: "ok" },
   connecting: { label: "updates: connecting", tone: "muted" },
-  disconnected: { label: "updates: offline", tone: "warn" },
+  disconnected: {
+    label: "updates: offline",
+    tone: "warn",
+    summary: "updates offline",
+  },
 };
+
+/** Task sandbox states worth a word on the phone summary row. */
+const SUMMARIZED_TASK_STATES = new Set<SandboxRuntimeState>([
+  "running",
+  "starting",
+  "error",
+]);
 
 function sandboxSegment(input: StatusBarInput): StatusSegment | null {
   if (input.onControl && input.repoFullName) {
@@ -78,6 +94,9 @@ function sandboxSegment(input: StatusBarInput): StatusSegment | null {
       id: "sandbox",
       label: `sandbox: ${state}`,
       tone: SANDBOX_TONES[state],
+      ...(SUMMARIZED_TASK_STATES.has(state)
+        ? { summary: `sandbox ${state}` }
+        : {}),
     };
   }
   const { running, paused } = input.sandboxCounts;
@@ -89,6 +108,7 @@ function sandboxSegment(input: StatusBarInput): StatusSegment | null {
       id: "sandbox",
       label: `sandboxes: ${parts.join(" · ")}`,
       tone: running > 0 ? "ok" : "muted",
+      ...(running > 0 ? { summary: `${running} running` } : {}),
     };
   }
   // Routes that do not load the sandbox list omit the count instead of
@@ -123,10 +143,16 @@ export function buildStatusSegments(input: StatusBarInput): StatusSegment[] {
   }
   if (input.attention) {
     const { count, hasMore } = input.attention;
+    const shown = `${count}${hasMore ? "+" : ""}`;
     segments.push({
       id: "attention",
-      label: `needs attention: ${count}${hasMore ? "+" : ""}`,
+      label: `needs attention: ${shown}`,
       tone: count > 0 ? "warn" : "muted",
+      ...(count > 0
+        ? {
+            summary: `${shown} ${count === 1 && !hasMore ? "needs" : "need"} attention`,
+          }
+        : {}),
     });
   }
   if (input.realtime) {
@@ -140,6 +166,62 @@ export function buildStatusSegments(input: StatusBarInput): StatusSegment[] {
     });
   }
   return segments;
+}
+
+/**
+ * The 12px glyph beside a segment. Running work (sandboxes, sessions) reads as
+ * the blue half circle, live updates as a check, idle state as a dashed ring;
+ * the repository context and setup hint carry no status glyph.
+ */
+export function statusGlyphFor(segment: StatusSegment): StatusGlyph | null {
+  if (segment.id === "context" || segment.id === "hint") return null;
+  switch (segment.tone) {
+    case "ok":
+      return segment.id === "realtime" ? "done" : "run";
+    case "warn":
+      return "warn";
+    case "error":
+      return "fail";
+    case "neutral":
+      return segment.id === "sandbox" ? "run" : null;
+    case "muted":
+      return "queued";
+  }
+}
+
+const GLYPH_WEIGHT: Record<StatusGlyph, number> = {
+  fail: 4,
+  warn: 3,
+  run: 2,
+  done: 1,
+  queued: 0,
+};
+
+/**
+ * The phone's one-line summary: the phrases that need a look ("2 running ·
+ * 3 need attention") behind the most severe glyph, or the first segment when
+ * nothing does.
+ */
+export function summarizeStatus(segments: StatusSegment[]): {
+  label: string;
+  glyph: StatusGlyph | null;
+} {
+  let glyph: StatusGlyph | null = null;
+  const phrases: string[] = [];
+  for (const segment of segments) {
+    if (segment.summary) phrases.push(segment.summary);
+    const candidate = statusGlyphFor(segment);
+    if (
+      candidate &&
+      (!glyph || GLYPH_WEIGHT[candidate] > GLYPH_WEIGHT[glyph])
+    ) {
+      glyph = candidate;
+    }
+  }
+  if (phrases.length > 0) return { label: phrases.join(" · "), glyph };
+  const first = segments[0];
+  if (!first) return { label: "Status", glyph: null };
+  return { label: first.label, glyph: statusGlyphFor(first) };
 }
 
 /**

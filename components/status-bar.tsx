@@ -4,10 +4,10 @@ import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 import useSWR from "swr"
 import { useShallow } from "zustand/react/shallow"
-import { GitBranch, Server } from "iconoir-react"
+import { GitBranch, NavArrowRight, Server } from "iconoir-react"
 import { useRepos } from "@/hooks/use-repos"
 import { scopedHref } from "@/lib/scoped-href"
-import { useSandboxStore } from "@/hooks/use-sandbox"
+import { useSandboxStore, useSandboxSync } from "@/hooks/use-sandbox"
 import { resolveSandboxUiState } from "@/lib/sandbox/ui-state"
 import type { SandboxRecord } from "@/lib/types"
 import { CONTROL_VIEW_EVENT } from "@/lib/control/utils"
@@ -24,9 +24,11 @@ import {
   buildStatusSegments,
   resolveSetupHint,
   sandboxRuntimeFromUiState,
+  statusGlyphFor,
+  summarizeStatus,
   type StatusSegment,
-  type StatusTone,
 } from "@/lib/status-bar"
+import { StatusIcon } from "@/components/kit/status-icon"
 import {
   Sheet,
   SheetContent,
@@ -34,22 +36,16 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 
-const DOT_CLASSES: Partial<Record<StatusTone, string>> = {
-  ok: "text-accent-green",
-  warn: "text-accent-amber",
-  error: "text-accent-red",
-}
-
 const BAR_CLASSES = "app-statusbar pb-[env(safe-area-inset-bottom)]"
 
 function SegmentLabel({ segment }: { segment: StatusSegment }) {
-  const dot = DOT_CLASSES[segment.tone]
+  const glyph = statusGlyphFor(segment)
   return (
     <>
       {segment.id === "context" ? (
         <GitBranch className="size-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
       ) : null}
-      {dot ? <span aria-hidden="true" className={dot}>●</span> : null}
+      {glyph ? <StatusIcon state={glyph} className="size-3" /> : null}
       <span className={segment.tone === "neutral" ? "truncate text-foreground" : "truncate"}>
         {segment.label}
       </span>
@@ -59,19 +55,35 @@ function SegmentLabel({ segment }: { segment: StatusSegment }) {
 
 const SEGMENT_CLASSES = "flex h-full min-w-0 shrink-0 items-center gap-1.5"
 
+const SANDBOXES_CLASSES = `${SEGMENT_CLASSES} sticky right-0 ml-auto self-stretch bg-background pr-2 pl-3 transition-colors hover:text-foreground`
+
+const sandboxesLabel = (
+  <>
+    <Server className="size-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+    <span>Sandboxes</span>
+  </>
+)
+
 /**
- * Opens Command Center's Sandboxes view. Pinned to the bar's right edge so it
- * stays reachable when narrow screens scroll the segments horizontally.
+ * Sandboxes, pinned to the bar's right edge so it stays reachable when narrow
+ * screens scroll the segments sideways. In Command Center it opens the
+ * Sandboxes view in place; elsewhere it goes to the Sandboxes page.
  */
-function SandboxesButton() {
+function SandboxesButton({ scope, inControl }: { scope: string; inControl: boolean }) {
+  if (!inControl) {
+    return (
+      <Link href={scopedHref(scope, "/sandboxes")} className={SANDBOXES_CLASSES}>
+        {sandboxesLabel}
+      </Link>
+    )
+  }
   return (
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(CONTROL_VIEW_EVENT))}
-      className={`${SEGMENT_CLASSES} sticky right-0 ml-auto self-stretch bg-background pr-2 pl-3 transition-colors hover:text-foreground`}
+      className={SANDBOXES_CLASSES}
     >
-      <Server className="size-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-      <span>Sandboxes</span>
+      {sandboxesLabel}
     </button>
   )
 }
@@ -150,6 +162,13 @@ function useStatusSegments(scope: string | undefined, pathname: string) {
   const workspaceSession = useSessionsStore((s) =>
     route.workspace ? s.sessions.find((sess) => sess.id === s.activeSessionId) : undefined
   )
+  // Command Center, the workspace and the Sandboxes page load the list
+  // themselves; every other route lets the bar load it, so the count is real
+  // app-wide.
+  const routeSyncsSandboxes = route.control || route.workspace || route.sandboxes
+  const { loading: sandboxesLoading } = useSandboxSync({
+    enabled: !routeSyncsSandboxes,
+  })
   const sandboxCounts = useSandboxCounts(sandboxesById)
   const attention = useApprovalAttention(user?.id)
   // The repository workspace resolves its sandbox branch-aware, including
@@ -172,7 +191,7 @@ function useStatusSegments(scope: string | undefined, pathname: string) {
     onControl: route.control || route.workspace,
     ...context,
     sandboxCounts,
-    sandboxCountsLoaded: route.control || route.workspace || route.sandboxes,
+    sandboxCountsLoaded: routeSyncsSandboxes || !sandboxesLoading,
     runningSessions: route.control ? control.runningSessions : null,
     realtime: route.control ? control.realtime : null,
     attention,
@@ -192,24 +211,26 @@ export function StatusBar() {
   const { scope } = useParams<{ scope: string }>()
   const { segments, isControlRoute } = useStatusSegments(scope, pathname)
 
-  if (isMobile && !isControlRoute) {
-    const summary = segments[0]
+  // Below 1024 every route, Command Center included, shows one summary row
+  // that opens the full list.
+  if (isMobile) {
+    const summary = summarizeStatus(segments)
     return (
       <Sheet>
         <SheetTrigger asChild>
           <button
             type="button"
-            aria-label={summary ? `Show status: ${summary.label}` : "Show status"}
-            className={`${BAR_CLASSES} app-statusbar-summary w-full justify-between text-left`}
+            aria-label={`Show status: ${summary.label}`}
+            className={`${BAR_CLASSES} app-statusbar-summary w-full text-left`}
           >
-            {summary ? (
-              <span className="flex min-w-0 items-center gap-[5px]">
-                <SegmentLabel segment={summary} />
-              </span>
-            ) : <span />}
-            {segments.length > 1 ? (
-              <span className="text-muted-foreground shrink-0">+{segments.length - 1}</span>
+            {summary.glyph ? (
+              <StatusIcon state={summary.glyph} className="size-3" />
             ) : null}
+            <span className="min-w-0 truncate">{summary.label}</span>
+            <NavArrowRight
+              aria-hidden="true"
+              className="text-muted-foreground ml-auto size-3.5 shrink-0"
+            />
           </button>
         </SheetTrigger>
         <SheetContent side="bottom" className="max-h-[50vh] p-4">
@@ -231,7 +252,7 @@ export function StatusBar() {
       {segments.map((segment) => (
         <Segment key={segment.id} segment={segment} scope={scope} />
       ))}
-      {isControlRoute ? <SandboxesButton /> : null}
+      <SandboxesButton scope={scope} inControl={isControlRoute} />
     </div>
   )
 }
