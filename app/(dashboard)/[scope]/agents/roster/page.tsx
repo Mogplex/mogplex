@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useDeferredValue } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Plus, Settings } from "iconoir-react";
 import { useAgents } from "@/hooks/use-agents";
 import { useAgentUsage } from "@/hooks/use-agent-usage";
@@ -75,16 +75,29 @@ export default function AgentRosterPage() {
     deferredSearchQuery
   );
 
-  // Which categories have agents at all, so a search never hides a chip.
-  const { agentsByCategory: everyAgentByCategory } = useAgentsByCategory(
-    agents,
-    allCategoryEntries,
-    renderedCategorySlugs,
-    ""
-  );
-  const populatedCategories = allCategoryEntries.filter(
-    ([slug]) => (everyAgentByCategory.get(slug)?.length ?? 0) > 0
-  );
+  // Which chips exist: categories that have agents at all, so a search
+  // never hides a chip.
+  const populated = useMemo(() => {
+    const slugs = new Set<string>();
+    let uncategorized = false;
+    for (const agent of agents) {
+      if (typeof agent.category === "string" && renderedCategorySlugs.has(agent.category)) {
+        slugs.add(agent.category);
+      } else if (!agent.is_preset) {
+        uncategorized = true;
+      }
+    }
+    return { slugs, uncategorized };
+  }, [agents, renderedCategorySlugs]);
+  const populatedCategories = allCategoryEntries.filter(([slug]) => populated.slugs.has(slug));
+  // A chip whose last agent goes (deleted, moved, its category removed)
+  // unmounts; fall back to All rather than leave no tab selected.
+  const [tab, setTab] = useState("all");
+  const activeTab =
+    tab === "all" ||
+    (tab === "uncategorized" ? populated.uncategorized : populated.slugs.has(tab))
+      ? tab
+      : "all";
   const ordered = (list: Agent[]) => sortRosterAgents(list, sort, usage);
 
   const editor = useAgentEditor({
@@ -198,7 +211,7 @@ export default function AgentRosterPage() {
       )}
 
       {!isLoading && (
-        <Tabs defaultValue="all" className="gap-0">
+        <Tabs value={activeTab} onValueChange={setTab} className="gap-0">
           <TabsList aria-label="Agent categories" className="app-chips h-auto w-auto justify-start">
             <CategoryTab value="all" label="All" count={totalShown} />
             {populatedCategories.map(([slug, { label }]) => (
@@ -209,7 +222,7 @@ export default function AgentRosterPage() {
                 count={agentsByCategory.get(slug)?.length ?? 0}
               />
             ))}
-            {uncategorizedCustomAgents.length > 0 && (
+            {populated.uncategorized && (
               <CategoryTab
                 value="uncategorized"
                 label="Needs category"
@@ -255,19 +268,16 @@ export default function AgentRosterPage() {
               <TabsContent key={slug} value={slug} className="pt-2">
                 <div className={GRID_CLASS}>{ordered(catAgents).map(card)}</div>
                 {catAgents.length === 0 && (
-                  <EmptyState
-                    title={
-                      deferredSearchQuery.trim()
-                        ? `No agents in this category match “${deferredSearchQuery}”.`
-                        : "No agents in this category yet."
-                    }
-                  />
+                  <EmptyState title={`No agents in this category match “${deferredSearchQuery}”.`} />
                 )}
               </TabsContent>
             );
           })}
           <TabsContent value="uncategorized" className="pt-2">
             <div className={GRID_CLASS}>{ordered(uncategorizedCustomAgents).map(card)}</div>
+            {uncategorizedCustomAgents.length === 0 && (
+              <EmptyState title={`No agents that need a category match “${deferredSearchQuery}”.`} />
+            )}
           </TabsContent>
         </Tabs>
       )}

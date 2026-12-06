@@ -312,6 +312,42 @@ test.describe("Agents on the kit", () => {
     expect((save?.y ?? 0) + (save?.height ?? 0)).toBeGreaterThan(844 - 20);
   });
 
+  test("a category chip whose last agent is deleted falls back to All", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockAgentsShell(page);
+    let agents = [
+      agentAt(1),
+      agentAt(2),
+      { ...agentAt(3), category: "security" },
+    ];
+    await page.route(
+      (url) => url.pathname === "/api/agents",
+      (route) => {
+        if (route.request().method() === "DELETE") {
+          const id = new URL(route.request().url()).searchParams.get("id");
+          agents = agents.filter((agent) => agent.id !== id);
+          return fulfillJson(route, { ok: true });
+        }
+        return fulfillJson(route, agents);
+      }
+    );
+    await page.goto(scopedPath("agents/roster"));
+    const chips = page.getByRole("tablist", { name: "Agent categories" });
+    const security = chips.getByRole("tab", { name: /^Security\s*1$/ });
+    await security.click();
+    await expect(security).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("button", { name: "Agent actions" }).click();
+    await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+    await expect(security).toHaveCount(0);
+    await expect(chips.getByRole("tab", { name: /^All\s*2$/ })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await expect(page.getByText("REVIEWER-1", { exact: true })).toBeVisible();
+  });
+
   test("1200 and 390: the card grid goes two-up, then one-up with the head action kept", async ({
     page,
   }) => {
