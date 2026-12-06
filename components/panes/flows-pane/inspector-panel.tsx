@@ -241,6 +241,8 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
     <aside
       data-testid="flows-right-sheet"
       data-state={props.animateOpen ? "open" : "closed"}
+      // A closed sheet is off screen: keep its controls out of the tab order.
+      inert={props.sheet && !props.animateOpen ? true : undefined}
       aria-label="Inspector"
       className={cn("flows-inspector min-h-0 flex-col overflow-hidden border-l border-border bg-card", props.open && "flows-inspector-open")}
     >

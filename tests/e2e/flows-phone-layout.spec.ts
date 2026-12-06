@@ -209,6 +209,36 @@ test("leaving a replay on a phone keeps the 60% placement", async ({
   ).toHaveText("60%");
 });
 
+test("a run opened from the Runs view also leaves the graph at 60%", async ({
+  page,
+}) => {
+  await openOnPhone(page, "/alex/automations/flow-1", 390);
+  const zoom = page.getByTestId("flow-phone-zoom");
+  const zoomValue = zoom.getByRole("button", { name: "Reset zoom to 60%" });
+  await expect(zoomValue).toHaveText("60%");
+  await zoom.getByRole("button", { name: "Zoom in" }).click();
+  await expect(zoomValue).not.toHaveText("60%");
+
+  await page.getByTestId("flows-runs-tab").click();
+  await page.getByTestId("flow-run-card-job-failed").click();
+  await expect(page.getByTestId("flow-replay-banner")).toBeVisible();
+  await page.getByTestId("flows-canvas-tab").click();
+  await expect(page.getByTestId("flow-replay-banner")).toHaveCount(0);
+  await expect(zoomValue).toHaveText("60%");
+});
+
+test("the closed sheet keeps its controls out of the tab order", async ({
+  page,
+}) => {
+  await openOnPhone(page, "/alex/automations/flow-1", 390);
+  const sheet = page.getByTestId("flows-right-sheet");
+  await expect(sheet).toHaveAttribute("data-state", "closed");
+  await expect(sheet).toHaveAttribute("inert", "");
+  await canvasNode(page, "agent-a").click();
+  await expect(sheet).toHaveAttribute("data-state", "open");
+  await expect(sheet).not.toHaveAttribute("inert");
+});
+
 test.describe("Version diffs and proposals on a phone", () => {
   const sheet = (page: Page) => page.getByTestId("flows-right-sheet");
 

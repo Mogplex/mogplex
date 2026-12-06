@@ -141,8 +141,8 @@ export function useReplayViewport(
   fitOptions: FitViewOptions<FlowCanvasNode>,
   /**
    * A phone's own placement. The replay covers the canvas with its node list
-   * there, so nothing is fitted during it, and leaving puts back the view as
-   * it was, or the placement when there is none.
+   * there, so nothing is fitted during it, and leaving places the graph again
+   * rather than restoring a view saved before the placement could settle.
    */
   placeGraph?: (flow: ReplayFlowInstance) => void
 ): ReplayViewport {
@@ -165,8 +165,7 @@ export function useReplayViewport(
         const saved = savedRef.current;
         savedRef.current = null;
         if (flow && placeGraph) {
-          if (saved) void flow.setViewport(saved);
-          else placeGraph(flow);
+          placeGraph(flow);
           return;
         }
         if (!flow || !saved || !graphFits(flow, paneRef.current, saved)) {
