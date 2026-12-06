@@ -64,10 +64,13 @@ const CREATE_DISABLED_REASON: Record<Exclude<AutomationCreateState, "ready">, st
 export function AutomationsList({
   active,
   sectionTabs,
+  sectionHead,
   children,
 }: {
   active: boolean
   sectionTabs: ReactNode
+  /** The subtitle and primary action of another section, so the head keeps its shape. */
+  sectionHead?: { description: ReactNode; action?: ReactNode; phoneAction?: ReactNode }
   children?: ReactNode
 }) {
   const router = useRouter()
@@ -221,11 +224,11 @@ export function AutomationsList({
   return (
     <Page data-testid="automations-list">
       <PageHead
-        data-testid={active ? "automations-page-header" : undefined}
+        data-testid="automations-page-header"
         title="Automations"
-        description={summary}
-        actions={active && !compact ? primaryAction : undefined}
-        phoneAction={active && compact ? phoneSlotElement : undefined}
+        description={active ? summary : sectionHead?.description}
+        actions={compact ? undefined : active ? primaryAction : sectionHead?.action}
+        phoneAction={compact ? (active ? phoneSlotElement : sectionHead?.phoneAction) : undefined}
       >
         {sectionTabs}
       </PageHead>

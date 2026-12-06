@@ -129,20 +129,28 @@ test("failed assignment actions report errors and restore their controls", async
     fulfillJson(route, { error: "Cannot cancel run" }, 500)
   );
   await page.goto(scopedPath("automations?view=assignments"));
-  const cancel = page.getByRole("button", { name: "Cancel", exact: true });
-  await cancel.click();
+  // The latest run's actions sit in the row's menu.
+  const menu = page.getByRole("button", { name: "Assignment actions" });
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Cancel run", exact: true }).click();
   await expect(
     page.getByText("Cannot cancel run", { exact: true })
   ).toBeVisible();
-  await expect(cancel).toBeEnabled();
-  await page.getByRole("button", { name: "Assignment actions" }).click();
+  await menu.click();
+  await expect(
+    page.getByRole("menuitem", { name: "Cancel run", exact: true })
+  ).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await menu.click();
   await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete assignment" })
+    .click();
   await expect(
     page.getByText("Assignment access denied", { exact: true })
   ).toBeVisible();
-  await expect(
-    page.getByText("Last run: running", { exact: false })
-  ).toBeVisible();
+  await expect(page.getByTestId("assignment-row")).toContainText("running");
 });
 
 test("failed agent deletion keeps the agent and displays the server error", async ({

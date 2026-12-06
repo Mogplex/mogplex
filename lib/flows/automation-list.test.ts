@@ -6,6 +6,7 @@ import {
   automationNeedsAttention,
   automationRowIcon,
   automationSummaryLine,
+  runOutcomeIcon,
   automationTriggerLabel,
   filterAutomations,
   formatRunCostUsd,
@@ -376,5 +377,15 @@ describe("automationRowIcon", () => {
   it("should show paused and draft otherwise", () => {
     expect(automationRowIcon(paused)).toBe("paused");
     expect(automationRowIcon(draft)).toBe("draft");
+  });
+});
+
+describe("runOutcomeIcon", () => {
+  it("should map a run status to its glyph, with a dashed ring for none", () => {
+    expect(runOutcomeIcon("success")).toBe("done");
+    expect(runOutcomeIcon("failed")).toBe("fail");
+    expect(runOutcomeIcon("pending")).toBe("run");
+    expect(runOutcomeIcon("cancelled")).toBe("queued");
+    expect(runOutcomeIcon(null)).toBe("queued");
   });
 });

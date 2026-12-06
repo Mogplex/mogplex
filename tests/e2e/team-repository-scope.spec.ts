@@ -256,6 +256,10 @@ test("team managers delete an assignment with the active team header", async ({
       response.request().method() === "DELETE"
   );
   await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Delete team-project → Reviewer?" })
+    .getByRole("button", { name: "Delete assignment" })
+    .click();
   await deleted;
   expect(deletes).toEqual([team.id]);
 });

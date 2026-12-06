@@ -59,63 +59,22 @@ export const EVENT_OPTIONS: { value: TriggerEvent; label: string }[] = [
   { value: "ci_failure", label: "CI failure" },
 ];
 
-export const EVENT_BADGES: Record<
-  TriggerEvent,
-  { label: string; color: string }
-> = {
-  mention: {
-    label: "@mogplex",
-    color: "text-purple-400 border-purple-400/20 bg-purple-400/[0.06]",
-  },
-  pr_opened: {
-    label: "PR",
-    color: "text-accent-blue border-accent-blue/20 bg-accent-blue/[0.06]",
-  },
-  issue_opened: {
-    label: "Issue",
-    color: "text-amber-400 border-amber-400/20 bg-amber-400/[0.06]",
-  },
-  pr_comment: {
-    label: "PR comment",
-    color: "text-accent-blue border-accent-blue/20 bg-accent-blue/[0.06]",
-  },
-  issue_comment: {
-    label: "Issue comment",
-    color: "text-amber-400 border-amber-400/20 bg-amber-400/[0.06]",
-  },
-  push: {
-    label: "Push",
-    color: "text-accent-green border-accent-green/20 bg-accent-green/[0.06]",
-  },
-  ci_failure: {
-    label: "CI fail",
-    color: "text-accent-red border-accent-red/20 bg-accent-red/[0.06]",
-  },
-  labeled: {
-    label: "Label",
-    color: "text-teal-400 border-teal-400/20 bg-teal-400/[0.06]",
-  },
-  dependabot_alert: { label: "Dependabot alert", color: "text-amber-500" },
-  tag_push: {
-    label: "Tag",
-    color: "text-sky-400 border-sky-400/20 bg-sky-400/[0.06]",
-  },
-  schedule: {
-    label: "Schedule",
-    color: "text-cyan-400 border-cyan-400/20 bg-cyan-400/[0.06]",
-  },
-  webhook: {
-    label: "Webhook",
-    color: "text-orange-400 border-orange-400/20 bg-orange-400/[0.06]",
-  },
-  slack_mention: {
-    label: "Slack",
-    color: "text-fuchsia-400 border-fuchsia-400/20 bg-fuchsia-400/[0.06]",
-  },
-  api: {
-    label: "API",
-    color: "text-fuchsia-400 border-fuchsia-400/20 bg-fuchsia-400/[0.06]",
-  },
+/** How each trigger event is named in rows and pickers. */
+export const EVENT_BADGES: Record<TriggerEvent, { label: string }> = {
+  mention: { label: "@mogplex" },
+  pr_opened: { label: "PR" },
+  issue_opened: { label: "Issue" },
+  pr_comment: { label: "PR comment" },
+  issue_comment: { label: "Issue comment" },
+  push: { label: "Push" },
+  ci_failure: { label: "CI fail" },
+  labeled: { label: "Label" },
+  dependabot_alert: { label: "Dependabot alert" },
+  tag_push: { label: "Tag" },
+  schedule: { label: "Schedule" },
+  webhook: { label: "Webhook" },
+  slack_mention: { label: "Slack" },
+  api: { label: "API" },
 };
 
 export function getInstallationAccountScope(installation: Installation) {

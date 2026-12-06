@@ -99,6 +99,26 @@ export type AutomationRowIcon =
   | "draft";
 
 /**
+ * The glyph for a latest run's status: done, failed or running, and a dashed
+ * ring when there is none yet (or it was cancelled).
+ */
+export function runOutcomeIcon(
+  status: string | null | undefined
+): AutomationRowIcon {
+  switch (status) {
+    case "success":
+      return "done";
+    case "failed":
+      return "fail";
+    case "running":
+    case "pending":
+      return "run";
+    default:
+      return "queued";
+  }
+}
+
+/**
  * A row's status glyph: a failure or a warning while it needs attention,
  * the latest run's outcome while live (a dashed ring before its first run),
  * otherwise paused or draft.
@@ -111,20 +131,11 @@ export function automationRowIcon(
     return flow.last_run_status === "failed" ? "fail" : "warn";
   }
   const lifecycle = automationLifecycle(flow);
-  if (lifecycle !== "live") return lifecycle;
   // Deliberate: a failure older than the attention window keeps the row in
   // Live, but its glyph still reports that the latest run failed.
-  switch (flow.last_run_status) {
-    case "success":
-      return "done";
-    case "failed":
-      return "fail";
-    case "running":
-    case "pending":
-      return "run";
-    default:
-      return "queued";
-  }
+  return lifecycle === "live"
+    ? runOutcomeIcon(flow.last_run_status)
+    : lifecycle;
 }
 
 function matchesFilter(flow: ListFlow, filter: AutomationListFilter) {
