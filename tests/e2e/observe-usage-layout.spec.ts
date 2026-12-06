@@ -210,8 +210,11 @@ test.describe("Observe needs attention", () => {
     const card = side.getByTestId("observe-approval");
     await expect(card.getByText("github_merge_pull_request")).toBeVisible();
     await expect(card.getByText("Merge PR · Release train")).toBeVisible();
+    // The fixture is built at module load, so allow a minute's rollover.
     await expect(
-      card.getByText("Mogplex/mogplex · requested 12m ago · expires in 48m")
+      card.getByText(
+        /^Mogplex\/mogplex · requested 1[23]m ago · expires in 4[78]m$/
+      )
     ).toBeVisible();
     await expect(
       card.getByPlaceholder("Optional note to the agent")
@@ -235,6 +238,8 @@ test.describe("Observe needs attention", () => {
     await expect(page.locator("details[open] summary")).toContainText(
       "Failure history in selected dates"
     );
+    // Focus follows the reader to the opened history.
+    await expect(page.locator("details[open] summary")).toBeFocused();
   });
 
   test("phone: Usage drops the column, Attention carries the panel", async ({

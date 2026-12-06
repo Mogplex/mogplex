@@ -3,6 +3,7 @@ import type { PendingApproval } from "@/lib/flows/approvals-client";
 import {
   approvalExpiry,
   attentionOpenCount,
+  formatQueueCount,
   presentApproval,
 } from "./attention";
 
@@ -64,23 +65,45 @@ describe("presentApproval", () => {
 });
 
 describe("attentionOpenCount", () => {
-  it("should add the three queues and stay unknown until one loads", () => {
-    expect(attentionOpenCount({ approvals: 1, requests: 2, waiting: 0 })).toBe(
-      3
-    );
+  const settled = (total: number, more = false) => ({
+    settled: true,
+    failed: false,
+    total,
+    more,
+  });
+
+  it("should add the three queues once all have settled", () => {
+    expect(attentionOpenCount([settled(1), settled(2), settled(0)])).toEqual({
+      total: 3,
+      more: false,
+    });
+  });
+
+  it("should stay unknown while a queue loads or after one fails", () => {
     expect(
-      attentionOpenCount({
-        approvals: undefined,
-        requests: 2,
-        waiting: undefined,
-      })
-    ).toBe(2);
-    expect(
-      attentionOpenCount({
-        approvals: undefined,
-        requests: undefined,
-        waiting: undefined,
-      })
+      attentionOpenCount([
+        settled(1),
+        { settled: false, failed: false, total: 0 },
+        settled(0),
+      ])
     ).toBeUndefined();
+    expect(
+      attentionOpenCount([
+        { settled: true, failed: true, total: 0 },
+        settled(2),
+        settled(0),
+      ])
+    ).toBeUndefined();
+  });
+
+  it("should carry a capped approvals page through as more", () => {
+    const open = attentionOpenCount([
+      settled(50, true),
+      settled(2),
+      settled(0),
+    ]);
+    expect(open).toEqual({ total: 52, more: true });
+    expect(formatQueueCount(open ?? { total: 0, more: false })).toBe("52+");
+    expect(formatQueueCount({ total: 1200, more: false })).toBe("1,200");
   });
 });

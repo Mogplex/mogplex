@@ -59,20 +59,31 @@ export function presentApproval(approval: PendingApproval, now = Date.now()) {
   };
 }
 
-/** "3 open": approvals, agent requests and runs waiting to start, together. */
-export function attentionOpenCount(counts: {
-  approvals: number | undefined;
-  requests: number | undefined;
-  waiting: number | undefined;
-}) {
-  if (
-    counts.approvals === undefined &&
-    counts.requests === undefined &&
-    counts.waiting === undefined
-  ) {
-    return undefined;
+type QueueState = {
+  settled: boolean;
+  failed: boolean;
+  total: number;
+  more?: boolean;
+};
+
+/**
+ * "3 open": approvals, agent requests and runs waiting to start, together.
+ * Unknown (undefined) until every queue has settled, and while any queue has
+ * failed, so the number is either complete or absent. `more` carries a
+ * capped approvals page through, for a "50+" style label.
+ */
+export function attentionOpenCount(queues: QueueState[]) {
+  if (queues.some((queue) => !queue.settled || queue.failed)) return undefined;
+  let total = 0;
+  let more = false;
+  for (const queue of queues) {
+    total += queue.total;
+    more ||= queue.more === true;
   }
-  return (
-    (counts.approvals ?? 0) + (counts.requests ?? 0) + (counts.waiting ?? 0)
-  );
+  return { total, more };
+}
+
+/** A count with a trailing "+" when the queue holds more than it returned. */
+export function formatQueueCount(count: { total: number; more: boolean }) {
+  return `${count.total.toLocaleString("en-US")}${count.more ? "+" : ""}`;
 }
