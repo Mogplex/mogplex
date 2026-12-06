@@ -176,5 +176,24 @@ test.describe("Repositories on a phone", () => {
         document.documentElement.clientWidth
     );
     expect(overflow).toBe(false);
+
+    // Picking an owner adds "Remove all from <owner>" to the line; the
+    // select keeps room for the owner's name and its chevron.
+    const ownerSelect = page.getByLabel("Owner", { exact: true });
+    await ownerSelect.selectOption("acme");
+    await expect(
+      page.getByRole("button", { name: "Remove all from acme" })
+    ).toBeVisible();
+    const fits = await ownerSelect.evaluate((el) => {
+      const select = el as HTMLSelectElement;
+      const style = getComputedStyle(select);
+      const context = document.createElement("canvas").getContext("2d")!;
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const text = context.measureText(select.selectedOptions[0].text).width;
+      const padding =
+        parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      return select.clientWidth >= Math.ceil(text + padding);
+    });
+    expect(fits).toBe(true);
   });
 });

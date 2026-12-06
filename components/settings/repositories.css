@@ -155,6 +155,13 @@
       width: 100%;
     }
 
+    /* With an owner picked, "Remove all from <owner>" joins the line; the
+       select starts from its own width (not the 0 basis of `flex: 1`) and
+       never shrinks below it, so the owner's name is not clipped. */
+    .set-repos-toolbar > .app-select {
+      flex: 1 0 auto;
+    }
+
     .set-repos-group > .app-set-sec-head {
       flex-wrap: nowrap;
       gap: 8px;
