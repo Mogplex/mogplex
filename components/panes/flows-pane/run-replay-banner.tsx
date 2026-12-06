@@ -25,13 +25,6 @@ export function runClockTime(run: Pick<FlowRunRecord, "started_at" | "created_at
   })
 }
 
-export function replayStatusDotClass(status: string) {
-  if (status === "failed") return "bg-[var(--flows-tone-danger)]"
-  if (status === "success") return "bg-[var(--flows-tone-success)]"
-  if (status === "running" || status === "pending" || status === "waiting") return "bg-[var(--accent-amber)]"
-  return "bg-muted-foreground"
-}
-
 export type RunReplayBannerProps = {
   run: FlowRunRecord | null
   /** The node the run failed in, or the node it is running now. */

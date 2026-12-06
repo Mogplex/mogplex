@@ -1,7 +1,5 @@
 "use client"
 
-import { cn } from "@/lib/utils"
-
 export interface InspectorOnErrorProps {
   /** Whether the node's error port is connected to a handler. */
   routed: boolean
@@ -11,26 +9,16 @@ export interface InspectorOnErrorProps {
   onRouteToHandler: (clientX: number, clientY: number) => void
 }
 
-const CHIP_CLASS =
-  "inline-flex h-7 items-center rounded-sm border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-
 /**
  * What happens when this step fails: stop the run, or follow the error
  * route to a handler. The route is the node's error edge, so the choice and
  * the canvas never disagree.
  */
 export function InspectorOnError({ routed, onStopRun, onRouteToHandler }: InspectorOnErrorProps) {
-  const chip = (checked: boolean) =>
-    cn(
-      CHIP_CLASS,
-      checked
-        ? "border-foreground/40 bg-accent text-foreground"
-        : "border-border bg-secondary text-muted-foreground hover:text-foreground",
-    )
   return (
-    <div className="space-y-1.5">
-      <div id="flow-agent-on-error" className="text-[11px] font-medium text-muted-foreground">On error</div>
-      <div role="radiogroup" aria-labelledby="flow-agent-on-error" className="flex flex-wrap gap-1.5">
+    <div className="app-field">
+      <div id="flow-agent-on-error" className="app-field-label">On error</div>
+      <div role="radiogroup" aria-labelledby="flow-agent-on-error" className="flows-on-error flex flex-wrap gap-1.5">
         <button
           type="button"
           role="radio"
@@ -38,7 +26,7 @@ export function InspectorOnError({ routed, onStopRun, onRouteToHandler }: Inspec
           onClick={() => {
             if (routed) onStopRun()
           }}
-          className={chip(!routed)}
+          className="app-chip"
         >
           Stop run
         </button>
@@ -49,7 +37,7 @@ export function InspectorOnError({ routed, onStopRun, onRouteToHandler }: Inspec
           onClick={(event) => {
             if (!routed) onRouteToHandler(event.clientX, event.clientY)
           }}
-          className={chip(routed)}
+          className="app-chip"
         >
           Route to handler
         </button>

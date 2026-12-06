@@ -130,6 +130,18 @@ test.describe("Run replay", () => {
     await expect(
       page.getByTestId("flow-replay-missing-handler-agent-b")
     ).toBeVisible();
+    // Its dashed ring is the outline, so keyboard focus draws a ring of its own.
+    const addHandler = page.getByTestId("flow-add-error-handler-agent-b");
+    const ringAtRest = await addHandler.evaluate(
+      (button) => getComputedStyle(button).boxShadow
+    );
+    await page.keyboard.press("Shift");
+    await addHandler.focus();
+    await expect
+      .poll(() =>
+        addHandler.evaluate((button) => getComputedStyle(button).boxShadow)
+      )
+      .not.toBe(ringAtRest);
     await expect(page.getByTestId("flow-problems")).toHaveText(/1 problem/);
 
     // The failing node is selected and the inspector opens on This run.
@@ -139,6 +151,9 @@ test.describe("Run replay", () => {
       "true"
     );
     await expect(thisRun).toContainText("failed · exit 1");
+    await expect(thisRun.getByTestId("flows-inspector-run-error")).toHaveText(
+      "harness exited 1"
+    );
     await expect(thisRun).toContainText("46s");
     await expect(thisRun).toContainText("41.2k in · 6.8k out");
     await expect(thisRun).toContainText("$0.11");
@@ -227,6 +242,20 @@ test.describe("Run replay", () => {
       "data-replay",
       "untaken"
     );
+
+    // The board's drawer: 232px tall, and a neutral bar where the step under
+    // the cursor is filled and every other step is a hairline well, whatever
+    // its status.
+    await expect(drawer).toHaveAttribute("data-expanded", "true");
+    expect(Math.round((await drawer.boundingBox())!.height)).toBe(232);
+    const fills = await drawer
+      .getByTestId("flow-replay-scrubber-segment")
+      .evaluateAll((segments) =>
+        segments.map((segment) => getComputedStyle(segment).backgroundColor)
+      );
+    expect(fills).toHaveLength(3);
+    expect(fills[2]).toBe(fills[0]);
+    expect(fills[1]).not.toBe(fills[0]);
 
     await drawer.getByRole("tab", { name: "Logs" }).click();
     const logs = drawer.getByTestId("flow-replay-logs");

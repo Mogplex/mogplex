@@ -12,7 +12,6 @@ import {
   type RunReplayStep,
 } from "@/lib/flows/run-replay"
 import type { FlowRunRecord } from "@/lib/types"
-import { replayStatusDotClass } from "./run-replay-banner"
 import { RunStatusIcon, runStatusIconState } from "./run-status-icon"
 
 const STEP_KICKERS: Record<string, string> = {
@@ -33,10 +32,10 @@ const STEP_KICKERS: Record<string, string> = {
 const PRE_CLASS =
   "overflow-auto rounded-md border border-border bg-background px-3 py-2 font-mono text-[11.5px] leading-5 whitespace-pre-wrap break-words text-muted-foreground"
 
-function segmentClass(status: RunReplayStep["status"]) {
-  if (status === "failed") return "bg-[var(--flows-tone-danger)]"
-  if (status === "success") return "bg-[var(--flows-tone-success)]"
-  return "bg-muted-foreground"
+/** The board's neutral bar: reached steps are hairline wells, the current one is filled. */
+function segmentClass(index: number, cursor: number) {
+  if (index === cursor - 1) return "bg-[var(--text-4)]"
+  return cn("bg-[var(--wash)] shadow-[inset_0_0_0_1px_var(--line)]", index >= cursor && "opacity-50")
 }
 
 /**
@@ -97,11 +96,12 @@ export function ReplayScrubber({
           if (event.currentTarget.hasPointerCapture(event.pointerId)) seek(event)
         }}
       >
-        <div aria-hidden className="absolute inset-x-0 top-[5px] flex h-1.5 gap-px overflow-hidden rounded-full bg-secondary">
+        <div aria-hidden className="absolute inset-x-0 top-1 flex h-2 gap-0.5">
           {steps.map((step, index) => (
             <span
               key={step.id}
-              className={cn("h-full", segmentClass(step.status), index >= frame.cursor && "opacity-25")}
+              data-testid="flow-replay-scrubber-segment"
+              className={cn("h-full min-w-1.5 rounded-[2px]", segmentClass(index, frame.cursor))}
               style={{ width: `${(boundaries[index + 1] - boundaries[index]) * 100}%` }}
             />
           ))}
@@ -155,8 +155,8 @@ export function ReplayStepsPanel({
           aria-current={index === frame.cursor - 1 ? "step" : undefined}
           onClick={() => onSelectStep(index)}
           className={cn(
-            "grid w-full grid-cols-[14px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-accent",
-            index === frame.cursor - 1 && "bg-accent",
+            "grid h-9 w-full grid-cols-[14px_minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-lg px-2 text-left text-[13px] text-[var(--text-2)] transition-colors hover:bg-[var(--wash)]",
+            index === frame.cursor - 1 && "bg-[var(--wash)]",
             index >= frame.cursor && "opacity-50",
           )}
         >
@@ -165,8 +165,8 @@ export function ReplayStepsPanel({
             {STEP_KICKERS[step.nodeType] ?? "Node"} · {step.label}
             {step.error ? <span className="text-[var(--flows-tone-danger-text)]"> · {step.error.split("\n")[0]}</span> : null}
           </span>
-          <span className="font-mono text-muted-foreground">{step.status === "running" ? "running" : formatDuration(step.durationMs)}</span>
-          <span className="min-w-10 text-right font-mono text-muted-foreground">{formatRunCost(step.costUsd) ?? ""}</span>
+          <span className="text-xs text-[var(--text-3)] tabular-nums">{step.status === "running" ? "running" : formatDuration(step.durationMs)}</span>
+          <span className="min-w-10 text-right text-xs text-[var(--text-3)] tabular-nums">{formatRunCost(step.costUsd) ?? ""}</span>
         </button>
       ))}
       {currentLogs.length > 0 ? (
@@ -206,7 +206,7 @@ export function ReplayOutputPanel({ step, run }: { step: RunReplayStep | null; r
     <div data-testid="flow-replay-output" className="flex flex-col gap-2 text-xs">
       {step ? (
         <div className="flex items-center gap-2 text-foreground">
-          <span aria-hidden className={cn("size-2 rounded-full", replayStatusDotClass(step.status))} />
+          <RunStatusIcon state={runStatusIconState(step.status)} />
           {STEP_KICKERS[step.nodeType] ?? "Node"} · {step.label}
           <span className="text-muted-foreground">· {step.status}</span>
         </div>

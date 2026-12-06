@@ -228,7 +228,7 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   // focuses on dark-mode node/canvas chrome which is already covered above.
 });
 
-test("persisted workflow nodes are brought into view when the assistant sheet opens", async ({
+test("a saved off-screen viewport does not survive opening the automation", async ({
   page,
 }) => {
   await setupWorkflowsPage(page, "dark");
@@ -290,8 +290,6 @@ test("persisted workflow nodes are brought into view when the assistant sheet op
   await page.setViewportSize({ width: 1280, height: 768 });
   await page.goto("/alex/automations/flow-1");
   await page.waitForLoadState("networkidle");
-  await page.getByTestId("flow-assistant-toggle").click();
-  await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
   await expect
     .poll(() =>
       page.locator(".react-flow").evaluate((canvas) => {
@@ -300,69 +298,23 @@ test("persisted workflow nodes are brought into view when the assistant sheet op
           canvas.querySelectorAll(".react-flow__node")
         ).map((node) => node.getBoundingClientRect());
         if (nodeRects.length !== 4) return false;
-        // Fit-to-view keeps text readable (zoom >= 0.75), so a graph wider
-        // than the canvas overflows; the saved off-screen viewport must not
-        // survive, so the graph is centred in the canvas instead.
+        // The opening view never drops below 80%, so a graph wider than the
+        // canvas opens anchored at its top-left corner, inside the canvas,
+        // rather than wherever the saved viewport left it.
         const left = Math.min(...nodeRects.map((node) => node.left));
-        const right = Math.max(...nodeRects.map((node) => node.right));
         const top = Math.min(...nodeRects.map((node) => node.top));
-        const bottom = Math.max(...nodeRects.map((node) => node.bottom));
-        const centreX = (left + right) / 2;
-        const centreY = (top + bottom) / 2;
-        const canvasX = canvasRect.left + canvasRect.width / 2;
-        const canvasY = canvasRect.top + canvasRect.height / 2;
         return (
-          Math.abs(centreX - canvasX) <= 2 && Math.abs(centreY - canvasY) <= 2
+          left >= canvasRect.left &&
+          left <= canvasRect.left + 100 &&
+          top >= canvasRect.top &&
+          top <= canvasRect.top + 100
         );
       })
     )
     .toBe(true);
 });
 
-test("workflow assistant docks at the foot of the canvas instead of taking the inspector", async ({
-  page,
-}) => {
-  await setupWorkflowsPage(page, "dark");
-  await page.setViewportSize({ width: 2048, height: 1152 });
-  await page.goto("/alex/automations/flow-1");
-  await page.waitForLoadState("networkidle");
-
-  await page.getByTestId("flow-assistant-toggle").click();
-
-  const canvas = page.locator(".react-flow");
-  const rightSheet = page.locator(".flows-inspector");
-  const composer = page.getByTestId("flow-assistant-composer");
-
-  await expect(composer).toBeVisible();
-  // The assistant is not a side chat: the inspector keeps the automation.
-  await expect(rightSheet).toContainText("Automation");
-  expect(
-    await composer.evaluate((node) => Boolean(node.closest(".flows-inspector")))
-  ).toBe(false);
-
-  const inside = async () => {
-    const canvasBox = await canvas.boundingBox();
-    const composerBox = await composer.boundingBox();
-    expect(canvasBox).not.toBeNull();
-    expect(composerBox).not.toBeNull();
-    expect(composerBox!.x).toBeGreaterThanOrEqual(canvasBox!.x);
-    expect(composerBox!.x + composerBox!.width).toBeLessThanOrEqual(
-      canvasBox!.x + canvasBox!.width + 1
-    );
-    expect(composerBox!.y + composerBox!.height).toBeLessThanOrEqual(
-      canvasBox!.y + canvasBox!.height + 1
-    );
-  };
-  await inside();
-
-  // Squeezed to the narrowest desktop editor, it narrows with the canvas
-  // rather than spilling past it (below 1024px it moves into the sheet).
-  await page.setViewportSize({ width: 1024, height: 720 });
-  await expect(composer).toBeVisible();
-  await inside();
-});
-
-test("agent harness sits beside role and lists every harness by name", async ({
+test("agent harness sits beside the model and lists every harness by name", async ({
   page,
 }) => {
   await setupWorkflowsPage(page, "dark");
@@ -375,16 +327,18 @@ test("agent harness sits beside role and lists every harness by name", async ({
     .filter({ hasText: "NEXTJS-REVIEWER" })
     .click();
 
-  const role = page.getByRole("combobox", { name: "Role" });
   const harness = page.getByRole("combobox", { name: "Harness" });
+  const model = page.getByLabel("Model", { exact: true });
   await expect(harness).toHaveText("Mogplex");
-  const roleBox = await role.boundingBox();
   const harnessBox = await harness.boundingBox();
-  expect(roleBox).not.toBeNull();
+  const modelBox = await model.boundingBox();
   expect(harnessBox).not.toBeNull();
-  // One row: the mock pairs Role and Harness above the model.
-  expect(Math.abs(roleBox!.y - harnessBox!.y)).toBeLessThanOrEqual(1);
-  expect(harnessBox!.x).toBeGreaterThanOrEqual(roleBox!.x + roleBox!.width);
+  expect(modelBox).not.toBeNull();
+  // One row: the board pairs Harness and Model under the task prompt, each a
+  // single control-height line.
+  expect(Math.abs(harnessBox!.y - modelBox!.y)).toBeLessThanOrEqual(1);
+  expect(modelBox!.x).toBeGreaterThanOrEqual(harnessBox!.x + harnessBox!.width);
+  expect(Math.round(modelBox!.height)).toBe(Math.round(harnessBox!.height));
 
   await harness.click();
   for (const name of ["Mogplex", "Claude Code", "Codex"]) {

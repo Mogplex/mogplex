@@ -1,0 +1,54 @@
+/* The node inspector on the board: Role as a full-width 4-way segmented
+   control, On error as kit chips. Both mark their choice with aria-checked
+   (they are radio groups), so the selected look is restated here. */
+.flows-role-segments {
+  display: flex;
+  width: 100%;
+}
+
+.flows-role-segments .app-seg {
+  flex: 1;
+  justify-content: center;
+}
+
+.flows-role-segments .app-seg[aria-checked="true"] {
+  color: var(--text-1);
+  background: var(--app-main);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.flows-on-error .app-chip {
+  height: var(--control-h);
+  padding: 0 10px;
+  font-size: var(--text-sm);
+}
+
+.flows-on-error .app-chip[aria-checked="true"] {
+  color: var(--text-1);
+  background: var(--wash);
+}
+
+.flows-on-error .app-chip:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* The automation chat pinned at the inspector's foot on a desktop. The panel
+   above it scrolls; the chat takes what it needs, up to about half. */
+.flows-inspector-body > .flows-panel-shell {
+  flex: 1;
+  height: auto;
+}
+
+.flows-inspector-composer {
+  flex: none;
+  max-height: 55%;
+  overflow-y: auto;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  background: var(--app-main);
+}
+
+.flows-inspector .flows-panel-shell {
+  background: var(--app-main);
+}

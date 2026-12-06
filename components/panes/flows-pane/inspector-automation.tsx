@@ -16,7 +16,6 @@ export interface FlowAutomationInspectorProps {
   triggerLabel: string
   triggerProvider: string
   onConfigureTrigger: () => void
-  onOpenAssistant: () => void
 }
 
 /** What the inspector shows with nothing selected: the automation itself. */
@@ -27,7 +26,6 @@ export function FlowAutomationInspector({
   triggerLabel,
   triggerProvider,
   onConfigureTrigger,
-  onOpenAssistant,
 }: FlowAutomationInspectorProps) {
   return (
     <div data-testid="flows-inspector-automation" className="space-y-4">
@@ -80,9 +78,6 @@ export function FlowAutomationInspector({
       <p className="text-xs text-muted-foreground">
         Select a node on the canvas to edit it. Tab adds a node after the selection.
       </p>
-      <Button type="button" variant="outline" size="sm" onClick={onOpenAssistant} className="w-full">
-        Open assistant
-      </Button>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { LightBulb, WarningTriangle } from "iconoir-react"
+import { WarningTriangle } from "iconoir-react"
 import { flowAgentHarnessLabel } from "@/lib/flows/graph"
 import { buildAgentModelOptions } from "@/lib/agents/model-options"
 import type { FlowCanvasNode } from "@/lib/flows/editor"
@@ -27,81 +27,89 @@ type UpdateNodeData = (
   options?: { mergeKey?: string | null },
 ) => void
 
-export interface MogplexModelSectionProps {
+export interface MogplexModelWarningProps {
   node: FlowCanvasNode & { data: AgentNodeData }
   updateNodeData: UpdateNodeData
-  selectedAgentOverrideUsesUnavailableModel: boolean
-  selectedAgentModelSelectValue: string
-  availableModelOptions: Array<{ id: string; label: string }>
   quickReplaceFlowModelId: string
   quickReplaceFlowModelName: string
   canQuickReplaceFlowModel: boolean
 }
 
-/** The Model field for a Mogplex agent, with the unavailable-model repair. */
-export function MogplexModelSection({
+/** The step's model override is not enabled for this account: offer a swap. */
+export function MogplexModelWarning({
   node,
   updateNodeData,
-  selectedAgentOverrideUsesUnavailableModel,
-  selectedAgentModelSelectValue,
-  availableModelOptions,
   quickReplaceFlowModelId,
   quickReplaceFlowModelName,
   canQuickReplaceFlowModel,
+}: MogplexModelWarningProps) {
+  return (
+    <InspectorCallout
+      variant="warn"
+      icon={<WarningTriangle />}
+      testId="flows-legacy-model-warning"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-full border border-amber-500/40 dark:border-amber-300/40 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-amber-700 dark:text-amber-200">
+          Model unavailable
+        </span>
+        <span>This node override is not enabled for this account.</span>
+      </div>
+      <div className="mt-2 font-mono text-[11px] break-all text-amber-800 dark:text-amber-100/90">{node.data.modelOverride}</div>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          data-testid="flows-legacy-model-replace"
+          onClick={() => {
+            if (!quickReplaceFlowModelId) return
+            updateNodeData(node.id, (data) => ({
+              ...data,
+              modelOverride: quickReplaceFlowModelId,
+            }), { mergeKey: `agent-model-replace-${node.id}` })
+          }}
+          disabled={!canQuickReplaceFlowModel}
+          className="rounded border border-amber-500/30 bg-amber-500/10 dark:border-amber-200/30 dark:bg-amber-100/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-100 disabled:opacity-50"
+        >
+          Replace override with {quickReplaceFlowModelName || "enabled model"}
+        </button>
+        <span className="text-[11px] text-amber-800 dark:text-amber-100/80">Or choose another enabled model from the selector.</span>
+      </div>
+    </InspectorCallout>
+  )
+}
+
+export interface MogplexModelSectionProps {
+  node: FlowCanvasNode & { data: AgentNodeData }
+  updateNodeData: UpdateNodeData
+  selectedAgentModelSelectValue: string
+  availableModelOptions: Array<{ id: string; label: string }>
+}
+
+/** The step's model, beside the harness. Empty means the account default. */
+export function MogplexModelSection({
+  node,
+  updateNodeData,
+  selectedAgentModelSelectValue,
+  availableModelOptions,
 }: MogplexModelSectionProps) {
   return (
-    <>
-      {selectedAgentOverrideUsesUnavailableModel && (
-        <InspectorCallout
-          variant="warn"
-          icon={<WarningTriangle />}
-          testId="flows-legacy-model-warning"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-amber-500/40 dark:border-amber-300/40 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-amber-700 dark:text-amber-200">
-              Model unavailable
-            </span>
-            <span>This node override is not enabled for this account.</span>
-          </div>
-          <div className="mt-2 font-mono text-[11px] break-all text-amber-800 dark:text-amber-100/90">{node.data.modelOverride}</div>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              data-testid="flows-legacy-model-replace"
-              onClick={() => {
-                if (!quickReplaceFlowModelId) return
-                updateNodeData(node.id, (data) => ({
-                  ...data,
-                  modelOverride: quickReplaceFlowModelId,
-                }), { mergeKey: `agent-model-replace-${node.id}` })
-              }}
-              disabled={!canQuickReplaceFlowModel}
-              className="rounded border border-amber-500/30 bg-amber-500/10 dark:border-amber-200/30 dark:bg-amber-100/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-100 disabled:opacity-50"
-            >
-              Replace override with {quickReplaceFlowModelName || "enabled model"}
-            </button>
-            <span className="text-[11px] text-amber-800 dark:text-amber-100/80">Or choose another enabled model from the selector.</span>
-          </div>
-        </InspectorCallout>
-      )}
-      <InspectorField label="Model">
-        <WorkflowModelSelect
-          ariaLabel="Model"
-          value={selectedAgentModelSelectValue}
-          onValueChange={(value) => updateNodeData(node.id, (data) => ({
-            ...data,
-            modelOverride: value || null,
-          }), { mergeKey: `agent-model-${node.id}` })}
-          options={[
-            { value: "", label: "Default from settings" },
-            ...availableModelOptions.map((model) => ({
-              value: model.id,
-              label: model.label,
-            })),
-          ]}
-        />
-      </InspectorField>
-    </>
+    <InspectorField label="Model" className="min-w-0">
+      <WorkflowModelSelect
+        ariaLabel="Model"
+        value={selectedAgentModelSelectValue}
+        onValueChange={(value) => updateNodeData(node.id, (data) => ({
+          ...data,
+          modelOverride: value || null,
+        }), { mergeKey: `agent-model-${node.id}` })}
+        options={[
+          { value: "", label: "Default from settings" },
+          ...availableModelOptions.map((model) => ({
+            value: model.id,
+            label: model.label,
+          })),
+        ]}
+      />
+    </InspectorField>
   )
 }
 
@@ -123,8 +131,7 @@ export function MogplexFallbackSection({
     ...availableModelOptions,
   ]
   return (
-    <>
-      <InspectorField label="Fallback model">
+    <InspectorField label="Fallback model" help="Takes over when the model hits upstream issues during a run. Leave unset for the shared pool.">
         <WorkflowModelSelect
           ariaLabel="Fallback model"
           value={node.data.fallbackModelOverride ?? ""}
@@ -141,13 +148,6 @@ export function MogplexFallbackSection({
           ]}
         />
       </InspectorField>
-      <InspectorCallout variant="info" icon={<LightBulb />}>
-        If the primary model hits upstream issues during a run, the fallback model takes over. Leave unset to use the shared fallback pool.
-      </InspectorCallout>
-      <InspectorCallout variant="info" icon={<LightBulb />}>
-        The model is set per step, here. Agents supply the prompt and role; each automation chooses what it runs on.
-      </InspectorCallout>
-    </>
   )
 }
 

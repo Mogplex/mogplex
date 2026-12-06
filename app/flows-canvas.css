@@ -187,6 +187,12 @@
     color: var(--text-1);
   }
 
+  /* The dashed ring is the row's outline, so keyboard focus gets its own ring
+     as a shadow, matching the edge insert button and the scrubber. */
+  .flows-pane .flows-node-card .flows-node-missing-handler:focus-visible {
+    box-shadow: 0 0 0 2px var(--ring);
+  }
+
   .flows-pane .flows-node-card.flows-node-variant-ghost {
     border: 1px dashed var(--primary);
     background: color-mix(in srgb, var(--primary) 5%, var(--flows-node-bg));
@@ -347,20 +353,10 @@
   /* Runs strip under the canvas. */
   .flows-pane .flows-runs-strip {
     flex: none;
-    border-top: 1px solid var(--border);
-    background: var(--card);
+    border-top: 1px solid var(--line);
+    background: var(--app-main);
   }
 
-  .flows-pane .flows-runs-strip-chip {
-    display: inline-flex;
-    align-items: center;
-    height: 22px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0 8px;
-    font-size: 11.5px;
-    font-weight: 500;
-  }
   /* Run replay: the run's path is drawn on the canvas. Edges it did not take
      fade; a failed node prints its error as a line, and a missing error
      handler is called out inside the card instead of waiting for hover. */

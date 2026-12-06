@@ -209,26 +209,32 @@ export function InspectorCallout({
   )
 }
 
+/** A labelled inspector field on the kit's recipe: 13/500 label, control, 12px help. */
 export function InspectorField({
   label,
   htmlFor,
+  help,
+  helpId,
+  helpTestId,
   children,
   className,
 }: {
   label: ReactNode
   htmlFor?: string
+  help?: ReactNode
+  /** Lets the field's control point at its help line with aria-describedby. */
+  helpId?: string
+  helpTestId?: string
   children: ReactNode
   className?: string
 }) {
   return (
-    <div className={cn("space-y-1.5", className)}>
-      <label
-        htmlFor={htmlFor}
-        className="text-[11px] font-medium text-muted-foreground"
-      >
+    <div className={cn("app-field", className)}>
+      <label htmlFor={htmlFor} className="app-field-label">
         {label}
       </label>
       {children}
+      {help ? <span id={helpId} data-testid={helpTestId} className="app-field-help">{help}</span> : null}
     </div>
   )
 }

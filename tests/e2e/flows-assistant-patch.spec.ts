@@ -248,8 +248,10 @@ test.describe("Automation assistant patch", () => {
     ]);
     await page.goto("/alex/automations/flow-1");
     // ⌘I typed into another field stays with that field.
-    await page.locator("#flow-inspector-name").press("ControlOrMeta+i");
-    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
+    const nameField = page.locator("#flow-inspector-name");
+    await nameField.press("ControlOrMeta+i");
+    await expect(nameField).toBeFocused();
+    await expect(page.getByTestId("flow-assistant-input")).not.toBeFocused();
     await askAssistant(page, "Post to #ops when the review fails.");
 
     await page.getByTestId("flow-patch-change-notify-ops").click();
@@ -410,7 +412,7 @@ test.describe("Automation assistant patch", () => {
     await page.keyboard.press("ControlOrMeta+z");
     expect(await nodeTransform(page, "start")).toEqual(startMoved);
     await page.keyboard.press("ControlOrMeta+i");
-    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
+    await expect(page.getByTestId("flow-assistant-input")).not.toBeFocused();
     await expect(page.getByTestId("flow-run-test-button")).toBeDisabled();
     await expect(page.getByTestId("flows-inspector-node")).toHaveCount(0);
     await expect(page.getByTestId("flow-patch-review")).toBeVisible();

@@ -73,7 +73,7 @@ test("agent node overrides persist to the flow graph without mutating the base a
     .locator(".react-flow__node")
     .filter({ hasText: "Reviewer A" })
     .click();
-  await selectAppOption(page.getByLabel("Role", { exact: true }), "edit");
+  await page.getByTestId("flow-agent-role-edit").click();
   await selectAppOption(
     page.getByLabel("Model", { exact: true }),
     "minimax/minimax-m2.5"

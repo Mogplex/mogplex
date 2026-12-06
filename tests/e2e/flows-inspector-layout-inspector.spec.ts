@@ -8,7 +8,7 @@ import {
   parseCssAlpha,
 } from "./helpers/flows-inspector-layout-fixtures";
 
-test("agent inspector follows the authoring order: name, role and harness, model, task prompt", async ({
+test("agent inspector follows the board's order: name, role, task prompt, then harness and model", async ({
   page,
 }) => {
   await setupWorkflowsPage(page);
@@ -19,7 +19,7 @@ test("agent inspector follows the authoring order: name, role and harness, model
   const top = async (locator: ReturnType<typeof sheet.getByLabel>) =>
     (await locator.boundingBox())!.y;
   const name = await top(sheet.getByLabel("Name", { exact: true }));
-  const role = await top(sheet.getByRole("combobox", { name: "Role" }));
+  const role = await top(sheet.getByRole("radiogroup", { name: "Role" }));
   const harness = await top(sheet.getByRole("combobox", { name: "Harness" }));
   const model = await top(sheet.getByLabel("Model", { exact: true }));
   const prompt = await top(sheet.getByLabel("Task prompt"));
@@ -28,10 +28,14 @@ test("agent inspector follows the authoring order: name, role and harness, model
   );
 
   expect(name).toBeLessThan(role);
-  expect(Math.abs(role - harness)).toBeLessThanOrEqual(1);
-  expect(role).toBeLessThan(model);
-  expect(model).toBeLessThan(prompt);
-  expect(prompt).toBeLessThan(onError);
+  expect(role).toBeLessThan(prompt);
+  // The role group reads its description, and its segments are radios only.
+  const roleGroup = sheet.getByRole("radiogroup", { name: "Role" });
+  await expect.soft(roleGroup).toHaveAccessibleDescription(/\S/);
+  await expect.soft(roleGroup.locator("[aria-pressed]")).toHaveCount(0);
+  expect(prompt).toBeLessThan(harness);
+  expect(Math.abs(harness - model)).toBeLessThanOrEqual(1);
+  expect(model).toBeLessThan(onError);
 });
 
 test("inspector grids never overlap their own cells", async ({ page }) => {
@@ -64,6 +68,8 @@ test("inspector grids never overlap their own cells", async ({ page }) => {
   expect(overflowing).toBe(0);
 });
 
+const PAIR_TEST_ID = "flow-agent-harness-model";
+
 test("inspector grids size to the panel, not the viewport", async ({
   page,
 }) => {
@@ -78,16 +84,25 @@ test("inspector grids size to the panel, not the viewport", async ({
   const sheet = page.getByTestId("flows-right-sheet");
   await expect(sheet).toContainText(LONG_MODEL_ID);
 
+  // Harness and Model are the one pair the board keeps side by side in the
+  // docked panel; every other grid stacks there.
   const docked = await gridTrackCounts(sheet);
   expect(docked.length).toBeGreaterThan(0);
-  expect(docked.filter((grid) => grid.tracks > 1)).toEqual([]);
+  expect(
+    docked.filter((grid) => grid.tracks > 1 && grid.testId !== PAIR_TEST_ID)
+  ).toEqual([]);
+  expect(docked.find((grid) => grid.testId === PAIR_TEST_ID)?.tracks).toBe(2);
 
   // The same grids do take two columns once the panel itself is wide enough,
   // which is what proves they are reading the container and not just never
   // matching the breakpoint.
   await page.setViewportSize({ width: 1100, height: 800 });
   await expect
-    .poll(async () => (await gridTrackCounts(sheet)).some((g) => g.tracks > 1))
+    .poll(async () =>
+      (await gridTrackCounts(sheet)).some(
+        (g) => g.tracks > 1 && g.testId !== PAIR_TEST_ID
+      )
+    )
     .toBe(true);
 });
 

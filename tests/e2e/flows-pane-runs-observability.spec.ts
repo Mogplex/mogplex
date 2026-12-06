@@ -25,15 +25,6 @@ async function checkRunDialog(page: Page, draftTest: boolean) {
   });
   await page.addInitScript(() => {
     window.localStorage.setItem("theme", "dark");
-    window.localStorage.setItem(
-      "flow-assistant-panel",
-      JSON.stringify({
-        state: {
-          open: true,
-        },
-        version: 0,
-      })
-    );
   });
   const flowPayload = {
     id: "flow-1",

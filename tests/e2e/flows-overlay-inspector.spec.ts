@@ -110,63 +110,69 @@ test.describe("Inspector during a version diff or assistant patch", () => {
 
     const input = page.getByTestId("flow-assistant-input");
     await input.fill("half-typed request");
+    // A request would replace the comparison with a patch, so sending waits.
+    await expect(page.getByTestId("flow-assistant-send")).toBeDisabled();
+    await expect(page.getByTestId("flow-assistant-send")).toHaveAttribute(
+      "title",
+      "Close the version comparison to ask for changes"
+    );
     await input.press("Escape");
-    // The diff closes first; the composer and its text are left alone.
+    // The diff closes first; the composer and its text are left alone, and
+    // the request can be sent again.
     await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
     await expect(input).toHaveValue("half-typed request");
+    await expect(page.getByTestId("flow-assistant-send")).toBeEnabled();
 
     await input.press("Escape");
     await expect(input).toHaveValue("");
+    // The chat is pinned: on an empty field Escape only leaves it.
     await input.press("Escape");
-    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
+    await expect(input).not.toBeFocused();
+    await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
   });
 
-  test("should expand a collapsed inspector for a pending patch and collapse it again when the patch is resolved", async ({
+  test("should open a collapsed inspector for the chat and keep it open through a patch", async ({
     page,
   }) => {
     await setupPatchEditor(page, "dark");
     await stubAssistantTurns(page, [
-      { summary: "Notify #ops on failure.", graph: notifyPatchGraph },
       { summary: "Notify #ops on failure.", graph: notifyPatchGraph },
     ]);
     await page.goto("/alex/automations/flow-1");
     await expect(canvasNode(page, "agent-1")).toBeVisible();
     await collapseInspector(page);
 
+    // The chat is pinned in the inspector, so Assistant opens the panel, and
+    // that is the person's own choice: it is saved.
     await page.getByTestId("flow-assistant-toggle").click();
+    await expectInspectorExpanded(page);
     const input = page.getByTestId("flow-assistant-input");
+    await expect(input).toBeFocused();
+    expect(await savedPreference(page)).toBe("false");
+
     await input.fill("Post to #ops when the review fails.");
     await input.press("Enter");
     await expect(page.getByTestId("flow-assistant-composer")).toHaveAttribute(
       "data-state",
       "pending"
     );
-    await expectInspectorExpanded(page);
     await expect(page.getByTestId("flow-patch-review")).toContainText(
       "Patch · 2 changes"
     );
 
-    // Escape on an empty refine field closes the composer, discarding the patch.
-    await page.getByTestId("flow-assistant-refine").press("Escape");
-    await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
+    // Escape on an empty refine field leaves the chat; the patch waits for
+    // Accept or Discard.
+    const refine = page.getByTestId("flow-assistant-refine");
+    await refine.press("Escape");
+    await expect(refine).not.toBeFocused();
+    await expect(page.getByTestId("flow-patch-review")).toBeVisible();
+
+    await page.getByTestId("flow-assistant-discard").click();
+    await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
     await expect(
       page.locator('.react-flow__node[data-id="notify-ops"]')
     ).toHaveCount(0);
-    await expectInspectorCollapsed(page);
-    expect(await savedPreference(page)).toBe("true");
-
-    // Discard (which keeps the composer open) and Accept put it back the same way.
-    await page.getByTestId("flow-assistant-toggle").click();
-    for (const resolve of ["flow-assistant-discard", "flow-assistant-accept"]) {
-      const request = page.getByTestId("flow-assistant-input");
-      await request.fill("Post to #ops when the review fails.");
-      await request.press("Enter");
-      await expectInspectorExpanded(page);
-      await page.getByTestId(resolve).click();
-      await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
-      await expectInspectorCollapsed(page);
-    }
-    expect(await savedPreference(page)).toBe("true");
+    await expectInspectorExpanded(page);
   });
 });
 

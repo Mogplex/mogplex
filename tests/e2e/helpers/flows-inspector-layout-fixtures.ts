@@ -257,6 +257,7 @@ export async function gridTrackCounts(sheet: Locator) {
   return sheet.evaluate((root) =>
     Array.from(root.querySelectorAll<HTMLElement>(".grid")).map((grid) => ({
       label: (grid.textContent || "").trim().slice(0, 30),
+      testId: grid.getAttribute("data-testid"),
       tracks: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
     }))
   );

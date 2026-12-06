@@ -17,7 +17,7 @@ async function headerEdges(page: import("@playwright/test").Page) {
       '[data-testid="flow-editor-header"]'
     );
     const panelHeader = document.querySelector<HTMLElement>(
-      ".flows-inspector .flows-panel-header"
+      '.flows-inspector [data-testid="flows-inspector-header"]'
     );
     const sheet = document.querySelector<HTMLElement>(
       '[data-testid="flows-right-sheet"]'

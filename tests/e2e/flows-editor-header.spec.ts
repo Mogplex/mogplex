@@ -57,12 +57,52 @@ test.describe("Automation editor header", () => {
     ).toBeVisible();
     await page.keyboard.press("Escape");
 
+    // Assistant brings the chat pinned at the inspector's foot into focus.
     await page.getByTestId("flow-assistant-toggle").click();
-    await expect(page.getByTestId("flow-assistant-toggle")).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
     await expect(page.getByTestId("flow-assistant-composer")).toBeVisible();
+    await expect(page.getByTestId("flow-assistant-input")).toBeFocused();
+  });
+
+  test("should make Publish the solid neutral primary once the draft differs from the live version", async ({
+    page,
+  }) => {
+    await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
+    await page.goto("/alex/automations/flow-1");
+
+    // Nothing to publish: the draft is the live version.
+    const publish = page.getByTestId("flow-publish-button");
+    await expect(publish).toHaveText("Publish changes");
+    await expect(publish).toBeDisabled();
+
+    await page.getByTestId("flow-library-add-agent").click();
+    await expect(publish).toBeEnabled();
+    // The disabled state fades it; wait out the transition back to full.
+    await expect
+      .poll(() =>
+        publish.evaluate((button) => getComputedStyle(button).opacity)
+      )
+      .toBe("1");
+    const fill = await publish.evaluate((button) => {
+      const probe = document.createElement("div");
+      probe.style.background = "var(--primary)";
+      document.body.append(probe);
+      const primary = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const style = getComputedStyle(button);
+      return {
+        background: style.backgroundColor,
+        opacity: style.opacity,
+        primary,
+      };
+    });
+    expect(fill.opacity).toBe("1");
+    expect(fill.background).toBe(fill.primary);
+    // Neutral, never the retired orange: the channels sit together.
+    const [red, green, blue] = (fill.background.match(/\d+(\.\d+)?/g) ?? [])
+      .slice(0, 3)
+      .map(Number);
+    expect(Math.abs(red - green)).toBeLessThan(16);
+    expect(Math.abs(green - blue)).toBeLessThan(16);
   });
 
   test("should list the draft's validation problems from the amber chip", async ({

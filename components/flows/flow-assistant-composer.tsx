@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import type { FlowAssistantResultData } from "@/lib/flows/assistant-chat-payload"
 import { FlowAssistantDiff } from "./flow-assistant-diff"
 import type { FlowGraphPatch } from "@/lib/flows/graph-patch"
-import { ArrowUp, Attachment, Plus, Sparks, Square, Xmark } from "iconoir-react"
+import { ArrowUp, Plus, Sparks, Square, Xmark } from "iconoir-react"
 import { MessageContent } from "@/components/message-content"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -17,7 +17,6 @@ import { ASSISTANT_COMPOSER_CLASS } from "@/components/panes/flows-pane/use-flow
 import { FlowAssistantAttachmentList, useFlowAssistantAttachments } from "./flow-assistant-attachments"
 import { FlowAssistantModelControl, useFlowAssistantModel } from "./flow-assistant-model-control"
 import { FlowAssistantStatus, friendlyAssistantError } from "./flow-assistant-status"
-import { useClearOfMinimap } from "./use-clear-of-minimap"
 import { useFlowAssistantChat, messageText, type CanvasSnapshot, type DraftOutcome, type FlowChatMessage } from "./use-flow-assistant-chat"
 
 const CHIP_CLASS =
@@ -50,11 +49,16 @@ export interface FlowAssistantComposerProps {
   onDiscard: () => void
   onClose: () => void
   /**
-   * floating: the card over the canvas, opened from the header. sheet: pinned
-   * at the foot of the phone inspector sheet as one pill row, never focused on
-   * mount so opening the sheet does not raise the keyboard.
+   * pinned: the "Automation chat" block at the foot of the desktop inspector,
+   * always there outside a replay; ⌘I and the header's Assistant focus it.
+   * sheet: the same place in the phone inspector sheet, as one pill row.
+   * Neither takes focus on mount.
    */
-  variant?: "floating" | "sheet"
+  variant?: "pinned" | "sheet"
+  /** The focus shortcut as the platform writes it, "⌘I" or "Ctrl+I". */
+  shortcutLabel?: string
+  /** Why a request cannot be sent right now (a version comparison is open); the field keeps its text. */
+  sendBlockedReason?: string | null
 }
 
 function ConnectionChip({ check }: { check: PatchConnectionCheck }) {
@@ -71,18 +75,25 @@ function ConnectionChip({ check }: { check: PatchConnectionCheck }) {
   )
 }
 
-function Conversation({ messages, onClose }: { messages: FlowChatMessage[]; onClose: () => void }) {
+function Conversation({ messages, onClose, pinned, shortcutLabel }: { messages: FlowChatMessage[]; onClose: () => void; pinned: boolean; shortcutLabel: string }) {
   return (
     <>
-      <header className="flex items-center gap-2 border-b border-border px-3.5 py-2">
-        <Sparks aria-hidden="true" className="size-4 text-primary" />
-        <h2 className="flex-1 text-sm font-medium">Automation chat</h2>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="Close assistant" onClick={onClose} className={ICON_BUTTON_CLASS}>
-          <Xmark className="size-3.5" />
-        </Button>
-      </header>
+      {pinned ? (
+        <header className="mx-1 mb-2 flex items-center justify-between text-xs text-[var(--text-3)]">
+          <h2 className="m-0 text-xs font-normal">Automation chat</h2>
+          <kbd data-testid="flow-assistant-shortcut" className="font-sans text-[11px] text-[var(--text-4)]">{shortcutLabel}</kbd>
+        </header>
+      ) : (
+        <header className="flex items-center gap-2 border-b border-border px-3.5 py-2">
+          <Sparks aria-hidden="true" className="size-4 text-[var(--text-3)]" />
+          <h2 className="flex-1 text-sm font-medium">Automation chat</h2>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label="Close assistant" onClick={onClose} className={ICON_BUTTON_CLASS}>
+            <Xmark className="size-3.5" />
+          </Button>
+        </header>
+      )}
       {messages.length > 0 && (
-        <div data-testid="flow-assistant-request" role="log" aria-label="Conversation" className="flex max-h-[min(40vh,24rem)] min-h-0 flex-col-reverse overflow-y-auto overscroll-contain px-3.5 py-3">
+        <div data-testid="flow-assistant-request" role="log" aria-label="Conversation" className={cn("flex max-h-[min(40vh,24rem)] min-h-0 flex-col-reverse overflow-y-auto overscroll-contain", pinned ? "px-1 pb-3" : "px-3.5 py-3")}>
           <div className="space-y-3">
             {messages.map(message => {
               const text = messageText(message)
@@ -116,7 +127,7 @@ function PatchReview({ review }: { review: FlowAssistantPatchReview }) {
   return (
     <>
       <div className="flex items-center gap-2 text-[13px] text-foreground">
-        <Sparks aria-hidden="true" className="size-4 text-primary" />
+        <Sparks aria-hidden="true" className="size-4 text-[var(--text-3)]" />
         <span>Proposed changes</span>
       </div>
       <FlowAssistantDiff patch={review.patch} base={review.base} next={review.next} />
@@ -136,18 +147,17 @@ function PatchReview({ review }: { review: FlowAssistantPatchReview }) {
 }
 
 /** The chat stays open while users discuss, preview, and apply draft edits. */
-export function FlowAssistantComposer({ flowId, graph, review, onPropose, onApply, onAccept, onDiscard, onClose, variant = "floating" }: FlowAssistantComposerProps) {
+export function FlowAssistantComposer({ flowId, graph, review, onPropose, onApply, onAccept, onDiscard, onClose, variant = "pinned", shortcutLabel = "⌘I", sendBlockedReason = null }: FlowAssistantComposerProps) {
   const sheet = variant === "sheet"
+  const pinned = variant === "pinned"
   const model = useFlowAssistantModel()
   const { busy, messages, error, stop, send, recordOutcome } = useFlowAssistantChat({ flowId, graph, pending: review !== null, onPropose, onApply, modelId: model.modelId })
   const attachments = useFlowAssistantAttachments(busy)
   const [input, setInput] = useState("")
   const pending = review !== null
-  const rootRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  useClearOfMinimap(rootRef)
 
-  const canSend = !busy && !model.loading && model.modelId !== null && (input.trim().length > 0 || attachments.files.length > 0)
+  const canSend = !sendBlockedReason && !busy && !model.loading && model.modelId !== null && (input.trim().length > 0 || attachments.files.length > 0)
   const submit = () => {
     if (!canSend) return
     const files = attachments.files.map(({ id: _id, ...file }) => file)
@@ -162,7 +172,6 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
 
   return (
     <div
-      ref={rootRef}
       data-testid="flow-assistant-composer"
       data-state={busy ? "busy" : pending ? "pending" : "idle"}
       data-variant={variant}
@@ -171,16 +180,13 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
       className={cn(
         "overflow-y-auto overscroll-contain",
         ASSISTANT_COMPOSER_CLASS,
-        sheet
-          ? "flex max-h-[50vh] flex-col font-sans text-[13px]"
-          : // Clears the zoom controls and minimap in the corners while there is
-            // room; useClearOfMinimap sets the shift that keeps the gutter.
-            "nodrag nopan absolute bottom-5 left-1/2 z-20 ml-[var(--composer-shift,0px)] flex max-h-[calc(100%-32px)] w-[640px] max-w-[max(min(480px,calc(100%-32px)),calc(100%-400px))] -translate-x-1/2 flex-col rounded-[10px] border border-border bg-card font-sans text-[13px] shadow-[var(--app-shadow-panel)]",
+        "flex flex-col font-sans text-[13px]",
+        sheet && "max-h-[50vh]",
       )}
     >
-      <Conversation messages={messages} onClose={onClose} />
+      <Conversation messages={messages} onClose={onClose} pinned={pinned} shortcutLabel={shortcutLabel} />
 
-      <div className="flex flex-col gap-2.5 p-3">
+      <div className={cn("flex flex-col gap-2.5", pinned ? "p-0" : "p-3")}>
         <FlowAssistantStatus busy={busy} error={statusError} onRetry={!error && !attachments.error && model.failed ? model.retry : undefined} />
 
         {review && !busy ? <PatchReview review={{ ...review, summary: review.summary === messageText(messages.at(-1)) ? null : review.summary }} /> : null}
@@ -192,8 +198,11 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
           data-testid="flow-assistant-input-box"
           data-dragging={attachments.isDraggingFiles ? "true" : undefined}
           className={cn(
-            "relative flex flex-col rounded-md border border-input bg-secondary transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
-            attachments.isDraggingFiles && "border-ring ring-[3px] ring-ring/50",
+            "relative flex flex-col transition-[border-color,box-shadow]",
+            pinned
+              ? "rounded-[10px] bg-[var(--app-sidebar)] shadow-[0_0_0_1px_var(--line)] focus-within:shadow-[0_0_0_1px_var(--text-4)]"
+              : "rounded-md border border-input bg-secondary focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+            attachments.isDraggingFiles && "shadow-[0_0_0_1px_var(--text-3)]",
           )}
         >
           {attachments.isDraggingFiles ? (
@@ -209,7 +218,7 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
           <Textarea
             data-testid={pending ? "flow-assistant-refine" : "flow-assistant-input"}
             aria-label={pending ? "Ask about or refine the patch" : "Ask about this automation or request a change"}
-            autoFocus={!sheet}
+            autoFocus={false}
             rows={1}
             value={input}
             disabled={busy}
@@ -221,20 +230,22 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
                 submit()
               }
               if (event.key !== "Escape") return
-              // Escape clears a half-typed request first; on an empty field it
-              // closes the composer (discarding a pending patch, as × does).
+              // Escape clears a half-typed request first. On an empty field it
+              // leaves the pinned composer; in the phone sheet it closes the
+              // conversation (discarding a pending patch, as × does).
               if (input || attachments.files.length > 0) {
                 setInput("")
                 attachments.clear()
-              } else onClose()
+              } else if (pinned) event.currentTarget.blur()
+              else onClose()
             }}
-            placeholder={pending ? "Discuss these changes or tell me to apply them…" : "Ask a question or tell me what to change…"}
+            placeholder={sendBlockedReason ?? (pending ? "Discuss these changes or tell me to apply them…" : "Ask a question or tell me what to change…")}
             className="max-h-40 min-h-9 resize-none rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-[13px] leading-5 shadow-none focus-visible:ring-0 disabled:opacity-60 md:text-[13px] dark:bg-transparent"
           />
           <div className="flex items-center gap-1 px-1.5 pb-1.5">
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Attach files" title="Attach files or images" data-testid="flow-assistant-attach"
               disabled={busy} onClick={() => fileInputRef.current?.click()} className={ICON_BUTTON_CLASS}>
-              {sheet ? <Plus className="size-4" /> : <Attachment className="size-4" />}
+              <Plus className="size-4" />
             </Button>
             <input ref={fileInputRef} type="file" multiple className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="flow-assistant-file-input"
               onChange={(event) => void attachments.addFiles(consumeControlFileInput(event.currentTarget))} />
@@ -260,9 +271,9 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
                   Stop
                 </Button>
               ) : (
-                <Button type="button" size="icon-sm" data-testid="flow-assistant-send" aria-label={pending ? "Send refinement" : "Send"} title="Send (Enter)"
+                <Button type="button" size="icon-sm" data-testid="flow-assistant-send" aria-label={pending ? "Send refinement" : "Send"} title={sendBlockedReason ?? "Send (Enter)"}
                   disabled={!canSend} onClick={submit}
-                  className="size-7 shadow-none disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100">
+                  className="size-7 rounded-full shadow-none disabled:bg-[var(--wash)] disabled:text-[var(--text-4)] disabled:opacity-100">
                   <ArrowUp className="size-4" strokeWidth={2.2} />
                 </Button>
               )}
@@ -274,7 +285,6 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
   )
 }
 
-/** ⌘I / Ctrl+I toggles the assistant from anywhere in the editor. */
 /** ⌘I belongs to a field being typed in, unless it is the composer's own. */
 function typingOutsideComposer(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false
@@ -282,16 +292,20 @@ function typingOutsideComposer(target: EventTarget | null) {
   return editable && target.closest(`.${ASSISTANT_COMPOSER_CLASS}`) === null
 }
 
-export function useAssistantShortcut(toggle: () => void, enabled: boolean) {
+/**
+ * ⌘I / Ctrl+I from anywhere in the editor brings the pinned automation chat
+ * into view and focuses it. It never closes anything.
+ */
+export function useAssistantShortcut(focus: () => void, enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "i" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return
       if (event.repeat || typingOutsideComposer(event.target)) return
       event.preventDefault()
-      toggle()
+      focus()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [enabled, toggle])
+  }, [enabled, focus])
 }

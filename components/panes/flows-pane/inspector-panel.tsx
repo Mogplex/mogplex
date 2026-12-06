@@ -5,7 +5,7 @@ import { MoreHoriz, SidebarCollapse, Xmark } from "iconoir-react"
 import { cn } from "@/lib/utils"
 import type { FlowCanvasNode, FlowDraftSnapshot } from "@/lib/flows/editor"
 import { flowAgentRoleLabel } from "@/lib/flows/graph"
-import type { Flow, FlowAgentNodeRole, FlowRunRecord } from "@/lib/types"
+import type { Flow, FlowAgentNodeRole } from "@/lib/types"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,8 +13,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { FlowAutomationInspector } from "./inspector-automation"
-import { InspectorRunSummary } from "./inspector-run-summary"
 import { FlowPanelResizer } from "./panel-resizer"
+import "./inspector.css"
 
 const NODE_KICKERS: Record<string, string> = {
   start: "Trigger",
@@ -32,6 +32,9 @@ const NODE_KICKERS: Record<string, string> = {
 }
 
 const REPLAY_READ_ONLY_NOTE = "Read-only while a run is replayed."
+
+const HEAD_ICON_BUTTON_CLASS =
+  "grid size-7 shrink-0 place-items-center rounded-lg text-[var(--text-3)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
 
 /** "Agent · Review", "Trigger · Schedule": what kind of node this is. */
 export function nodeKicker(node: FlowCanvasNode, triggerProvider: string) {
@@ -59,7 +62,6 @@ export interface FlowInspectorPanelProps {
   onRemoveProposedNode?: (nodeId: string) => void
   /** The type-specific editor for the selected node. */
   nodeInspector: ReactNode
-  latestFlowRun: FlowRunRecord | null
   scrollRef: RefObject<HTMLDivElement | null>
   onCollapse: () => void
   /** Clears the canvas selection, returning the panel to the automation. */
@@ -74,7 +76,6 @@ export interface FlowInspectorPanelProps {
   triggerLabel: string
   triggerProvider: string
   onConfigureTrigger: () => void
-  onOpenAssistant: () => void
   /** While a run is replayed: its This run tab, one tab away from Config. */
   replayTabs?: InspectorReplayTabs | null
   /** A run is replayed or a version is compared: settings are shown, not edited. */
@@ -96,7 +97,7 @@ export type InspectorReplayTabs = {
 
 function InspectorTabs({ tabs }: { tabs: InspectorReplayTabs }) {
   return (
-    <div role="tablist" aria-label="Inspector view" className="flex shrink-0 gap-0.5 border-b border-border px-3">
+    <div role="tablist" aria-label="Inspector view" className="flex shrink-0 gap-0.5 px-4 pb-2.5">
       {(["config", "run"] as const).map((tab) => (
         <button
           key={tab}
@@ -105,10 +106,7 @@ function InspectorTabs({ tabs }: { tabs: InspectorReplayTabs }) {
           aria-selected={tabs.active === tab}
           data-testid={`flows-inspector-tab-${tab}`}
           onClick={() => tabs.onChange(tab)}
-          className={cn(
-            "-mb-px h-9 border-b-2 px-2.5 text-[12.5px] font-medium transition-colors",
-            tabs.active === tab ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
+          className="app-tab"
         >
           {tab === "config" ? "Config" : "This run"}
         </button>
@@ -137,14 +135,14 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
     </div>
   ) : (
     <div className="flows-panel-shell">
-      <div data-testid="flows-inspector-header" className="flows-panel-header justify-between gap-3">
-        <div className="min-w-0">
-          <div data-testid="flows-inspector-kicker" className="font-mono text-[10.5px] leading-none font-medium tracking-[0.12em] text-muted-foreground uppercase">
+      <div data-testid="flows-inspector-header" className="flex flex-none items-start gap-0.5 bg-[var(--app-main)] pt-3 pr-2 pb-2 pl-4">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div data-testid="flows-inspector-kicker" className="truncate text-xs text-[var(--text-3)]">
             {selectedNode
               ? `${props.selectedNodeProposed ? "Proposed · " : ""}${nodeKicker(selectedNode, props.triggerProvider)}`
               : "Automation"}
           </div>
-          <div data-testid="flows-inspector-title" className="mt-1 truncate text-sm leading-5 font-semibold text-foreground">
+          <div data-testid="flows-inspector-title" className="app-page-title truncate">
             {selectedNode ? String(selectedNode.data.label || NODE_KICKERS[selectedNode.type ?? ""] || "Node") : draft.name || selectedFlow.name}
           </div>
         </div>
@@ -158,7 +156,7 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
                   data-testid="flows-inspector-node-actions"
                   aria-label="Node actions"
                   title={props.readOnly ? readOnlyNote : undefined}
-                  className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
+                  className={HEAD_ICON_BUTTON_CLASS}
                 >
                   <MoreHoriz className="size-4" />
                 </button>
@@ -185,7 +183,7 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
               onClick={props.onClearSelection}
               aria-label={props.sheet ? "Close inspector" : "Back to automation"}
               title={props.sheet ? "Close" : "Back to automation"}
-              className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className={HEAD_ICON_BUTTON_CLASS}
             >
               <Xmark className="size-4" />
             </button>
@@ -197,14 +195,14 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
             onClick={props.onCollapse}
             aria-label="Minimize inspector"
             title="Minimize inspector"
-            className="flows-inspector-dock-toggle size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flows-inspector-dock-toggle size-7 shrink-0 place-items-center rounded-lg text-[var(--text-3)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)]"
           >
             <SidebarCollapse className="size-3.5 rotate-180" />
           </button>
         )}
       </div>
       {props.replayTabs ? <InspectorTabs tabs={props.replayTabs} /> : null}
-      <div key={selectedFlow.id} ref={scrollRef} data-testid="flows-inspector-scroll" className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+      <div key={selectedFlow.id} ref={scrollRef} data-testid="flows-inspector-scroll" className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
         {props.replayTabs?.active === "run" ? (
           props.replayTabs.content
         ) : (
@@ -215,7 +213,7 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
               </p>
             ) : null}
             {selectedNode ? (
-              <section key={selectedNode.id} data-testid="flows-inspector-node" className="space-y-4">
+              <section key={selectedNode.id} data-testid="flows-inspector-node" className="flex flex-col gap-[14px]">
                 {props.nodeInspector}
               </section>
             ) : (
@@ -226,13 +224,11 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
                 triggerLabel={props.triggerLabel}
                 triggerProvider={props.triggerProvider}
                 onConfigureTrigger={props.onConfigureTrigger}
-                onOpenAssistant={props.onOpenAssistant}
               />
             )}
           </fieldset>
         )}
       </div>
-      {props.replayTabs || props.sheet ? null : <InspectorRunSummary run={props.latestFlowRun} nodeId={selectedNode?.id ?? null} />}
     </div>
   )
 
@@ -244,17 +240,17 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
       // A closed sheet is off screen: keep its controls out of the tab order.
       inert={props.sheet && !props.animateOpen ? true : undefined}
       aria-label="Inspector"
-      className={cn("flows-inspector min-h-0 flex-col overflow-hidden border-l border-border bg-card", props.open && "flows-inspector-open")}
+      className={cn("flows-inspector min-h-0 flex-col overflow-hidden border-l border-[var(--line)] bg-[var(--app-main)]", props.open && "flows-inspector-open")}
     >
       <FlowPanelResizer width={props.panelWidth} onWidthChange={props.onPanelWidthChange} gridRef={gridRef} />
       <span aria-hidden="true" className="flows-sheet-grab" />
       {props.footer ? (
-        // Phone: the composer keeps one place in the tree under every view of
-        // the sheet (node, automation, review), so switching views never
+        // The composer keeps one place in the tree under every view of the
+        // panel (node, automation, review), so switching views never
         // remounts it and its conversation survives.
         <div className="flows-panel-shell">
-          <div className="flows-phone-body flex min-h-0 flex-1 flex-col">{body}</div>
-          <div className="flows-phone-composer">{props.footer}</div>
+          <div className="flows-phone-body flows-inspector-body flex min-h-0 flex-1 flex-col">{body}</div>
+          <div className={props.sheet ? "flows-phone-composer" : "flows-inspector-composer"}>{props.footer}</div>
         </div>
       ) : (
         body

@@ -1,5 +1,6 @@
 "use client"
 
+import { useId } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -21,7 +22,9 @@ import {
   InspectorField,
   InspectorCallout,
 } from "./inspector-shared"
+import { RoleSegments } from "./inspector-role-segments"
 import {
+  MogplexModelWarning,
   MogplexModelSection,
   MogplexFallbackSection,
   HarnessSection,
@@ -103,6 +106,7 @@ export function AgentInspector({
   onStopOnError,
   onAddErrorHandler,
 }: AgentInspectorProps) {
+  const roleHelpId = useId()
   const selectedAgentHarness: FlowAgentHarness = node.data.harness ?? "mogplex"
   const selectedHarnessAvailability = harnessesResponse?.harnesses[selectedAgentHarness] ?? null
   const selectedHarnessUnavailable = selectedAgentHarness !== "mogplex"
@@ -142,33 +146,68 @@ export function AgentInspector({
         />
       </InspectorField>
 
-      <div className="flex gap-2.5">
-        <InspectorField label="Role" className="min-w-0 flex-1">
-          <WorkflowSelect
-            ariaLabel="Role"
-            value={node.data.role || "review"}
-            onValueChange={(value) => updateNodeData(node.id, (data) => ({
-              ...data,
-              role: value,
-              ...(value === "task" ? {
-                autofix: false,
-                autofixSandbox: false,
-                autoMerge: false,
-                autoRevert: false,
-              } : {}),
-            }), { mergeKey: `agent-role-${node.id}` })}
-            options={FLOW_AGENT_ROLE_OPTIONS.map((option) => ({
-              value: option.value,
-              label: option.label,
-            }))}
-          />
-        </InspectorField>
+      <InspectorField label="Role" help={selectedAgentRoleOption.description} helpId={roleHelpId} helpTestId="flow-agent-role-help">
+        <RoleSegments
+          describedBy={roleHelpId}
+          value={node.data.role || "review"}
+          onChange={(value) => updateNodeData(node.id, (data) => ({
+            ...data,
+            role: value,
+            ...(value === "task" ? {
+              autofix: false,
+              autofixSandbox: false,
+              autoMerge: false,
+              autoRevert: false,
+            } : {}),
+          }), { mergeKey: `agent-role-${node.id}` })}
+        />
+      </InspectorField>
+
+      <InspectorField label="Task prompt" htmlFor={`flow-agent-prompt-${node.id}`}>
+        <Textarea
+          id={`flow-agent-prompt-${node.id}`}
+          aria-label="Task prompt"
+          data-testid="flow-agent-instructions"
+          value={node.data.systemPromptOverride ?? ""}
+          placeholder={selectedAgentDefinition?.system_prompt ? "Uses the agent's own prompt" : "What should this step do?"}
+          onChange={(event) => updateNodeData(node.id, (data) => ({
+            ...data,
+            systemPromptOverride: event.target.value || null,
+          }), { mergeKey: `agent-system-prompt-${node.id}` })}
+          rows={5}
+        />
+      </InspectorField>
+
+      {selectedAgentHarness === "mogplex" && selectedAgentOverrideUsesUnavailableModel ? (
+        <MogplexModelWarning
+          node={node}
+          updateNodeData={updateNodeData}
+          quickReplaceFlowModelId={quickReplaceFlowModelId}
+          quickReplaceFlowModelName={quickReplaceFlowModelName}
+          canQuickReplaceFlowModel={canQuickReplaceFlowModel}
+        />
+      ) : null}
+      <div data-testid="flow-agent-harness-model" className="grid grid-cols-2 gap-2">
         <HarnessSection
           node={node}
           updateNodeData={updateNodeData}
           selectedAgentHarness={selectedAgentHarness}
           harnessesResponse={harnessesResponse}
         />
+        {selectedAgentHarness === "mogplex" ? (
+          <MogplexModelSection
+            node={node}
+            updateNodeData={updateNodeData}
+            selectedAgentModelSelectValue={node.data.modelOverride ?? ""}
+            availableModelOptions={availableModelOptions}
+          />
+        ) : (
+          <InspectorField label="Model">
+            <div className="flex h-[var(--control-h)] items-center truncate text-[13px] text-[var(--text-3)]">
+              Set by {flowAgentHarnessLabel(selectedAgentHarness)}
+            </div>
+          </InspectorField>
+        )}
       </div>
 
       {selectedHarnessUnavailable && (
@@ -187,40 +226,20 @@ export function AgentInspector({
         </InspectorCallout>
       )}
 
-      {selectedAgentHarness === "mogplex" && (
-        <MogplexModelSection
+      {selectedAgentHarness === "mogplex" ? (
+        <MogplexFallbackSection
           node={node}
           updateNodeData={updateNodeData}
-          selectedAgentOverrideUsesUnavailableModel={selectedAgentOverrideUsesUnavailableModel}
-          selectedAgentModelSelectValue={node.data.modelOverride ?? ""}
           availableModelOptions={availableModelOptions}
-          quickReplaceFlowModelId={quickReplaceFlowModelId}
-          quickReplaceFlowModelName={quickReplaceFlowModelName}
-          canQuickReplaceFlowModel={canQuickReplaceFlowModel}
         />
-      )}
-
-      <InspectorField label="Task prompt" htmlFor={`flow-agent-prompt-${node.id}`}>
-        <Textarea
-          id={`flow-agent-prompt-${node.id}`}
-          aria-label="Task prompt"
-          data-testid="flow-agent-instructions"
-          value={node.data.systemPromptOverride ?? ""}
-          placeholder={selectedAgentDefinition?.system_prompt ? "Uses the agent's own prompt" : "What should this step do?"}
-          onChange={(event) => updateNodeData(node.id, (data) => ({
-            ...data,
-            systemPromptOverride: event.target.value || null,
-          }), { mergeKey: `agent-system-prompt-${node.id}` })}
-          rows={5}
-        />
-      </InspectorField>
+      ) : null}
 
       {onStopOnError && onAddErrorHandler ? (
         <InspectorOnError routed={errorRouted} onStopRun={onStopOnError} onRouteToHandler={onAddErrorHandler} />
       ) : null}
 
-      <div className="space-y-4 border-t border-border pt-4">
-        <div className="font-mono text-[10.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Settings</div>
+      <div className="space-y-[14px] border-t border-[var(--line)] pt-2">
+        <div className="app-section-label">Settings</div>
         {selectedAgentHarness === "mogplex" ? (
           <InspectorField label="Mogplex agent">
             <WorkflowSelect
@@ -249,9 +268,6 @@ export function AgentInspector({
           </InspectorCallout>
         )}
 
-        <InspectorCallout variant="hint" icon={<InfoCircle />}>
-          {selectedAgentRoleOption.description}
-        </InspectorCallout>
         {selectedAgentNeedsReviewInput && (
           <InspectorCallout variant="warn" icon={<WarningTriangle />}>
             Add a Review node before this fix node, or change the start trigger to a pull request comment event (@mogplex mention or PR comment) so the comment itself can drive the fix.
@@ -297,11 +313,6 @@ export function AgentInspector({
                 }), { mergeKey: `agent-timeout-${node.id}` })}
               />
             </InspectorField>
-            <MogplexFallbackSection
-              node={node}
-              updateNodeData={updateNodeData}
-              availableModelOptions={availableModelOptions}
-            />
           </>
         )}
 

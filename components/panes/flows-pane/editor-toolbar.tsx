@@ -2,7 +2,6 @@
 
 import type { ReactNode, RefObject } from "react"
 import { NavArrowDown } from "iconoir-react"
-import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { automationLifecycle } from "@/lib/flows/automation-list"
@@ -77,8 +76,8 @@ export interface EditorHeaderProps {
   editingDisabled?: boolean
   /** Why editing waits, for the disabled controls' tooltip. */
   editingDisabledTitle?: string
-  assistantOpen: boolean
-  onToggleAssistant: () => void
+  /** Brings the pinned automation chat into view and focuses it. */
+  onFocusAssistant: () => void
   onRunTest: () => void
   publishing: boolean
   shouldPublishLatestDraft: boolean
@@ -179,11 +178,10 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
           variant="ghost"
           size="sm"
           data-testid="flow-assistant-toggle"
-          aria-pressed={props.assistantOpen}
-          onClick={props.onToggleAssistant}
+          onClick={props.onFocusAssistant}
           disabled={props.editingDisabled}
           title={editTitle}
-          className={cn("text-[var(--text-3)]", props.assistantOpen && "bg-[var(--wash)] text-[var(--text-1)]")}
+          className="text-[var(--text-3)]"
         >
           Assistant
           <kbd className="flows-head-kbd hidden @7xl/flows:inline">{primaryModifierLabel}I</kbd>
