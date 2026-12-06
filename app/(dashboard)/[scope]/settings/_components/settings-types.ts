@@ -47,8 +47,7 @@ export const PROVIDER_META: Record<
 > = {
   ai_gateway: {
     label: "AI Gateway",
-    description:
-      "Use your own Vercel AI Gateway key so model usage is billed to your gateway account.",
+    description: "Billed to your Vercel AI Gateway account",
     placeholder: "Paste your AI Gateway key",
     masked: "gateway key saved",
   },

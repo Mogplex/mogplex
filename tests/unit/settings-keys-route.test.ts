@@ -232,3 +232,39 @@ test("verifyApiKey treats unexpected OpenRouter verification errors as indetermi
     globalThis.fetch = originalFetch;
   }
 });
+
+test("GET /api/settings/keys returns a prefix-and-last-four hint per key, never the key", async () => {
+  const { createSettingsKeysGetHandler } = await loadSettingsKeysRoute();
+  const reads: string[] = [];
+  const handler = createSettingsKeysGetHandler({
+    requireUserId: async () => "user-123",
+    listProviderKeys: async () => [
+      {
+        provider: "anthropic",
+        created_at: "2026-10-06",
+        updated_at: "2026-10-06",
+      },
+      {
+        provider: "ai_gateway",
+        created_at: "2026-11-18",
+        updated_at: "2026-11-18",
+      },
+    ],
+    getProviderKey: async (userId, provider) => {
+      reads.push(`${userId}:${provider}`);
+      return provider === "anthropic"
+        ? "sk-ant-api03-synthetic-key-4f2a"
+        : "vck_synthetic-gateway-9c1e";
+    },
+  });
+
+  const response = await handler();
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(
+    body.keys.map((key: { hint: string }) => key.hint),
+    ["sk-ant-…4f2a", "vck_…9c1e"]
+  );
+  assert.ok(!JSON.stringify(body).includes("synthetic"));
+  assert.deepEqual(reads, ["user-123:anthropic", "user-123:ai_gateway"]);
+});

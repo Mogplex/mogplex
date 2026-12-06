@@ -69,7 +69,7 @@ export function TeamsListSection() {
                   nowrap
                   lead={<SettingsAvatar name={team.name} src={team.iconUrl} icon={scopeInitial(team.name)} />}
                   label={team.name}
-                  description={`/${team.slug}`}
+                  description={team.memberCount === undefined ? `/${team.slug}` : `/${team.slug} · ${team.memberCount} ${team.memberCount === 1 ? "member" : "members"}`}
                   end={
                     <>
                       <Chip>{formatTeamRole(team.role)}</Chip>

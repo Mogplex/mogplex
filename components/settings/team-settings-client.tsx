@@ -67,6 +67,7 @@ export function TeamSettingsClient({
     canManageKeys,
     canManageModels,
     configuredProviders,
+    keysData,
     ownerTransferCandidates,
     inviteEmail,
     setInviteEmail,
@@ -207,6 +208,7 @@ export function TeamSettingsClient({
             canManageKeys={canManageKeys}
             busyKey={busyKey}
             configuredProviders={configuredProviders}
+            keys={keysData?.keys}
             keyInputs={keyInputs}
             setKeyInputs={setKeyInputs}
             saveProviderKey={saveProviderKey}

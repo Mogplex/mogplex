@@ -2,7 +2,15 @@ import type { TeamRole } from "@/lib/team-capabilities";
 import type { Provider } from "@/lib/vault";
 
 export type TeamKeysResponse = {
-  keys: Array<{ provider: Provider; created_at: string; updated_at: string }>;
+  keys: Array<{
+    provider: Provider;
+    created_at: string;
+    updated_at: string;
+    /** Prefix and last four (`vck_…71b0`), never the key. */
+    hint?: string | null;
+    /** Display name of who last saved it, from the audit log. */
+    updated_by?: string | null;
+  }>;
   viewer: { role: TeamRole; canManage: boolean };
 };
 

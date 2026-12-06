@@ -65,12 +65,13 @@ test("an account owner creates an automations-only key and can change it later",
   ]);
 
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(
-    page.getByText("Automations only", { exact: true })
-  ).toBeVisible();
+  // The key's chip (the access list below uses the same terms).
+  const chip = (name: string) =>
+    page.locator(".app-chip").filter({ hasText: new RegExp(`^${name}$`) });
+  await expect(chip("Automations only")).toBeVisible();
 
   await page.getByRole("button", { name: "Allow full access" }).click();
-  await expect(page.getByText("Full access", { exact: true })).toBeVisible();
+  await expect(chip("Full access")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Limit to automations" })
   ).toBeVisible();

@@ -209,7 +209,7 @@ export function CliApiKeysSection() {
             {KEY_ACCESS_OPTIONS.map((option) => (
               <SettingsDlItem
                 key={option.value}
-                term={option.value === "full" ? "Full-access keys" : "Automations-only keys"}
+                term={option.value === "full" ? "Full access" : "Automations only"}
               >
                 {option.description}
               </SettingsDlItem>
