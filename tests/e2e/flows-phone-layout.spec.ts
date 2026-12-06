@@ -191,6 +191,24 @@ test("from 1024px the editor keeps its desktop layout", async ({ page }) => {
   await expect(page.getByTestId("flow-header-actions")).toBeVisible();
 });
 
+test("leaving a replay on a phone keeps the 60% placement", async ({
+  page,
+}) => {
+  await openOnPhone(page, "/alex/automations/flow-1/runs/job-failed", 390);
+  await expect(page.getByTestId("flow-replay-banner")).toBeVisible();
+
+  // Canvas in the header leaves the replay; the graph does not fit 390px,
+  // so a desktop fit would shrink it below 60%.
+  await page.getByTestId("flows-canvas-tab").click();
+  await expect(page.getByTestId("flow-replay-banner")).toHaveCount(0);
+  await expect(canvasNode(page, "agent-a")).toBeVisible();
+  await expect(
+    page.getByTestId("flow-phone-zoom").getByRole("button", {
+      name: "Reset zoom to 60%",
+    })
+  ).toHaveText("60%");
+});
+
 test.describe("Version diffs and proposals on a phone", () => {
   const sheet = (page: Page) => page.getByTestId("flows-right-sheet");
 

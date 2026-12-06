@@ -46,6 +46,8 @@ export function PhoneEditorHeader({ headerRef, ...props }: EditorHeaderProps) {
       type="button"
       data-testid="flow-publish-button"
       className="flows-chrome-publish"
+      // A replay or version diff shows something other than the draft, so
+      // Publish waits; the desktop header follows in the header batch.
       disabled={publishBlocked(props) || props.editingDisabled}
       onClick={() => runPrimaryAction(props)}
     >

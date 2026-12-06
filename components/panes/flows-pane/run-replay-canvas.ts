@@ -138,11 +138,18 @@ function graphFits(
 export function useReplayViewport(
   flowRef: RefObject<ReplayFlowInstance | null>,
   paneRef: RefObject<HTMLElement | null>,
-  fitOptions: FitViewOptions<FlowCanvasNode>
+  fitOptions: FitViewOptions<FlowCanvasNode>,
+  /**
+   * A phone's own placement. The replay covers the canvas with its node list
+   * there, so nothing is fitted during it, and leaving puts back the view as
+   * it was, or the placement when there is none.
+   */
+  placeGraph?: (flow: ReplayFlowInstance) => void
 ): ReplayViewport {
   const savedRef = useRef<Viewport | null>(null);
   return useMemo(() => {
     const fit = () => {
+      if (placeGraph) return;
       void flowRef.current?.fitView({
         ...fitOptions,
         padding: REPLAY_FIT_PADDING,
@@ -157,6 +164,11 @@ export function useReplayViewport(
         const flow = flowRef.current;
         const saved = savedRef.current;
         savedRef.current = null;
+        if (flow && placeGraph) {
+          if (saved) void flow.setViewport(saved);
+          else placeGraph(flow);
+          return;
+        }
         if (!flow || !saved || !graphFits(flow, paneRef.current, saved)) {
           void flow?.fitView(fitOptions);
           return;
@@ -164,5 +176,5 @@ export function useReplayViewport(
         void flow.setViewport(saved);
       },
     };
-  }, [fitOptions, flowRef, paneRef]);
+  }, [fitOptions, flowRef, paneRef, placeGraph]);
 }

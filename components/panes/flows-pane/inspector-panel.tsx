@@ -190,7 +190,8 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
               <Xmark className="size-4" />
             </button>
           </div>
-        ) : (
+        ) : props.sheet ? null : (
+          // A sheet closes with the canvas; only the docked inspector minimizes.
           <button
             type="button"
             onClick={props.onCollapse}

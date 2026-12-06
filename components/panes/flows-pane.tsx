@@ -318,7 +318,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     activeRunActionsRef, setActiveRunActions, reviewFindingIssueActionId, setReviewFindingIssueActionId,
     selectedRunDetail, mutateFlowRuns, mutateFlows, mutateSelectedRunDetail,
   })
-  const replayViewport = useReplayViewport(reactFlowRef, canvasRef, FLOW_FIT_VIEW_OPTIONS)
+  const replayViewport = useReplayViewport(reactFlowRef, canvasRef, FLOW_FIT_VIEW_OPTIONS, phone ? fitGraphForPhone : undefined)
   const replay = useRunReplay({ flowId, routeRunId: runId, scope, selectedFlowId, selectedRunId, setSelectedRunId, setActiveFlowTab, flowRuns,
     runDetail: selectedRunDetail, runDetailError: selectedRunDetailError, edges: draft?.edges ?? NO_EDGES, selectCanvasNode,
     viewport: replayViewport, focusFailedNode: !phone })
