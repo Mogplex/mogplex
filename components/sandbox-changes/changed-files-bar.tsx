@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PatchViewer } from "@/components/diffs/patch-viewer";
 import type {
@@ -33,11 +33,14 @@ export function Counts({ additions, deletions }: { additions: number; deletions:
 
 function FileRow({
   file,
+  selected = false,
   disabled,
   onDiff,
   onRevert,
 }: {
   file: SandboxChangedFile;
+  /** The file whose diff the panel is showing. */
+  selected?: boolean;
   disabled: boolean;
   onDiff: (path: string) => void;
   onRevert: (path: string) => void;
@@ -46,7 +49,8 @@ function FileRow({
   return (
     <div
       data-testid={`changed-file-${file.path}`}
-      className="flex items-center gap-2 px-2 py-1 text-[11px] hover:bg-muted/40"
+      data-selected={selected || undefined}
+      className="changed-file-row flex items-center gap-2 px-2 py-1 text-[11px] hover:bg-muted/40"
     >
       <span
         className="w-3 shrink-0 font-mono text-muted-foreground"
@@ -58,6 +62,7 @@ function FileRow({
         type="button"
         className="min-w-0 flex-1 truncate text-left font-mono hover:underline"
         title={file.previousPath ? `${file.previousPath} → ${file.path}` : file.path}
+        aria-current={selected || undefined}
         onClick={() => onDiff(file.path)}
       >
         {file.path}
@@ -189,13 +194,39 @@ function SandboxChangedFilesBar({
   const [diff, setDiff] = useState<{ path: string; patch: string } | null>(null);
   const [delivery, setDelivery] = useState<SandboxCommitResult | null>(null);
 
+  // The latest pick wins: an older response (an auto-open overtaken by a
+  // click, or the other way round) is dropped. `wanted` is the file the
+  // panel should show, so a dropped or stale load is re-issued on the next
+  // read of the changes.
+  const ticket = useRef(0);
+  const wanted = useRef<string | null>(null);
   const showDiff = useCallback(
     async (path: string) => {
+      const mine = ++ticket.current;
+      wanted.current = path;
       const patch = await loadDiff(path);
-      if (patch !== null) setDiff({ path, patch });
+      if (mine !== ticket.current || patch === null) return;
+      setDiff({ path, patch });
     },
     [loadDiff]
   );
+
+  // The panel shows a diff, as the board does: the first file's until the
+  // operator picks another, and the first again once the shown one is gone.
+  // Each read of the changes (a turn ending, a refresh, a revert) reloads
+  // it, so the diff never lags the totals beside it.
+  useEffect(() => {
+    if (presentation !== "panel" || !changedFiles) return;
+    const keep = changedFiles.some((file) => file.path === wanted.current);
+    const path = keep ? wanted.current : (changedFiles[0]?.path ?? null);
+    if (path) {
+      void showDiff(path);
+      return;
+    }
+    ticket.current += 1;
+    wanted.current = null;
+    setDiff(null);
+  }, [presentation, changedFiles, showDiff]);
 
   const handleCommit = useCallback(
     async (message: string, openPullRequest: boolean) => {
@@ -351,6 +382,7 @@ function SandboxChangedFilesBar({
             <FileRow
               key={file.path}
               file={file}
+              selected={presentation === "panel" && diff?.path === file.path}
               disabled={actionsDisabled}
               onDiff={(path) => void showDiff(path)}
               onRevert={(path) => void revert([path])}
@@ -370,7 +402,7 @@ function SandboxChangedFilesBar({
       ) : null}
       {presentation === "panel" && files.length === 0 && <p className="p-4 text-sm text-muted-foreground">No uncommitted changes.</p>}
       {presentation === "panel" ? diff && <section aria-label={`Diff for ${diff.path}`} className="border-t border-border p-3">
-        <div className="mb-3 flex items-center gap-2"><h3 className="min-w-0 flex-1 break-all font-mono text-xs">{diff.path}</h3><button type="button" aria-label="Close diff" onClick={() => setDiff(null)} className="rounded px-2 py-1 text-xs hover:bg-muted">Close</button></div>
+        <h3 className="mb-3 break-all font-mono text-xs">{diff.path}</h3>
         {diff.patch ? <PatchViewer patch={diff.patch} /> : <p className="text-muted-foreground">No textual diff for this file.</p>}
       </section> : <Dialog open={diff !== null} onOpenChange={(open) => !open && setDiff(null)}>
         <DialogContent className="max-h-[80vh] max-w-3xl overflow-y-auto">

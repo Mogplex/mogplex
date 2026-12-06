@@ -32,7 +32,10 @@ test("task tools stay beside the conversation and preserve its draft", async ({
   expect(await frame!.evaluate((node) => node.isConnected)).toBe(true);
   await page.getByRole("button", { name: "Open changes", exact: true }).click();
   await expect(panel).toContainText("app/page.tsx");
-  await panel.getByText("app/page.tsx", { exact: true }).click();
+  // The panel opens on the first file's diff; its row is the current one.
+  const fileRow = panel.getByRole("button", { name: /app\/page\.tsx/ });
+  await fileRow.click();
+  await expect(fileRow).toHaveAttribute("aria-current", "true");
   await expect(panel).toContainText("Welcome home");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Open plan", exact: true }).click();
