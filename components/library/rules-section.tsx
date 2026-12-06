@@ -26,6 +26,7 @@ interface Props {
 }
 
 const NEW_RULE_BUTTON_ID = "new-rule-button"
+const NEW_RULE_PHONE_BUTTON_ID = "new-rule-phone-button"
 
 // Throws on failure so the subnav count hides instead of reading 0.
 const fetcher = async (url: string) => {
@@ -41,6 +42,16 @@ export function RulesSection({ compact }: Props) {
   const { agents } = useAgents()
   const usage = useMemo(() => ruleUsageCounts(agents), [agents])
   const confirmDelete = useConfirmRuleDelete()
+  // The phone chrome's action; memoized per the shell chrome contract.
+  const newRuleAction = useMemo(
+    () => (
+      <Button type="button" size="sm" id={NEW_RULE_PHONE_BUTTON_ID} onClick={() => setShowNew(true)}>
+        <Plus aria-hidden="true" />
+        New rule
+      </Button>
+    ),
+    []
+  )
   const phone = useIsCompactShell()
   const [editing, setEditing] = useState(false)
   const [content, setContent] = useState("")
@@ -179,7 +190,7 @@ export function RulesSection({ compact }: Props) {
   return (
     <Page data-testid="agent-rules">
       <AgentsPageHead
-        keepActions
+        phoneAction={newRuleAction}
         actions={
           <Button type="button" id={NEW_RULE_BUTTON_ID} onClick={() => setShowNew(true)}>
             <Plus aria-hidden="true" />
@@ -261,7 +272,7 @@ export function RulesSection({ compact }: Props) {
                 // Keep the keyboard's place: the next rule (its row on a
                 // phone, the reopened editor on desktop), or New rule when none is left.
                 requestAnimationFrame(() => {
-                  const target = !next ? NEW_RULE_BUTTON_ID : phone ? `rule-row-${next.id}` : RULE_EDITOR_HEADING_ID
+                  const target = !next ? (phone ? NEW_RULE_PHONE_BUTTON_ID : NEW_RULE_BUTTON_ID) : phone ? `rule-row-${next.id}` : RULE_EDITOR_HEADING_ID
                   document.getElementById(target)?.focus()
                 })
               }}

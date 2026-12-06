@@ -63,6 +63,16 @@ export function SkillsSection({ compact }: Props) {
   // and registry tags both count (lib/skills-registry/installed.ts); an
   // untagged install whose SKILL.md name differs from the listing still reads
   // Install.
+  // The phone chrome's action; memoized per the shell chrome contract.
+  const newSkillAction = useMemo(
+    () => (
+      <Button type="button" size="sm" onClick={() => setCreating(true)}>
+        <Plus aria-hidden="true" />
+        New skill
+      </Button>
+    ),
+    []
+  );
   const installedNames = useMemo(() => installedSkillNames(allSkills), [allSkills]);
   const installedLabel = allSkillsLoading ? "Installed" : `Installed (${allSkills.length})`;
 
@@ -276,7 +286,7 @@ export function SkillsSection({ compact }: Props) {
   return (
     <Page data-testid="agent-skills">
       <AgentsPageHead
-        keepActions
+        phoneAction={newSkillAction}
         actions={
           <Button type="button" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" />
