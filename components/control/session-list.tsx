@@ -12,7 +12,6 @@ import {
 } from "iconoir-react";
 import { useCommandPalette } from "@/components/command-palette-provider";
 import {
-  assignProjectColors,
   groupSessionsByProject,
   UNLINKED_SESSION_DESCRIPTION,
   type SessionGroup,
@@ -26,8 +25,7 @@ import {
   type SessionStatePresentation,
 } from "@/lib/control/session-presentation";
 import type { ControlSessionSummary } from "@/lib/control/session-types";
-import type { Repo } from "@/lib/types";
-import { RepoProjectMark } from "@/components/project-mark";
+import { PaletteIcon } from "@/components/palette-icons";
 import { cn } from "@/lib/utils";
 import {
   ProjectRowActions,
@@ -87,8 +85,6 @@ function sortGroups(
 
 function ProjectGroupSection({
   group,
-  colorClass,
-  repo,
   selectedId,
   workingIds,
   stateOf,
@@ -100,9 +96,6 @@ function ProjectGroupSection({
   onOpenSettings,
 }: {
   group: SessionGroup<ControlSessionSummary>;
-  colorClass: string;
-  /** The project's repo, for its saved colour and icon. */
-  repo?: Repo;
   selectedId: string | null;
   workingIds: ReadonlySet<string>;
   stateOf: StateOf;
@@ -148,7 +141,7 @@ function ProjectGroupSection({
           className="control-project-row"
         >
           <NavArrowRight aria-hidden="true" strokeWidth={2} />
-          <RepoProjectMark repo={repo} fallbackClass={colorClass} />
+          <PaletteIcon name="repo" className="control-repo-book" />
           <span className="min-w-0 truncate">{group.name}</span>
           <span className="app-count">{matching.length}</span>
         </button>
@@ -197,11 +190,8 @@ export function SessionList({
   loadState,
   presentation = "sidebar",
   onSearch,
-  repos,
 }: {
   sessions: ControlSessionSummary[];
-  /** Connected repos, so project sections show their saved colour and icon. */
-  repos?: Repo[];
   selectedId: string | null;
   /** Sessions streaming a reply in this tab; they show as running. */
   workingIds?: ReadonlySet<string>;
@@ -249,11 +239,6 @@ export function SessionList({
     () => sortGroups(groupSessionsByProject(sessions), sortMode, stateOf),
     [sessions, sortMode, stateOf]
   );
-  const projectColors = useMemo(
-    () => assignProjectColors(groups.map((group) => group.name)),
-    [groups]
-  );
-  const reposById = useMemo(() => new Map((repos ?? []).map((repo) => [repo.id, repo])), [repos]);
   const workingCount = workingIds.size;
   const sortedSessions = useMemo(() => sortByAttention([...sessions].sort((a, b) =>
     sortMode === "alpha" ? byDisplayTitle(a, b) : Date.parse(b.updated_at) - Date.parse(a.updated_at)
@@ -369,8 +354,6 @@ export function SessionList({
             <ProjectGroupSection
               key={group.project ?? "__general__"}
               group={group}
-              colorClass={projectColors.get(group.name) ?? "bg-project-neutral"}
-              repo={reposById.get(group.sessions.find((session) => session.repo_id)?.repo_id ?? "")}
               selectedId={selectedId}
               workingIds={workingIds}
               stateOf={stateOf}

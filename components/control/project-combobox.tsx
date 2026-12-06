@@ -7,6 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { PaletteIcon } from "@/components/palette-icons";
 import { RepoProjectMark } from "@/components/project-mark";
 import { projectColorClass } from "@/lib/control/session-groups";
 import type { Repo } from "@/lib/types";
@@ -126,7 +127,7 @@ export function ProjectCombobox({
           className="border-border bg-secondary text-secondary-foreground hover:bg-secondary/80 focus-visible:ring-ring/50 flex h-8 w-64 max-w-full min-w-0 flex-1 items-center justify-between gap-2 rounded-md border px-2 text-left text-xs font-medium shadow-none outline-none focus-visible:ring-2"
         >
           <span className="flex min-w-0 items-center gap-2">
-            {selectedRepo && !loading ? <RepoMark repo={selectedRepo} /> : null}
+            {selectedRepo && !loading ? <PaletteIcon name="repo" className="control-repo-book" /> : null}
             <span className="truncate">{selectedLabel}</span>
           </span>
           <NavArrowDown

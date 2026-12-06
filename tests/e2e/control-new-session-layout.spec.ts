@@ -17,6 +17,17 @@ test("new session: 28px project select with its helper, lanes under the options,
     .click();
   const row = page.getByTestId("control-project-row");
   await px(row.getByLabel("Project", { exact: true }), "height", 28);
+  // The select leads with the board's 14px repo book.
+  await px(
+    row
+      .getByLabel("Project", { exact: true })
+      .locator('[data-palette-icon="repo"]'),
+    "width",
+    14
+  );
+  await expect(
+    row.getByLabel("Project", { exact: true }).locator("[data-project-mark]")
+  ).toHaveCount(0);
   await expect(row.locator(".control-new-helper")).toHaveText(
     /^main · last session /
   );
