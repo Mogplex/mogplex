@@ -4,12 +4,12 @@ import {
 import { MpxFooter } from "./mpx-chrome-footer";
 
 import {
-  BuildMaintainSection,
   EnterpriseSection,
   GatesSection,
   HarnessesSection,
   HeroSection,
-  OrchestratorSection,
+  MaintainSection,
+  PlatformSection,
   ProofSection,
 } from "./landing-v2/index";
 
@@ -27,9 +27,9 @@ export function MarketingLandingPage() {
 
         <ProofSection />
 
-        <OrchestratorSection />
+        <PlatformSection />
 
-        <BuildMaintainSection />
+        <MaintainSection />
 
         <GatesSection />
 

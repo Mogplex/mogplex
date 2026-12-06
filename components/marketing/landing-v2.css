@@ -673,11 +673,6 @@
   line-height: 1.1;
 }
 
-.mpx-cap-grid.is-duo .mpx-cap h3 {
-  font-size: 28px;
-  line-height: 1.2;
-}
-
 .mpx-cap.is-zdr .mpx-cap-description {
   color: var(--ink-soft);
 }
@@ -757,14 +752,6 @@
 
 .mpx-cap.is-byok {
   grid-column: span 5;
-}
-
-.mpx-cap.is-lead {
-  grid-column: span 7;
-}
-
-.mpx-cap.is-wide {
-  grid-column: span 12;
 }
 
 .mpx-vault {
@@ -1989,7 +1976,6 @@
 
   .mpx-cap.is-zdr,
   .mpx-cap.is-byok,
-  .mpx-cap.is-lead,
   .mpx-cap.is-observe,
   .mpx-cap.is-sandbox {
     grid-column: span 12;

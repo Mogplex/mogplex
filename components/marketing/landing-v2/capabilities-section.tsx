@@ -7,57 +7,6 @@ import { VercelFill } from "@/components/settings/icons";
 
 import { traceRows } from "./data";
 
-export function BuildMaintainSection() {
-  return (
-    <section id="build-maintain" className="mpx-capabilities">
-      <div className="mpx-section-intro">
-        <div>
-          <Eyebrow large>BUILD AND MAINTAIN</Eyebrow>
-          <h2>
-            Shipping is half the job
-          </h2>
-        </div>
-        <div>
-          <p>
-            Software rots the day it ships. Dependencies age, CI breaks,
-            docs drift, and coverage decays. Mogplex runs pipelines against
-            both halves of the job.
-          </p>
-          <Link className="mpx-text-link is-semibold" href="/workflows">
-            All 8 starter pipelines
-            <ArrowRight className="mpx-arrow" />
-          </Link>
-        </div>
-      </div>
-
-      <div className="mpx-cap-grid is-duo">
-        <article className="mpx-cap is-zdr">
-          <p className="mpx-cap-kicker">BUILD</p>
-          <h3>
-            PRs that ship safely to production, with guardrails you set
-          </h3>
-          <p className="mpx-cap-description">
-            Label an issue. A draft PR comes back with the plan, the diff,
-            and the test run. Ask in Slack, and the PR link lands in the
-            same thread.
-          </p>
-        </article>
-        <article className="mpx-cap is-byok">
-          <p className="mpx-cap-kicker">MAINTAIN</p>
-          <h3>
-            Wake up to fixes, not a red wall
-          </h3>
-          <p className="mpx-cap-description">
-            A run can test dependency bumps each night, diagnose a failed
-            CI job, or open a docs PR when your API changes. You wire each
-            pipeline once.
-          </p>
-        </article>
-      </div>
-    </section>
-  );
-}
-
 export function GatesSection() {
   return (
     <section id="capabilities" className="mpx-capabilities">

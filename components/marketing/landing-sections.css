@@ -1,0 +1,397 @@
+/* Landing sections from the board (landing.css `.section`, `.section-head`,
+   `.grid-3`, `.card`, `.crop`, `.ui`): a 128px section rhythm split by
+   hairlines, a two-column head, and three cards that each crop a slice of
+   the app, masked off at the bottom. Tokens come from landing-v2.css and the
+   frame roles in landing-hero.css. */
+
+.mpx-landing {
+  --crop-bg: var(--ground);
+  --card-wash: transparent;
+}
+
+.dark .mpx-landing {
+  --crop-bg: var(--raised);
+  --card-wash: rgb(255 255 255 / 2%);
+}
+
+.lb-section {
+  padding: 128px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* the proof band already draws the hairline above the first section */
+.lb-proof + .lb-section {
+  border-top: 0;
+}
+
+.lb-section-head {
+  display: grid;
+  align-items: start;
+  gap: 48px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.lb-h2 {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 48px;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+}
+
+.lb-body {
+  max-width: 540px;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 15px;
+  letter-spacing: -0.011em;
+  line-height: 1.6;
+}
+
+.lb-body b {
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.lb-link-more {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 20px;
+  color: var(--text-3);
+  font-size: 13px;
+  gap: 6px;
+  text-decoration: none;
+  transition: color 0.16s;
+}
+
+.lb-link-more:hover {
+  color: var(--text-1);
+}
+
+.lb-section svg.lb-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.lb-link-more svg.lb-ic {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.16s;
+}
+
+.lb-link-more:hover svg.lb-ic {
+  transform: translateX(2px);
+}
+
+.lb-section svg.lb-st {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.lb-st-fail {
+  color: var(--bad);
+}
+
+.lb-section .lb-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.lb-section .lb-num { font-variant-numeric: tabular-nums; }
+.lb-section .lb-t1 { color: var(--text-1); }
+.lb-section .lb-t2 { color: var(--text-2); }
+.lb-section .lb-t3 { color: var(--text-3); }
+.lb-section .lb-t4 { color: var(--text-4); }
+.lb-section .lb-ok { color: var(--ok); }
+.lb-section .lb-spacer { flex: 1; }
+
+.lb-grid-3 {
+  display: grid;
+  margin-top: 64px;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* one card pattern */
+.lb-card {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  min-height: 435px;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 308px 32px 32px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: linear-gradient(var(--card-wash), transparent 65%), var(--panel);
+}
+
+.lb-h-card {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.011em;
+  line-height: 1.4;
+}
+
+.lb-card .lb-body {
+  margin-top: 6px;
+}
+
+.lb-crop {
+  position: absolute;
+  top: 32px;
+  right: 0;
+  left: 32px;
+  overflow: hidden;
+  height: 252px;
+  mask-image: linear-gradient(#000 72%, transparent);
+}
+
+.lb-ui {
+  width: calc(100% + 24px);
+  border: 1px solid var(--line);
+  border-radius: 12px 0 0;
+  border-right: 0;
+  background: var(--crop-bg);
+  color: var(--text-2);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+.lb-ui-head {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  padding: 0 40px 0 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-1);
+  font-weight: 500;
+  gap: 8px;
+}
+
+.lb-ui-head .lb-t4 {
+  font-weight: 450;
+}
+
+.lb-ui-row {
+  display: grid;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 40px 0 16px;
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+}
+
+.lb-ui-row:last-child {
+  border-bottom: 0;
+}
+
+.lb-ui-row .lb-sub {
+  color: var(--text-4);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lb-ui-row .lb-main-t {
+  overflow: hidden;
+  color: var(--text-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-g-wt {
+  grid-template-columns: 14px minmax(0, 1fr) auto auto;
+}
+
+.lb-g-kv {
+  grid-template-columns: 14px 120px minmax(0, 1fr);
+}
+
+.lb-g-auto {
+  grid-template-columns: 14px minmax(0, 1fr) 48px 44px 64px;
+}
+
+.lb-g-cost {
+  grid-template-columns: 14px minmax(0, 1fr) auto 48px;
+}
+
+.lb-g-cost > :last-child {
+  text-align: right;
+}
+
+.lb-finding {
+  padding: 12px 40px 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lb-finding .lb-mono {
+  color: var(--text-3);
+}
+
+.lb-finding p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+}
+
+.lb-spark {
+  display: block;
+  overflow: visible;
+  width: 64px;
+  height: 20px;
+  margin-left: auto;
+}
+
+.lb-spark polyline {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.25;
+}
+
+.lb-spark circle {
+  fill: var(--bad);
+}
+
+.lb-spark .lb-last {
+  fill: var(--text-1);
+}
+
+.lb-slack-msg {
+  display: grid;
+  padding: 12px 40px 4px 16px;
+  gap: 10px;
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+
+.lb-avatar {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--wash);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.lb-avatar .lb-logo {
+  display: inline-flex;
+}
+
+.lb-avatar .lb-logo svg.lb-ic {
+  width: 14px;
+  height: 14px;
+}
+
+.lb-slack-msg .lb-who {
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.lb-slack-msg .lb-who span {
+  margin-left: 6px;
+  color: var(--text-4);
+  font-size: 12px;
+  font-weight: 450;
+}
+
+.lb-slack-msg p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+}
+
+.lb-attach {
+  display: flex;
+  overflow: hidden;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 8px 40px 12px 54px;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.lb-attach .lb-t3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb-attach .lb-sub {
+  color: var(--text-4);
+  font-size: 12px;
+}
+
+/* The board collapses heads and grids to one column at 1024. */
+@media (width <= 1024px) {
+  .lb-section-head,
+  .lb-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lb-section-head {
+    gap: 24px;
+  }
+
+  .lb-h2 {
+    font-size: 40px;
+  }
+}
+
+@media (width <= 640px) {
+  .lb-section {
+    padding: 80px 0;
+  }
+
+  .lb-h2 {
+    font-size: 32px;
+    line-height: 1.125;
+  }
+
+  .lb-h2 br {
+    display: none;
+  }
+
+  .lb-grid-3 {
+    margin-top: 40px;
+  }
+
+  .lb-card {
+    padding: 300px 24px 24px;
+  }
+
+  .lb-crop {
+    top: 24px;
+    left: 24px;
+  }
+
+  .lb-g-auto {
+    grid-template-columns: 14px minmax(0, 1fr) 40px 44px;
+  }
+
+  .lb-g-auto .lb-spark {
+    display: none;
+  }
+}

@@ -12,13 +12,13 @@ export function ControlThread() {
         </div>
         <div className="lb-msg">
           Planned three tasks across acme/api and acme/web. Each worker gets its
-          own worktree and sandbox.
+          own worktree.
         </div>
         <div className="lb-toolcalls">
           <div className="lb-tool">
             <StDone />
             <span className="lb-name">plan_mission</span>
-            <span className="lb-arg">3 tasks · 2 repos · budget $25.00</span>
+            <span className="lb-arg">3 tasks · 2 repos · 3 workers</span>
             <span className="lb-meta">1.2s</span>
           </div>
           <div className="lb-tool">
@@ -77,7 +77,6 @@ export function ControlThread() {
               </svg>
             </span>
             <span className="lb-chip">Mogplex native</span>
-            <span className="lb-chip">Budget $25.00</span>
             <span className="lb-spacer"></span>
             <span className="lb-send">
               <svg className="lb-ic" viewBox="0 0 16 16" aria-hidden>
@@ -107,12 +106,7 @@ export function ControlThread() {
           <dt>Elapsed</dt>
           <dd className="lb-num">4m 12s</dd>
           <dt>Spend</dt>
-          <dd className="lb-num">
-            $2.18 of $25.00{" "}
-            <span className="lb-meter">
-              <i style={{ width: "9%" }}></i>
-            </span>
-          </dd>
+          <dd className="lb-num">$2.18</dd>
           <dt>Tokens</dt>
           <dd className="lb-num">84.2k</dd>
         </dl>
