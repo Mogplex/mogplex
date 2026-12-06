@@ -16,6 +16,24 @@ describe("summarizeApprovalInput", () => {
     );
   });
 
+  it("should quote argument-list parts that a shell would split", () => {
+    expect(
+      summarizeApprovalInput({ command: ["printf", "%s", "a; rm -rf ~"] })
+    ).toBe("printf %s 'a; rm -rf ~'");
+    expect(summarizeApprovalInput({ command: ["echo", "it's"] })).toBe(
+      "echo 'it'\\''s'"
+    );
+  });
+
+  it("should redact a credential in the command", () => {
+    const summary = summarizeApprovalInput({
+      command:
+        "curl -H 'Authorization: Bearer sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789' https://api.example.com",
+    });
+    expect(summary).not.toContain("abcdefghijklmnopqrstuvwxyz0123456789");
+    expect(summary).toContain("https://api.example.com");
+  });
+
   it("should show the path a file tool would touch", () => {
     expect(summarizeApprovalInput({ path: "lib/a.ts", content: "x" })).toBe(
       "lib/a.ts"

@@ -118,6 +118,12 @@ function ToolApprovalCard({
         {event.approvalText && (
           <p className="text-sm text-[var(--text-3)]">{event.approvalText}</p>
         )}
+        {event.toolName && event.inputSummary ? (
+          <div className="control-code">
+            <span className="app-chip">{event.toolName}</span>
+            <code className="control-code-text">{event.inputSummary}</code>
+          </div>
+        ) : null}
         <div className={`inline-flex items-center gap-2 text-xs font-medium ${isDenied ? "text-[var(--bad)]" : "text-[var(--ok)]"}`}>
           {isDenied ? <XmarkCircle className="size-3.5" strokeWidth={1.8} aria-hidden="true" /> : <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />}
           {event.resolved}
