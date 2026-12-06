@@ -310,7 +310,11 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   15px tabular value and optional meta; semantic color goes on the meta text
   only. `ListRow` is a 36px row (44px with a description) with leading glyph,
   title, description and tabular meta, a link when given `href`. `EmptyState`
-  centers a 16px icon, a one-line title, one sentence and the actions.
+  centers a 16px icon, a one-line title, one sentence, an optional mono
+  12px `reference` line in `--text-4` (a missing path, an error digest) and
+  the actions. The in-shell not-found and route error states are built on it
+  with 28px actions; their copy (`components/not-found-copy.ts`) is shared
+  with the root notice.
   `Skeleton` is a static 9px bar of 3px stripes on `--line` with 2px corners
   (`dot` gives the 14px ring that stands in for a status icon);
   `SkeletonListRow` and `SkeletonTableRow` (`components/kit/skeleton-row.tsx`)
