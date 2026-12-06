@@ -4,6 +4,7 @@ import {
   automationLifecycle,
   automationListCounts,
   automationNeedsAttention,
+  automationRowIcon,
   automationSummaryLine,
   automationTriggerLabel,
   filterAutomations,
@@ -344,5 +345,36 @@ describe("formatRunCostUsd", () => {
     expect(formatRunCostUsd(0.0042)).toBe("$0.0042");
     expect(formatRunCostUsd(0)).toBe("$0.00");
     expect(formatRunCostUsd(null)).toBe("—");
+  });
+});
+
+describe("automationRowIcon", () => {
+  it("should lead with a failure or a warning while it needs attention", () => {
+    expect(automationRowIcon(failing)).toBe("fail");
+    expect(automationRowIcon({ ...live, last_run_repairable: true })).toBe(
+      "warn"
+    );
+  });
+
+  it("should follow the latest run while live, with a dashed ring before any run", () => {
+    expect(automationRowIcon({ ...live, last_run_status: "success" })).toBe(
+      "done"
+    );
+    expect(automationRowIcon({ ...live, last_run_status: "running" })).toBe(
+      "run"
+    );
+    expect(automationRowIcon(live)).toBe("queued");
+  });
+
+  it("should keep a failure older than the attention window in Live with a fail glyph", () => {
+    const eightDaysAgo = new Date(Date.now() - 8 * 86_400_000).toISOString();
+    const stale = { ...failing, last_run_started_at: eightDaysAgo };
+    expect(automationNeedsAttention(stale)).toBe(false);
+    expect(automationRowIcon(stale)).toBe("fail");
+  });
+
+  it("should show paused and draft otherwise", () => {
+    expect(automationRowIcon(paused)).toBe("paused");
+    expect(automationRowIcon(draft)).toBe("draft");
   });
 });

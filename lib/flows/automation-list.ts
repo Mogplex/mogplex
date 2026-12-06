@@ -88,6 +88,45 @@ function failedWithinActivityWindow(flow: ListFlow, now: number) {
   return now - startedAt <= FLOW_RUN_ACTIVITY_DAYS * DAY_MS;
 }
 
+/** The kit status glyph a list row leads with (`components/kit/status-icon.tsx`). */
+export type AutomationRowIcon =
+  | "done"
+  | "warn"
+  | "fail"
+  | "run"
+  | "paused"
+  | "queued"
+  | "draft";
+
+/**
+ * A row's status glyph: a failure or a warning while it needs attention,
+ * the latest run's outcome while live (a dashed ring before its first run),
+ * otherwise paused or draft.
+ */
+export function automationRowIcon(
+  flow: ListFlow,
+  now = Date.now()
+): AutomationRowIcon {
+  if (automationNeedsAttention(flow, now)) {
+    return flow.last_run_status === "failed" ? "fail" : "warn";
+  }
+  const lifecycle = automationLifecycle(flow);
+  if (lifecycle !== "live") return lifecycle;
+  // Deliberate: a failure older than the attention window keeps the row in
+  // Live, but its glyph still reports that the latest run failed.
+  switch (flow.last_run_status) {
+    case "success":
+      return "done";
+    case "failed":
+      return "fail";
+    case "running":
+    case "pending":
+      return "run";
+    default:
+      return "queued";
+  }
+}
+
 function matchesFilter(flow: ListFlow, filter: AutomationListFilter) {
   switch (filter) {
     case "all":

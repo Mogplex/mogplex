@@ -59,32 +59,46 @@ test.describe("Automations on the kit", () => {
       /^Draft/,
     ]);
     // Needs attention cuts across the lifecycle, so Live still shows two
-    // groups; Paused is one state and needs no labels.
+    // groups. A single group keeps its label too, as on the board.
     await page.getByTestId("automations-filter-live").click();
     await expect(groups).toHaveText([/^Needs attention/, /^Live/]);
     await page.getByTestId("automations-filter-paused").click();
-    await expect(groups).toHaveCount(0);
+    await expect(groups).toHaveText([/^Paused/]);
     await expect(page.locator('[data-testid^="automation-row-"]')).toHaveCount(
       1
     );
   });
 
-  test("phone: the head keeps New automation, templates go 2-up, rows become cards", async ({
+  test("phone: New sits in the top bar, templates go 2-up, rows become cards", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openAutomations(page);
 
     await expect(page.locator(".app-chrome-title")).toHaveText("Automations");
-    await expect(page.getByTestId("automations-new")).toBeVisible();
+    // New takes the avatar's place in the top bar, and opens the picker.
+    const newButton = page
+      .locator(".app-chrome-action")
+      .getByTestId("automations-new");
+    await expect(newButton).toHaveText("New");
+    await expect(page.getByTestId("automations-new")).toHaveCount(1);
+    await expect.soft(page.locator(".app-chrome .app-avatar")).toBeHidden();
+    await newButton.click();
+    await expect(page.getByTestId("flow-template-picker")).toBeVisible();
+    await page.keyboard.press("Escape");
     expect(await gridColumns(page.getByTestId("automations-templates"))).toBe(
       2
     );
 
     const row = page.getByTestId("automation-row-flow-1");
     await expect(row).toHaveCSS("display", "flex");
-    await expect(row.getByTestId("automation-run-bars")).toBeHidden();
+    await expect(row.getByTestId("automation-run-sparkline")).toBeHidden();
     await expect(row).toContainText("PR review");
+    await expect(row.getByTestId("automation-status")).toBeVisible();
+    // No detail card on a phone, so the card keeps its "…".
+    await expect
+      .soft(row.getByRole("button", { name: "Actions for PR review" }))
+      .toBeVisible();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
 
     const triggersTab = page.getByRole("tab", { name: "Triggers" });

@@ -1,8 +1,11 @@
 "use client"
 
 import { useCallback, useMemo, useState, type ReactNode, type SetStateAction } from "react"
+import { createPortal } from "react-dom"
 import { useParams, useRouter } from "next/navigation"
+import { ArrowRight } from "iconoir-react"
 import useSWR from "swr"
+import { useIsCompactShell } from "@/hooks/use-mobile"
 import { useActiveTeamId } from "@/components/active-scope-provider"
 import { Page, PageHead } from "@/components/kit/page-head"
 import { TabsContent } from "@/components/ui/tabs"
@@ -70,6 +73,10 @@ export function AutomationsList({
   const router = useRouter()
   const { scope } = useParams<{ scope: string }>()
   const activeTeamId = useActiveTeamId()
+  const compact = useIsCompactShell()
+  // The top bar's action slot takes a stable element; "New" portals into it.
+  const [phoneSlot, setPhoneSlot] = useState<HTMLSpanElement | null>(null)
+  const phoneSlotElement = useMemo(() => <span ref={setPhoneSlot} className="contents" />, [])
   const { data: flows, mutate: mutateFlows, isLoading } = useSWR<Flow[]>(active ? "/api/flows" : null, fetcher)
   const { data: installations } = useSWR<Installation[]>(active ? "/api/github/installations" : null, fetcher)
   const [filter, setFilter] = useState<AutomationListFilter>("all")
@@ -190,14 +197,12 @@ export function AutomationsList({
     />
   )
   const connectionsHref = scopedHref(scope, "/connections")
-  const primaryAction =
-    createState === "ready" ? (
-      templatePicker(
-        <AutomationPrimaryAction createState={createState} connectionsHref={connectionsHref} testId="automations-new" />,
-      )
-    ) : (
-      <AutomationPrimaryAction createState={createState} connectionsHref={connectionsHref} testId="automations-new" />
-    )
+  const newButton = (
+    <AutomationPrimaryAction createState={createState} connectionsHref={connectionsHref} testId="automations-new" compact={compact} />
+  )
+  // One picker at a time: in the page head on a desktop, in the top bar's
+  // action slot below 1024, where the board puts "New".
+  const primaryAction = createState === "ready" ? templatePicker(newButton) : newButton
 
   const emptyMessage = isLoading
     ? "Loading automations…"
@@ -219,11 +224,12 @@ export function AutomationsList({
         data-testid={active ? "automations-page-header" : undefined}
         title="Automations"
         description={summary}
-        actions={active ? primaryAction : undefined}
-        keepActions
+        actions={active && !compact ? primaryAction : undefined}
+        phoneAction={active && compact ? phoneSlotElement : undefined}
       >
         {sectionTabs}
       </PageHead>
+      {active && compact && phoneSlot ? createPortal(primaryAction, phoneSlot) : null}
       {active ? (
         <TabsContent value="flows">
           {/* From 1280px the selected automation's card runs beside
@@ -241,9 +247,10 @@ export function AutomationsList({
                   type="button"
                   data-testid="automations-all-templates"
                   onClick={() => templateState.setTemplatePickerOpen(true)}
-                  className="app-meta transition-colors hover:text-[var(--text-1)]"
+                  className="inline-flex items-center gap-1 text-xs text-[var(--text-3)] transition-colors hover:text-[var(--text-1)]"
                 >
-                  All templates →
+                  All templates
+                  <ArrowRight aria-hidden="true" className="size-3" />
                 </button>
               ) : null
             }

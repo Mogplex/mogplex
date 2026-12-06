@@ -23,16 +23,31 @@ test.describe("Automations list", () => {
     );
     const rows = page.locator('[data-testid^="automation-row-"]');
     await expect(rows).toHaveCount(4);
-    await expect(
-      page
-        .getByTestId("automation-row-flow-failing")
-        .getByTestId("automation-status")
-    ).toHaveText("Needs attention");
-    await expect(
-      page
-        .getByTestId("automation-row-flow-draft")
-        .getByTestId("automation-status")
-    ).toHaveText("Draft");
+    // Rows lead with the kit's status icons, named for their group.
+    const status = (id: string) =>
+      page.getByTestId(`automation-row-${id}`).getByTestId("automation-status");
+    await expect(status("flow-failing")).toHaveAccessibleName(
+      "Needs attention"
+    );
+    await expect
+      .soft(status("flow-failing"))
+      .toHaveAttribute("data-state", "fail");
+    await expect.soft(status("flow-1")).toHaveAttribute("data-state", "done");
+    await expect
+      .soft(status("flow-paused"))
+      .toHaveAttribute("data-state", "paused");
+    await expect(status("flow-draft")).toHaveAccessibleName("Draft");
+    await expect
+      .soft(status("flow-draft"))
+      .toHaveAttribute("data-state", "draft");
+    // The Needs attention chip carries the warn icon.
+    await expect
+      .soft(
+        page
+          .getByTestId("automations-filter-attention")
+          .locator('svg[data-state="warn"]')
+      )
+      .toHaveCount(1);
 
     await page.getByTestId("automations-filter-attention").click();
     await expect(
@@ -94,7 +109,7 @@ test.describe("Automations list", () => {
     await expect(page.getByTestId("automation-row-flow-paused")).toHaveCount(0);
   });
 
-  test("should draw seven days of runs with failed runs marked", async ({
+  test("should draw seven days of runs as a line with failed days marked", async ({
     page,
   }) => {
     await setupWorkflowsPage(page, "light", {
@@ -102,19 +117,26 @@ test.describe("Automations list", () => {
     });
     await page.goto("/alex/automations");
 
-    const failingBars = page
+    const failingLine = page
       .getByTestId("automation-row-flow-failing")
-      .getByTestId("automation-run-bars");
-    await expect(failingBars).toHaveAttribute(
+      .getByTestId("automation-run-sparkline");
+    await expect(failingLine).toHaveAttribute(
       "aria-label",
       "5 runs in 7 days, 2 failed"
     );
-    await expect(failingBars.locator('[data-failed="true"]')).toHaveCount(2);
-    await expect(
-      page
-        .getByTestId("automation-row-flow-1")
-        .getByTestId("automation-run-bars")
-    ).toHaveAttribute("aria-label", "20 runs in 7 days, 0 failed");
+    await expect.soft(failingLine).toHaveAttribute("width", "64");
+    await expect(failingLine.locator("polyline")).toHaveCount(1);
+    await expect(failingLine.locator('[data-failed="true"]')).toHaveCount(2);
+    const healthyLine = page
+      .getByTestId("automation-row-flow-1")
+      .getByTestId("automation-run-sparkline");
+    await expect(healthyLine).toHaveAttribute(
+      "aria-label",
+      "20 runs in 7 days, 0 failed"
+    );
+    // Without failures, only the last day carries a dot.
+    await expect(healthyLine.locator("circle")).toHaveCount(1);
+    await expect(healthyLine.locator('[data-failed="true"]')).toHaveCount(0);
     await expect(page.getByTestId("automation-row-flow-draft")).toContainText(
       "No runs"
     );
@@ -306,6 +328,18 @@ test.describe("Automations list", () => {
       .toBe(true);
     await page.setViewportSize({ width: 1440, height: 900 });
 
+    // With the card beside it, rows have no "…"; the card carries the actions.
+    await expect
+      .soft(
+        page
+          .getByTestId("automations-table")
+          .getByRole("button", { name: /^Actions for / })
+      )
+      .toHaveCount(0);
+    await expect
+      .soft(card.getByRole("button", { name: "Actions for PR review" }))
+      .toBeVisible();
+
     // A double click opens the editor straight away.
     await page.getByTestId("automation-row-flow-1").dblclick();
     await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
@@ -333,11 +367,58 @@ test.describe("Automations list", () => {
     await page.goto("/alex/automations");
     await expect(page.getByTestId("automations-table")).toBeVisible();
     await expect(page.getByTestId("automation-detail")).toHaveCount(0);
+    // Without the card, each row keeps its "…" for Duplicate and Delete.
+    await expect
+      .soft(
+        page
+          .getByTestId("automation-row-flow-1")
+          .getByRole("button", { name: "Actions for PR review" })
+      )
+      .toBeVisible();
 
     await page
       .getByTestId("automation-row-flow-1")
       .getByRole("link", { name: "PR review", exact: true })
       .click();
     await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
+  });
+
+  test("should count flows and triggers on the section tabs", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
+    let triggerRequests = 0;
+    await page.route("**/api/triggers", (route) => {
+      triggerRequests += 1;
+      return fulfillJson(
+        route,
+        ["t1", "t2", "t3"].map((id) => ({
+          id,
+          installation_id: 101,
+          event: "push",
+          enabled: true,
+          is_default: false,
+          agents: null,
+          last_run_status: null,
+          last_run_started_at: null,
+        }))
+      );
+    });
+    await page.goto("/alex/automations");
+    await expect(page.getByRole("tab", { name: "Flows" })).toHaveText("Flows4");
+    // The tab row never loads a list itself: Triggers counts once its tab has.
+    await expect(page.getByRole("tab", { name: "Triggers" })).toHaveText(
+      "Triggers"
+    );
+    expect(triggerRequests).toBe(0);
+    await page.getByRole("tab", { name: "Triggers" }).click();
+    await expect(page.getByRole("tab", { name: "Triggers" })).toHaveText(
+      "Triggers3"
+    );
+    await expect(page.getByRole("tab", { name: "Flows" })).toHaveText("Flows4");
+    await expect(page.getByRole("tab", { name: "Assignments" })).toHaveText(
+      "Assignments"
+    );
   });
 });
