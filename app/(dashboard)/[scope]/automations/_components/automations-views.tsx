@@ -46,6 +46,13 @@ export function AutomationsViews() {
   const [shownView, setShownView] = useOptimistic(view)
   const [, startTransition] = useTransition()
   const [triggerFormOpen, setTriggerFormOpen] = useState(false)
+  // Leaving Triggers (tab, Back/Forward or a link) drops the form with its
+  // draft, so it never comes back reopened and blank.
+  const [formView, setFormView] = useState(shownView)
+  if (formView !== shownView) {
+    setFormView(shownView)
+    if (shownView !== "triggers") setTriggerFormOpen(false)
+  }
   // Stable elements: the phone chrome keeps whatever it is given.
   const newTrigger = useMemo(
     () => (
@@ -80,9 +87,6 @@ export function AutomationsViews() {
 
   // Keep the rest of the query (`?installation=`) across sections.
   const changeView = (value: string) => {
-    // Leaving Triggers drops the form with its draft, so it never comes back
-    // reopened and blank.
-    if (value !== "triggers") setTriggerFormOpen(false)
     const next = parseAutomationsView(value)
     startTransition(() => {
       setShownView(next)

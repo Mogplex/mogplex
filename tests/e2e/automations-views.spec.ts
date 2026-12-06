@@ -221,6 +221,17 @@ test("should draw triggers and assignments as kit rows with status icons", async
   await sectionTab(page, "Triggers").click();
   await expect(page.getByTestId("trigger-row")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Create" })).toHaveCount(0);
+  // So does leaving by the browser's Back button.
+  await page
+    .getByTestId("automations-page-header")
+    .getByRole("button", { name: "New trigger" })
+    .click();
+  await expect(page.getByRole("button", { name: "Create" })).toBeVisible();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/view=triggers/);
+  await sectionTab(page, "Triggers").click();
+  await expect(page.getByTestId("trigger-row")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Create" })).toHaveCount(0);
 
   // A failed assignments load says so in a notice, with a retry.
   await sectionTab(page, "Assignments").click();

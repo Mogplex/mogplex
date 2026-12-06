@@ -408,9 +408,10 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     if (!rightSheetAnimateOpen) assistantFocusPending.current = false
     else if (assistantFocusPending.current && focusAssistantInput()) assistantFocusPending.current = false
   }, [rightSheetAnimateOpen])
-  // A phone editor route is full screen from its first frame, while the flow
-  // still loads; the not-found page keeps the status bar.
-  usePhoneStatusBarOptOut(phone && Boolean(flowId) && !routeFlowMissing)
+  // The phone editor is full screen: on an editor route from its first frame,
+  // while the flow still loads, and in pane mode (no route) once a flow shows.
+  // The not-found page keeps the status bar.
+  usePhoneStatusBarOptOut(phone && !routeFlowMissing && (Boolean(flowId) || Boolean(selectedFlow && draft)))
   useAssistantShortcut(focusAssistant, Boolean(selectedFlow && draft) && !editsLocked)
 
   return (
