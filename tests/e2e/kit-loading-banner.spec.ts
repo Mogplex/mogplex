@@ -48,20 +48,25 @@ test("the route loading state draws the board skeleton, two-up on a phone", asyn
 }) => {
   await enableScopedE2EAuth(page);
   await mockActivationFlow(page);
+  // Hold the next page's server render so its loading boundary shows.
+  const isModels = (url: URL) => url.pathname.endsWith("/models");
+  await page.route(isModels, async (route) => {
+    const headers = route.request().headers();
+    // Let prefetches through so the loading boundary is known; hold the
+    // navigation's own request.
+    if (headers.rsc && !headers["next-router-prefetch"]) return;
+    await route.fallback();
+  });
+  const prefetched = page.waitForResponse(
+    (response) =>
+      isModels(new URL(response.url())) &&
+      Boolean(response.request().headers()["next-router-prefetch"])
+  );
   // Settings swaps in its own sidebar; start from a page with the app nav.
   await page.goto(scopedPath("sandboxes"));
   await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
-  // Hold the next page's server render so its loading boundary shows.
-  await page.route(
-    (url) => url.pathname.endsWith("/models"),
-    async (route) => {
-      const headers = route.request().headers();
-      // Let prefetches through so the loading boundary is known; hold the
-      // navigation's own request.
-      if (headers.rsc && !headers["next-router-prefetch"]) return;
-      await route.fallback();
-    }
-  );
+  // Without the prefetched boundary there is nothing to show while held.
+  await prefetched;
 
   for (const [width, tiles, rows] of [
     [1440, 3, 3],
