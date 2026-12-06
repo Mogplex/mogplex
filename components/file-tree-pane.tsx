@@ -12,7 +12,8 @@ import {
   stripDirectoryTreePath,
 } from "@/lib/file-tree-paths";
 import { toast } from "@/hooks/use-toast";
-import { useFileTree, useFileTreeSearch } from "@pierre/trees/react";
+import type { SandboxChangedFile } from "@/lib/sandbox/changes";
+import { useFileTree } from "@pierre/trees/react";
 import {
   type ContextMenuItem,
   prepareFileTreeInput,
@@ -32,6 +33,7 @@ import { CreateFileDialog, DeleteFileDialog } from "./file-tree-pane/dialogs";
 import { FileTreeContextMenu } from "./file-tree-pane/context-menu";
 import { TreeToolbar } from "./file-tree-pane/tree-toolbar";
 import { TreeContent } from "./file-tree-pane/tree-content";
+import "./file-tree-pane/file-tree.css";
 import {
   fetchTreePaths,
   renameTreeItem,
@@ -51,9 +53,19 @@ interface Props {
   onClearFilePath?: (targetPath: string, sandboxId: string) => void;
   rootLabel?: string | null;
   activeFilePath?: string | null;
+  /** Working-tree changes, shown as M / A / D letters beside their rows. */
+  changes?: readonly SandboxChangedFile[] | null;
 }
 
 const EMPTY_PREPARED_INPUT = prepareFileTreeInput([]);
+// The search field stays out of the way until typing in the tree opens it;
+// changed files keep their name colour and show a quiet mono status letter.
+const TREE_CSS = [
+  "[data-file-tree-search-container][data-open='false']{display:none}",
+  "[data-item-git-status]>[data-item-section='content']{color:inherit}",
+  "[data-item-section='git']{font-family:var(--font-mono);font-size:12px;font-weight:400;color:var(--trees-fg-muted)}",
+].join("");
+const compactShell = () => window.matchMedia("(max-width: 1023px)").matches;
 
 export function FileTreePane({
   sandboxId,
@@ -62,6 +74,7 @@ export function FileTreePane({
   onClearFilePath,
   rootLabel,
   activeFilePath,
+  changes,
 }: Props) {
   const [paths, setPaths] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -216,7 +229,9 @@ export function FileTreePane({
     search: true,
     flattenEmptyDirectories: true,
     fileTreeSearchMode: "hide-non-matches",
-    density: "compact",
+    // Board rows: 28px, 44px list rows below 1024 (read once; the pane remounts per sandbox).
+    itemHeight: compactShell() ? 44 : 28,
+    unsafeCSS: TREE_CSS,
     icons: "standard",
     dragAndDrop: {
       onDropComplete: handleDropComplete,
@@ -302,7 +317,10 @@ export function FileTreePane({
     model.focusPath(activeFilePath);
   }, [activeFilePath, model, paths]);
 
-  const search = useFileTreeSearch(model);
+  useEffect(() => {
+    model.setGitStatus(changes?.map(({ path, status }) => ({ path, status })));
+  }, [changes, model]);
+
   const rootDisplayLabel = useMemo(() => rootLabel || "/", [rootLabel]);
 
   const openFilePath = useCallback((filePath: string) => {
@@ -420,7 +438,6 @@ export function FileTreePane({
         <TreeToolbar
           rootDisplayLabel={rootDisplayLabel}
           refreshing={refreshing}
-          search={search}
           onCreateFile={() => openCreateDialog("file")}
           onCreateFolder={() => openCreateDialog("directory")}
           onRefresh={() => void refreshTree({ silent: true })}

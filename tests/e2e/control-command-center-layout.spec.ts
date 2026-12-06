@@ -121,7 +121,16 @@ test("expanded Files: tree 220px, read-only editor with its change summary, prev
   // The docked column is the panel's one Preview pane, not a second iframe.
   await expect(page.locator('iframe[title="Sandbox Preview"]')).toHaveCount(1);
 
-  await tree.getByRole("treeitem", { name: "page.tsx", exact: true }).click();
+  // The tree's head is the root path and its two actions; rows are 28px.
+  await expect(tree.locator(".file-tree-head")).toHaveText("/");
+  await expect(
+    tree.getByRole("button", { name: "Refresh files" })
+  ).toBeVisible();
+  await expect(tree.getByRole("textbox")).toHaveCount(0);
+  const row = tree.getByRole("treeitem", { name: "page.tsx", exact: true });
+  await px(row, "height", 28);
+  await expect(row).toContainText("M");
+  await row.click();
   const head = panel.locator(".task-files-head");
   await px(head, "height", 36);
   await expect(head).toHaveText(
@@ -135,6 +144,17 @@ test("expanded Files: tree 220px, read-only editor with its change summary, prev
   await expect(tree).toBeHidden();
   await panel.getByRole("button", { name: "Back to files" }).click();
   await expect(tree).toBeVisible();
+
+  // On a phone the tree is a list with 44px rows.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("menuitem", { name: "Files", exact: true }).click();
+  await px(
+    panel.getByRole("treeitem", { name: "app", exact: true }),
+    "height",
+    44
+  );
 });
 
 test("expanding on Changes and then opening Files still docks the preview", async ({
