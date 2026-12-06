@@ -98,6 +98,9 @@ export default function AgentRosterPage() {
     (tab === "uncategorized" ? populated.uncategorized : populated.slugs.has(tab))
       ? tab
       : "all";
+  // Forget the vanished chip, so it does not re-select itself if its
+  // category fills again (a new agent, or a teammate's change on refetch).
+  if (tab !== activeTab) setTab(activeTab);
   const ordered = (list: Agent[]) => sortRosterAgents(list, sort, usage);
 
   const editor = useAgentEditor({

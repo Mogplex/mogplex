@@ -328,6 +328,10 @@ test.describe("Agents on the kit", () => {
         if (route.request().method() === "DELETE") {
           const id = new URL(route.request().url()).searchParams.get("id");
           agents = agents.filter((agent) => agent.id !== id);
+          // The second delete also brings a Security agent back.
+          if (id === agentAt(2).id) {
+            agents = [...agents, { ...agentAt(4), category: "security" }];
+          }
           return fulfillJson(route, { ok: true });
         }
         return fulfillJson(route, agents);
@@ -346,6 +350,20 @@ test.describe("Agents on the kit", () => {
       "true"
     );
     await expect(page.getByText("REVIEWER-1", { exact: true })).toBeVisible();
+    // When Security fills again the chip returns, but All stays selected.
+    await page
+      .locator(".app-panel")
+      .filter({ has: page.getByText("REVIEWER-2", { exact: true }) })
+      .last()
+      .getByRole("button", { name: "Agent actions" })
+      .click();
+    await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+    await expect(security).toBeVisible();
+    await expect(security).toHaveAttribute("aria-selected", "false");
+    await expect(chips.getByRole("tab", { name: /^All\s*2$/ })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
   });
 
   test("1200 and 390: the card grid goes two-up, then one-up with the head action kept", async ({
