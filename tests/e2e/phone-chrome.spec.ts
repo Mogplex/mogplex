@@ -4,7 +4,9 @@
 // - from 1024 up the action stays in the page head and the avatar returns;
 // - Settings sits under the hairline right after the primary list, with only
 //   the billing foot pinned to the bottom;
-// - the primary navigation draws the board's glyphs.
+// - the primary navigation draws the board's glyphs;
+// - with the avatar menu gone on a phone, Docs sits under Settings in the
+//   nav sheet (desktop keeps it in the avatar menu).
 import { expect, test, type Page } from "@playwright/test";
 import { mockActivationFlow } from "./helpers/activation-fixtures";
 import { enableScopedE2EAuth, scopedPath } from "./helpers/auth";
@@ -48,6 +50,8 @@ test.describe("phone chrome", () => {
     // 12px chrome padding on the right.
     expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(390 - 12);
     await expect(page.getByRole("button", { name: /^User menu/ })).toBeHidden();
+    // The same action is not also shown in the page head.
+    await expect(page.locator(".app-page-actions")).toBeHidden();
 
     await action.click();
     await expect(page).toHaveURL(/\/new\/team$/);
@@ -64,6 +68,25 @@ test.describe("phone chrome", () => {
     await expect(
       page.getByRole("button", { name: "Open navigation" })
     ).toBeVisible();
+  });
+
+  test("the nav sheet links Docs under Settings, above the billing foot", async ({
+    page,
+  }) => {
+    await openConnections(page);
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    const sheet = page.locator(".app-nav-sheet");
+    const docs = sheet.getByRole("link", { name: "Docs" });
+    await expect(docs).toBeVisible();
+    await expect(docs).toHaveAttribute("href", "https://docs.mogplex.com/");
+    await expect(docs).toHaveAttribute("target", "_blank");
+    await expect(docs.locator('[data-palette-icon="external"]')).toBeVisible();
+    const settings = await sheet.getByTestId("app-nav-settings").boundingBox();
+    const docsBox = await docs.boundingBox();
+    // The billing link is hidden without a hosted plan; its foot is always there.
+    const billing = await sheet.locator(".app-sidebar-foot").boundingBox();
+    expect(docsBox!.y).toBeGreaterThan(settings!.y);
+    expect(docsBox!.y).toBeLessThan(billing!.y);
   });
 });
 
@@ -110,6 +133,8 @@ test.describe("desktop chrome and sidebar", () => {
     expect((foot?.y ?? 0) - (settings.y + settings.height)).toBeGreaterThan(
       200
     );
+    // Desktop keeps Docs in the avatar menu, not the sidebar.
+    await expect(page.getByTestId("app-nav-docs")).toBeHidden();
   });
 
   test("primary navigation draws the board glyphs", async ({ page }) => {
