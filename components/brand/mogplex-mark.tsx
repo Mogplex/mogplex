@@ -27,13 +27,24 @@ export const MOGPLEX_MARK_PATH = `${MOGPLEX_MARK_BODY_PATH}${MOGPLEX_MARK_EYE_PA
 /** An 18-cell box keeps the glyph's footprint where the previous mark sat. */
 export const MOGPLEX_MARK_VIEWBOX = "-3.5 -4 18 18"
 
+/** The glyph's own 11 x 10 box, for places that size the cat itself. */
+export const MOGPLEX_MARK_TIGHT_VIEWBOX = "0 0 11 10"
+
+/**
+ * The mark in its padded box by default, so it sits where the previous mark
+ * sat; `tight` draws the glyph edge to edge, so a CSS height of 10n pixels
+ * gives n pixels per cell.
+ */
 export function MogplexMark({
   className,
+  tight = false,
   ...rest
-}: Omit<SVGProps<SVGSVGElement>, "viewBox" | "xmlns" | "fill">) {
+}: Omit<SVGProps<SVGSVGElement>, "viewBox" | "xmlns" | "fill"> & {
+  tight?: boolean
+}) {
   return (
     <svg
-      viewBox={MOGPLEX_MARK_VIEWBOX}
+      viewBox={tight ? MOGPLEX_MARK_TIGHT_VIEWBOX : MOGPLEX_MARK_VIEWBOX}
       fill="currentColor"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
