@@ -21,6 +21,7 @@ import {
   AutomationsFilterBar,
   type AutomationCreateState,
 } from "./automations-page-chrome"
+import { AutomationDetailCard } from "./automation-detail-card"
 import { AutomationsTemplateRow } from "./automations-list-templates"
 import { AutomationsTable } from "./automations-list-table"
 import { installationAccountLabel } from "./start-filter-fields"
@@ -33,6 +34,7 @@ import { useFlowCrudHandlers } from "./use-flow-crud-handlers"
 import { useFlowTemplatePages } from "./use-flow-template-pages"
 import { useFlowTemplateHandlers } from "./use-flow-template-handlers"
 import { useFlowTemplateState } from "./use-flow-template-state"
+import { useAutomationSelection } from "./use-wide-list"
 
 const fetcher = async (url: string) => {
   const response = await fetch(url)
@@ -73,6 +75,8 @@ export function AutomationsList({
   const [filter, setFilter] = useState<AutomationListFilter>("all")
   const [search, setSearch] = useState("")
   const [creatingTemplateId, setCreatingTemplateId] = useState<FlowStarterTemplateId | null>(null)
+  // From 1280px a row click selects and the detail card shows it; the first
+  // row is selected until another is picked or the selection is filtered out.
 
   const editorHref = useCallback(
     (flowId: string, tab?: "runs") => buildAutomationEditorHref(scope, flowId, { tab }),
@@ -132,6 +136,13 @@ export function AutomationsList({
     () => filterAutomations(flows ?? [], filter, search, searchAccounts),
     [filter, flows, search, searchAccounts],
   )
+
+  const { selectedFlow, selection } = useAutomationSelection(visibleFlows, (flow) => router.push(editorHref(flow.id)))
+  const rowActions = {
+    editorHref,
+    onDuplicate: (flow: Flow) => void duplicateFlow(flow),
+    onDelete: (flow: Flow) => void deleteFlow(flow),
+  }
 
   const createFromTemplate = async (templateId: FlowStarterTemplateId) => {
     setCreatingTemplateId(templateId)
@@ -215,6 +226,10 @@ export function AutomationsList({
       </PageHead>
       {active ? (
         <TabsContent value="flows">
+          {/* From 1280px the selected automation's card runs beside
+              everything under the tabs, as on the board. */}
+          <div className={selectedFlow ? "grid grid-cols-[minmax(0,1fr)_344px] items-start gap-6" : undefined}>
+            <div className="min-w-0">
           <AutomationsTemplateRow
             disabled={createState !== "ready"}
             disabledReason={createState === "ready" ? null : CREATE_DISABLED_REASON[createState]}
@@ -240,16 +255,22 @@ export function AutomationsList({
             filter={filter}
             onFilterChange={setFilter}
           />
-          <AutomationsTable
-            flows={visibleFlows}
-            accountLabels={accountLabels}
-            actions={{
-              editorHref,
-              onDuplicate: (flow) => void duplicateFlow(flow),
-              onDelete: (flow) => void deleteFlow(flow),
-            }}
-            emptyMessage={emptyMessage}
-          />
+              <AutomationsTable
+                flows={visibleFlows}
+                accountLabels={accountLabels}
+                actions={rowActions}
+                selection={selection}
+                emptyMessage={emptyMessage}
+              />
+            </div>
+            {selectedFlow ? (
+              <AutomationDetailCard
+                flow={selectedFlow}
+                accountLabel={accountLabels.get(selectedFlow.installation_id)}
+                actions={rowActions}
+              />
+            ) : null}
+          </div>
           <DeleteTemplateDialog
             templateDeleteTarget={templateState.templateDeleteTarget}
             onOpenChange={templateState.setTemplateDeleteTarget}

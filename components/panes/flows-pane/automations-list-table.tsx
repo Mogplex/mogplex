@@ -1,17 +1,6 @@
 "use client"
 
-import { Fragment } from "react"
-import Link from "next/link"
-import { MoreHoriz } from "iconoir-react"
-import { cn } from "@/lib/utils"
-import { buttonVariants } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { Fragment, type MouseEvent } from "react"
 import { SectionLabel } from "@/components/kit/controls"
 import {
   DataCell,
@@ -31,6 +20,9 @@ import {
 } from "@/lib/flows/automation-list"
 import { timeAgo } from "@/lib/observability/formatters"
 import type { Flow, FlowRunActivityDay } from "@/lib/types"
+import { AutomationActionsMenu, type AutomationRowActions } from "./automation-actions-menu"
+
+export type { AutomationRowActions } from "./automation-actions-menu"
 
 type AutomationStatus = "attention" | "live" | "paused" | "draft"
 
@@ -54,6 +46,11 @@ const COLUMNS = "14px minmax(0, 1fr) 136px 112px 64px 72px 28px"
 
 function automationStatus(flow: Flow): AutomationStatus {
   return automationNeedsAttention(flow) ? "attention" : automationLifecycle(flow)
+}
+
+/** The automations in the order the table draws them: by state group, then as given. */
+export function automationsInTableOrder(flows: readonly Flow[]): Flow[] {
+  return STATUS_GROUPS.flatMap((group) => flows.filter((flow) => automationStatus(flow) === group.status))
 }
 
 /** Seven daily bars; the failed share of each day is drawn in red. */
@@ -94,10 +91,24 @@ function lastRunText(flow: Flow) {
   return `${timeAgo(flow.last_run_started_at)} · ${outcome}`
 }
 
-export type AutomationRowActions = {
-  editorHref: (flowId: string, tab?: "runs") => string
-  onDuplicate: (flow: Flow) => void
-  onDelete: (flow: Flow) => void
+/**
+ * Where a row's click goes. With `onSelect`, a plain click selects the row (the
+ * detail card shows it) and a double click opens it; a modified click (new
+ * tab, new window) still follows the link.
+ */
+export type AutomationRowSelection = {
+  selectedId: string | null
+  onSelect: (flow: Flow) => void
+  onOpen: (flow: Flow) => void
+}
+
+/**
+ * A plain left click with the pointer. Keyboard activation (Enter, or a
+ * screen reader's activate) arrives as a click with `detail` 0 and follows
+ * the link, as do modified clicks.
+ */
+function plainClick(event: MouseEvent) {
+  return event.detail > 0 && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
 function AutomationRow({
@@ -105,16 +116,30 @@ function AutomationRow({
   group,
   accountLabel,
   actions,
+  selection,
 }: {
   flow: Flow
   group: (typeof STATUS_GROUPS)[number]
   accountLabel: string | undefined
   actions: AutomationRowActions
+  selection: AutomationRowSelection | undefined
 }) {
   return (
     <DataTableRow
       data-testid={`automation-row-${flow.id}`}
-      link={{ href: actions.editorHref(flow.id), linkLabel: flow.name }}
+      selected={selection ? selection.selectedId === flow.id : undefined}
+      onDoubleClick={selection ? () => selection.onOpen(flow) : undefined}
+      link={{
+        href: actions.editorHref(flow.id),
+        linkLabel: flow.name,
+        onClick: selection
+          ? (event) => {
+              if (!plainClick(event)) return
+              event.preventDefault()
+              selection.onSelect(flow)
+            }
+          : undefined,
+      }}
     >
       <DataCell variant="lead">
         <StatusDot tone={group.tone} label={group.label} data-testid="automation-status" />
@@ -134,27 +159,7 @@ function AutomationRow({
         {formatRunCostUsd(flow.avg_cost_per_run_usd)}
       </DataCell>
       <DataCell variant="end" className="overflow-visible">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={`Actions for ${flow.name}`}
-            className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "rounded-md")}
-          >
-            <MoreHoriz className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem asChild>
-              <Link href={actions.editorHref(flow.id)}>Open editor</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href={actions.editorHref(flow.id, "runs")}>View runs</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => actions.onDuplicate(flow)}>Duplicate</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => actions.onDelete(flow)}>
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <AutomationActionsMenu flow={flow} actions={actions} />
       </DataCell>
     </DataTableRow>
   )
@@ -162,18 +167,22 @@ function AutomationRow({
 
 /**
  * The automations table: 44px rows grouped by state (needs attention first)
- * when more than one state is showing. A row opens its editor; the trailing
- * menu holds the row's other actions.
+ * when more than one state is showing. A row opens its editor, or with a
+ * `selection` selects itself for the detail card; the trailing menu holds the
+ * row's other actions.
  */
 export function AutomationsTable({
   flows,
   accountLabels,
   actions,
+  selection,
   emptyMessage,
 }: {
   flows: Flow[]
   accountLabels: Map<number, string>
   actions: AutomationRowActions
+  /** Set on a wide screen, where the list has a detail card beside it. */
+  selection?: AutomationRowSelection
   emptyMessage: string
 }) {
   const groups = STATUS_GROUPS.map((group) => ({
@@ -214,6 +223,7 @@ export function AutomationsTable({
               group={group}
               accountLabel={accountLabels.get(flow.installation_id)}
               actions={actions}
+              selection={selection}
             />
           ))}
         </Fragment>

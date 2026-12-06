@@ -4,7 +4,9 @@ import {
   listFlow,
 } from "./helpers/automations-list-fixtures";
 import {
+  connectedUser,
   flowPayload,
+  flowRun,
   fulfillJson,
   setupWorkflowsPage,
 } from "./helpers/flows-pane-theme-fixtures";
@@ -133,10 +135,12 @@ test.describe("Automations list", () => {
     );
 
     // The row is a link named after the automation, stretched over its cells.
-    await page
-      .getByTestId("automation-row-flow-1")
-      .getByRole("link", { name: "PR review", exact: true })
-      .click();
+    // From 1280px a click selects it for the detail card, which opens it.
+    const row = page.getByTestId("automation-row-flow-1");
+    await row.getByRole("link", { name: "PR review", exact: true }).click();
+    await expect(row).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(/\/alex\/automations$/);
+    await page.getByTestId("automation-detail-open").click();
     await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
     await expect(page.getByTestId("flow-editor-header")).toBeVisible();
     await expect(page.getByTestId("flow-name-input")).toHaveValue(
@@ -196,5 +200,144 @@ test.describe("Automations list", () => {
       installation_id: 101,
       template_id: "pr-review",
     });
+  });
+
+  test("should show the selected automation in a detail card beside the list from 1280px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // The viewer owns PR review, so the card names them as its owner.
+    const flows = automationsListFixture().map((flow) =>
+      flow.id === "flow-1" ? { ...flow, user_id: connectedUser.id } : flow
+    );
+    await setupWorkflowsPage(page, "dark", { flows });
+    const prRun = (id: string, number: number, title: string) => ({
+      ...flowRun,
+      id,
+      repo: { id: "repo-1", full_name: "acme/web" },
+      metadata: { pr_number: number, pr_title: title },
+    });
+    await page.route(/\/api\/flows\/flow-1\/runs\?limit=4$/, (route) =>
+      fulfillJson(route, {
+        runs: [
+          prRun("run-pr-1308", 1308, "bump next 16.4.1"),
+          {
+            ...flowRun,
+            id: "7c1e08b2aa",
+            source_type: "schedule",
+            metadata: null,
+          },
+          prRun("run-pr-1307", 1307, "fix flaky login test"),
+          prRun("run-pr-1306", 1306, "update readme"),
+        ],
+      })
+    );
+    await page.goto("/alex/automations");
+
+    // The first row the table draws is selected to start with.
+    const card = page.getByTestId("automation-detail");
+    await expect(
+      page.getByTestId("automation-row-flow-failing")
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText(
+      "Dependabot triage"
+    );
+
+    await page
+      .getByTestId("automation-row-flow-1")
+      .getByRole("link", { name: "PR review", exact: true })
+      .click();
+    await expect(
+      page.getByTestId("automation-row-flow-failing")
+    ).not.toHaveAttribute("aria-selected", "true");
+    await expect(card.getByRole("heading", { level: 2 })).toHaveText(
+      "PR review"
+    );
+    await expect(card).toContainText("Live");
+    await expect(card).toContainText("Success100%");
+    await expect(card).toContainText("Runs · 7d20");
+    await expect(card).toContainText("Cost · 7d$8.40");
+    await expect(card).toContainText("TriggerGitHub · PR opened");
+    await expect(card).toContainText("HarnessMogplex");
+    await expect(card).toContainText("ModelDefault from settings");
+    await expect(card).toContainText("Average run~$0.42 / run");
+    await expect.soft(card).toContainText("OwnerAlex");
+
+    // Runs name their pull request, or their source and a short id.
+    const runs = card.getByTestId("automation-detail-run");
+    await expect(runs).toHaveCount(4);
+    await expect
+      .soft(runs.nth(0))
+      .toContainText("acme/web#1308 bump next 16.4.1");
+    await expect.soft(runs.nth(1)).toContainText("Schedule · 7c1e08b");
+    // The card runs beside everything under the tabs, as on the board, so
+    // the whole card, Open editor included, fits a 1440 x 900 window.
+    const cardTop = (await card.boundingBox())?.y ?? 0;
+    const templatesTop =
+      (await page.getByTestId("automations-templates").boundingBox())?.y ?? 0;
+    expect.soft(cardTop).toBeLessThan(templatesTop);
+    const open = card.getByTestId("automation-detail-open");
+    await expect.soft(open).toBeInViewport({ ratio: 1 });
+    // In a shorter window the card overflows, and its foot stays on screen.
+    await page.setViewportSize({ width: 1440, height: 720 });
+    await expect.soft(open).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(card.getByRole("link", { name: "View runs" })).toHaveAttribute(
+      "href",
+      /\/alex\/automations\/flow-1\?tab=runs|\/alex\/automations\/flow-1\/runs/
+    );
+    await expect(card.getByTestId("automation-detail-open")).toHaveAttribute(
+      "href",
+      /\/alex\/automations\/flow-1$/
+    );
+
+    // On a window shorter than the card, it stays inside the window and
+    // its body scrolls instead.
+    await page.setViewportSize({ width: 1440, height: 600 });
+    await expect
+      .poll(async () => (await card.boundingBox())?.height ?? 0)
+      .toBeLessThanOrEqual(600);
+    expect
+      .soft(
+        await card
+          .getByTestId("automation-detail-body")
+          .evaluate((body) => body.scrollHeight > body.clientHeight)
+      )
+      .toBe(true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // A double click opens the editor straight away.
+    await page.getByTestId("automation-row-flow-1").dblclick();
+    await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
+  });
+
+  test("should open the editor when a row's link is activated from the keyboard", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
+    await page.goto("/alex/automations");
+    await expect(page.getByTestId("automation-detail")).toBeVisible();
+    await page
+      .getByTestId("automation-row-flow-1")
+      .getByRole("link", { name: "PR review", exact: true })
+      .press("Enter");
+    await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
+  });
+
+  test("should keep rows as plain links without a detail card below 1280px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
+    await page.goto("/alex/automations");
+    await expect(page.getByTestId("automations-table")).toBeVisible();
+    await expect(page.getByTestId("automation-detail")).toHaveCount(0);
+
+    await page
+      .getByTestId("automation-row-flow-1")
+      .getByRole("link", { name: "PR review", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
   });
 });

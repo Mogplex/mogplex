@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, MouseEventHandler, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -63,6 +63,8 @@ type RowLink = {
   href: string;
   /** Accessible name of that link, usually the row's main text. */
   linkLabel: string;
+  /** Runs before navigation; call `preventDefault` to keep the row in place (e.g. to select it). */
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
 };
 
 /**
@@ -89,6 +91,7 @@ export function DataTableRow({
         <Link
           href={link.href}
           aria-label={link.linkLabel}
+          onClick={link.onClick}
           className="app-table-row-link"
         />
       ) : null}
