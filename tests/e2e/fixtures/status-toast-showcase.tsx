@@ -19,7 +19,7 @@ function Showcase() {
       <header style={{ height: 56, borderBottom: "1px solid var(--border)", padding: "16px 24px", fontWeight: 600 }}>Mogplex · Toast interaction fixture</header>
       <main style={{ padding: 24 }}>
         <h1 style={{ fontSize: 20, fontWeight: 600 }}>Keep control while shipping</h1>
-        <div className="task-workspace-toolbar" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 24 }}>
+        <div className="control-task-head" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 24 }}>
           <button onClick={showStatuses}>Show statuses</button>
           <button onClick={() => { showStatuses(); showStatuses(); showStatuses(); }}>Show burst</button>
           <button onClick={() => toast.info({ title: "Chat archived", description: "Bring it back whenever you need.", duration: Infinity, onOpenChange: (open) => { if (!open) setClosedCount((value) => value + 1); }, action: <ToastAction altText="Undo archiving this chat" onClick={() => setUndoCount((value) => value + 1)}>Undo</ToastAction> })}>Show action</button>

@@ -225,18 +225,16 @@ test("a follow-up preserves one continuous conversation with live command progre
   const navigation = await page
     .getByRole("button", { name: "Open sessions", exact: true })
     .boundingBox();
-  const title = await page
-    .getByRole("banner")
-    .getByText("Review this repository", { exact: true })
-    .boundingBox();
+  const head = await page.getByRole("banner").boundingBox();
   expect(navigation).not.toBeNull();
-  expect(title).not.toBeNull();
-  // Navigation shares the breadcrumb row rather than consuming another phone row.
-  expect(
-    Math.abs(
-      navigation!.y + navigation!.height / 2 - title!.y - title!.height / 2
-    )
-  ).toBeLessThan(2);
+  expect(head).not.toBeNull();
+  // Navigation leads the Chat / Changes / Terminal strip directly under the head.
+  const strip = await page.locator(".task-phone-strip").boundingBox();
+  expect(Math.abs(strip!.y - head!.y - head!.height)).toBeLessThan(2);
+  expect(navigation!.y).toBeGreaterThanOrEqual(strip!.y - 1);
+  expect(navigation!.y + navigation!.height).toBeLessThanOrEqual(
+    strip!.y + strip!.height + 1
+  );
   await expect(progress).toBeInViewport();
   await expect(
     page
@@ -260,10 +258,12 @@ test("a follow-up preserves one continuous conversation with live command progre
       )
     );
   await refreshWorkers();
+  // On a phone the terminal opens from the view strip as a full-screen view.
   await page
-    .getByRole("button", { name: "Open terminal", exact: true })
+    .getByRole("group", { name: "Session view" })
+    .getByRole("button", { name: "Terminal" })
     .click();
-  await page.getByRole("tab", { name: "Commands", exact: true }).click();
+  await page.getByRole("tab", { name: /^Commands/ }).click();
   const terminal = page.getByTestId("control-terminal-activity");
   await expect(terminal).toContainText("Current tests progress");
   await expect(terminal).toContainText("Current lint progress");
@@ -275,7 +275,10 @@ test("a follow-up preserves one continuous conversation with live command progre
   await expect(terminal).toContainText("Current tests passed");
   await expect(terminal).toContainText("Current lint failed");
   await expect(terminal).not.toContainText("Previous batch output");
-  await page.getByRole("button", { name: "Close terminal" }).click();
+  await page
+    .getByRole("region", { name: "Task terminal" })
+    .getByRole("button", { name: "Back to chat" })
+    .click();
   await expect(workers).toContainText("6 workers failed");
   await expect(
     page.getByRole("button", { name: "Stop", exact: true })

@@ -720,23 +720,20 @@
   }
 
   /* ───────────── workspace chrome ───────────── */
-  .task-workspace-toolbar {
+  /* Tool tabs sit in the panel's 40px head; the closed terminal is a 36px
+     strip at the foot of the workspace (task-terminal.tsx). */
+  .task-tool-tabs {
     display: flex;
-    flex: none;
+    min-width: 0;
+    flex: 1;
     align-items: center;
-    gap: 8px;
-    height: var(--row-group);
-    padding: 0 8px;
-    border-bottom: 1px solid var(--line);
+    gap: 2px;
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  .task-tool-buttons {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 2px;
+  .task-tool-tabs > .control-tool-tab {
+    padding: 0 8px;
   }
 
   .control-tool-tab {
@@ -784,24 +781,36 @@
     color: var(--text-3);
   }
 
-  .task-env-tabs {
+  .task-terminal-env {
     display: flex;
     min-width: 0;
     flex: 0 1 auto;
     align-items: center;
     gap: 2px;
-    margin-left: auto;
-    padding-left: 8px;
+    margin-left: 8px;
   }
 
-  .task-env-tabs > .control-tool-tab {
-    flex: none;
+  .task-terminal-env:empty {
+    display: none;
   }
 
-  .task-env-tabs .task-env-choice {
+  .task-terminal-env .task-env-choice {
     min-width: 0;
     flex: 0 1 auto;
     overflow: hidden;
+  }
+
+  .task-terminal-summary {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    padding: 0 4px 0 12px;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-xs);
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
   }
 
   .task-tools {
@@ -813,24 +822,18 @@
     display: flex;
     flex: none;
     align-items: center;
-    gap: 4px;
-    height: var(--row-group);
-    padding: 0 6px 0 12px;
+    gap: 2px;
+    height: 40px;
+    padding: 0 6px 0 8px;
     border-bottom: 1px solid var(--line);
   }
 
   .task-tools-title {
-    min-width: 0;
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--text-1);
+    display: none;
   }
 
-  .task-tools-back {
+  .task-tools-back,
+  .task-terminal-back {
     display: none;
   }
 
@@ -839,24 +842,37 @@
     background: var(--app-main);
   }
 
-  .task-terminal-head {
+  .task-terminal-head,
+  .task-terminal-strip {
     display: flex;
     flex: none;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     height: var(--row-group);
     padding: 0 6px 0 8px;
+  }
+
+  .task-terminal-head {
     border-bottom: 1px solid var(--line);
   }
 
-  .task-terminal-head > [role="tablist"] {
+  .task-terminal-strip {
+    border-top: 1px solid var(--line);
+  }
+
+  .task-terminal-tabs {
     display: flex;
-    min-width: 0;
+    flex: none;
     gap: 2px;
   }
 
-  .task-terminal-head > .task-expand {
-    margin-left: auto;
+  .task-terminal-tabs > .control-tool-tab {
+    padding: 0 8px;
+  }
+
+  .task-phone-strip,
+  .task-tools-env {
+    display: none;
   }
 
   /* ───────────── timeline ───────────── */
@@ -1242,12 +1258,100 @@
       height: var(--btn-md);
     }
 
-    .task-workspace-toolbar {
-      gap: 4px;
-    }
-
     .control-tool-tab {
       padding: 0 8px;
+    }
+
+    /* Phone view strip: sessions trigger, Chat / Changes / Terminal, more. */
+    .task-phone-strip {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 4px;
+      height: var(--row-group);
+      padding: 0 4px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .task-phone-strip > .control-icon-btn,
+    .task-phone-strip > [data-slot] > .control-icon-btn {
+      width: 28px;
+      height: 28px;
+    }
+
+    .task-phone-views {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .task-phone-views > .app-seg {
+      min-width: 0;
+      flex: 1;
+      justify-content: center;
+    }
+
+    /* A tool view: back + title, then every tool as a scrolling tab row. */
+    .task-tools-head {
+      flex-wrap: wrap;
+      height: auto;
+      padding: 4px 12px 0 6px;
+      gap: 4px;
+      border-bottom: 0;
+    }
+
+    .task-tools-back,
+    .task-terminal-back {
+      display: inline-grid;
+      width: 36px;
+      height: 44px;
+    }
+
+    .task-tools-title {
+      display: block;
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-1);
+    }
+
+    .task-tool-tabs {
+      order: 3;
+      flex: 0 0 calc(100% + 18px);
+      height: var(--row-group);
+      margin: 0 -12px 0 -6px;
+      padding: 0 12px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    /* The sandbox picker moves from the terminal strip into the environment views. */
+    .task-tools-env {
+      display: flex;
+      flex: none;
+      align-items: center;
+      height: var(--row-group);
+      padding: 0 8px;
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .task-terminal-strip,
+    .task-terminal-env,
+    .task-terminal-head > .task-terminal-summary,
+    .task-terminal-close {
+      display: none;
+    }
+
+    .task-terminal-head {
+      height: 48px;
+      gap: 4px;
+      padding: 0 8px 0 6px;
     }
 
     .control-rail .app-chips {

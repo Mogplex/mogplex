@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { UIMessage } from "ai";
-import { buildCommandsTabEntries, finishedCommandState } from "./commands-tab";
+import {
+  buildCommandsTabEntries,
+  finishedCommandState,
+  summarizeCommands,
+} from "./commands-tab";
 import {
   buildOperatorCommandMessage,
   buildOperatorCommandRecord,
@@ -105,5 +109,36 @@ describe("unconfirmed results", () => {
     expect(finishedCommandState(2, { started: true })).toBe("failed");
     expect(finishedCommandState(null, { started: true })).toBe("unconfirmed");
     expect(finishedCommandState(null, { started: false })).toBe("failed");
+  });
+});
+
+describe("summarizeCommands", () => {
+  it("should count commands and describe the newest one with its exit code and duration", () => {
+    const entries = buildCommandsTabEntries([agentMessage, stored], []);
+    expect(summarizeCommands(entries)).toEqual({
+      count: 2,
+      last: "CI=1 pnpm run test · exit 1 · 3.2s",
+    });
+  });
+
+  it("should report no summary when nothing ran", () => {
+    expect(summarizeCommands([])).toEqual({ count: 0, last: null });
+  });
+
+  it("should mark a live command as running until it exits", () => {
+    const entries = buildCommandsTabEntries(
+      [],
+      [
+        {
+          id: "live",
+          command: "pnpm build",
+          state: "running",
+          exitCode: null,
+          durationMs: null,
+          output: "",
+        },
+      ]
+    );
+    expect(summarizeCommands(entries).last).toBe("pnpm build · running");
   });
 });

@@ -164,8 +164,19 @@ for (const viewport of [
       await expect(page.getByTestId("control-terminal-activity")).toContainText(
         "137"
       );
-      await page.getByRole("button", { name: "Close terminal" }).click();
-      await page.getByRole("button", { name: "Open changes" }).click();
+      // Below 1024 the terminal is a full-screen view with a back control,
+      // and Changes is reached from the view strip.
+      const terminal = page.getByRole("region", { name: "Task terminal" });
+      if (viewport.width < 1024) {
+        await terminal.getByRole("button", { name: "Back to chat" }).click();
+        await page
+          .getByRole("group", { name: "Session view" })
+          .getByRole("button", { name: /^Changes/ })
+          .click();
+      } else {
+        await terminal.getByRole("button", { name: "Close terminal" }).click();
+        await page.getByRole("button", { name: "Open changes" }).click();
+      }
       await expect(
         page.getByText("generated.js", { exact: true })
       ).toBeVisible();

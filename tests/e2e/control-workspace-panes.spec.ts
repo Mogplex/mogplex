@@ -24,7 +24,11 @@ test("task tools stay beside the conversation and preserve its draft", async ({
     .getByTitle("Sandbox Preview", { exact: true })
     .elementHandle();
   await page.getByRole("button", { name: "Close task tools" }).click();
-  await page.getByRole("button", { name: "Open preview", exact: true }).click();
+  await expect(panel).toBeHidden();
+  await page.getByRole("button", { name: "Show task tools" }).click();
+  await expect(
+    panel.getByTitle("Sandbox Preview", { exact: true })
+  ).toBeVisible();
   expect(await frame!.evaluate((node) => node.isConnected)).toBe(true);
   await page.getByRole("button", { name: "Open changes", exact: true }).click();
   await expect(panel).toContainText("app/page.tsx");
@@ -44,7 +48,7 @@ test("task tools stay beside the conversation and preserve its draft", async ({
     page.getByRole("region", { name: "Task terminal" })
   ).toBeVisible();
   await expect(page).toHaveURL(/\/control\?mission=task-one/);
-  await page.getByRole("tab", { name: "Commands", exact: true }).click();
+  await page.getByRole("tab", { name: /^Commands/ }).click();
   await expect(
     page.getByRole("region", { name: "Task terminal" })
   ).toContainText("12 checks passed");
@@ -71,15 +75,17 @@ test("mobile tools use a full-width view and return to the same conversation", a
   expect((await page.getByRole("banner").boundingBox())!.height).toBeLessThan(
     80
   );
-  await page.getByRole("button", { name: "Open plan", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "Task tools" });
+  await expect(panel).toBeHidden();
+  await page.getByRole("button", { name: "More task tools" }).click();
+  await page.getByRole("menuitem", { name: "Plan" }).click();
   await expect(panel).toContainText("Update welcome copy");
   await page.screenshot({ path: testInfo.outputPath("workspace-mobile.png") });
   await expect(panel).toHaveCSS("transform", "none");
   const box = await panel.boundingBox();
   expect(box!.width).toBeGreaterThan(350);
   expect(box!.x + box!.width).toBeLessThanOrEqual(390);
-  await page.getByRole("button", { name: "Close task tools" }).click();
+  await panel.getByRole("button", { name: "Back to chat" }).click();
   await expect(composer).toBeVisible();
   await expect(composer).toHaveValue("Mobile draft");
   expect(
@@ -242,15 +248,23 @@ test("workspace tools remain usable at tablet width in light mode", async ({
 }, testInfo) => {
   await page.setViewportSize({ width: 820, height: 1024 });
   await mockControlWorkspace(page, "light");
-  await page.getByRole("button", { name: "Open preview", exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/light/);
+  // Below 1024 the tools sit behind the phone view strip, never a sideways scroll.
+  const views = page.getByRole("group", { name: "Session view" });
+  for (const name of ["Chat", /^Changes/, "Terminal"]) {
+    await expect(views.getByRole("button", { name })).toBeInViewport({
+      ratio: 1,
+    });
+  }
+  await page.getByRole("button", { name: "More task tools" }).click();
+  await page.getByRole("menuitem", { name: "Preview" }).click();
   const panel = page.getByRole("complementary", { name: "Task tools" });
   await expect(
     panel.getByTitle("Sandbox Preview", { exact: true })
   ).toHaveAttribute("src", "https://preview.example.test/one");
-  for (const tool of ["preview", "changes", "files", "plan", "terminal"]) {
+  for (const tool of ["preview", "changes", "files", "plan"]) {
     await expect(
-      page.getByRole("button", { name: `Open ${tool}`, exact: true })
+      panel.getByRole("button", { name: `Open ${tool}`, exact: true })
     ).toBeInViewport({ ratio: 1 });
   }
   const bounds = await panel.boundingBox();
@@ -259,10 +273,8 @@ test("workspace tools remain usable at tablet width in light mode", async ({
   await page.screenshot({
     path: testInfo.outputPath("workspace-tablet-light.png"),
   });
-  await page.getByRole("button", { name: "Close task tools" }).click();
-  await expect(
-    page.getByRole("button", { name: "Open preview", exact: true })
-  ).toBeFocused();
+  await panel.getByRole("button", { name: "Back to chat" }).click();
+  await expect(views.getByRole("button", { name: "Chat" })).toBeFocused();
   await expect(
     page.getByRole("textbox", { name: "Ask for follow-up changes" })
   ).toBeVisible();
@@ -322,7 +334,8 @@ test("generated files open as task artifacts and can be reopened", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Close task tools" }).click();
   await expect(panel).toBeHidden();
-  await page
+  await page.getByRole("button", { name: "Show task tools" }).click();
+  await panel
     .getByRole("button", { name: "Open artifacts", exact: true })
     .click();
   await expect(

@@ -20,6 +20,9 @@
    these beat the utilities on the panes. */
 @media (width <= 1023px) {
   .task-workspace[data-tool-open="true"] .task-conversation { display: none; }
+  .task-workspace[data-tool-open="true"] .task-phone-strip,
+  .task-workspace[data-drawer-open="true"] .task-phone-strip,
+  .task-desktop-only { display: none; }
   .task-tools { width: 100% !important; max-width: none; border-left: none; }
   .task-tools-space, .task-terminal-space, .task-tools-resizer, .task-expand, .task-tools-close { display: none; }
   .task-tools-back { display: inline-grid; }

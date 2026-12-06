@@ -5,6 +5,19 @@ import { autoUpdate } from "@floating-ui/dom";
 
 type Bounds = { top: number; maxHeight: number; compact: boolean };
 
+/**
+ * The lowest visible row above the conversation: the phone view strip below
+ * 1024, otherwise the session head. Which one shows depends on the viewport.
+ */
+function findToolbar() {
+  const rows = document.querySelectorAll<HTMLElement>(
+    ".control-task-head, .task-phone-strip"
+  );
+  let visible: HTMLElement | null = null;
+  for (const row of rows) if (row.getClientRects().length > 0) visible = row;
+  return visible;
+}
+
 /** Follow the real conversation controls rather than guessing their height. */
 export function useToastViewport(active: boolean) {
   const [bounds, setBounds] = useState<Bounds>();
@@ -19,6 +32,10 @@ export function useToastViewport(active: boolean) {
     let controls: HTMLElement | null = null;
     let cleanupPosition: (() => void) | undefined;
     const measure = () => {
+      if (findToolbar() !== toolbar) {
+        bind();
+        return;
+      }
       if (!composer || !toolbar) {
         setBounds(undefined);
         return;
@@ -53,9 +70,7 @@ export function useToastViewport(active: boolean) {
     const bind = () => {
       const nextComposer =
         document.querySelector<HTMLElement>("#control-composer");
-      const nextToolbar = document.querySelector<HTMLElement>(
-        ".task-workspace-toolbar"
-      );
+      const nextToolbar = findToolbar();
       if (nextComposer === composer && nextToolbar === toolbar) return;
       cleanupPosition?.();
       cleanupPosition = undefined;

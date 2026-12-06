@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { Collapse, Expand, Xmark } from "iconoir-react";
+import { Collapse, Expand, NavArrowDown, NavArrowLeft, NavArrowUp } from "iconoir-react";
 import type { UIMessage } from "ai";
 import type { SandboxRecord } from "@/lib/types";
 import { useSandboxStore } from "@/hooks/use-sandbox";
 import { useTerminalSessionsStore } from "@/hooks/use-terminal-sessions";
 import { XTermPane } from "@/components/xterm-pane";
+import { buildCommandsTabEntries, summarizeCommands } from "@/lib/control/commands-tab";
 import { TerminalActivity } from "./terminal-activity";
 import { useLiveOperatorCommands } from "./use-operator-commands";
 import type { useTaskTools, TaskDrawer } from "./use-task-tools";
@@ -26,16 +27,53 @@ function TaskShell({ sessionId, sandbox }: { sessionId: string; sandbox: Sandbox
   </>;
 }
 
-export function TaskTerminal({ sessionId, sandbox, messages, tools, onClose }: {
-  sessionId: string; sandbox: SandboxRecord | null; messages: UIMessage[]; tools: ReturnType<typeof useTaskTools>; onClose: () => void;
+type Tools = ReturnType<typeof useTaskTools>;
+
+/** The Commands / Terminal / Logs tabs, shared by the closed strip and the open drawer head. */
+function TerminalTabs({ tools, commandCount }: { tools: Tools; commandCount: number }) {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const index = TABS.findIndex(tab => tab.id === tools.drawer);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length;
+    tools.openDrawer(TABS[next].id);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
+  };
+  return <div role="tablist" aria-label="Terminal views" className="task-terminal-tabs" onKeyDown={onKeyDown}>
+    {TABS.map((tab, index) => {
+      const selected = tools.drawer === tab.id;
+      const focusable = tools.drawer ? selected : index === 0;
+      return <button key={tab.id} type="button" role="tab" id={tools.drawer ? `task-drawer-${tab.id}` : undefined} aria-controls={tools.drawer ? `task-output-${tab.id}` : undefined} aria-selected={selected} tabIndex={focusable ? 0 : -1} onClick={() => tools.openDrawer(tab.id)} className="control-tool-tab">
+        {tab.label}{tab.id === "commands" && commandCount > 0 ? <span className="app-count">{commandCount}</span> : null}
+      </button>;
+    })}
+  </div>;
+}
+
+/**
+ * Commands, terminal and logs for the task. Closed, it is a 36px strip at the
+ * foot of the workspace with the last command's summary; open, a resizable
+ * drawer whose head carries the same tabs. Below 1024 the strip hides and the
+ * drawer is a full-screen view entered from the phone view strip.
+ */
+export function TaskTerminal({ sessionId, sandbox, messages, tools, environment, onClose }: {
+  sessionId: string; sandbox: SandboxRecord | null; messages: UIMessage[]; tools: Tools; environment?: ReactNode; onClose: () => void;
 }) {
   const [height, setHeight] = useState(240);
   const regionRef = useRef<HTMLElement | null>(null);
   const drag = useRef<{ pointer: number; bottom: number } | null>(null);
   const liveCommands = useLiveOperatorCommands(sessionId);
+  const summary = useMemo(() => summarizeCommands(buildCommandsTabEntries(messages, liveCommands)), [messages, liveCommands]);
   const logs = useSandboxStore(state => sandbox ? state.getLaunchLogs(sandbox.repo_id, { sandboxId: sandbox.id }) : undefined);
   const clamp = (next: number) => Math.max(120, Math.min(window.innerHeight * 0.65, next));
+  const lastCommand = summary.last ? <span className="task-terminal-summary" title={summary.last}>{summary.last}</span> : <span className="task-terminal-summary" />;
   return <>
+    {tools.drawer ? null : <div className="task-terminal-strip">
+      <TerminalTabs tools={tools} commandCount={summary.count} />
+      <div className="task-terminal-env">{environment}</div>
+      {lastCommand}
+      <button type="button" data-terminal-toggle aria-label="Open terminal" aria-expanded="false" title="Open terminal" onClick={tools.toggleDrawer} className="control-icon-btn"><NavArrowUp className="size-4" aria-hidden="true" /></button>
+    </div>}
     <div aria-hidden="true" className="task-terminal-space shrink-0" style={{ height: tools.drawer ? height : 0 }} />
     <motion.section ref={regionRef} layout layoutDependency={tools.expanded} initial={false} aria-label="Task terminal" aria-hidden={!tools.drawer} inert={!tools.drawer}
       animate={{ y: tools.drawer ? 0 : "100%", opacity: tools.drawer ? 1 : 0, visibility: "visible", transitionEnd: { visibility: tools.drawer ? "visible" : "hidden" } }}
@@ -48,18 +86,12 @@ export function TaskTerminal({ sessionId, sandbox, messages, tools, onClose }: {
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
       onKeyDown={event => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); setHeight(current => clamp(current + (event.key === "ArrowUp" ? 24 : -24))); } }} />
     <div className="task-terminal-head">
-      <div role="tablist" aria-label="Terminal views" onKeyDown={event => {
-        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-        event.preventDefault();
-        const index = TABS.findIndex(tab => tab.id === tools.drawer);
-        const next = event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length;
-        tools.openDrawer(TABS[next].id);
-        event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
-      }}>
-        {TABS.map(tab => <button key={tab.id} type="button" role="tab" id={`task-drawer-${tab.id}`} aria-controls={`task-output-${tab.id}`} aria-selected={tools.drawer === tab.id} tabIndex={tools.drawer === tab.id ? 0 : -1} onClick={() => tools.openDrawer(tab.id)} className="control-tool-tab">{tab.label}</button>)}
-      </div>
+      <button type="button" aria-label="Back to chat" title="Back to the conversation" onClick={onClose} className="control-icon-btn task-terminal-back"><NavArrowLeft className="size-4" aria-hidden="true" /></button>
+      {tools.drawer ? <TerminalTabs tools={tools} commandCount={summary.count} /> : null}
+      {tools.drawer ? <div className="task-terminal-env">{environment}</div> : null}
+      {lastCommand}
       <button type="button" aria-label={tools.expanded === "terminal" ? "Restore terminal size" : "Expand terminal"} title={tools.expanded === "terminal" ? "Restore split view" : "Expand terminal"} onClick={() => tools.toggleExpanded("terminal")} className="control-icon-btn task-expand">{tools.expanded === "terminal" ? <Collapse className="size-4" aria-hidden="true" /> : <Expand className="size-4" aria-hidden="true" />}</button>
-      <button type="button" aria-label="Close terminal" title="Collapse terminal" onClick={onClose} className="control-icon-btn"><Xmark className="size-4" aria-hidden="true" /></button>
+      <button type="button" aria-label="Close terminal" aria-expanded="true" title="Close terminal" onClick={onClose} className="control-icon-btn task-terminal-close"><NavArrowDown className="size-4" aria-hidden="true" /></button>
     </div>
     <div role="tabpanel" id="task-output-commands" aria-labelledby="task-drawer-commands" className="min-h-0 flex-1 overflow-auto" hidden={tools.drawer !== "commands"}>
       <TerminalActivity messages={messages} live={liveCommands} />

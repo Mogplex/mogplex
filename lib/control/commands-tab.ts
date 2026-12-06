@@ -5,6 +5,7 @@ import {
   type TerminalActivityEntry,
 } from "./activity-stream";
 import {
+  formatDuration,
   operatorCommandStatus,
   readOperatorCommand,
 } from "./operator-commands";
@@ -129,4 +130,31 @@ export function buildCommandsTabEntries(
   }
   for (const command of liveById.values()) entries.push(liveEntry(command));
   return entries;
+}
+
+/**
+ * The closed terminal strip's count and one-line summary of the newest
+ * command: `pnpm vitest run · exit 0 · 2.4s`. Sandbox rows are not commands.
+ */
+export function summarizeCommands(entries: CommandsTabEntry[]): {
+  count: number;
+  last: string | null;
+} {
+  let count = 0;
+  let last: CommandsTabEntry | null = null;
+  for (const entry of entries) {
+    if (entry.kind !== "command") continue;
+    count++;
+    last = entry;
+  }
+  if (!last) return { count, last: null };
+  const facts = [
+    last.command,
+    last.state === "running" ? "running" : null,
+    typeof last.exitCode === "number" ? `exit ${last.exitCode}` : null,
+    typeof last.durationMs === "number"
+      ? formatDuration(last.durationMs)
+      : null,
+  ].filter(Boolean);
+  return { count, last: facts.join(" · ") };
 }
