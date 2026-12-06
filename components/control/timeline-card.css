@@ -58,3 +58,10 @@
     color: var(--text-1);
   }
 }
+
+/* A finished, collapsed activity group keeps its last command in view. */
+@layer components {
+  .control-activity-pinned {
+    margin: 4px 0 0;
+  }
+}
