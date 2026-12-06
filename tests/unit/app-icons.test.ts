@@ -7,16 +7,16 @@ import {
   MOGPLEX_MARK_VIEWBOX,
 } from "../../components/brand/mogplex-mark";
 import { SOCIAL_IMAGE } from "../../lib/seo";
+import { pathExtents } from "../support/path-extents";
+import { pngSize as pngFileSize } from "../support/png-size";
 
 const root = path.join(import.meta.dirname, "..", "..");
 // The dark app ground, as in viewport.themeColor in app/layout.tsx.
 const APP_DARK_GROUND = "#0b0c0b";
 
-/** Width and height from a PNG's IHDR chunk. */
+/** Width and height of a PNG under the repo root. */
 function pngSize(file: string) {
-  const bytes = readFileSync(path.join(root, file));
-  assert.equal(bytes.toString("ascii", 1, 4), "PNG", `${file} is not a PNG`);
-  return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
+  return pngFileSize(path.join(root, file));
 }
 
 /** The square sizes stored in an ICO directory (a 0 byte means 256). */
@@ -28,40 +28,6 @@ function icoSizes(file: string) {
     sizes.push(bytes[6 + index * 16] || 256);
   }
   return sizes;
-}
-
-/** The bounding box of a path made only of M, H, V and Z commands. */
-function pathExtents(d: string) {
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (const [, command, args] of d.matchAll(/([MHVZ])([^MHVZ]*)/g)) {
-    const values = args.trim().split(/\s+/).filter(Boolean).map(Number);
-    switch (command) {
-      case "M": {
-        xs.push(values[0]);
-        ys.push(values[1]);
-
-        break;
-      }
-      case "H": {
-        xs.push(...values);
-
-        break;
-      }
-      case "V": {
-        ys.push(...values);
-
-        break;
-      }
-      // No default
-    }
-  }
-  return {
-    minX: Math.min(...xs),
-    maxX: Math.max(...xs),
-    minY: Math.min(...ys),
-    maxY: Math.max(...ys),
-  };
 }
 
 test("should keep the mark on its 11 by 10 grid, centred in the view box", () => {
