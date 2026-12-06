@@ -243,7 +243,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     selectedAgentDefinition, triggerInstallationIds, slackInstallations,
     slackConnectionsHref, apiKeysSettingsHref, selectedSlackTeamId } = derivedSelection
   const { primaryModifierLabel, saveStatusTitle, saveStatusAnnouncement, hasUnpublishedGraphChanges,
-    shouldPublishLatestDraft, primaryActionLabel, primaryActionClassName } = derivedStatus
+    shouldPublishLatestDraft, primaryActionLabel } = derivedStatus
   const { availableModelOptions, enabledModelIds, quickReplaceFlowModelId, quickReplaceFlowModelName,
     canQuickReplaceFlowModel, effectiveLegacyAgentNodes } = derivedOptions
   const { flowRuns, latestFlowRun, latestFlowRunStatus, selectedRunSummary } = derivedRuns
@@ -404,10 +404,10 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
               onSaveAsTemplate: () => { setSaveTemplateName(selectedFlow.name); setSaveTemplateScope(activeTeamId && teamTemplatesCanWrite ? "team" : "personal"); setTemplatePickerOpen(false); setSaveTemplateOpen(true) } }}
             saveStatus={saveStatus} dirty={dirty} saving={saving} saveStatusTitle={saveStatusTitle} saveStatusAnnouncement={saveStatusAnnouncement} primaryModifierLabel={primaryModifierLabel}
             onPersist={() => void persistFlow({ reason: "manual" })} estimate={estimate} problems={replayCanvas.problems.length > 0 ? [...problems, ...replayCanvas.problems] : problems}
-            activeFlowTab={replay.active ? "runs" : activeFlowTab} onTabChange={(tab) => { if (replay.active) replay.exitReplay(); setActiveFlowTab(tab) }} runsCount={flowRuns.length}
-            canUndo={canUndo && !editsLocked} canRedo={canRedo && !editsLocked} editingDisabled={editsLocked} editingDisabledTitle={draftReadOnly ? undefined : "Close the version diff to edit"} onUndo={undoDraft} onRedo={redoDraft} layoutMenu={<FlowLayoutMenuItems onLayout={(mode) => { layoutCanvas(mode) }} onStraighten={() => straightenCanvasSelection()} />}
+            activeFlowTab={replay.active ? "runs" : activeFlowTab} onTabChange={(tab) => { if (replay.active) replay.exitReplay(); setActiveFlowTab(tab) }} runsCount={flowRuns.length} lastRunStatus={latestFlowRunStatus}
+            editingDisabled={editsLocked} editingDisabledTitle={draftReadOnly ? undefined : "Close the version diff to edit"} layoutMenu={<FlowLayoutMenuItems onLayout={(mode) => { layoutCanvas(mode) }} onStraighten={() => straightenCanvasSelection()} />}
             assistantOpen={assistantPanelOpen} onToggleAssistant={() => toggleAssistantPanel()} onRunTest={configureTrigger} publishing={publishing} shouldPublishLatestDraft={shouldPublishLatestDraft}
-            primaryActionLabel={primaryActionLabel} primaryActionClassName={primaryActionClassName} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()} versionMenu={versionMenu} />
+            primaryActionLabel={primaryActionLabel} onPublish={() => void publishFlow()} onToggleStatus={() => void toggleFlowStatus()} versionMenu={versionMenu} />
           <EditorToolbarLegacyBanner effectiveLegacyAgentNodes={effectiveLegacyAgentNodes} />
         </>
       ) : null}
@@ -432,8 +432,8 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
                     {phone ? <PhoneCanvasChrome /> : <><Controls showInteractive={false} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} position="bottom-left" className="flows-zoom-cluster" /><ResponsiveMiniMap /></>}
                   </ReactFlow>
                   {replay.active ? (phone ? <ReplayPhoneView replay={replay} scope={scope} nodes={replayCanvas.nodes} triggerProvider={currentTriggerProvider} selectedNodeId={selectedNode?.id ?? null} onSelectNode={selectCanvasNode} {...replayRetry} />
-                    : <ReplayBanner replay={replay} scope={scope} {...replayRetry} />) : null}
-                  {!phone && contextMenu && contextMenuPosition && <CanvasContextMenu contextMenu={contextMenu} contextMenuRef={contextMenuRef} contextMenuPosition={contextMenuPosition} hasCanvasSelection={hasCanvasSelection} canUndo={canUndo} canRedo={canRedo}
+                    : <ReplayBanner replay={replay} {...replayRetry} />) : null}
+                  {!phone && contextMenu && contextMenuPosition && <CanvasContextMenu contextMenu={contextMenu} contextMenuRef={contextMenuRef} contextMenuPosition={contextMenuPosition} hasCanvasSelection={hasCanvasSelection} canUndo={canUndo && !editsLocked} canRedo={canRedo && !editsLocked} shortcutPrefix={primaryModifierLabel}
                     saving={saving} dirty={dirty} draftNodes={draft?.nodes ?? []} runContextMenuAction={runContextMenuAction} addNode={addNode} insertNodeOnEdge={insertNodeOnEdge} appendNodeAfter={appendNodeAfter} tidyCanvasLayout={tidyCanvasLayout} straightenCanvasSelection={straightenCanvasSelection}
                     undoDraft={undoDraft} redoDraft={redoDraft} persistFlow={persistFlow} duplicateSelectedCanvasItems={duplicateSelectedCanvasItems} deleteSelectedCanvasItems={deleteSelectedCanvasItems} selectAllCanvasAgents={selectAllCanvasAgents}
                     clearCanvasSelection={clearCanvasSelection} duplicateContextMenuNode={duplicateContextMenuNode} deleteContextMenuNode={deleteContextMenuNode} />}

@@ -11,7 +11,7 @@ test.describe("Automation editor header", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  test("should carry the editor's state and actions in one 48px row", async ({
+  test("should carry the editor's state and actions in one 44px row", async ({
     page,
   }) => {
     await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
@@ -19,12 +19,22 @@ test.describe("Automation editor header", () => {
 
     const header = page.getByTestId("flow-editor-header");
     await expect(header).toBeVisible();
-    expect((await header.boundingBox())?.height).toBe(48);
+    expect((await header.boundingBox())?.height).toBe(44);
     await expect(page.getByTestId("flow-version-menu")).toHaveText("v1 · Live");
     await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
-    await expect(page.getByTestId("flow-run-estimate")).toHaveText(
-      "~$0.02 / run · ~50s"
+    // The board leaves the run estimate and undo/redo out of the row: the
+    // estimate is Run test's tooltip, undo and redo are shortcuts and in the
+    // canvas menu.
+    await expect(page.getByTestId("flow-run-estimate")).toHaveCount(0);
+    await expect(page.getByTestId("flow-run-test-button")).toHaveAttribute(
+      "title",
+      "Run test · ~$0.02 / run · ~50s"
     );
+    await expect(header.getByRole("button", { name: "Undo" })).toHaveCount(0);
+    // The name carries the latest run's outcome as the board's status icon.
+    await expect(
+      page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("img")
+    ).toHaveAttribute("data-status", /^(done|fail|running|skip)$/);
     await expect(page.getByTestId("flow-problems")).toHaveText("0 problems");
     await expect(page.getByTestId("flows-runs-tab")).toHaveText("Runs1");
     await expect(page.getByRole("tab", { name: "Canvas" })).toHaveAttribute(

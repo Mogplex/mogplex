@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { Check, NavArrowDown, WarningTriangle } from "iconoir-react"
+import { Check, NavArrowDown, WarningCircle, WarningTriangle } from "iconoir-react"
 import { cn } from "@/lib/utils"
 import {
   DropdownMenu,
@@ -24,9 +24,8 @@ export const LIFECYCLE_LABEL: Record<AutomationLifecycle, string> = {
   draft: "Draft",
 }
 
-/** Shared chrome for the header's small pill controls. */
-export const HEADER_CHIP_CLASS =
-  "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-[3px] border border-border bg-secondary px-2 text-[11.5px] font-medium text-foreground"
+/** The header's 24px pill chips: the version, the problems, Save. */
+export const HEADER_CHIP_CLASS = "app-chip shrink-0"
 
 /**
  * "v2 · Live ▾". The menu lists the versions this automation has published;
@@ -54,11 +53,11 @@ export function EditorVersionMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         data-testid="flow-version-menu"
-        className={cn(HEADER_CHIP_CLASS, "hidden cursor-pointer hover:border-foreground/25 @4xl/flows:inline-flex")}
+        className={cn(HEADER_CHIP_CLASS, "hidden cursor-pointer text-[var(--text-2)] hover:text-[var(--text-1)] @4xl/flows:inline-flex")}
         aria-label={`Version: ${label}`}
       >
         {label}
-        <NavArrowDown aria-hidden="true" className="size-3 text-muted-foreground" />
+        <NavArrowDown aria-hidden="true" className="size-3 text-[var(--text-3)]" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">
         {content ?? (
@@ -127,10 +126,10 @@ export function EditorSaveState({
         className={cn(
           "hidden shrink-0 items-center gap-1.5 text-xs @3xl/flows:inline-flex",
           saveStatus === "error"
-            ? "text-accent-red"
+            ? "text-[var(--bad)]"
             : settled
-              ? "text-muted-foreground"
-              : "text-accent-amber",
+              ? "text-[var(--text-3)]"
+              : "text-[var(--warn)]",
         )}
       >
         {settled ? (
@@ -145,7 +144,7 @@ export function EditorSaveState({
           type="button"
           onClick={onPersist}
           title={`Save (${primaryModifierLabel}S)`}
-          className="hidden h-6 shrink-0 rounded-[3px] border border-border px-2 text-[11px] text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground @3xl/flows:inline-flex @3xl/flows:items-center"
+          className={cn(HEADER_CHIP_CLASS, "hidden hover:text-[var(--text-1)] @3xl/flows:inline-flex")}
         >
           Save
         </button>
@@ -154,40 +153,28 @@ export function EditorSaveState({
   )
 }
 
-/** "~$0.18 / run · ~1m 12s", averaged over the recent finished runs. */
-export function EditorRunEstimate({
-  costUsd,
-  durationMs,
-}: {
-  costUsd: number | null
-  durationMs: number | null
-}) {
+/**
+ * "~$0.18 / run · ~1m 12s", averaged over the recent finished runs; null
+ * when there are none. The Run test button carries it in its tooltip.
+ */
+export function formatRunEstimate({ costUsd, durationMs }: { costUsd: number | null; durationMs: number | null }) {
   const parts = [
     costUsd === null ? null : `~${formatRunCostUsd(costUsd)} / run`,
     durationMs === null ? null : `~${formatDuration(Math.round(durationMs))}`,
   ].filter(Boolean)
-  if (parts.length === 0) return null
-  return (
-    <span
-      data-testid="flow-run-estimate"
-      title="Average of recent finished runs"
-      className="hidden shrink-0 truncate text-xs text-muted-foreground @min-[85rem]/flows:inline"
-    >
-      {parts.join(" · ")}
-    </span>
-  )
+  return parts.length === 0 ? null : parts.join(" · ")
 }
 
 /**
- * "0 problems" stays quiet; any problem turns the chip amber and lists the
- * draft's validation errors in a popover.
+ * "0 problems" stays quiet; any problem adds a warning icon to the chip and
+ * lists the draft's validation errors in a popover.
  */
 export function EditorProblemsChip({ problems }: { problems: string[] }) {
   if (problems.length === 0) {
     return (
       <span
         data-testid="flow-problems"
-        className={cn(HEADER_CHIP_CLASS, "bg-transparent font-normal text-muted-foreground")}
+        className={HEADER_CHIP_CLASS}
       >
         0 problems
       </span>
@@ -198,14 +185,11 @@ export function EditorProblemsChip({ problems }: { problems: string[] }) {
     <Popover>
       <PopoverTrigger
         data-testid="flow-problems"
-        className={cn(
-          HEADER_CHIP_CLASS,
-          "cursor-pointer border-accent-amber/30 bg-accent-amber/[0.08] text-accent-amber hover:border-accent-amber/50",
-        )}
+        className={cn(HEADER_CHIP_CLASS, "cursor-pointer text-[var(--text-2)] hover:text-[var(--text-1)]")}
       >
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-accent-amber" />
+        <WarningCircle aria-hidden="true" className="size-3 text-[var(--warn)]" />
         {label}
-        <NavArrowDown aria-hidden="true" className="size-3" />
+        <NavArrowDown aria-hidden="true" className="size-3 text-[var(--text-3)]" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 p-0" data-testid="flow-problems-list">
         <div className="border-b border-border px-3 py-2 text-xs font-medium text-foreground">

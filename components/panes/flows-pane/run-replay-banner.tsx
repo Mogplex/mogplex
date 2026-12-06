@@ -7,7 +7,7 @@ import type { FlowRunRecord } from "@/lib/types"
 import { RunStatusIcon, runStatusIconState } from "./run-status-icon"
 
 const BANNER_TOOL_CLASS =
-  "inline-flex h-[26px] shrink-0 items-center gap-1 rounded-md px-2 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+  "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-[var(--text-3)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)] disabled:pointer-events-none disabled:opacity-40"
 
 export const RETRY_TITLE =
   "Runs the automation again from its trigger, on the same version. Resuming from a single node is not supported yet."
@@ -36,7 +36,6 @@ export type RunReplayBannerProps = {
   /** The node the run failed in, or the node it is running now. */
   stepLabel: string | null
   loadError: string | null
-  sandboxHref: string | null
   canRetry: boolean
   retrying: boolean
   onRetry: () => void
@@ -51,8 +50,8 @@ export type RunReplayBannerProps = {
 
 function describe(run: FlowRunRecord, stepLabel: string | null) {
   const status = flowRunStatusLabel(run)
-  if (status === "failed") return stepLabel ? <>failed at <b className="font-semibold">{stepLabel}</b></> : "failed"
-  if (status === "running" && stepLabel) return <>running <b className="font-semibold">{stepLabel}</b></>
+  if (status === "failed") return stepLabel ? <>failed at <b>{stepLabel}</b></> : "failed"
+  if (status === "running" && stepLabel) return <>running <b>{stepLabel}</b></>
   return status === "success" ? "succeeded" : status
 }
 
@@ -68,13 +67,13 @@ export function RunReplayBanner(props: RunReplayBannerProps) {
       role="region"
       aria-label="Run replay"
       data-testid="flow-replay-banner"
-      className="absolute top-3 left-1/2 z-10 flex h-[34px] max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2.5 rounded-md border border-border bg-card py-0 pr-1.5 pl-3 text-[12.5px] whitespace-nowrap text-foreground shadow-sm"
+      className="absolute top-3 left-1/2 z-10 flex h-9 max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-1 rounded-full bg-[var(--float-bg)] py-0 pr-1 pl-3 font-sans text-[13px] whitespace-nowrap text-[var(--text-2)] shadow-[var(--shadow-float)]"
     >
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", replayStatusDotClass(run ? flowRunStatusLabel(run) : ""))} />
-      <span className="min-w-0 truncate">
+      <RunStatusIcon state={runStatusIconState(run ? flowRunStatusLabel(run) : "pending")} className="mr-1" />
+      <span className="mr-1 min-w-0 truncate [&_b]:font-medium [&_b]:text-[var(--text-1)]">
         {run ? (
           <>
-            Replaying run <span className="font-mono">#{shortRunId(run.id)}</span> · {describe(run, props.stepLabel)} · {runClockTime(run)}
+            Replaying run <span className="font-mono text-[12px]">#{shortRunId(run.id)}</span> · {describe(run, props.stepLabel)} · {runClockTime(run)}
           </>
         ) : props.loadError ? (
           props.loadError
@@ -82,27 +81,17 @@ export function RunReplayBanner(props: RunReplayBannerProps) {
           "Loading run…"
         )}
       </span>
-      <span aria-hidden className="text-border">|</span>
+      <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-[var(--line)]" />
       <span title={props.canRetry ? RETRY_TITLE : "Only a failed run that can be requeued can be retried."}>
         <button type="button" disabled={!props.canRetry || props.retrying} onClick={props.onRetry} className={BANNER_TOOL_CLASS}>
+          <Refresh aria-hidden className="size-3.5" />
           {props.retrying ? "Retrying…" : "Retry run"}
         </button>
       </span>
-      {props.sandboxHref ? (
-        <a href={props.sandboxHref} className={BANNER_TOOL_CLASS}>
-          Open sandbox ↗
-        </a>
-      ) : (
-        <span title="This run did not record a sandbox.">
-          <button type="button" disabled className={BANNER_TOOL_CLASS}>
-            Open sandbox ↗
-          </button>
-        </span>
-      )}
       <button type="button" data-testid="flow-replay-details" disabled={!run} onClick={props.onOpenDetails} className={BANNER_TOOL_CLASS}>
         Details
       </button>
-      <button type="button" data-testid="flow-replay-exit" onClick={props.onExit} aria-label="Exit replay" title="Exit replay (Esc)" className={cn(BANNER_TOOL_CLASS, "w-[26px] justify-center px-0")}>
+      <button type="button" data-testid="flow-replay-exit" onClick={props.onExit} aria-label="Exit replay" title="Exit replay (Esc)" className={cn(BANNER_TOOL_CLASS, "w-7 justify-center px-0")}>
         <Xmark aria-hidden className="size-4" />
       </button>
     </div>
@@ -130,7 +119,7 @@ function PhoneReplayBanner(props: RunReplayBannerProps) {
         disabled={!run}
         onClick={props.onOpenDetails}
         title="Run details"
-        className="min-w-0 flex-1 truncate text-left"
+        className="min-w-0 flex-1 truncate text-left [&_b]:font-medium [&_b]:text-[var(--text-1)]"
       >
         {run ? (
           <>

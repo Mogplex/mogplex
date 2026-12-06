@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Copy, NavArrowDown, NavArrowLeft, Page, Plus, Settings, Trash } from "iconoir-react"
+import { ArrowLeft, Copy, NavArrowDown, Page, Plus, Settings, Trash } from "iconoir-react"
 import { cn } from "@/lib/utils"
 import {
   DropdownMenu,
@@ -17,11 +17,22 @@ import {
   type AutomationLifecycle,
 } from "@/lib/flows/automation-list"
 import type { Flow } from "@/lib/types"
+import { RunStatusIcon, runStatusIconState, type RunStatusIconState } from "./run-status-icon"
 
 const LIFECYCLE_DOT: Record<AutomationLifecycle, string> = {
   live: "bg-accent-green",
   paused: "bg-muted-foreground",
   draft: "border border-muted-foreground bg-transparent",
+}
+
+/**
+ * The icon before the name: the last run's outcome while the automation is
+ * live, otherwise whether it is paused or still a draft.
+ */
+export function automationStatusIconState(lifecycle: AutomationLifecycle, lastRunStatus: string | null | undefined): RunStatusIconState {
+  if (lifecycle === "paused") return "paused"
+  if (lifecycle === "draft") return "draft"
+  return lastRunStatus ? runStatusIconState(lastRunStatus) : "skip"
 }
 
 export type EditorSwitcherFlow = Pick<Flow, "id" | "name" | "status" | "published_version_id" | "draft_graph">
@@ -49,6 +60,7 @@ export function EditorBreadcrumbSwitcher({
   nameLocked = false,
   nameLockedTitle,
   triggerSetupLocked = false,
+  lastRunStatus = null,
 }: {
   backHref: string
   flows: EditorSwitcherFlow[]
@@ -63,25 +75,24 @@ export function EditorBreadcrumbSwitcher({
   nameLockedTitle?: string
   /** Trigger setup selects the trigger node, which waits for the replay or diff too. */
   triggerSetupLocked?: boolean
+  /** The latest run's status, for the icon before the name. */
+  lastRunStatus?: string | null
 }) {
   const lifecycle = automationLifecycle(selectedFlow)
   const { base, suffix } = splitAutomationName(name)
   return (
-    <nav aria-label="Breadcrumb" className="flex shrink items-center gap-1.5">
+    <nav aria-label="Breadcrumb" className="flex shrink items-center gap-2">
       <Link
         href={backHref}
         data-testid="flow-editor-back"
-        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg pr-1.5 pl-1 text-[13px] font-medium text-[var(--text-3)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)]"
       >
-        <NavArrowLeft aria-hidden="true" className="size-4" />
+        <ArrowLeft aria-hidden="true" className="size-3.5" />
         <span className="sr-only @6xl/flows:not-sr-only">Automations</span>
       </Link>
-      <span aria-hidden="true" className="hidden text-border @6xl/flows:inline">/</span>
-      <div className="flex h-8 min-w-[120px] shrink items-center rounded-md border border-border bg-secondary pl-2.5 focus-within:border-ring">
-        <span
-          aria-hidden="true"
-          className={cn("mr-2 size-[7px] shrink-0 rounded-full", LIFECYCLE_DOT[lifecycle])}
-        />
+      <span aria-hidden="true" className="hidden text-[var(--text-4)] @6xl/flows:inline">/</span>
+      <div className="flex h-7 min-w-[120px] shrink items-center rounded-lg border border-transparent bg-[var(--wash)] pl-2.5 focus-within:border-[var(--line)]">
+        <RunStatusIcon state={automationStatusIconState(lifecycle, lastRunStatus)} className="mr-1.5 size-3" />
         {/*
           The overlay sizes the switcher to the name's real width, and the
           minmax(0, max-content) track gives it no minimum, so the row never
@@ -97,11 +108,11 @@ export function EditorBreadcrumbSwitcher({
             readOnly={nameLocked}
             title={nameLocked ? nameLockedTitle : undefined}
             onChange={(event) => { if (!nameLocked) onNameChange(event.target.value) }}
-            className="peer absolute inset-0 h-full w-full min-w-0 border-0 bg-transparent p-0 text-[13px] font-semibold text-foreground opacity-0 shadow-none outline-none focus:opacity-100"
+            className="peer absolute inset-0 h-full w-full min-w-0 border-0 bg-transparent p-0 text-[13px] font-medium text-[var(--text-1)] opacity-0 shadow-none outline-none focus:opacity-100"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none flex min-w-0 whitespace-nowrap text-[13px] font-semibold text-foreground peer-focus:invisible"
+            className="pointer-events-none flex min-w-0 whitespace-nowrap text-[13px] font-medium text-[var(--text-1)] peer-focus:invisible"
           >
             <span className="min-w-0 truncate">{base}</span>
             {suffix ? (
@@ -113,7 +124,7 @@ export function EditorBreadcrumbSwitcher({
           <DropdownMenuTrigger
             aria-label="Switch automation"
             data-testid="flow-switcher"
-            className="grid h-full w-7 shrink-0 place-items-center rounded-r-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="grid h-full w-7 shrink-0 place-items-center rounded-r-lg text-[var(--text-3)] transition-colors hover:text-[var(--text-1)]"
           >
             <NavArrowDown aria-hidden="true" className="size-3.5" />
           </DropdownMenuTrigger>

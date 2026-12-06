@@ -1,3 +1,4 @@
+import { openCanvasMenu } from "./helpers/flows-canvas-menu";
 import { expect, test, type Page } from "@playwright/test";
 import { stubFlowsPage } from "./helpers/flows-pane-keyboard-fixtures";
 import {
@@ -135,7 +136,7 @@ test.describe("Run replay", () => {
     ).toBeVisible();
   });
 
-  test("Retry run requeues the run and Open sandbox links to its sandbox", async ({
+  test("Retry run requeues the run, and its sandbox is linked from Details", async ({
     page,
   }) => {
     const requeued: string[] = [];
@@ -149,13 +150,19 @@ test.describe("Run replay", () => {
     });
     await openEditor(page, "/alex/automations/flow-1/runs/job-failed");
 
+    // The pill carries Retry run, Details and exit; the sandbox is in Details.
     const banner = page.getByTestId("flow-replay-banner");
+    await expect(banner.getByRole("link")).toHaveCount(0);
+    await banner.getByTestId("flow-replay-details").click();
+    const dialog = page.getByRole("dialog");
     await expect(
-      banner.getByRole("link", { name: /Open sandbox/ })
+      dialog.getByRole("link", { name: /Open sandbox/ })
     ).toHaveAttribute(
       "href",
       "/alex/observability?repo_id=repo-1&sandbox_record_id=sbx-rec-1"
     );
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
     await banner.getByRole("button", { name: "Retry run" }).click();
     await expect
       .poll(() => requeued)
@@ -290,7 +297,8 @@ test.describe("Run replay", () => {
       "fail"
     );
     expect(await canvasNode(page, "agent-b").boundingBox()).toEqual(before);
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.locator(".react-flow__node")).toHaveCount(4);
     await expect(page.getByTestId("flow-layout-menu")).toBeDisabled();
     await expect(page.getByTestId("flow-assistant-toggle")).toBeDisabled();
     await page.getByRole("tab", { name: "Config" }).click();
@@ -304,7 +312,8 @@ test.describe("Run replay", () => {
     await expect(page.getByTestId("flow-context-menu")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator(".react-flow__node")).toHaveCount(4);
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    const menu = await openCanvasMenu(page);
+    await expect(menu.getByTestId("flow-context-undo")).toBeDisabled();
   });
 
   test("the inspector's node actions and the header's trigger shortcuts wait for the replay to end", async ({

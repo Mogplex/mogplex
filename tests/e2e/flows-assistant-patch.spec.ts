@@ -1,3 +1,4 @@
+import { openCanvasMenu } from "./helpers/flows-canvas-menu";
 import { expect, test, type Page } from "@playwright/test";
 import {
   notifyPatchGraph,
@@ -150,7 +151,8 @@ test.describe("Automation assistant patch", () => {
     ).toBe(true);
 
     // Accept is one step: a single undo takes the whole patch back out.
-    await page.getByRole("button", { name: "Undo" }).click();
+    const menu = await openCanvasMenu(page);
+    await menu.getByTestId("flow-context-undo").click();
     await expect(
       page.locator('.react-flow__node[data-id="notify-ops"]')
     ).toHaveCount(0);
@@ -384,9 +386,11 @@ test.describe("Automation assistant patch", () => {
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("Backspace");
     await expect(canvasNode(page, "agent-1")).toBeVisible();
-    // Nor from the header.
+    // Nor from the header, nor by undoing.
     await expect(page.getByTestId("flow-layout-menu")).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    const nodeCount = await page.locator(".react-flow__node").count();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.locator(".react-flow__node")).toHaveCount(nodeCount);
     await page.keyboard.press("ControlOrMeta+i");
     await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
     await expect(page.getByTestId("flow-run-test-button")).toBeDisabled();
