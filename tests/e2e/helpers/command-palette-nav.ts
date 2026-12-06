@@ -11,8 +11,6 @@ export async function navigateWithPalette(page: Page, label: string) {
   );
   await expect(search).toBeFocused();
   await search.fill(label.toLowerCase());
-  // Navigate rows render as "→ <label>".
-  await page
-    .getByRole("option", { name: new RegExp(`^→\\s*${label}$`) })
-    .click();
+  // Navigate rows lead with a decorative glyph, so the name is the label.
+  await page.getByRole("option", { name: label, exact: true }).click();
 }

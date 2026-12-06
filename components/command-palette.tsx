@@ -29,7 +29,7 @@ import { StatusIcon } from "@/components/kit/status-icon";
 import { NavIcon } from "@/components/nav-icons";
 import { PaletteIcon } from "@/components/palette-icons";
 import { ScopeIcon } from "@/components/scope-icon";
-import { DOCS_URL } from "@/lib/docs-url";
+import { DOCS_URL } from "@/components/docs-url";
 import {
   paletteBack,
   paletteEsc,

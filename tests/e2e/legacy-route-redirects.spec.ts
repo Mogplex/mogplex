@@ -80,10 +80,10 @@ test.describe("with the legacy workspace flag off", () => {
     await expect(search).toBeFocused();
     await search.fill("go to");
     await expect(
-      page.getByRole("option", { name: /^→\s*Command Center$/ })
+      page.getByRole("option", { name: "Command Center", exact: true })
     ).toBeVisible();
     await expect(
-      page.getByRole("option", { name: /^→\s*Workspace$/ })
+      page.getByRole("option", { name: "Workspace", exact: true })
     ).toHaveCount(0);
   });
 
@@ -160,7 +160,7 @@ test("should keep serving the legacy workspace and its palette entry while the f
   await page
     .getByPlaceholder("Search projects, settings, and actions...")
     .fill("go to");
-  await page.getByRole("option", { name: /^→\s*Workspace$/ }).click();
+  await page.getByRole("option", { name: "Workspace", exact: true }).click();
   await expect(page).toHaveURL(
     new RegExp(`${scopedPath("projects/workspace")}$`)
   );
