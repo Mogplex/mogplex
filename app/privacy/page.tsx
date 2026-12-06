@@ -224,17 +224,11 @@ export default function PrivacyPage() {
         <h2>13. Contact</h2>
         <p>
           Questions or requests about your data? Email{" "}
-          <a
-            href="mailto:support@mogplex.com"
-           
-          >
+          <a href="mailto:support@mogplex.com">
             support@mogplex.com
           </a>{" "}
           or open an issue on our{" "}
-          <a
-            href="https://github.com/mogplex/mogplex"
-           
-          >
+          <a href="https://github.com/mogplex/mogplex">
             GitHub repository
           </a>
           .

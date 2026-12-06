@@ -495,17 +495,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The gap sits on the note so the CTA's auto margin can still pin it to the
+   card bottom when a line above wraps. */
 .mpx-sub .price-note {
   margin-top: 16px;
+  margin-bottom: 24px;
 }
 
 .mpx-sub .price-cta {
   width: 100%;
   margin-top: auto;
-}
-
-.mpx-sub .price-note + .price-cta {
-  margin-top: 24px;
 }
 
 .mpx-sub .capacity-addon-groups {

@@ -54,6 +54,9 @@ for (const theme of ["light", "dark"] as const) {
       // The bar stays pinned while the page scrolls under it.
       await page.mouse.move(720, 600);
       await page.mouse.wheel(0, 1600);
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(0);
       await expect.poll(async () => (await nav.boundingBox())?.y).toBe(0);
 
       const footer = page.getByRole("contentinfo");

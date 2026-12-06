@@ -14,7 +14,7 @@ export function MpxFooter() {
         <div className="mkt-footer-grid">
           <div>
             <Link href="/" className="mkt-footer-brand" aria-label="Mogplex home">
-              <MogplexLockup />
+              <MogplexLockup aria-hidden />
             </Link>
             <p className="mkt-footer-tag">
               The open-source agent foundry. Build and maintain software with
