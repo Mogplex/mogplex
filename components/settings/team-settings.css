@@ -1,0 +1,28 @@
+/* Team settings on the settings template: the member row's "you" marker and
+   124px role select, and the send glyph that leads an invite row.
+   Components layer, so a Tailwind utility on a call site still wins. */
+@layer components {
+  .set-members-you {
+    margin-left: 8px;
+    font-size: var(--text-xs);
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--text-3);
+  }
+
+  .set-members-role > select {
+    width: 124px;
+  }
+
+  .set-members-send {
+    width: 14px;
+    height: 14px;
+    color: var(--text-3);
+  }
+
+  @media (width <= 1023px) {
+    .set-members-role > select {
+      width: auto;
+    }
+  }
+}

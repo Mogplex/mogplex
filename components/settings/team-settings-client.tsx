@@ -18,24 +18,27 @@ import { TeamJoinSettings } from "./team-join-settings";
 import { KeysTabContent } from "./keys-tab-content";
 import { ModelsTabContent } from "./models-tab-content";
 import { AuditTabContent } from "./audit-tab-content";
+import "./team-settings.css";
 
+/** Page subs as the board writes them; the team name is prefixed once it loads. */
 const PAGE_COPY = {
   members: {
     title: "Members",
-    description: "Who is in this team, their roles, and how new people join.",
+    description: "Team roles control model, tool, and sandbox permissions.",
   },
   keys: {
     title: "Provider Keys",
     description:
-      "Shared provider keys for the team's work, and what members' Mogplex keys may do here.",
+      "Shared provider keys are preferred over personal keys inside this team.",
   },
   models: {
     title: "Models",
-    description: "Which catalog models members can run in this team.",
+    description: "Limit which catalog models members can run in this team.",
   },
   audit: {
     title: "Audit",
-    description: "Team administration and denied-action events.",
+    description:
+      "Team administration and denied-action events. Owners and admins only.",
   },
 } as const;
 
@@ -93,7 +96,14 @@ export function TeamSettingsClient({
 
   return (
     <Page narrow className="app-set-page">
-      <PageHead title={copy.title} description={copy.description} />
+      <PageHead
+        title={copy.title}
+        description={
+          membersData
+            ? `${membersData.team.name} · ${copy.description}`
+            : copy.description
+        }
+      />
 
       {status && (
         <SettingsNote role="status" lead={<StatusDot tone="info" />} className="mt-4">
@@ -102,10 +112,11 @@ export function TeamSettingsClient({
       )}
 
       {section === "members" && (
-        <SettingsSection title="Team icon">
+        <SettingsSection titleId="team-icon-label">
           <SettingsCard>
             <SettingsRow
-              stack
+              nowrap
+              labelId="team-icon-label"
               lead={
                 <SettingsAvatar
                   name={teamName}
@@ -113,7 +124,7 @@ export function TeamSettingsClient({
                   size="lg"
                 />
               }
-              label={teamName}
+              label="Team icon"
               description="PNG, JPG, WEBP, or GIF · up to 2 MB · square works best."
               end={
                 canManageIcon ? (

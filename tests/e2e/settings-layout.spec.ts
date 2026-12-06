@@ -256,8 +256,14 @@ test.describe("team Settings on the kit", () => {
 
     const blake = page.locator(".app-set-row", { hasText: "Blake" });
     await row44(blake);
+    // The team icon is a row of its own card, not a headed section.
+    await expect(
+      page.locator(".app-set-row", { hasText: "Team icon" })
+    ).toContainText("PNG, JPG, WEBP, or GIF");
+    await expect(page.locator(".app-page-sub")).toHaveText(
+      `${TEAM.name} · Team roles control model, tool, and sandbox permissions.`
+    );
     expect(await headings(page)).toEqual([
-      "Team icon",
       "Members",
       "Pending invites",
       "Ownership",
@@ -271,7 +277,20 @@ test.describe("team Settings on the kit", () => {
     await expect(
       page.locator(".app-set-row", { hasText: "Alex" })
     ).toContainText("you");
-    await px(page.getByLabel("Invite by email"), "height", 32);
+    // The invite form is the first row of Pending invites, and an invite
+    // row leads with the send glyph, not a status dot.
+    const invites = page.locator(".app-set-sec", {
+      has: page.getByRole("heading", { name: "Pending invites" }),
+    });
+    await px(invites.getByLabel("Invite by email"), "height", 32);
+    await expect(
+      invites
+        .locator(".app-set-row", { hasText: "casey@example.com" })
+        .locator(".set-members-send")
+    ).toBeVisible();
+    // "you" is plain text after the name, not a chip.
+    await expect(page.locator(".set-members-you")).toHaveText("you");
+    await expect(blake.getByRole("button", { name: "Remove" })).toBeVisible();
     await expect(page.getByText("casey@example.com")).toBeVisible();
     await expect(
       page.getByRole("switch", { name: /Allow people from/ })
@@ -448,7 +467,7 @@ test.describe("team Settings on the kit", () => {
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 
-  test("phone: Members stacks, the team icon buttons fill their line", async ({
+  test("phone: a member row keeps one line with its role and a more menu, the team icon keeps its buttons at the end", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -457,23 +476,42 @@ test.describe("team Settings on the kit", () => {
       fulfillJson(route, {
         team: { ...TEAM, iconUrl: "/icon.png" },
         viewer: { role: "owner", canManage: true },
-        members: [member("user-1", "Alex", "owner", true)],
+        members: [
+          member("user-1", "Alex", "owner", true),
+          member("user-2", "Blake", "admin"),
+        ],
         invites: [],
       })
     );
     await page.goto(`${TEAM_SETTINGS_PATH}/members`);
 
     await expect(page.locator(".app-chrome-title")).toHaveText("Members");
-    await px(
-      page.getByRole("button", { name: "Replace", exact: true }),
-      "height",
-      40
-    );
-    await px(
-      page.getByRole("button", { name: "Remove", exact: true }),
-      "height",
-      40
-    );
+    const within = async (inner: Locator, outer: Locator) => {
+      const [a, b] = await Promise.all([
+        inner.boundingBox(),
+        outer.boundingBox(),
+      ]);
+      expect(a!.y).toBeGreaterThanOrEqual(b!.y);
+      expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y + b!.height);
+      expect(a!.x).toBeGreaterThan(b!.x + b!.width / 2);
+    };
+
+    const icon = page.locator(".app-set-row", { hasText: "Team icon" });
+    const replace = icon.getByRole("button", { name: "Replace", exact: true });
+    await px(replace, "height", 28);
+    await within(replace, icon);
+
+    const blake = page.locator(".app-set-row", { hasText: "Blake" });
+    const role = blake.getByRole("combobox", { name: "Role for Blake" });
+    const more = blake.getByRole("button", { name: "More for Blake" });
+    await within(role, blake);
+    await within(more, blake);
+    await expect(blake.getByRole("button", { name: "Remove" })).toBeHidden();
+    await more.click();
+    await expect(
+      page.getByRole("menuitem", { name: "Remove from team" })
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 });
