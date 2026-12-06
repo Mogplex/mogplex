@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SectionLabel } from "@/components/kit/controls";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import { diagnosticMessages, diagnosticResultSchema, type McpDiagnosticResult } from "@/lib/mcp-servers/diagnostic-result";
 import type { McpServer } from "./types";
@@ -61,10 +61,10 @@ export function ConnectionTest({ server, onResult, actions }: {
   return <>
     <div role="status" aria-live="polite" className="mx-4 border-t border-[var(--line)] py-3 text-sm">
       {!result && !error && !testing && <p className="app-meta m-0">Not tested in this visit.</p>}
-      {failure && <p className="m-0 flex items-start gap-2 text-[var(--text-2)]"><StatusDot tone="bad" className="mt-1.5" />{failure}</p>}
+      {failure && <p className="m-0 flex items-start gap-2 text-[var(--text-2)]"><SettingsStatus tone="bad" className="mt-[3px]" />{failure}</p>}
       {success && <>
         <p className="m-0 flex items-start gap-2">
-          <StatusDot tone="ok" className="mt-1.5" />
+          <SettingsStatus tone="ok" className="mt-[3px]" />
           <span>
             <span className="font-medium text-[var(--text-1)]">Connection test passed. {success.tools.length} {success.tools.length === 1 ? "tool" : "tools"} found.</span>
             {" "}

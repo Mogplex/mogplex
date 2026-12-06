@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { EmptyState } from "@/components/kit/empty-state";
 import { SettingsCard, SettingsNote } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import type {
   TeamAuditEvent,
@@ -146,14 +146,14 @@ export function AuditTabContent({ teamId, members }: AuditTabContentProps) {
         onChange={changeFilters}
       />
       {error ? (
-        <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>
+        <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />}>
           Unable to load audit events.
         </SettingsNote>
       ) : null}
       {newerEventsArrived ? (
         <SettingsNote
           role="status"
-          lead={<StatusDot tone="info" />}
+          lead={<SettingsStatus tone="info" />}
           actions={
             <Button type="button" variant="secondary" size="sm" onClick={showNewest}>
               Show newest
@@ -178,7 +178,7 @@ export function AuditTabContent({ teamId, members }: AuditTabContentProps) {
         </SettingsCard>
       ) : null}
       {olderError ? (
-        <SettingsNote tone="bad" role="alert" lead={<StatusDot tone="bad" />} className="mt-2">
+        <SettingsNote tone="bad" role="alert" lead={<SettingsStatus tone="bad" />} className="mt-2">
           {olderError}
         </SettingsNote>
       ) : null}

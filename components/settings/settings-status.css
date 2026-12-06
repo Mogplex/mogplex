@@ -1,0 +1,8 @@
+@layer components {
+  /* The 14px glyph sits on the first text line: the lead offsets were set
+     for the 8px dot. */
+  .app-set-note > .app-set-row-lead:has(> svg[data-state]),
+  .app-set-row--top > .app-set-row-lead:has(> svg[data-state]) {
+    margin-top: 3px;
+  }
+}

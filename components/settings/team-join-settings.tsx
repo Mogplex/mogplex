@@ -11,7 +11,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { fetchTeamSettingsJson } from "./team-settings-helpers";
@@ -77,7 +77,7 @@ export function TeamJoinSettings({ teamId }: { teamId: string }) {
       description="Add an existing account or let people with your work email domain join automatically."
     >
       {error && (
-        <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />}>
+        <SettingsNote role="alert" tone="bad" lead={<SettingsStatus tone="bad" />}>
           Unable to load this setting.
         </SettingsNote>
       )}
@@ -116,7 +116,7 @@ export function TeamJoinSettings({ teamId }: { teamId: string }) {
         )}
       </SettingsCard>
       {message && (
-        <SettingsNote role="status" lead={<StatusDot tone="info" />}>
+        <SettingsNote role="status" lead={<SettingsStatus tone="info" />}>
           {message}
         </SettingsNote>
       )}

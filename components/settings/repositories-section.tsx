@@ -8,7 +8,7 @@ import { SearchField, SelectField, Toolbar } from "@/components/kit/controls";
 import { EmptyState } from "@/components/kit/empty-state";
 import { PageHead } from "@/components/kit/page-head";
 import { SettingsCard, SettingsNote, SettingsSection } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import {
   ProjectSettingsDrawer,
@@ -243,13 +243,13 @@ export function RepositoriesSection() {
         {syncAction("phone")}
       </Toolbar>
       {admin.syncError ? (
-        <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />}>
+        <SettingsNote role="alert" tone="bad" lead={<SettingsStatus tone="bad" />}>
           {admin.syncError}
         </SettingsNote>
       ) : null}
 
       {admin.loadError ? (
-        <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />} className="mt-4">
+        <SettingsNote role="alert" tone="bad" lead={<SettingsStatus tone="bad" />} className="mt-4">
           {admin.loadError}
         </SettingsNote>
       ) : admin.isLoading ? (

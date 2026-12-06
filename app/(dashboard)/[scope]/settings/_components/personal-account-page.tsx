@@ -7,7 +7,7 @@ import { fetchJsonArray, fetchJsonObject } from "@/lib/client-fetch"
 import { DecisionChecksSection } from "@/components/settings/decision-checks-section"
 import { PageHead } from "@/components/kit/page-head"
 import { SettingsAvatar, SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
-import { StatusDot } from "@/components/kit/status-dot"
+import { SettingsStatus } from "@/components/settings/settings-status"
 import { Button } from "@/components/ui/button"
 import { trackActivation } from "@/lib/activation-tracking"
 import { buildGithubAccountRows } from "@/lib/github-account-rows"
@@ -106,7 +106,7 @@ export function PersonalAccountPage() {
     <>
       <PageHead title="Account" description="Your sign-in, the GitHub accounts Mogplex works in, and run checks." />
       {settingsLoadError && (
-        <SettingsNote tone="bad" lead={<StatusDot tone="bad" />} className="mt-4">
+        <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />} className="mt-4">
           {settingsLoadError}
         </SettingsNote>
       )}

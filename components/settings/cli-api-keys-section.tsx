@@ -14,7 +14,7 @@ import {
   SettingsSecret,
   SettingsSection,
 } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { KEY_ACCESS_OPTIONS } from "@/components/settings/api-key-access-options";
 import {
   CliApiKeyDialog,
@@ -129,7 +129,7 @@ export function CliApiKeysSection() {
       />
       <SettingsSection title="Keys" count={keys.length > 0 ? keys.length : undefined}>
         {actionError ? (
-          <SettingsNote tone="bad" role="alert" lead={<StatusDot tone="bad" />}>
+          <SettingsNote tone="bad" role="alert" lead={<SettingsStatus tone="bad" />}>
             {actionError}
           </SettingsNote>
         ) : null}
@@ -138,7 +138,7 @@ export function CliApiKeysSection() {
             <div className="app-set-reveal" role="status" data-testid="mogplex-key-reveal">
               <div className="app-set-reveal-head">
                 <span className="app-set-row-lead">
-                  <StatusDot tone="ok" />
+                  <SettingsStatus tone="ok" />
                 </span>
                 <span className="app-set-row-main">
                   <span className="app-set-row-label">Key created: {created.name}</span>

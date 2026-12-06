@@ -16,7 +16,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { CapacityAddOnDialog } from "@/components/settings/capacity-add-on-dialog";
 import { BillingPaymentDetails } from "@/components/settings/billing-payment-details";
 import { BillingSubscriptionDetails } from "@/components/settings/billing-subscription-details";
@@ -207,7 +207,7 @@ export function BillingSection() {
     return (
       <>
         {head}
-        <SettingsNote tone="bad" role="alert" lead={<StatusDot tone="bad" />} className="mt-7">
+        <SettingsNote tone="bad" role="alert" lead={<SettingsStatus tone="bad" />} className="mt-7">
           Billing summary is unavailable right now.
         </SettingsNote>
       </>
@@ -217,7 +217,7 @@ export function BillingSection() {
     return (
       <>
         {head}
-        <SettingsNote lead={<StatusDot tone="neutral" />} className="mt-7">
+        <SettingsNote lead={<SettingsStatus tone="neutral" />} className="mt-7">
           Billing is not enabled on this deployment.
         </SettingsNote>
       </>
@@ -264,12 +264,12 @@ export function BillingSection() {
     <>
       {head}
       {submitted ? (
-        <SettingsNote role="status" lead={<StatusDot tone="ok" />} className="mt-4">
+        <SettingsNote role="status" lead={<SettingsStatus tone="ok" />} className="mt-4">
           {submittedMessage}
         </SettingsNote>
       ) : null}
       {actionError ? (
-        <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />} className="mt-4">
+        <SettingsNote role="alert" tone="bad" lead={<SettingsStatus tone="bad" />} className="mt-4">
           {actionError}
         </SettingsNote>
       ) : null}
@@ -333,7 +333,7 @@ export function BillingSection() {
             })}
           </div>
         ) : (
-          <SettingsNote lead={<StatusDot tone="neutral" />}>
+          <SettingsNote lead={<SettingsStatus tone="neutral" />}>
             {inferenceUnavailable}
           </SettingsNote>
         )}
@@ -355,7 +355,7 @@ export function BillingSection() {
           }
         >
           {capacityUnavailable ? (
-            <SettingsNote lead={<StatusDot tone="neutral" />}>
+            <SettingsNote lead={<SettingsStatus tone="neutral" />}>
               {capacityUnavailable}
             </SettingsNote>
           ) : null}

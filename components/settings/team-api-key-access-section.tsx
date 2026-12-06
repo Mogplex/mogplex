@@ -3,7 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { SettingsNote, SettingsSection } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import {
   ApiKeyAccessOptions,
   type ApiKeyAccessOption,
@@ -87,12 +87,12 @@ export function TeamApiKeyAccessSection({ teamId }: { teamId: string }) {
         disabled={!data || !canManage || saving}
       />
       {error ? (
-        <SettingsNote tone="bad" lead={<StatusDot tone="bad" />} className="mt-2">
+        <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />} className="mt-2">
           Unable to load this setting.
         </SettingsNote>
       ) : null}
       {saveError ? (
-        <SettingsNote tone="bad" role="alert" lead={<StatusDot tone="bad" />} className="mt-2">
+        <SettingsNote tone="bad" role="alert" lead={<SettingsStatus tone="bad" />} className="mt-2">
           {saveError}
         </SettingsNote>
       ) : null}

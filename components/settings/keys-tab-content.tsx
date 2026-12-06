@@ -9,7 +9,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import type { Provider } from "@/lib/vault";
@@ -52,7 +52,7 @@ export function KeysTabContent({
       meta={`${configuredCount} of ${PROVIDERS.length} set`}
     >
       {keysError && (
-        <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>
+        <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />}>
           Unable to load keys.
         </SettingsNote>
       )}
@@ -65,7 +65,7 @@ export function KeysTabContent({
             <Fragment key={provider.id}>
               <SettingsRow
                 stack
-                lead={<StatusDot tone={configured ? "ok" : "empty"} />}
+                lead={<SettingsStatus tone={configured ? "ok" : "empty"} />}
                 label={provider.label}
                 description={configured ? "Set for this team" : "Not set"}
                 end={

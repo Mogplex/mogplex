@@ -10,7 +10,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { Switch } from "@/components/ui/switch";
 import { fetchJsonObject } from "@/lib/client-fetch";
 import type { DecisionChecksResponse } from "@/lib/decisions/account-setting-handlers";
@@ -103,12 +103,12 @@ export function DecisionChecksSection({
           </SettingsDlItem>
         </SettingsDl>
         {error ? (
-          <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>
+          <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />}>
             Unable to load this setting.
           </SettingsNote>
         ) : null}
         {saveError ? (
-          <SettingsNote tone="bad" lead={<StatusDot tone="bad" />} role="alert">
+          <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />} role="alert">
             {saveError}
           </SettingsNote>
         ) : null}

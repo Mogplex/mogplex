@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Chip } from "@/components/kit/controls";
 import { SettingsSection } from "@/components/kit/settings";
 import { StatTile, StatTiles } from "@/components/kit/stat-tiles";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import {
   formatDate,
   formatUsd,
@@ -50,7 +50,7 @@ export function BillingSubscriptionDetails({
           <Chip>Current plan</Chip>
           {summary.account.status !== "active" ? (
             <Chip>
-              <StatusDot tone="bad" />
+              <SettingsStatus tone="bad" />
               {summary.account.status.replaceAll("_", " ")}
             </Chip>
           ) : null}

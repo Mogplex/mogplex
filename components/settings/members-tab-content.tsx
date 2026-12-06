@@ -10,7 +10,7 @@ import {
   SettingsSection,
 } from "@/components/kit/settings";
 import { MoreHoriz, Send } from "iconoir-react";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -83,7 +83,7 @@ export function MembersTabContent({
         count={members.length > 0 ? members.length : undefined}
       >
         {membersError && (
-          <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>
+          <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />}>
             Unable to load members.
           </SettingsNote>
         )}

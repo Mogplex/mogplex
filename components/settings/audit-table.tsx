@@ -9,7 +9,7 @@ import {
   DataTableRow,
 } from "@/components/kit/data-table";
 import { SettingsAvatar } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import type { TeamAuditEvent, TeamMembersResponse } from "@/lib/team-api-types";
 import { formatTeamAuditPayload } from "@/lib/team-audit-presentation";
 import { formatDateTime } from "./team-settings-helpers";
@@ -64,7 +64,7 @@ export function AuditTable({
           : event.targetType;
         const result = (
           <Chip>
-            {event.decisionCode ? <StatusDot tone="bad" label="Denied" /> : null}
+            {event.decisionCode ? <SettingsStatus tone="bad" label="Denied" /> : null}
             {event.decisionCode ? event.decisionCode.replace(/_/g, " ") : "recorded"}
           </Chip>
         );

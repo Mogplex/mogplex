@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Field, SelectField } from "@/components/kit/controls";
 import { SettingsNote } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import {
   ApiKeyAccessOptions,
   KEY_ACCESS_OPTIONS,
@@ -94,7 +94,7 @@ export function CliApiKeyDialog({
           </DialogDescription>
         </DialogHeader>
         {createError && (
-          <SettingsNote tone="bad" role="alert" lead={<StatusDot tone="bad" />}>
+          <SettingsNote tone="bad" role="alert" lead={<SettingsStatus tone="bad" />}>
             {createError}
           </SettingsNote>
         )}

@@ -6,7 +6,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import {
   formatCurrency,
   formatDate,
@@ -43,7 +43,7 @@ export function BillingPaymentDetails({
         <SettingsCard>
           <SettingsRow
             stack
-            lead={<StatusDot tone={paymentMethod ? "ok" : "empty"} />}
+            lead={<SettingsStatus tone={paymentMethod ? "ok" : "empty"} />}
             label={
               paymentMethod
                 ? `${formatCardBrand(paymentMethod.brand)} ending in ${paymentMethod.last4}`
