@@ -1,8 +1,7 @@
 "use client";
 
-import { Xmark } from "iconoir-react";
+import { Book } from "iconoir-react";
 import { SearchField, SelectField } from "@/components/kit/controls";
-import { Button } from "@/components/ui/button";
 import type { MemoryResourceScope } from "./context-section-types";
 import { SCOPE_LABELS } from "./context-section-types";
 
@@ -59,67 +58,55 @@ export function ProjectSelect({
   onProjectChange,
   projectOptions,
 }: ProjectSelectProps) {
+  // The repo glyph sits over the select's leading padding, as the board draws it.
   return (
-    <SelectField
-      label="Memory project"
-      value={projectFilter}
-      onChange={(event) => onProjectChange(event.target.value)}
-      className="min-w-0 max-w-[240px]"
-    >
-      <option value="all">All projects</option>
-      {projectOptions.map((project) => (
-        <option key={project.id} value={project.id}>
-          {project.label}
-        </option>
-      ))}
-    </SelectField>
+    <span className="relative inline-flex min-w-0 max-w-[240px] items-center max-lg:max-w-none max-lg:flex-1">
+      <Book aria-hidden="true" className="pointer-events-none absolute left-[9px] z-[1] size-3.5 text-[var(--text-3)]" />
+      <SelectField
+        label="Memory project"
+        value={projectFilter}
+        onChange={(event) => onProjectChange(event.target.value)}
+        className="w-full min-w-0 [&>select]:w-full [&>select]:pl-[29px]"
+      >
+        <option value="all">All projects</option>
+        {projectOptions.map((project) => (
+          <option key={project.id} value={project.id}>
+            {project.label}
+          </option>
+        ))}
+      </SelectField>
+    </span>
   );
 }
 
 interface SearchControlsProps {
   searchDraft: string;
   onSearchDraftChange: (value: string) => void;
-  query: string;
   onSubmitSearch: () => void;
-  onClearSearch: () => void;
 }
 
+/**
+ * The memory search: Enter runs it, and emptying the field shows the whole
+ * lane again. It grows to 360px on desktop and takes its own row on a phone.
+ */
 export function SearchControls({
   searchDraft,
   onSearchDraftChange,
-  query,
   onSubmitSearch,
-  onClearSearch,
 }: SearchControlsProps) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1">
-      <SearchField
-        label="Search memories"
-        placeholder="Search memories"
-        value={searchDraft}
-        onChange={onSearchDraftChange}
-        className="min-w-0 flex-1 max-w-[320px]"
-        inputProps={{
-          onKeyDown: (event) => {
-            if (event.key === "Enter") onSubmitSearch();
-          },
-        }}
-      />
-      <Button type="button" variant="secondary" size="sm" onClick={onSubmitSearch}>
-        Search
-      </Button>
-      {query && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Clear search"
-          className="rounded-md"
-          onClick={onClearSearch}
-        >
-          <Xmark aria-hidden="true" />
-        </Button>
-      )}
-    </div>
+    <SearchField
+      label="Search memories"
+      placeholder="Search memories"
+      value={searchDraft}
+      onChange={onSearchDraftChange}
+      className="min-w-0 flex-1 max-w-[360px] max-lg:max-w-none max-lg:basis-full"
+      inputProps={{
+        enterKeyHint: "search",
+        onKeyDown: (event) => {
+          if (event.key === "Enter") onSubmitSearch();
+        },
+      }}
+    />
   );
 }

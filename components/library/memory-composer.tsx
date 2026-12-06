@@ -1,11 +1,15 @@
 "use client";
 
 import { Plus } from "iconoir-react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { MemoryLane, MemoryResourceScope } from "./context-section-types";
 import { LANE_INFO, SCOPE_LABELS } from "./context-section-types";
+
+/** The lane panel's own surface, so rows scrolling under the pinned composer stay hidden. */
+const PANEL_SURFACE = {
+  background: "linear-gradient(var(--card-wash), var(--card-wash)), var(--card-bg)",
+};
 
 interface MemoryComposerProps {
   lane: MemoryLane;
@@ -28,17 +32,15 @@ export function MemoryComposer({
   onAdd,
   compact,
 }: MemoryComposerProps) {
-  return (
-    <div className={cn("border-t border-[var(--line)]", compact ? "p-2" : "p-3")}>
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <div className={compact ? "ui-label" : "text-sm font-medium text-[var(--text-1)]"}>
-          Add to {LANE_INFO[lane].label}
+  if (compact) {
+    return (
+      <div className="border-t border-[var(--line)] p-2">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div className="ui-label">Add to {LANE_INFO[lane].label}</div>
+          <div className="text-muted-foreground text-[11px]">
+            Saves as {SCOPE_LABELS[writeScope]}
+          </div>
         </div>
-        <div className={compact ? "text-muted-foreground text-[11px]" : "app-meta"}>
-          Saves as {SCOPE_LABELS[writeScope]}
-        </div>
-      </div>
-      {compact ? (
         <textarea
           value={newContent}
           onChange={(event) => onNewContentChange(event.target.value)}
@@ -46,21 +48,10 @@ export function MemoryComposer({
           rows={2}
           className="border-border bg-input text-foreground w-full resize-none rounded border px-2 py-1.5 text-xs outline-none"
         />
-      ) : (
-        <Textarea
-          value={newContent}
-          onChange={(event) => onNewContentChange(event.target.value)}
-          placeholder={`Add ${LANE_INFO[lane].label.toLowerCase()} memory...`}
-          aria-label={`Add to ${LANE_INFO[lane].label}`}
-          rows={3}
-          className="resize-none"
-        />
-      )}
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <div className={cn("min-w-0 truncate", compact ? "text-muted-foreground text-[11px]" : "app-meta")}>
-          {query ? `Filtered by "${query}"` : LANE_INFO[lane].desc}
-        </div>
-        {compact ? (
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="text-muted-foreground min-w-0 truncate text-[11px]">
+            {query ? `Filtered by "${query}"` : LANE_INFO[lane].desc}
+          </div>
           <button
             type="button"
             disabled={creating}
@@ -70,12 +61,42 @@ export function MemoryComposer({
             <Plus className="size-3.5" />
             Add
           </button>
-        ) : (
-          <Button type="button" size="sm" disabled={creating} onClick={onAdd}>
-            <Plus aria-hidden="true" />
-            Add
-          </Button>
-        )}
+        </div>
+      </div>
+    );
+  }
+
+  // Pinned to the foot of the lane panel while the page scrolls the list.
+  return (
+    <div
+      data-testid="memory-composer"
+      style={PANEL_SURFACE}
+      className="sticky bottom-[-1px] z-[2] flex flex-col gap-2 rounded-b-[10px] border-t border-[var(--line)] px-4 py-3"
+    >
+      <div className="flex items-baseline gap-2">
+        <span className="text-sm font-medium text-[var(--text-1)]">
+          Add to {LANE_INFO[lane].label}
+        </span>
+        <span className="ml-auto text-xs text-[var(--text-3)]">
+          Saves as {SCOPE_LABELS[writeScope]}
+        </span>
+      </div>
+      <Textarea
+        value={newContent}
+        onChange={(event) => onNewContentChange(event.target.value)}
+        placeholder={`Add ${LANE_INFO[lane].label.toLowerCase()} memory…`}
+        aria-label={`Add to ${LANE_INFO[lane].label}`}
+        rows={2}
+        className="min-h-[52px] resize-none max-lg:min-h-10"
+      />
+      <div className="flex items-center gap-2">
+        <span className="hidden min-w-0 truncate text-xs text-[var(--text-3)] lg:inline">
+          {query ? `Filtered by "${query}"` : LANE_INFO[lane].hint}
+        </span>
+        <Button type="button" size="sm" disabled={creating} onClick={onAdd} className="ml-auto">
+          <Plus aria-hidden="true" />
+          Add
+        </Button>
       </div>
     </div>
   );

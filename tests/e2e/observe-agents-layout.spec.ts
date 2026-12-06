@@ -282,7 +282,16 @@ async function mockAgentsShell(page: Page) {
   await page.route("**/api/memories**", (route) =>
     fulfillJson(route, {
       session: [],
-      semantic: [],
+      semantic: [
+        {
+          id: "memory-1",
+          lane: "semantic",
+          content: "Files stay at or under 500 lines.",
+          metadata: { source: "promotion" },
+          created_at: "2026-11-20T12:00:00.000Z",
+          updated_at: "2026-11-20T12:00:00.000Z",
+        },
+      ],
       episodic: [],
       procedural: [],
       counts: { session: 0, semantic: 2, episodic: 0, procedural: 0 },
@@ -399,10 +408,84 @@ test.describe("Agents on the kit", () => {
     await expect(page).toHaveURL(/\/agents\/context$/);
     await px(page.getByRole("group", { name: "Memory scope" }), "height", 28);
     await px(page.getByLabel("Memory project"), "height", 28);
-    const factsChip = page.getByRole("button", { name: "Facts (2)" });
+    const factsChip = page.getByRole("button", { name: "Facts 2" });
     await px(factsChip, "height", 24);
     await expect(factsChip).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("memories-lane")).toContainText("Facts");
+    const lane = page.getByTestId("memories-lane");
+    await expect(lane).toContainText("Facts");
+    // The lane blurb heads the panel; the composer coaches with its own hint.
+    await expect(
+      lane.getByText(
+        "Stable facts and preferences. Injected into every Control turn."
+      )
+    ).toBeVisible();
+    await expect(
+      lane.getByText(/keep each one to a sentence or two/)
+    ).toBeVisible();
+    // Search runs on Enter: no Search button, and no "stored" total in the lede.
+    await expect(
+      page
+        .getByTestId("agent-memories")
+        .getByRole("button", { name: "Search", exact: true })
+    ).toHaveCount(0);
+    await expect(page.getByText(/stored/)).toHaveCount(0);
+    // Hairline rows, not boxed cards: the row has no ring of its own.
+    const memoryRow = lane.getByTestId("memory-card");
+    await expect(memoryRow).toHaveCSS("box-shadow", "none");
+    await expect(memoryRow).toHaveCSS("border-top-width", "0px");
+    await expect(
+      memoryRow.getByRole("button", { name: "Delete memory" })
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Prune" })).toBeVisible();
+    await expect(page.getByTestId("memory-composer")).toHaveCSS(
+      "position",
+      "sticky"
+    );
+  });
+
+  test("phone memories: toolbar wraps, search takes its row, maintenance follows the lane", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockAgentsShell(page);
+    await page.goto(scopedPath("agents/context"));
+    const scope = await page
+      .getByRole("group", { name: "Memory scope" })
+      .boundingBox();
+    const project = await page.getByLabel("Memory project").boundingBox();
+    const search = await page
+      .getByRole("searchbox", { name: "Search memories" })
+      .locator("..")
+      .boundingBox();
+    // Scope and project share the first row; the search sits under them, full width.
+    expect(Math.abs((scope?.y ?? 0) - (project?.y ?? 0))).toBeLessThan(4);
+    expect(search?.y ?? 0).toBeGreaterThan((scope?.y ?? 0) + 20);
+    expect(search?.width).toBe(390 - 32);
+    await expect(
+      page.getByRole("button", { name: "Procedures 0" })
+    ).toBeVisible();
+    await expect(
+      page.locator(".app-page-head").getByRole("button", { name: "Prune" })
+    ).toHaveCount(0);
+    await expect(
+      page
+        .getByTestId("memories-maintenance")
+        .getByRole("button", { name: "Prune" })
+    ).toBeVisible();
+    // The pinned composer is opaque, so rows scrolling under it stay hidden.
+    const composer = page.getByTestId("memory-composer");
+    await expect(composer).toBeVisible();
+    await expect(composer).not.toHaveCSS("background-image", "none");
+    // The project select's chevron stays inside its control.
+    const select = await page.getByLabel("Memory project").boundingBox();
+    const chevron = await page
+      .getByLabel("Memory project")
+      .locator("xpath=following-sibling::*[1]")
+      .boundingBox();
+    expect((chevron?.x ?? 0) + (chevron?.width ?? 0)).toBeLessThanOrEqual(
+      (select?.x ?? 0) + (select?.width ?? 0)
+    );
+    expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 
   test("phone rules: the list stacks over the editor and nothing widens the page", async ({

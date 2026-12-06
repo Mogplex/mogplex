@@ -123,10 +123,6 @@ export function isCurrentProject(
   return Boolean(repoId && projectFilter === repoId);
 }
 
-export function formatMemoryDate(value: string) {
-  return new Date(value).toLocaleString();
-}
-
 export function scopeForWrites(
   scope: MemoryResourceScope
 ): Exclude<MemoryResourceScope, "all"> {

@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import type { Memory, MemoryLane } from "./context-section-types";
 import { LANE_INFO } from "./context-section-types";
 import { MemoryCard } from "./memory-card";
@@ -51,17 +50,17 @@ export function MemoryList({
 }: MemoryListProps) {
   return (
     <div className="flex-1 overflow-auto">
-      <div className={cn("space-y-2", compact ? "p-2" : "p-3")}>
+      <div className="divide-y divide-[var(--line)] py-1">
         {loading && (
-          <SkeletonList label="Loading memories" rowClassName="h-20 rounded-lg" />
+          <SkeletonList label="Loading memories" className={compact ? "p-2" : "p-3"} rowClassName="h-14 rounded-lg" />
         )}
         {memoriesError && (
-          <div className="text-destructive text-[11px]">
+          <div className="px-4 py-3 text-xs text-[var(--bad)]">
             {memoriesError.message}
           </div>
         )}
         {!loading && !memoriesError && memories.length === 0 && (
-          <div className="text-muted-foreground flex min-h-28 items-center justify-center px-4 text-center text-[11px]">
+          <div className="flex min-h-28 items-center justify-center px-4 text-center text-xs text-[var(--text-3)]">
             No {LANE_INFO[lane].label.toLowerCase()} memories match these
             filters.
           </div>
