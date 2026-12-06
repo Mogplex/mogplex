@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isRosterSort, sortRosterAgents } from "./roster-sort";
+import {
+  builtInCategoryRank,
+  isRosterSort,
+  sortRosterAgents,
+} from "./roster-sort";
 
 const agents = [
   { id: "a", name: "Charlie" },
@@ -12,6 +16,14 @@ const usage = {
   c: { automations: [], runs: 1, lastRunAt: "2026-12-05T12:00:00Z" },
   d: { automations: [], runs: 0, lastRunAt: null },
 };
+
+describe("builtInCategoryRank", () => {
+  it("should put PR review first and unknown categories after every built-in", () => {
+    expect(builtInCategoryRank("code-review")).toBe(0);
+    expect(builtInCategoryRank("seo")).toBe(8);
+    expect(builtInCategoryRank("my-team")).toBe(9);
+  });
+});
 
 describe("sortRosterAgents", () => {
   it("should put the most recent run first and never-run agents last in their order", () => {

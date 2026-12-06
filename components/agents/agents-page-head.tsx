@@ -47,9 +47,12 @@ function useSectionCounts(): Partial<Record<SectionId, number>> {
 export function AgentsPageHead({
   actions,
   keepActions,
+  phoneAction,
 }: {
   actions?: ReactNode
   keepActions?: boolean
+  /** The section's primary action for the phone chrome; memoize it. */
+  phoneAction?: ReactNode
 }) {
   const { scope } = useParams<{ scope: string }>()
   const counts = useSectionCounts()
@@ -59,6 +62,7 @@ export function AgentsPageHead({
       description="Manage your agent roster, skills, rules, and memories."
       actions={actions}
       keepActions={keepActions}
+      phoneAction={phoneAction}
     >
       <SubNav
         label="Agents sections"

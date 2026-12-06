@@ -6,6 +6,7 @@ import { toast } from "@/hooks/use-toast"
 import { SkeletonList } from "@/components/skeleton-list"
 import { Page as PageIcon, Plus } from "iconoir-react"
 import { useAgents } from "@/hooks/use-agents"
+import { useIsCompactShell } from "@/hooks/use-mobile"
 import { ruleExcerpt, ruleUsageCounts } from "@/lib/agents/rule-text"
 import { RULE_EDITOR_HEADING_ID, RuleEditor, type RuleFile, useConfirmRuleDelete } from "./rule-editor"
 import { AgentsPageHead } from "@/components/agents/agents-page-head"
@@ -25,8 +26,14 @@ interface Props {
 }
 
 const NEW_RULE_BUTTON_ID = "new-rule-button"
+const NEW_RULE_PHONE_BUTTON_ID = "new-rule-phone-button"
 
-const fetcher = (url: string) => fetch(url).then(res => res.ok ? res.json() : [])
+// Throws on failure so the subnav count hides instead of reading 0.
+const fetcher = async (url: string) => {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error("Failed to load rules")
+  return res.json()
+}
 
 export function RulesSection({ compact }: Props) {
   const { data: files = [], mutate, isLoading } = useSWR<FileItem[]>("/api/rules?table=agent_rules", fetcher)
@@ -35,6 +42,17 @@ export function RulesSection({ compact }: Props) {
   const { agents } = useAgents()
   const usage = useMemo(() => ruleUsageCounts(agents), [agents])
   const confirmDelete = useConfirmRuleDelete()
+  // The phone chrome's action; memoized per the shell chrome contract.
+  const newRuleAction = useMemo(
+    () => (
+      <Button type="button" size="sm" id={NEW_RULE_PHONE_BUTTON_ID} onClick={() => setShowNew(true)}>
+        <Plus aria-hidden="true" />
+        New rule
+      </Button>
+    ),
+    []
+  )
+  const phone = useIsCompactShell()
   const [editing, setEditing] = useState(false)
   const [content, setContent] = useState("")
   const [newName, setNewName] = useState("")
@@ -68,7 +86,8 @@ export function RulesSection({ compact }: Props) {
     if (!window.matchMedia("(width < 64rem)").matches) return
     requestAnimationFrame(() => document.getElementById(RULE_EDITOR_HEADING_ID)?.focus())
   }
-  // One create at a time: Enter twice, or Enter then Create, must not add the rule twice.
+  // One create at a time: the form locks while a create is in flight, and the
+  // ref guards the gap before that state renders.
   const creatingRef = useRef(false)
   const [creating, setCreating] = useState(false)
   const createFile = async () => {
@@ -84,7 +103,12 @@ export function RulesSection({ compact }: Props) {
       setNewName("")
       setShowNew(false)
       await mutate()
-      if (created && typeof created === "object" && "id" in created && typeof created.id === "string") choose(created.id)
+      if (created && typeof created === "object" && "id" in created && typeof created.id === "string") {
+        // The form that held focus is gone; take it to the new rule's editor
+        // on every viewport.
+        setChosenId(created.id)
+        requestAnimationFrame(() => document.getElementById(RULE_EDITOR_HEADING_ID)?.focus())
+      }
     } catch (error) {
       toast({ title: "Cannot create rule", description: error instanceof Error ? error.message : "Action failed", variant: "destructive" })
     } finally {
@@ -172,7 +196,7 @@ export function RulesSection({ compact }: Props) {
   return (
     <Page data-testid="agent-rules">
       <AgentsPageHead
-        keepActions
+        phoneAction={newRuleAction}
         actions={
           <Button type="button" id={NEW_RULE_BUTTON_ID} onClick={() => setShowNew(true)}>
             <Plus aria-hidden="true" />
@@ -221,7 +245,7 @@ export function RulesSection({ compact }: Props) {
                   tall
                   role="button"
                   tabIndex={0}
-                  aria-current={shown?.id === f.id ? "true" : undefined}
+                  aria-current={(phone ? chosen : shown)?.id === f.id ? "true" : undefined}
                   className={cn(
                     "cursor-pointer",
                     shown?.id === f.id && "lg:bg-[var(--wash)] lg:shadow-[inset_0_0_0_1px_var(--line)]",
@@ -248,13 +272,13 @@ export function RulesSection({ compact }: Props) {
               onDeleted={async (id) => {
                 const index = files.findIndex(f => f.id === id)
                 const next = files[index + 1] ?? files[index - 1]
-                if (chosenId === id) setChosenId(null)
+                // Desktop reopens on the adjacent rule; a phone returns to the list.
+                if (chosenId === id || !phone) setChosenId(phone ? null : (next?.id ?? null))
                 await mutate()
                 // Keep the keyboard's place: the next rule (its row on a
                 // phone, the reopened editor on desktop), or New rule when none is left.
                 requestAnimationFrame(() => {
-                  const phone = window.matchMedia("(width < 64rem)").matches
-                  const target = !next ? NEW_RULE_BUTTON_ID : phone ? `rule-row-${next.id}` : RULE_EDITOR_HEADING_ID
+                  const target = !next ? (phone ? NEW_RULE_PHONE_BUTTON_ID : NEW_RULE_BUTTON_ID) : phone ? `rule-row-${next.id}` : RULE_EDITOR_HEADING_ID
                   document.getElementById(target)?.focus()
                 })
               }}

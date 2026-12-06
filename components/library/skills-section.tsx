@@ -25,7 +25,12 @@ interface Props {
   compact?: boolean;
 }
 
-const skillsFetcher = (url: string) => fetch(url).then(res => res.ok ? res.json() : []);
+// Throws on failure so the subnav count hides instead of reading 0.
+const skillsFetcher = async (url: string) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to load skills");
+  return res.json();
+};
 
 const SEARCH_PLACEHOLDER: Record<TabType, string> = {
   browse: "Search skills.sh…",
@@ -55,7 +60,19 @@ export function SkillsSection({ compact }: Props) {
   const { data: allSkills = [], mutate: mutateAllSkills, isLoading: allSkillsLoading } = useSWR<Skill[]>("/api/skills", skillsFetcher);
   // Best effort: built from the same /api/skills list as the Installed tab, so
   // it is empty until that loads and sees only the newest 200 skills. Names
-  // and registry tags both count (lib/skills-registry/installed.ts).
+  // and registry tags both count (lib/skills-registry/installed.ts); an
+  // untagged install whose SKILL.md name differs from the listing still reads
+  // Install.
+  // The phone chrome's action; memoized per the shell chrome contract.
+  const newSkillAction = useMemo(
+    () => (
+      <Button type="button" size="sm" onClick={() => setCreating(true)}>
+        <Plus aria-hidden="true" />
+        New skill
+      </Button>
+    ),
+    []
+  );
   const installedNames = useMemo(() => installedSkillNames(allSkills), [allSkills]);
   const installedLabel = allSkillsLoading ? "Installed" : `Installed (${allSkills.length})`;
 
@@ -269,7 +286,7 @@ export function SkillsSection({ compact }: Props) {
   return (
     <Page data-testid="agent-skills">
       <AgentsPageHead
-        keepActions
+        phoneAction={newSkillAction}
         actions={
           <Button type="button" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" />

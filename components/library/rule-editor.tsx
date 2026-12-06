@@ -110,13 +110,14 @@ export function RuleEditor({
       <div className="flex flex-1 flex-col gap-3.5 p-4">
         <p className="app-meta lg:hidden">{ruleUsageLabel(usedBy)}</p>
         <Field label="Title">
-          <Input value={name} onChange={(event) => setName(event.target.value)} className="font-mono" spellCheck={false} />
+          <Input value={name} onChange={(event) => setName(event.target.value)} className="font-mono" spellCheck={false} disabled={busy} />
         </Field>
         <Field label="Body" help="Markdown. Inlined as written; keep it short enough to read every run.">
           <Textarea
             value={content}
             onChange={(event) => setContent(event.target.value)}
             spellCheck={false}
+            disabled={busy}
             className="min-h-[360px] font-mono text-xs leading-[1.6]"
           />
         </Field>

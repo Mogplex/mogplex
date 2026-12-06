@@ -112,6 +112,18 @@ export default function AgentRosterPage() {
     activeTeamId,
   });
 
+  // The phone chrome's action; memoized per the shell chrome contract.
+  const { createBlank } = editor;
+  const newAgentAction = useMemo(
+    () => (
+      <Button type="button" size="sm" onClick={createBlank}>
+        <Plus aria-hidden="true" />
+        New agent
+      </Button>
+    ),
+    [createBlank]
+  );
+
   const categoryEditor = useCategoryEditor({
     mutate,
     mutateCategories,
@@ -139,7 +151,7 @@ export default function AgentRosterPage() {
   return (
     <Page data-testid="agent-roster">
       <AgentsPageHead
-        keepActions
+        phoneAction={newAgentAction}
         actions={
           <>
             <Button

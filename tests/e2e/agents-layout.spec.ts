@@ -209,7 +209,7 @@ test.describe("Agents on the kit", () => {
     );
   });
 
-  test("1200 and 390: the card grid goes two-up, then one-up with the head action kept", async ({
+  test("1200 and 390: the card grid goes two-up, then one-up with New agent in the phone chrome", async ({
     page,
   }) => {
     await mockAgentsShell(page);
@@ -226,7 +226,19 @@ test.describe("Agents on the kit", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator(".app-chrome-title")).toHaveText("Agents");
     expect(await gridColumns(grid)).toBe(1);
-    await expect(page.getByRole("button", { name: "New agent" })).toBeVisible();
+    // New agent moves from the page head to the phone chrome, in place of the avatar.
+    const chromeAction = page.locator(".app-chrome-action");
+    await expect(
+      chromeAction.getByRole("button", { name: "New agent" })
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "New agent" })).toHaveCount(
+      1
+    );
+    await px(
+      chromeAction.getByRole("button", { name: "New agent" }),
+      "height",
+      28
+    );
     // The section tabs scroll sideways instead of widening the page.
     await expect(page.getByTestId("subnav-memories")).toBeVisible();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
@@ -379,6 +391,11 @@ test.describe("Agents on the kit", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mockAgentsShell(page);
     await page.goto(scopedPath("agents/skills"));
+    await expect(
+      page
+        .locator(".app-chrome-action")
+        .getByRole("button", { name: "New skill", exact: true })
+    ).toBeVisible();
     const sources = page.getByRole("tablist", { name: "Skill source" });
     await px(sources, "width", 390 - 32);
     const search = page.getByRole("searchbox", { name: "Search skills" });
@@ -454,7 +471,9 @@ test.describe("Agents on the kit", () => {
     await page.goto(scopedPath("agents/rules"));
     expect(await gridColumns(page.getByTestId("rules-layout"))).toBe(1);
     await expect(
-      page.getByRole("button", { name: "New rule", exact: true })
+      page
+        .locator(".app-chrome-action")
+        .getByRole("button", { name: "New rule", exact: true })
     ).toBeVisible();
     await expect(page.getByTestId("rule-editor")).toBeHidden();
     const ruleRow = page
