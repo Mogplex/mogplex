@@ -7,10 +7,11 @@ import { Chip } from "@/components/kit/controls"
 import { EmptyState } from "@/components/kit/empty-state"
 import { PageHead } from "@/components/kit/page-head"
 import { SettingsAvatar, SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
-import { StatusDot } from "@/components/kit/status-dot"
+import { SettingsStatus } from "@/components/settings/settings-status"
 import { Button } from "@/components/ui/button"
 import { formatTeamRole } from "@/lib/team-role-label"
 import { scopedHref } from "@/lib/scoped-href"
+import { scopeInitial } from "@/lib/scope-initials"
 import { SkeletonList } from "@/components/skeleton-list"
 
 /** Hoisted so the phone chrome store keeps one element (hooks/use-shell-chrome.ts). */
@@ -42,7 +43,7 @@ export function TeamsListSection() {
       />
       <SettingsSection title="Your teams" count={teams.length > 0 ? teams.length : undefined}>
         {error && (
-          <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>Unable to load teams.</SettingsNote>
+          <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />}>Unable to load teams.</SettingsNote>
         )}
 
         {!error && isLoading && teams.length === 0 && (
@@ -66,7 +67,7 @@ export function TeamsListSection() {
                 <SettingsRow
                   href={scopedHref(team.slug, "/settings/members")}
                   nowrap
-                  lead={<SettingsAvatar name={team.name} src={team.iconUrl} />}
+                  lead={<SettingsAvatar name={team.name} src={team.iconUrl} icon={scopeInitial(team.name)} />}
                   label={team.name}
                   description={`/${team.slug}`}
                   end={

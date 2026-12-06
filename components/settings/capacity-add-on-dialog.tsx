@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "iconoir-react";
 import { fetchWithActiveTeam } from "@/components/active-scope-provider";
 import { SettingsDl, SettingsDlItem, SettingsNote } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -193,7 +193,7 @@ export function CapacityAddOnDialog({
               </span>
             </div>
             {!allowIncrease ? (
-              <SettingsNote lead={<StatusDot tone="neutral" />}>
+              <SettingsNote lead={<SettingsStatus tone="neutral" />}>
                 Extra parallel agent runs are not available for this account. You
                 can keep or reduce your current quantity.
               </SettingsNote>
@@ -227,7 +227,7 @@ export function CapacityAddOnDialog({
         )}
 
         {error ? (
-          <SettingsNote tone="bad" role="alert" lead={<StatusDot tone="bad" />}>
+          <SettingsNote tone="bad" role="alert" lead={<SettingsStatus tone="bad" />}>
             {error}
           </SettingsNote>
         ) : null}

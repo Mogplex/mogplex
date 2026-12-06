@@ -47,9 +47,10 @@ test("personal scope shows no team in the top bar, and Teams lists teams as link
     "https://example.com/gamma.png"
   );
   await expect(gamma).toContainText("Owner");
+  // Team tiles show one letter, as the board draws them.
   await expect(
-    teams.getByRole("link", { name: /Acme Operations/ })
-  ).toContainText("AO");
+    teams.getByRole("link", { name: /Acme Operations/ }).locator(".app-set-av")
+  ).toHaveText("A");
   // Member management lives on the team's own Settings, not nested here.
   await expect(page.getByPlaceholder("teammate@example.com")).toHaveCount(0);
   await expect(page.getByTestId("top-bar-active-team")).toHaveCount(0);

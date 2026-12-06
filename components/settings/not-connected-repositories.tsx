@@ -1,7 +1,7 @@
 "use client";
 
 import { SettingsCard, SettingsRow, SettingsSection } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import type { NotConnectedReason } from "@/lib/settings/repository-filter";
 import type { Repo } from "@/lib/types";
 import { ConfirmRemoveButton } from "./repository-row";
@@ -42,7 +42,7 @@ export function NotConnectedRepositories({
         <SettingsRow
           top
           stack
-          lead={<StatusDot tone="warn" />}
+          lead={<SettingsStatus tone="warn" />}
           label={`${count} ${noun(count)} not connected`}
           description="An older GitHub sign-in imported these, and the Mogplex GitHub App doesn't cover them, so PR reviews and automations never run there and they don't appear anywhere else in Mogplex."
           end={

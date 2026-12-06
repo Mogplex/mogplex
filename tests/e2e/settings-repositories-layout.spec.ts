@@ -94,6 +94,25 @@ test.describe("Repositories on desktop", () => {
     await expect(acme.getByRole("button", { name: /^Show / })).toHaveCount(0);
   });
 
+  test("the removed toggle reads Show removed when the owner filter leaves nothing removed", async ({
+    page,
+  }) => {
+    await dashboard(page);
+    await page.getByRole("button", { name: "Show removed (1)" }).click();
+    await expect(
+      page.getByRole("button", { name: "Hide removed" })
+    ).toHaveAttribute("aria-pressed", "true");
+    await page.getByLabel("Owner", { exact: true }).selectOption("team");
+    const toggle = page.getByRole("button", { name: "Show removed (0)" });
+    await expect(toggle).toBeDisabled();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    // The choice returns with an owner that has removed repositories.
+    await page.getByLabel("Owner", { exact: true }).selectOption("alex");
+    await expect(
+      page.getByRole("button", { name: "Hide removed" })
+    ).toBeVisible();
+  });
+
   test("the not-connected card leads with its count and a neutral Remove all", async ({
     page,
   }) => {
@@ -105,7 +124,25 @@ test.describe("Repositories on desktop", () => {
       name: "Remove all not-connected repositories",
     });
     await expect(removeAll).toBeVisible();
-    expect(await color(removeAll)).not.toBe("rgb(235, 87, 87)");
+    // Neutral secondary, not destructive: the same colour as the page's
+    // other secondary button (the phone Sync GitHub, hidden at this width),
+    // and not the danger colour.
+    const [secondary, danger] = await page.evaluate(() => {
+      const phoneSync = [...document.querySelectorAll("button")].find(
+        (button) =>
+          button.textContent?.includes("Sync GitHub") &&
+          button.className.includes("lg:hidden")
+      );
+      const probe = document.createElement("span");
+      probe.style.color = "var(--bad)";
+      document.body.append(probe);
+      const bad = getComputedStyle(probe).color;
+      probe.remove();
+      return [phoneSync ? getComputedStyle(phoneSync).color : "", bad];
+    });
+    expect(secondary).not.toBe("");
+    expect(await color(removeAll)).toBe(secondary);
+    expect(await color(removeAll)).not.toBe(danger);
     await expect(
       notice.getByRole("listitem").filter({ hasText: "skhard99/docs" })
     ).toHaveText("skhard99/docs · GitHub App not installed for this owner");
@@ -154,5 +191,24 @@ test.describe("Repositories on a phone", () => {
         document.documentElement.clientWidth
     );
     expect(overflow).toBe(false);
+
+    // Picking an owner adds "Remove all from <owner>" to the line; the
+    // select keeps room for the owner's name and its chevron.
+    const ownerSelect = page.getByLabel("Owner", { exact: true });
+    await ownerSelect.selectOption("acme");
+    await expect(
+      page.getByRole("button", { name: "Remove all from acme" })
+    ).toBeVisible();
+    const fits = await ownerSelect.evaluate((el) => {
+      const select = el as HTMLSelectElement;
+      const style = getComputedStyle(select);
+      const context = document.createElement("canvas").getContext("2d")!;
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const text = context.measureText(select.selectedOptions[0].text).width;
+      const padding =
+        parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      return select.clientWidth >= Math.ceil(text + padding);
+    });
+    expect(fits).toBe(true);
   });
 });

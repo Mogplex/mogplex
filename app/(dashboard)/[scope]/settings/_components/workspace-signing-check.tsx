@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { isCurrentControlSandbox } from "@/lib/control/sandbox-presentation"
 import { Button } from "@/components/ui/button"
 import { SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
-import { StatusDot } from "@/components/kit/status-dot"
+import { SettingsStatus } from "@/components/settings/settings-status"
 import { fetchJsonObject } from "@/lib/client-fetch"
 import { getActiveTeamRequestHeaders } from "@/lib/active-team-request"
 import type { SandboxListRecord } from "@/lib/sandbox/collection/_lib/types"
@@ -103,7 +103,7 @@ export function WorkspaceSigningCheck({ fingerprint }: { fingerprint: string | n
     >
       <SettingsCard>
         <SettingsRow
-          lead={<StatusDot tone={verified ? "ok" : "empty"} />}
+          lead={<SettingsStatus tone={verified ? "ok" : "empty"} />}
           label={verified ? "Verified in the selected sandbox" : "Not verified in a sandbox"}
           description={verified ? "The selected sandbox signed a test commit with the saved key." : "Pick a sandbox and run a test commit to confirm signing works there."}
           end={!choosing ? <Button variant="secondary" size="sm" onClick={() => setChoosing(true)}>Verify signing</Button> : undefined}
@@ -121,7 +121,7 @@ export function WorkspaceSigningCheck({ fingerprint }: { fingerprint: string | n
                 <Button variant="secondary" size="sm" disabled={!selectedSandbox || busy} onClick={() => void verify()}>{busy ? "Verifying…" : "Verify selected sandbox"}</Button>
               </div>
             </>}
-          {visibleResult && <SettingsNote role="status" lead={<StatusDot tone={verified ? "ok" : "warn"} />}>{visibleResult.message}{visibleResult.checkedAt && <span className="app-set-row-desc mt-1 block">Checked {new Date(visibleResult.checkedAt).toLocaleString()}. Recheck after changing sandbox settings.</span>}</SettingsNote>}
+          {visibleResult && <SettingsNote role="status" lead={<SettingsStatus tone={verified ? "ok" : "warn"} />}>{visibleResult.message}{visibleResult.checkedAt && <span className="app-set-row-desc mt-1 block">Checked {new Date(visibleResult.checkedAt).toLocaleString()}. Recheck after changing sandbox settings.</span>}</SettingsNote>}
           {error && selectedSandbox && <p role="alert" className="m-0 text-sm text-destructive">{error}</p>}
         </div>}
       </SettingsCard>

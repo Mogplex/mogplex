@@ -7,7 +7,7 @@ import { useActionDialog } from "@/components/action-dialog-provider"
 import { Field } from "@/components/kit/controls"
 import { PageHead } from "@/components/kit/page-head"
 import { SettingsCard, SettingsForm, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
-import { StatusDot } from "@/components/kit/status-dot"
+import { SettingsStatus } from "@/components/settings/settings-status"
 import { Button } from "@/components/ui/button"
 import { fetchJsonObject } from "@/lib/client-fetch"
 import { PROVIDER_META, type VerifyResult } from "./settings-types"
@@ -140,7 +140,7 @@ export function ApiKeysSection({ platformAiEnabled }: { platformAiEnabled: boole
         meta={`${configuredCount} of ${PROVIDERS.length} set`}
       >
         {platformAiEnabled === false && (
-          <SettingsNote lead={<StatusDot tone="info" />}>
+          <SettingsNote lead={<SettingsStatus tone="info" />}>
             Platform AI is not enabled for this account. Add your own AI Gateway, OpenAI, Anthropic, or OpenRouter key to use reviews, edits, and CLI harnesses.
           </SettingsNote>
         )}
@@ -148,7 +148,7 @@ export function ApiKeysSection({ platformAiEnabled }: { platformAiEnabled: boole
           <SettingsNote
             tone="bad"
             role="alert"
-            lead={<StatusDot tone="bad" />}
+            lead={<SettingsStatus tone="bad" />}
             actions={<Button type="button" variant="ghost" size="sm" onClick={() => setKeyError(null)}>Dismiss</Button>}
           >
             {keyError}
@@ -165,7 +165,7 @@ export function ApiKeysSection({ platformAiEnabled }: { platformAiEnabled: boole
               <Fragment key={provider}>
                 <SettingsRow
                   stack
-                  lead={<StatusDot tone={isConfigured ? "ok" : "empty"} />}
+                  lead={<SettingsStatus tone={isConfigured ? "ok" : "empty"} />}
                   label={meta.label}
                   description={
                     isConfigured
@@ -221,7 +221,7 @@ export function ApiKeysSection({ platformAiEnabled }: { platformAiEnabled: boole
                   <div className="app-set-attach">
                     <SettingsNote
                       role="status"
-                      lead={<StatusDot tone={result.key_valid ? "ok" : result.key_valid === false ? "bad" : "neutral"} />}
+                      lead={<SettingsStatus tone={result.key_valid ? "ok" : result.key_valid === false ? "bad" : "neutral"} />}
                       actions={<Button type="button" variant="ghost" size="sm" onClick={() => dismissVerifyResult(provider)}>Dismiss</Button>}
                     >
                       <b>API key {verifySummary(result).state}.</b>

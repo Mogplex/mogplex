@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button"
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog"
 import { PageHead } from "@/components/kit/page-head"
 import { SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
-import { StatusDot, type StatusTone } from "@/components/kit/status-dot"
+import type { StatusTone } from "@/components/kit/status-dot"
+import { SettingsStatus } from "@/components/settings/settings-status"
 import { WorkspaceSigningCheck } from "./workspace-signing-check"
 
 type CommitSigningStatus = {
@@ -131,7 +132,7 @@ export function CommitSigningSection() {
           <SettingsNote
             role={loadError ? "alert" : "status"}
             tone={loadError ? "bad" : "neutral"}
-            lead={<StatusDot tone={loadError ? "bad" : "neutral"} />}
+            lead={<SettingsStatus tone={loadError ? "bad" : "neutral"} />}
             actions={loadError ? <Button variant="secondary" size="sm" onClick={() => void mutate()}>Try again</Button> : undefined}
           >
             {loadError
@@ -158,7 +159,7 @@ export function CommitSigningSection() {
         <SettingsNote
           role="alert"
           tone="bad"
-          lead={<StatusDot tone="bad" />}
+          lead={<SettingsStatus tone="bad" />}
           className="mt-4"
           actions={<Button type="button" variant="ghost" size="sm" onClick={() => setError(null)}>Dismiss</Button>}
         >
@@ -166,7 +167,7 @@ export function CommitSigningSection() {
         </SettingsNote>
       )}
       {notice && (
-        <SettingsNote lead={<StatusDot tone="info" />} className="mt-4">
+        <SettingsNote lead={<SettingsStatus tone="info" />} className="mt-4">
           {notice}
         </SettingsNote>
       )}
@@ -201,7 +202,7 @@ export function CommitSigningSection() {
           >
             <SettingsCard>
               <SettingsRow
-                lead={<StatusDot tone="ok" />}
+                lead={<SettingsStatus tone="ok" />}
                 label="Signing key saved"
                 description={`Fingerprint ${data?.fingerprint}`}
                 end={
@@ -228,7 +229,7 @@ export function CommitSigningSection() {
               <SettingsRow
                 stack
                 top
-                lead={<StatusDot tone={registrationTone} />}
+                lead={<SettingsStatus tone={registrationTone} />}
                 label={<span role="status">{registrationPending ? "Checking GitHub registration…" : githubNotConnected ? "Connect GitHub to check registration" : registrationUnavailable ? "GitHub registration could not be checked" : data.registered ? "Registered with GitHub" : "Not registered with GitHub"}</span>}
                 description={registrationPending ? "Your signing key is saved. Checking whether GitHub trusts this public key." : githubNotConnected ? "Connect your GitHub account in Settings → Account, then check again. Your signing key is saved." : registrationUnavailable ? "Your signing key is saved. Check again to confirm whether GitHub trusts it." : data.registered ? "This public key is on your GitHub account as a signing key. A Verified badge also requires a matching commit email." : "Add this public key as a Signing Key on GitHub, then check its registration here."}
                 end={
@@ -262,7 +263,7 @@ export function CommitSigningSection() {
           <SettingsCard>
             <SettingsRow
               stack
-              lead={<StatusDot tone="empty" />}
+              lead={<SettingsStatus tone="empty" />}
               label="No signing key yet"
               description="Commits Mogplex makes stay unsigned until a key is saved."
               end={

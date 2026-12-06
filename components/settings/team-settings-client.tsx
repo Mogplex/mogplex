@@ -9,7 +9,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { DecisionChecksSection } from "@/components/settings/decision-checks-section";
 import { TeamApiKeyAccessSection } from "@/components/settings/team-api-key-access-section";
 import { Button } from "@/components/ui/button";
@@ -108,7 +108,7 @@ export function TeamSettingsClient({
       />
 
       {status && (
-        <SettingsNote role="status" lead={<StatusDot tone="info" />} className="mt-4">
+        <SettingsNote role="status" lead={<SettingsStatus tone="info" />} className="mt-4">
           {status}
         </SettingsNote>
       )}
@@ -244,7 +244,7 @@ export function TeamSettingsClient({
             members={membersData?.members ?? []}
           />
         ) : (
-          <SettingsNote role="status" lead={<StatusDot tone="neutral" />} className="mt-7">
+          <SettingsNote role="status" lead={<SettingsStatus tone="neutral" />} className="mt-7">
             {membersError
               ? "Unable to load team permissions."
               : membersData

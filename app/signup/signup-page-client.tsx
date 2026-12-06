@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { CheckCircle } from "iconoir-react";
+import { Check } from "iconoir-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AuthNote } from "@/components/auth/auth-field";
@@ -40,7 +40,7 @@ function SignupContent() {
       notice={
         summary ? (
           <AuthNote
-            icon={<CheckCircle aria-hidden width={16} height={16} />}
+            icon={<Check aria-hidden width={16} height={16} />}
             testId="plan-chip"
           >
             <b>{summary.name}</b>: {summary.monthlyPrice}/month,{" "}

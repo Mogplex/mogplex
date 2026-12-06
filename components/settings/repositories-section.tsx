@@ -8,7 +8,7 @@ import { SearchField, SelectField, Toolbar } from "@/components/kit/controls";
 import { EmptyState } from "@/components/kit/empty-state";
 import { PageHead } from "@/components/kit/page-head";
 import { SettingsCard, SettingsNote, SettingsSection } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import {
   ProjectSettingsDrawer,
@@ -122,6 +122,9 @@ export function RepositoriesSection() {
     />
   );
   const { githubSetup } = admin;
+  // The toggle keeps its state across filters; it only reads as on while
+  // the filters leave something removed to show.
+  const showingRemoved = showRemoved && removed.length > 0;
   /**
    * Sync GitHub (or the GitHub App setup step when sync is not possible yet):
    * a primary pill in the page head on desktop, a full-width 40px secondary
@@ -231,22 +234,22 @@ export function RepositoriesSection() {
           variant="ghost"
           size="sm"
           className="set-repos-removed-toggle"
-          aria-pressed={showRemoved}
+          aria-pressed={showingRemoved}
           disabled={removed.length === 0}
           onClick={() => setShowRemoved((current) => !current)}
         >
-          {showRemoved ? "Hide removed" : `Show removed (${removed.length})`}
+          {showingRemoved ? "Hide removed" : `Show removed (${removed.length})`}
         </Button>
         {syncAction("phone")}
       </Toolbar>
       {admin.syncError ? (
-        <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />}>
+        <SettingsNote role="alert" tone="bad" lead={<SettingsStatus tone="bad" />}>
           {admin.syncError}
         </SettingsNote>
       ) : null}
 
       {admin.loadError ? (
-        <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />} className="mt-4">
+        <SettingsNote role="alert" tone="bad" lead={<SettingsStatus tone="bad" />} className="mt-4">
           {admin.loadError}
         </SettingsNote>
       ) : admin.isLoading ? (
@@ -306,7 +309,7 @@ export function RepositoriesSection() {
         />
       ) : null}
 
-      {showRemoved && removed.length > 0 ? (
+      {showingRemoved ? (
         <SettingsSection
           title="Removed repositories"
           count={removed.length}

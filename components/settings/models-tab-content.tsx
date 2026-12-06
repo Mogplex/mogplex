@@ -10,7 +10,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/kit/settings";
-import { StatusDot } from "@/components/kit/status-dot";
+import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 
@@ -104,12 +104,12 @@ export function ModelsTabContent({
       actions={saveButton}
     >
       {modelsError && (
-        <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>
+        <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />}>
           Unable to load model settings.
         </SettingsNote>
       )}
       {!canManageModels && (
-        <SettingsNote lead={<StatusDot tone="neutral" />}>
+        <SettingsNote lead={<SettingsStatus tone="neutral" />}>
           Only owners and admins can change the allowlist.
         </SettingsNote>
       )}

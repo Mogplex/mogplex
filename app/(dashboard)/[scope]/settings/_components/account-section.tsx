@@ -3,9 +3,11 @@
 import { OpenNewWindow } from "iconoir-react"
 import { Chip } from "@/components/kit/controls"
 import { SettingsAvatar, SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
-import { StatusDot, type StatusTone } from "@/components/kit/status-dot"
+import type { StatusTone } from "@/components/kit/status-dot"
+import { SettingsStatus } from "@/components/settings/settings-status"
 import { Button } from "@/components/ui/button"
 import type { GithubAccountRow } from "@/lib/github-account-rows"
+import { scopeInitial } from "@/lib/scope-initials"
 
 type NextStep = {
   title: string
@@ -59,7 +61,7 @@ function GithubAccountItem({
     <SettingsRow
       as="li"
       data-testid="settings-github-account"
-      lead={<SettingsAvatar name={account.login} />}
+      lead={<SettingsAvatar name={account.login} icon={scopeInitial(account.login)} />}
       label={account.login}
       description={`${account.kind}${connectionSummary(connection)}${preview}`}
       end={
@@ -107,7 +109,7 @@ export function AccountSection({
       title="GitHub"
       aside={
         <Chip>
-          <StatusDot tone={statusTone(user)} />
+          <SettingsStatus tone={statusTone(user)} />
           {user?.github_status_label || (isLoading ? "Loading..." : "Required")}
         </Chip>
       }
@@ -157,14 +159,14 @@ export function AccountSection({
       )}
 
       {githubInstallationsLoadError && (
-        <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>
+        <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />}>
           {githubInstallationsLoadError}
         </SettingsNote>
       )}
 
       {nextStep && (
         <SettingsNote
-          lead={<StatusDot tone="info" />}
+          lead={<SettingsStatus tone="info" />}
           actions={
             <Button asChild size="sm">
               <a
