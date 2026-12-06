@@ -1,12 +1,12 @@
 /* The board's project settings tabs: every tab fits one row in the 560px
-   sheet with 6px sides on each pill; on a phone the row is 36px tall under
+   sheet with 5px sides on each pill; on a phone the row is 36px tall under
    a hairline and scrolls. Unlayered to beat the trigger's utilities. */
 .settings-tabs [data-slot="tabs-trigger"] {
-  padding-inline: 6px;
+  padding-inline: 5px;
 }
 
 .settings-tabs [data-slot="tabs-list"] {
-  gap: 4px;
+  gap: 2px;
 }
 
 @media (width <= 1023px) {
