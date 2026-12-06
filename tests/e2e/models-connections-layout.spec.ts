@@ -385,6 +385,11 @@ test.describe("Connections on the kit", () => {
       "height",
       40
     );
+    // The type control spans the form as two equal 24px segments in its
+    // 28px track, as the board draws it.
+    const types = page.getByRole("group", { name: "Connection type" });
+    await px(types, "height", 28);
+    await px(types.getByRole("button").first(), "height", 24);
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
 
     // Preset names never truncate: the add control is a 28px plus.

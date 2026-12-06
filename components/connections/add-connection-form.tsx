@@ -94,7 +94,7 @@ export function AddConnectionForm({
       <div className="flex flex-wrap items-center gap-2">
         <Segmented
           label="Connection type"
-          className="max-lg:w-full max-lg:[&>button]:h-10 max-lg:[&>button]:flex-1 max-lg:[&>button]:justify-center"
+          className="max-lg:w-full max-lg:[&>button]:flex-1 max-lg:[&>button]:justify-center"
           value={newConn.type}
           onChange={nextType => setNewConn((p) => {
             const nextAuthType = nextType === "mcp_server" && p.auth_type === "none"
