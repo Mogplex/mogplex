@@ -15,6 +15,8 @@ import { PROVIDER_META, type VerifyResult } from "./settings-types"
 type ApiKeyEntry = {
   provider: string
   created_at: string
+  /** Prefix and last four (`sk-ant-…4f2a`), never the key. */
+  hint?: string | null
 }
 
 type ApiKeysData = {
@@ -168,9 +170,15 @@ export function ApiKeysSection({ platformAiEnabled }: { platformAiEnabled: boole
                   lead={<SettingsStatus tone={isConfigured ? "ok" : "empty"} />}
                   label={meta.label}
                   description={
-                    isConfigured
-                      ? `${meta.description}${keyEntry ? ` · Added ${formatAdded(keyEntry.created_at)}` : ""}`
-                      : `${meta.description} · Not configured`
+                    isConfigured ? (
+                      <>
+                        {meta.description}
+                        {keyEntry?.hint && <> · <span className="font-mono">{keyEntry.hint}</span></>}
+                        {keyEntry && ` · Added ${formatAdded(keyEntry.created_at)}`}
+                      </>
+                    ) : (
+                      `${meta.description} · Not configured`
+                    )
                   }
                   end={
                     isConfigured ? (

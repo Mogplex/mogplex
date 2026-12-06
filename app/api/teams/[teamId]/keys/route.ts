@@ -2,11 +2,8 @@ import { NextResponse } from "next/server";
 import { requireProfileId } from "@/lib/auth";
 import { loadTeamMembershipAuth } from "@/lib/team-management";
 import { recordTeamAuditEvent } from "@/lib/team-audit";
-import {
-  deleteTeamProviderKey,
-  listTeamProviderKeys,
-  storeTeamProviderKey,
-} from "@/lib/vault";
+import { deleteTeamProviderKey, storeTeamProviderKey } from "@/lib/vault";
+import { createDescribeTeamKeys } from "@/lib/team-provider-key-list";
 
 import {
   teamKeyParamsSchema,
@@ -18,6 +15,7 @@ const defaultDeps = {
   requireProfileId,
   loadTeamMembershipAuth,
   recordTeamAuditEvent,
+  describeTeamKeys: createDescribeTeamKeys(),
 };
 
 export function createTeamProviderKeyHandlers(
@@ -45,7 +43,7 @@ export function createTeamProviderKeyHandlers(
     }
 
     try {
-      const keys = await listTeamProviderKeys(teamId);
+      const keys = await deps.describeTeamKeys(teamId);
       return NextResponse.json({
         keys,
         viewer: { role: auth.role, canManage: auth.canManage },

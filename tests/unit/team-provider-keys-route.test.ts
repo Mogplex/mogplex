@@ -3,6 +3,7 @@ import test, { after, mock } from "node:test";
 import { NextResponse } from "next/server";
 import { createTeamProviderKeyHandlers } from "../../app/api/teams/[teamId]/keys/route";
 import type { TeamRole } from "../../lib/team-capabilities";
+import { createDescribeTeamKeys } from "../../lib/team-provider-key-list";
 import type { RecordTeamAuditEventInput } from "../../lib/team-audit";
 
 const teamId = "00000000-0000-4000-8000-000000000001";
@@ -68,6 +69,10 @@ function fixture(
             ]
       );
     }
+    if (url.pathname === "/rest/v1/rpc/get_team_provider_key") {
+      assert.deepEqual(body, { p_team_id: teamId, p_provider: "openai" });
+      return Response.json("sk-proj-synthetic-test-key-9c1e");
+    }
     assert.ok(
       [
         "/rest/v1/rpc/store_team_provider_key",
@@ -88,6 +93,15 @@ function fixture(
       audits.push(input);
       return { ok: true as const };
     },
+    describeTeamKeys: createDescribeTeamKeys({
+      listUpdaters: async () => [
+        {
+          provider: "openai",
+          updatedAt: "2026-02-01",
+          updatedBy: "Marcus Chen",
+        },
+      ],
+    }),
   };
   return { deps, handlers: createTeamProviderKeyHandlers(deps), calls, audits };
 }
@@ -108,6 +122,9 @@ for (const actor of ["owner", "admin", "developer", "viewer"] as const) {
           provider: "openai",
           created_at: "2026-01-01",
           updated_at: "2026-02-01",
+          // A hint, never the key, and who last saved it.
+          hint: "sk-proj-…9c1e",
+          updated_by: "Marcus Chen",
         },
       ],
       viewer: {
@@ -115,7 +132,7 @@ for (const actor of ["owner", "admin", "developer", "viewer"] as const) {
         canManage: actor === "owner" || actor === "admin",
       },
     });
-    assert.equal(f.calls.length, 1);
+    assert.equal(f.calls.length, 2);
     assert.deepEqual(f.audits, []);
   });
 }

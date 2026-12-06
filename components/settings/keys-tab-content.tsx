@@ -13,13 +13,15 @@ import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
 import type { Provider } from "@/lib/vault";
-import { PROVIDERS } from "./team-settings-types";
+import { PROVIDERS, type TeamKeysResponse } from "./team-settings-types";
 
 type KeysTabContentProps = {
   keysError: Error | undefined;
   canManageKeys: boolean;
   busyKey: string | null;
   configuredProviders: Set<Provider>;
+  /** Saved keys with their hint and last saver, for the row descriptions. */
+  keys?: TeamKeysResponse["keys"];
   keyInputs: Record<string, string>;
   setKeyInputs: (fn: (current: Record<string, string>) => Record<string, string>) => void;
   /** Resolves true when the key was stored. */
@@ -32,6 +34,7 @@ export function KeysTabContent({
   canManageKeys,
   busyKey,
   configuredProviders,
+  keys,
   keyInputs,
   setKeyInputs,
   saveProviderKey,
@@ -67,7 +70,13 @@ export function KeysTabContent({
                 stack
                 lead={<SettingsStatus tone={configured ? "ok" : "empty"} />}
                 label={provider.label}
-                description={configured ? "Set for this team" : "Not set"}
+                description={
+                  configured ? (
+                    <SetKeyDescription saved={keys?.find((key) => key.provider === provider.id)} />
+                  ) : (
+                    "Not set · members' personal keys are used"
+                  )
+                }
                 end={
                   canManageKeys ? (
                     configured ? (
@@ -152,5 +161,27 @@ export function KeysTabContent({
         })}
       </SettingsCard>
     </SettingsSection>
+  );
+}
+
+const formatUpdated = (iso: string) =>
+  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(
+    new Date(iso)
+  );
+
+/** "Set for this team · vck_…71b0 · Updated Nov 30, 2026 by Marcus Chen". */
+function SetKeyDescription({ saved }: { saved?: TeamKeysResponse["keys"][number] }) {
+  return (
+    <>
+      Set for this team
+      {saved?.hint && (
+        <>
+          {" · "}
+          <span className="font-mono">{saved.hint}</span>
+        </>
+      )}
+      {saved?.updated_at &&
+        ` · Updated ${formatUpdated(saved.updated_at)}${saved.updated_by ? ` by ${saved.updated_by}` : ""}`}
+    </>
   );
 }

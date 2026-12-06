@@ -54,7 +54,8 @@ const defaultIsTeamMember: GetScopedProviderKeyDeps["isTeamMember"] = async (
   return Boolean(data);
 };
 
-const defaultGetTeamProviderKey: GetScopedProviderKeyDeps["getTeamProviderKey"] =
+/** Decrypted team key; callers must confirm team membership first. */
+export const getTeamProviderKey: GetScopedProviderKeyDeps["getTeamProviderKey"] =
   async (teamId, provider) => {
     const { data, error } = await supabaseAdmin.rpc("get_team_provider_key", {
       p_team_id: teamId,
@@ -66,7 +67,7 @@ const defaultGetTeamProviderKey: GetScopedProviderKeyDeps["getTeamProviderKey"] 
 
 const defaultGetScopedProviderKeyDeps: GetScopedProviderKeyDeps = {
   isTeamMember: defaultIsTeamMember,
-  getTeamProviderKey: defaultGetTeamProviderKey,
+  getTeamProviderKey,
   getPersonalProviderKey: getProviderKey,
 };
 

@@ -5,8 +5,10 @@ import { requireUserId } from "@/lib/auth";
 import {
   storeProviderKey,
   deleteProviderKey,
+  getProviderKey,
   listProviderKeys,
 } from "@/lib/vault";
+import { withProviderKeyHints } from "@/lib/provider-key-hints";
 import type { Provider } from "@/lib/vault";
 
 const VALID_PROVIDERS = new Set<Provider>([
@@ -23,6 +25,7 @@ function isValidProvider(p: string): p is Provider {
 type SettingsKeysDeps = {
   requireUserId: typeof requireUserId;
   listProviderKeys: typeof listProviderKeys;
+  getProviderKey: typeof getProviderKey;
   storeProviderKey: typeof storeProviderKey;
   deleteProviderKey: typeof deleteProviderKey;
 };
@@ -30,6 +33,7 @@ type SettingsKeysDeps = {
 const defaultSettingsKeysDeps: SettingsKeysDeps = {
   requireUserId,
   listProviderKeys,
+  getProviderKey,
   storeProviderKey,
   deleteProviderKey,
 };
@@ -47,7 +51,11 @@ export function createSettingsKeysGetHandler(
     if (userId instanceof Response) return userId;
 
     try {
-      const keys = await deps.listProviderKeys(userId);
+      // Each row carries a prefix-and-last-four hint, never the key.
+      const keys = await withProviderKeyHints(
+        await deps.listProviderKeys(userId),
+        (provider) => deps.getProviderKey(userId, provider)
+      );
       return NextResponse.json({ keys });
     } catch (err) {
       const message =

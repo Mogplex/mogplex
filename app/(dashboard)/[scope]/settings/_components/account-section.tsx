@@ -1,6 +1,7 @@
 "use client"
 
-import { OpenNewWindow } from "iconoir-react"
+import type { ComponentProps } from "react"
+import { OpenNewWindow, Plus } from "iconoir-react"
 import { Chip } from "@/components/kit/controls"
 import { SettingsAvatar, SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
 import type { StatusTone } from "@/components/kit/status-dot"
@@ -44,6 +45,33 @@ function statusTone(user: AccountSectionProps["user"]): StatusTone {
   if (user?.github_state === "app_installed_with_synced_repos") return "ok"
   if (user?.github_connected) return "warn"
   return "empty"
+}
+
+/**
+ * "Connect another account": the header action on desktop and the accounts
+ * card's last row on a phone share one link and one tracking source.
+ */
+function AddInstallLink({
+  testId,
+  trackConnectionStart,
+  ...props
+}: Omit<ComponentProps<"a">, "href" | "onClick"> & {
+  testId: string
+  trackConnectionStart: AccountSectionProps["trackConnectionStart"]
+}) {
+  return (
+    <a
+      {...props}
+      href="/api/auth/github"
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => trackConnectionStart("github", "settings_github_add_install")}
+      data-testid={testId}
+    >
+      <Plus aria-hidden className="size-3.5" />
+      Connect another account
+    </a>
+  )
 }
 
 function GithubAccountItem({
@@ -134,16 +162,14 @@ export function AccountSection({
               </Button>
             )}
             {showGithubAddInstallAction && (
-              <Button asChild variant="secondary" size="sm">
-                <a
-                  href="/api/auth/github"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackConnectionStart("github", "settings_github_add_install")}
-                  data-testid="settings-github-add-install"
-                >
-                  Connect another account
-                </a>
+              // On a phone this moves to the last row of the accounts card.
+              <Button
+                asChild
+                variant="secondary"
+                size="sm"
+                className={githubAccounts.length > 0 ? "max-lg:hidden" : undefined}
+              >
+                <AddInstallLink testId="settings-github-add-install" trackConnectionStart={trackConnectionStart} />
               </Button>
             )}
           </>
@@ -155,6 +181,13 @@ export function AccountSection({
           {githubAccounts.map((account) => (
             <GithubAccountItem key={account.key} account={account} trackConnectionStart={trackConnectionStart} />
           ))}
+          {showGithubAddInstallAction && !isLoading && (
+            <li className="app-set-row lg:hidden">
+              <Button asChild variant="secondary" className="h-10 w-full">
+                <AddInstallLink testId="settings-github-add-install-row" trackConnectionStart={trackConnectionStart} />
+              </Button>
+            </li>
+          )}
         </SettingsCard>
       )}
 
