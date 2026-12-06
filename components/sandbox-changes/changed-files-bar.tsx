@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PatchViewer } from "@/components/diffs/patch-viewer";
 import type {
@@ -160,6 +160,8 @@ type Props = {
   presentation?: "inline" | "panel";
   /** Opens the review view; shown in panel mode when files changed. */
   onReview?: () => void;
+  /** Reports how many files the working tree has changed, once it is read. */
+  onFileCount?: (count: number) => void;
 };
 
 export function ChangedFilesBar(props: Props) {
@@ -173,9 +175,14 @@ function SandboxChangedFilesBar({
   defaultCommitMessage,
   presentation = "inline",
   onReview,
+  onFileCount,
 }: Props) {
   const { changes, loading, busy, error, refresh, loadDiff, revert, commit } =
     useSandboxChanges({ sandboxId, refreshToken });
+  const fileCount = changes?.files.length;
+  useEffect(() => {
+    if (fileCount !== undefined) onFileCount?.(fileCount);
+  }, [fileCount, onFileCount]);
   const [expanded, setExpanded] = useState(presentation === "panel");
   const [committing, setCommitting] = useState(false);
   const [confirmRevertAll, setConfirmRevertAll] = useState(false);

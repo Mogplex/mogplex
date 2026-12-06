@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Collapse, Expand, NavArrowLeft, Xmark } from "iconoir-react";
 import type { UIMessage } from "ai";
@@ -65,6 +65,10 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   const wasPending = useRef(pending);
   useEffect(() => { if (wasPending.current && !pending) refresh(); wasPending.current = pending; }, [pending]);
   const changed = useMemo(() => collectChangedFiles(messages), [messages]);
+  // A running sandbox reports its live working tree; otherwise count what the transcript changed.
+  const [liveChanges, setLiveChanges] = useState<{ sandboxId: string; count: number } | null>(null);
+  const liveSandboxId = sandbox?.id;
+  const reportFileCount = useCallback((count: number) => { if (liveSandboxId) setLiveChanges({ sandboxId: liveSandboxId, count }); }, [liveSandboxId]);
   const artifacts = useMemo(() => collectControlArtifacts(messages), [messages]);
   const artifactKey = artifacts.map(artifact => artifact.id).join("|");
   const seenArtifacts = useRef<Record<string, string>>({});
@@ -75,6 +79,9 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
     if (!tools.chosen || !selectedTool) openTool("artifacts");
   }, [artifactKey, sessionId, selectedTool, openTool, tools.chosen]);
   const running = sandbox?.runtime_summary.status === "running";
+  const changedCount = running && liveChanges?.sandboxId === sandbox?.id ? liveChanges.count : changed.length;
+  // Changes stays mounted so the Changes tab and the phone strip can show its count.
+  const mountedTools: TaskTool[] = running && !tools.openedTools.includes("changes") ? [...tools.openedTools, "changes"] : tools.openedTools;
   const sandboxRecordId = sandbox?.id;
   const interactivePresence = useMemo(() => running && sandboxRecordId && (tools.openedTools.includes("preview") || tools.terminalOpened)
     ? [{ sandboxRecordId, sessionId }] : [], [running, sandboxRecordId, sessionId, tools.openedTools, tools.terminalOpened]);
@@ -90,7 +97,7 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
       </div>;
       case "files": return running && sandbox ? <TaskFiles key={sandbox.id} sandboxId={sandbox.id} rootLabel={sandbox.root_directory ?? repo?.root_directory ?? "/"} /> : <p className="p-4 text-sm text-muted-foreground">{inactiveMessage}</p>;
       case "changes": return <div className="min-h-0 flex-1 overflow-auto">
-        {running && sandbox ? <ChangedFilesBar sandboxId={sandbox.id} disabled={pending} refreshToken={refreshToken} defaultCommitMessage={defaultCommitMessage} presentation="panel" onReview={() => tools.openTool("review")} /> : changed.length ? <ChangedFilesCard messages={messages} /> : <p className="p-4 text-sm text-muted-foreground">{sandbox ? "Resume the sandbox to inspect its working changes." : "No changes recorded for this task yet."}</p>}
+        {running && sandbox ? <ChangedFilesBar sandboxId={sandbox.id} disabled={pending} refreshToken={refreshToken} defaultCommitMessage={defaultCommitMessage} presentation="panel" onReview={() => tools.openTool("review")} onFileCount={reportFileCount} /> : changed.length ? <ChangedFilesCard messages={messages} /> : <p className="p-4 text-sm text-muted-foreground">{sandbox ? "Resume the sandbox to inspect its working changes." : "No changes recorded for this task yet."}</p>}
       </div>;
       case "review": return running && sandbox ? <ReviewPanel sessionId={sessionId} sandboxId={sandbox.id} pending={pending} refreshToken={refreshToken} defaultCommitMessage={defaultCommitMessage}
         sendMode={onSendMessage ? "send" : "draft"} onSendComments={onSendMessage ?? (async text => { onFeedback(text); return true; })} /> : <p className="p-4 text-sm text-muted-foreground">{sandbox ? "Resume the sandbox to review its working changes." : "Start or select a sandbox to review its changes."}</p>;
@@ -102,7 +109,7 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   };
   return <div className="task-workspace flex min-h-0 flex-1 flex-col" data-tool-open={Boolean(tools.tool)} data-drawer-open={Boolean(tools.drawer)} data-expanded-pane={tools.expanded ?? undefined}
     onKeyDown={event => { if (event.key === "Escape" && !event.defaultPrevented && tools.expanded) { event.preventDefault(); tools.restoreSize(); } }}>
-    <TaskPhoneStrip tools={tools} navigation={navigation} changedCount={changed.length} artifactCount={artifacts.length} />
+    <TaskPhoneStrip tools={tools} navigation={navigation} changedCount={changedCount} artifactCount={artifacts.length} />
     <div className="task-workspace-body relative flex min-h-0 flex-1 flex-col overflow-hidden">
     <div className="task-workspace-main relative flex min-h-0 flex-1 overflow-hidden">
       <motion.div layout layoutDependency={`${tools.tool}:${tools.drawer}:${tools.expanded}`} className="task-conversation flex min-h-0 min-w-0 flex-1 flex-col"><motion.div layout="position" className="flex min-h-0 flex-1 flex-col">{children}</motion.div></motion.div>
@@ -115,12 +122,12 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
         <div className="task-tools-head">
           <button type="button" aria-label="Back to chat" title="Back to the conversation" onClick={closeTool} className="control-icon-btn task-tools-back"><NavArrowLeft className="size-4" aria-hidden="true" /></button>
           <span className="task-tools-title">{tools.tool ? TOOL_TITLES[tools.tool] : "Task tools"}</span>
-          <TaskToolTabs tools={tools} counts={{ changes: changed.length, artifacts: artifacts.length }} />
+          <TaskToolTabs tools={tools} counts={{ changes: changedCount, artifacts: artifacts.length }} />
           <button type="button" aria-label={tools.expanded === "tools" ? "Restore task tools size" : "Expand task tools"} title={tools.expanded === "tools" ? "Restore split view" : "Expand panel"} onClick={() => tools.toggleExpanded("tools")} className="control-icon-btn task-expand">{tools.expanded === "tools" ? <Collapse className="size-4" aria-hidden="true" /> : <Expand className="size-4" aria-hidden="true" />}</button>
           <button type="button" aria-label="Close task tools" title="Close panel" onClick={closeTool} className="control-icon-btn task-tools-close"><Xmark className="size-4" aria-hidden="true" /></button>
         </div>
         {tools.tool === "sandboxes" || tools.tool === "worktrees" ? <div className="task-tools-env">{contextBar}</div> : null}
-        {tools.openedTools.map(tool => <div key={`${sessionId}:${tool}`} className="min-h-0 flex-1 flex-col overflow-auto" style={{ display: tools.tool === tool ? "flex" : "none" }}>
+        {mountedTools.map(tool => <div key={`${sessionId}:${tool}`} className="min-h-0 flex-1 flex-col overflow-auto" style={{ display: tools.tool === tool ? "flex" : "none" }}>
           <PaneErrorBoundary paneName={TOOL_TITLES[tool]}>{panel(tool)}</PaneErrorBoundary>
         </div>)}
         </motion.div>

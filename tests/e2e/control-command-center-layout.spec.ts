@@ -67,6 +67,8 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
     exact: true,
   });
   await expect(changesTab).toHaveAttribute("aria-pressed", "true");
+  // The muted count is the live working tree's changed files.
+  await expect(changesTab.locator(".app-count")).toHaveText("1");
   await px(panel.locator(".task-tools-head"), "height", 40);
   const planTab = panel.getByRole("button", { name: "Open plan", exact: true });
   await px(planTab, "height", 28);
@@ -130,6 +132,9 @@ test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that
     "aria-pressed",
     "true"
   );
+  await expect(
+    views.getByRole("button", { name: /^Changes/ }).locator(".app-count")
+  ).toHaveText("1");
   await expect(
     page.getByRole("button", { name: "More task tools" })
   ).toBeInViewport({ ratio: 1 });
