@@ -213,6 +213,7 @@ export function ActivitySection({
                       repository={repository}
                       canOpenSandboxHealth={canOpenSandboxHealth(call)}
                       onOpenSandboxHealth={onOpenSandboxHealth}
+                      onCollapse={toggle}
                     />
                   </div>
                 </div>

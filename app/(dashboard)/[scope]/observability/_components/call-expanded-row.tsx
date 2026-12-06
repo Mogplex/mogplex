@@ -1,8 +1,7 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { Box3dCenter } from "iconoir-react";
 import { Button } from "@/components/ui/button";
-import { StructuredValueViewer } from "@/components/diffs/structured-value-viewer";
 import { useAiCallEvents } from "@/hooks/use-observability";
 import {
   formatAutomationTimeoutBudgetLabel,
@@ -12,394 +11,87 @@ import {
   getAutomationStatusPresentation,
   readAutomationFailureClass,
 } from "@/lib/observability/automation-run-presentation";
-import { presentSandboxDebug } from "@/lib/sandbox/debug-presenter";
+import { cachedInputLabel, callCostSourceLabel } from "@/lib/observability/call-detail";
+import { formatTokens, hasPositiveTokenCount } from "@/lib/observability/formatters";
 import type { AiCall } from "@/lib/types";
-import { CostSourceBadge } from "@/components/observability/badges";
-import { formatTokens, hasPositiveTokenCount, timeAgo } from "@/lib/observability/formatters";
+import { CallBillingDetails, Prop } from "./call-billing-details";
+import { CallStatusIcon } from "./call-cells";
+import { CallEventTimeline } from "./call-event-timeline";
+import { CallRawDetails } from "./call-raw-details";
 import { GithubEventLinkPanel } from "./github-event-link-panel";
 
-function readAiBillingSource(
-  metadata: Record<string, unknown> | null | undefined
-) {
-  const value = metadata?.ai_billing_source;
-  return typeof value === "string" && value.trim().length > 0 ? value : null;
+function sentence(text: string) {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
-function readRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function readText(value: unknown) {
-  return typeof value === "string" && value.trim().length > 0 ? value : null;
-}
-
-function firstText(...values: unknown[]) {
-  for (const value of values) {
-    const text = readText(value);
-    if (text) return text;
-  }
-  return null;
-}
-
-function readSlackRunInfo(
-  metadata: Record<string, unknown> | null | undefined
-) {
-  const root = metadata || {};
-  const slack = readRecord(root.slack) || {};
-  const mode = firstText(slack.mode, root.slack_mode);
-  if (!mode) return null;
-
-  return {
-    mode,
-    teamId: firstText(slack.teamId, root.slack_team_id),
-    channelId: firstText(slack.channelId),
-    slackUserId: firstText(slack.slackUserId, root.slack_user_id),
-    slackEmail: firstText(slack.slackEmail),
-    attributionMode: firstText(
-      slack.attributionMode,
-      root.slack_attribution_mode
-    ),
-  };
-}
-
+/**
+ * A call opened in place: a four-column property grid beside a 240px event
+ * timeline, then billing and Slack attribution when recorded, the raw record
+ * folded away, and Open sandbox health and Collapse at the foot.
+ */
 export function CallExpandedRow({
   call,
   repository,
   canOpenSandboxHealth,
   onOpenSandboxHealth,
+  onCollapse,
 }: {
   call: AiCall;
   repository: string | null;
   canOpenSandboxHealth: boolean;
   onOpenSandboxHealth: (call: AiCall) => void;
+  onCollapse: () => void;
 }) {
   const { events } = useAiCallEvents(call.id);
-  const debug = presentSandboxDebug({
-    sandboxContext: call.sandbox_context ?? null,
-    aiBillingSource: readAiBillingSource(call.metadata),
-  });
-  const sandboxContext = call.sandbox_context ?? null;
-  const statusPresentation = getAutomationStatusPresentation({
-    status: call.status,
-    metadata: call.metadata,
-    error: call.error,
-  });
-  const timeoutBudget = formatAutomationTimeoutBudgetLabel(
-    statusPresentation.timeoutBudgetMs
-  );
-  const costState = getAutomationCostState({
-    status: call.status,
-    costUsd: call.cost_usd,
-    costSource: call.cost_source,
-  });
-  const costSecondaryLabel = getAutomationCostSecondaryLabel(costState);
-  const costPrimaryLabel = getAutomationCostPrimaryLabel({
-    costState,
-    costUsd: call.cost_usd,
-  });
+  const status = getAutomationStatusPresentation({ status: call.status, metadata: call.metadata, error: call.error });
+  const timeoutBudget = formatAutomationTimeoutBudgetLabel(status.timeoutBudgetMs);
+  const costState = getAutomationCostState({ status: call.status, costUsd: call.cost_usd, costSource: call.cost_source });
+  const costSecondary = getAutomationCostSecondaryLabel(costState);
+  const costPrimary = getAutomationCostPrimaryLabel({ costState, costUsd: call.cost_usd });
   const failureClass = readAutomationFailureClass(call.metadata);
-  const slackRunInfo = readSlackRunInfo(call.metadata);
+  const cachedInput = cachedInputLabel(call.cache_read_input_tokens, call.input_tokens);
 
   return (
-    <div className="min-w-0 space-y-3 p-3 text-sm lg:p-4">
-      {call.type === "agent" && (
-        <div className="max-w-64 whitespace-normal" data-testid="run-repository-details">
-          <div className="ui-label mb-0.5">Repository</div>
-          <div className="break-all font-mono font-medium text-foreground" translate="no">
-            {repository || "Not recorded"}
+    <div className="min-w-0 space-y-3 p-3 text-sm lg:pl-[38px]">
+      <div className="grid min-w-0 gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1fr)_240px]">
+        <dl className="m-0 grid min-w-0 grid-cols-2 content-start gap-x-4 gap-y-2.5 lg:grid-cols-4">
+          <div className="min-w-0" data-testid="run-repository-details">
+            <dt className="text-xs text-[var(--text-4)]">Repository</dt>
+            <dd className="m-0 mt-0.5 truncate text-[var(--text-2)]" title={repository ?? undefined} translate="no">{repository || "Not recorded"}</dd>
           </div>
-        </div>
-      )}
-
-      <GithubEventLinkPanel
-        sourceType={call.type}
-        repoFullName={repository}
-        metadata={call.metadata}
-      />
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div>
-          <div className="ui-label mb-0.5">Result</div>
-          <div className="text-foreground">{statusPresentation.label}</div>
-        </div>
-        <div>
-          <div className="ui-label mb-0.5">Cost</div>
-          <div className="text-foreground">{costPrimaryLabel}</div>
-        </div>
-        <div>
-          <div className="ui-label mb-0.5">Cost State</div>
-          <div className="text-foreground">
-            {costState === "known" || costState === "reconciled"
-              ? "recorded"
-              : (costSecondaryLabel ?? costState)}
-          </div>
-        </div>
-        <div>
-          <div className="ui-label mb-0.5">Timeout Budget</div>
-          <div className="text-foreground">{timeoutBudget || "—"}</div>
-        </div>
+          <Prop label="Result">
+            <span className="inline-flex items-center gap-1.5 [&_svg]:size-3"><CallStatusIcon call={call} />{status.label}</span>
+          </Prop>
+          <Prop label="Cost" num>{costPrimary}</Prop>
+          <Prop label="Cost state">{sentence(costState === "known" || costState === "reconciled" ? "reconciled" : (costSecondary ?? costState))}</Prop>
+          <Prop label="Cost source">{callCostSourceLabel(call.cost_source, Boolean(call.gateway_generation_id))}</Prop>
+          <Prop label="Timeout budget" num>{timeoutBudget || "—"}</Prop>
+          {cachedInput && <Prop label="Cached input" num>{cachedInput}</Prop>}
+          {call.gateway_generation_id && <Prop label="Generation ID" mono>{call.gateway_generation_id}</Prop>}
+          {hasPositiveTokenCount(call.reasoning_tokens) && <Prop label="Reasoning tokens">{formatTokens(call.reasoning_tokens)}</Prop>}
+          {failureClass && <Prop label="Failure class">{failureClass}</Prop>}
+          {call.runtime_command_id && <Prop label="Runtime command" mono wide>{call.runtime_command_id}</Prop>}
+        </dl>
+        <CallEventTimeline events={events} />
       </div>
 
-      {(hasPositiveTokenCount(call.reasoning_tokens) ||
-        call.gateway_generation_id ||
-        call.cost_source) && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {hasPositiveTokenCount(call.reasoning_tokens) && (
-            <div>
-              <div className="ui-label mb-0.5">Reasoning Tokens</div>
-              <div className="text-foreground tabular-nums">
-                {formatTokens(call.reasoning_tokens)}
-              </div>
-            </div>
-          )}
-          {call.gateway_generation_id && (
-            <div className="col-span-2">
-              <div className="ui-label mb-0.5">Generation ID</div>
-              <div className="text-foreground font-mono break-all">
-                {call.gateway_generation_id}
-              </div>
-            </div>
-          )}
-          {(call.cost_source || call.gateway_generation_id) && (
-            <div>
-              <div className="ui-label mb-0.5">Cost Source</div>
-              <CostSourceBadge
-                costSource={call.cost_source}
-                hasGatewayGenerationId={Boolean(call.gateway_generation_id)}
-              />
-            </div>
-          )}
-        </div>
-      )}
-
-      {failureClass && (
-        <div>
-          <div className="ui-label mb-0.5">Failure Class</div>
-          <div className="text-foreground">{failureClass}</div>
-        </div>
-      )}
-
-      {slackRunInfo && (
-        <div className="space-y-2">
-          <div className="ui-label">Slack</div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div>
-              <div className="ui-label mb-0.5">Mode</div>
-              <div className="text-foreground">
-                {slackRunInfo.mode.replaceAll("_", " ")}
-              </div>
-            </div>
-            <div>
-              <div className="ui-label mb-0.5">Attribution</div>
-              <div className="text-foreground">
-                {slackRunInfo.attributionMode?.replaceAll("_", " ") ?? "—"}
-              </div>
-            </div>
-            <div>
-              <div className="ui-label mb-0.5">Slack User</div>
-              <div className="text-foreground font-mono break-all">
-                {slackRunInfo.slackUserId ?? "—"}
-              </div>
-            </div>
-            <div>
-              <div className="ui-label mb-0.5">Workspace</div>
-              <div className="text-foreground font-mono break-all">
-                {slackRunInfo.teamId ?? "—"}
-              </div>
-            </div>
-            <div>
-              <div className="ui-label mb-0.5">Channel</div>
-              <div className="text-foreground font-mono break-all">
-                {slackRunInfo.channelId ?? "—"}
-              </div>
-            </div>
-            <div>
-              <div className="ui-label mb-0.5">Slack Email</div>
-              <div className="text-foreground break-all">
-                {slackRunInfo.slackEmail ?? "—"}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {(sandboxContext || debug.aiBillingLabel) && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="ui-label">Sandbox Billing</div>
-            {sandboxContext ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs"
-                disabled={!canOpenSandboxHealth}
-                onClick={() => onOpenSandboxHealth(call)}
-              >
-                Open sandbox health
-              </Button>
-            ) : null}
-          </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            {sandboxContext && (
-              <>
-                <div>
-                  <div className="ui-label mb-0.5">Compute Billing</div>
-                  <div className="text-foreground">
-                    {debug.computeBillingBadgeLabel}
-                  </div>
-                </div>
-                <div>
-                  <div className="ui-label mb-0.5">Vercel Project</div>
-                  <div className="text-foreground font-mono break-all">
-                    {debug.projectLabel}
-                  </div>
-                </div>
-                <div>
-                  <div className="ui-label mb-0.5">Vercel Team</div>
-                  <div className="text-foreground">{debug.teamLabel}</div>
-                </div>
-                <div>
-                  <div className="ui-label mb-0.5">Sandbox Record</div>
-                  <div className="text-foreground font-mono break-all">
-                    {debug.sandboxRecordId || "—"}
-                  </div>
-                </div>
-                <div>
-                  <div className="ui-label mb-0.5">Sandbox Runtime</div>
-                  <div className="text-foreground font-mono break-all">
-                    {debug.sandboxRuntimeId || "—"}
-                  </div>
-                </div>
-                <div>
-                  <div className="ui-label mb-0.5">Preview</div>
-                  {debug.previewUrl ? (
-                    <a
-                      href={debug.previewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-foreground break-all hover:underline"
-                    >
-                      {debug.previewUrl}
-                    </a>
-                  ) : (
-                    <div className="text-foreground">—</div>
-                  )}
-                </div>
-              </>
-            )}
-            {debug.aiBillingLabel && (
-              <div>
-                <div className="ui-label mb-0.5">AI Billing Source</div>
-                <div className="text-foreground">{debug.aiBillingLabel}</div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {call.runtime_command_id && (
-        <div>
-          <div className="ui-label mb-0.5">Runtime Command</div>
-          <div className="text-foreground font-mono break-all">
-            {call.runtime_command_id}
-          </div>
-        </div>
-      )}
+      <GithubEventLinkPanel sourceType={call.type} repoFullName={repository} metadata={call.metadata} />
 
       {call.error && (
-        <div>
-          <div className="ui-label mb-0.5">Error</div>
-          <div className="rounded bg-accent-red/5 px-2 py-1 font-mono text-accent-red">
-            {call.error}
-          </div>
-        </div>
+        <p role="alert" className="m-0 rounded-lg bg-[var(--wash)] px-3 py-2 font-mono text-xs text-[var(--bad)]">{call.error}</p>
       )}
 
-      {events.length > 0 && (
-        <div className="space-y-2">
-          <div className="ui-label">Event Timeline</div>
-          {events.map((event) => (
-            <div key={event.id} className="bg-muted/50 rounded px-2 py-2">
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="text-[11px]">
-                  {event.event_type.replaceAll("_", " ")}
-                </Badge>
-                {event.tool_name && (
-                  <span className="text-muted-foreground font-mono text-[11px]">
-                    {event.tool_name}
-                  </span>
-                )}
-                <span className="text-muted-foreground ml-auto text-[11px]">
-                  {timeAgo(event.created_at)}
-                </span>
-              </div>
-              {event.message && (
-                <div className="text-muted-foreground mt-2">
-                  {event.message}
-                </div>
-              )}
-              {event.payload && Object.keys(event.payload).length > 0 && (
-                <div className="mt-2">
-                  <StructuredValueViewer
-                    value={event.payload}
-                    className="my-0"
-                    stringLanguage="language-json"
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+      <CallBillingDetails call={call} />
+      <CallRawDetails call={call} events={events} />
 
-      {call.tool_calls.length > 0 && (
-        <div className="space-y-2">
-          <div className="ui-label">Tool Calls ({call.tool_calls.length})</div>
-          {call.tool_calls.map((toolCall, index) => (
-            <div key={index} className="bg-muted/50 rounded px-2 py-2">
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="text-[11px]">
-                  {toolCall.name}
-                </Badge>
-                {toolCall.input_preview && (
-                  <span className="text-muted-foreground truncate font-mono text-[11px]">
-                    {toolCall.input_preview}
-                  </span>
-                )}
-              </div>
-              {(toolCall.input ?? toolCall.input_preview) && (
-                <div className="mt-2">
-                  <div className="ui-label mb-1">Input</div>
-                  <StructuredValueViewer
-                    value={toolCall.input ?? toolCall.input_preview}
-                    className="my-0"
-                    stringLanguage="language-json"
-                  />
-                </div>
-              )}
-              {(toolCall.output ?? toolCall.output_preview) && (
-                <div className="mt-2">
-                  <div className="ui-label mb-1">Output</div>
-                  <StructuredValueViewer
-                    value={toolCall.output ?? toolCall.output_preview}
-                    className="my-0"
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div>
-        <div className="ui-label mb-1">Metadata</div>
-        <StructuredValueViewer
-          value={call.metadata || {}}
-          className="my-0"
-          stringLanguage="language-json"
-        />
+      <div className="flex flex-wrap items-center gap-2">
+        {call.sandbox_context ? (
+          <Button variant="secondary" size="sm" className="max-lg:flex-1" disabled={!canOpenSandboxHealth} onClick={() => onOpenSandboxHealth(call)}>
+            <Box3dCenter aria-hidden="true" />
+            Open sandbox health
+          </Button>
+        ) : null}
+        <Button variant="ghost" size="sm" className="max-lg:flex-1" onClick={onCollapse}>Collapse</Button>
       </div>
     </div>
   );

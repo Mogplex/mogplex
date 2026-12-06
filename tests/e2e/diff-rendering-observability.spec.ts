@@ -149,6 +149,8 @@ test("observability renders nested tool output diffs with the shared viewer", as
   );
   await expect(page.getByRole("row", { name: /minimax-m2\.5/i })).toBeVisible();
 
+  // Tool output lives in the call's folded raw details.
+  await page.getByText("Raw details", { exact: true }).click();
   await expect(page.getByText("Diff source: stdout")).toBeVisible();
   await expect(page.getByText("src/agent.ts")).toBeVisible();
   await expect(page.getByText("export const mode = 'ready'")).toBeVisible();

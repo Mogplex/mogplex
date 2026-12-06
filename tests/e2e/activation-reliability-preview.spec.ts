@@ -228,10 +228,12 @@ test("user-billed sandbox errors stay aligned across preview, health, and observ
     .first()
     .click();
 
-  await expect(callsSection.getByText("Sandbox Billing")).toBeVisible();
-  await expect(callsSection.getByText("Compute Billing")).toBeVisible();
+  await expect(
+    callsSection.getByText("Sandbox billing", { exact: true })
+  ).toBeVisible();
+  await expect(callsSection.getByText("Compute billing")).toBeVisible();
   await expect(callsSection.getByText("user billing")).toBeVisible();
-  await expect(callsSection.getByText("AI Billing Source")).toBeVisible();
+  await expect(callsSection.getByText("AI billing source")).toBeVisible();
   await expect(callsSection.getByText("user ai gateway")).toBeVisible();
   await expect(callsSection.getByText("proj_user_123")).toBeVisible();
   await expect(callsSection.getByText("team-acme")).toBeVisible();
