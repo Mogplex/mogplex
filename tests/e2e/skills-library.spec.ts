@@ -152,10 +152,11 @@ test("registry install saves the skill and takes the user to the installed list"
   await expect(
     page.getByText("Skill installed", { exact: true })
   ).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Installed (2)" })).toBeVisible();
-  await expect(
-    page.getByRole("tab", { name: "Installed (2)" })
-  ).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Installed 2" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Installed 2" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
   await expect(
     page.getByText("Review Bot", { exact: true }).first()
   ).toBeVisible();

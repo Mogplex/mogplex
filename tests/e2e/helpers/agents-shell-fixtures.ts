@@ -129,6 +129,14 @@ export async function mockAgentsShell(page: Page) {
           installs: 42,
           description: "Review incoming pull requests",
         },
+        {
+          id: "acme/toolbox/deploy-checklist",
+          skillId: "deploy-checklist",
+          name: "Deploy checklist",
+          source: "acme/toolbox",
+          installs: 9,
+          description: "Steps before shipping",
+        },
       ],
     })
   );

@@ -1,6 +1,7 @@
 "use client";
 
-import { Book, Trash } from "iconoir-react";
+import { Book, Check, Trash } from "iconoir-react";
+import { isRegistrySkillInstalled } from "@/lib/skills-registry/installed";
 import { useSkillCatalog } from "@/hooks/use-skill-catalog";
 import { SkeletonList } from "@/components/skeleton-list";
 import { EmptyState } from "@/components/kit/empty-state";
@@ -22,7 +23,14 @@ interface BrowseTabProps {
   setRegistryError: (v: string | null) => void;
   installingRegistryId: string | null;
   installFromRegistry: (rs: RegistrySkill) => void;
+  /** Lower-cased names already in the library; those rows read Installed. */
+  installedNames?: Set<string>;
 }
+
+// Desktop: name and "source · description" on one baseline. Phone: stacked,
+// the installs under the name, no leading icon.
+const REGISTRY_ROW =
+  "lg:[&_.app-list-row-main]:flex-row lg:[&_.app-list-row-main]:justify-start lg:[&_.app-list-row-main]:items-baseline lg:[&_.app-list-row-main]:gap-3 lg:[&_.app-list-row-title]:max-w-[280px] lg:[&_.app-list-row-title]:flex-none max-lg:[&_.app-list-row-lead]:hidden [&_.app-list-row-meta]:gap-4";
 
 export function BrowseTab({
   compact,
@@ -35,6 +43,7 @@ export function BrowseTab({
   setRegistryError,
   installingRegistryId,
   installFromRegistry,
+  installedNames = new Set<string>(),
 }: BrowseTabProps) {
   if (compact) {
     return (
@@ -91,15 +100,30 @@ export function BrowseTab({
           <ListRow
             key={rs.id || i}
             tall
+            className={REGISTRY_ROW}
+            data-testid="skills-registry-row"
             leading={<Book aria-hidden="true" className="size-3.5 text-[var(--text-4)]" />}
             title={rs.name}
-            description={rs.description ? `${rs.source} · ${rs.description}` : rs.source}
+            description={
+              <>
+                {rs.source}
+                {rs.description ? <span className="hidden lg:inline"> · {rs.description}</span> : null}
+                <span className="lg:hidden"> · {formatInstalls(rs.installs)} installs</span>
+              </>
+            }
             meta={
               <>
                 <span className="hidden w-24 text-right lg:inline">{formatInstalls(rs.installs)} installs</span>
-                <Button type="button" variant="secondary" size="sm" className="w-[84px]" disabled={installingRegistryId === rs.id} onClick={() => installFromRegistry(rs)}>
-                  {installingRegistryId === rs.id ? "Installing…" : "Install"}
-                </Button>
+                {isRegistrySkillInstalled(installedNames, rs) ? (
+                  <span className="inline-flex h-7 items-center justify-center gap-1.5 text-[var(--text-3)] max-lg:px-1.5 lg:w-[84px]" data-testid="skills-registry-installed">
+                    <Check aria-hidden="true" className="size-3.5" />
+                    Installed
+                  </span>
+                ) : (
+                  <Button type="button" variant="secondary" size="sm" className="lg:w-[84px]" disabled={installingRegistryId === rs.id} onClick={() => installFromRegistry(rs)}>
+                    {installingRegistryId === rs.id ? "Installing…" : "Install"}
+                  </Button>
+                )}
               </>
             }
           />
