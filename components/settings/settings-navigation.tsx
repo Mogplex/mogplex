@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { NavArrowLeft } from "iconoir-react";
+import { ArrowLeft } from "iconoir-react";
 import { useParams, usePathname } from "next/navigation";
 import { useMemberships } from "@/hooks/use-memberships";
 import { useSelfHostedMode } from "@/components/self-hosted-provider";
@@ -25,7 +25,7 @@ export function SettingsNavigation({ onBack, onNavigate }: {
     <nav aria-label="Settings" className="app-sidebar-group" data-grow="true">
       <button type="button" onClick={onBack} aria-label="Back to main navigation from Settings"
         className="app-sidebar-link app-sidebar-back focus-visible:outline-ring w-full text-left outline-none focus-visible:outline-1">
-        <NavArrowLeft aria-hidden="true" />
+        <ArrowLeft aria-hidden="true" className="size-4" />
         <span className="app-sidebar-link-label">Settings</span>
       </button>
       <div className="app-sidebar-label">{team ? team.name : "Personal"}</div>

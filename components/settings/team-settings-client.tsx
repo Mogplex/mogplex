@@ -18,7 +18,10 @@ import { useTeamSettingsActions } from "./use-team-settings-actions";
 import { MembersTabContent } from "./members-tab-content";
 import { TeamJoinSettings } from "./team-join-settings";
 import { KeysTabContent } from "./keys-tab-content";
-import { ModelsTabContent } from "./models-tab-content";
+import {
+  ModelsTabContent,
+  SaveModelAllowlistButton,
+} from "./models-tab-content";
 import { AuditTabContent } from "./audit-tab-content";
 import "./team-settings.css";
 
@@ -106,10 +109,22 @@ export function TeamSettingsClient({
             ? `${membersData.team.name} · ${copy.description}`
             : copy.description
         }
+        actions={
+          section === "models" && canManageModels ? (
+            <SaveModelAllowlistButton
+              busyKey={busyKey}
+              saveModelAllowlist={saveModelAllowlist}
+            />
+          ) : undefined
+        }
       />
 
       {status && (
-        <SettingsNote role="status" lead={<SettingsStatus tone="info" />} className="mt-4">
+        <SettingsNote
+          role="status"
+          lead={<SettingsStatus tone="info" />}
+          className="mt-4"
+        >
           {status}
         </SettingsNote>
       )}
@@ -246,7 +261,11 @@ export function TeamSettingsClient({
             members={membersData?.members ?? []}
           />
         ) : (
-          <SettingsNote role="status" lead={<SettingsStatus tone="neutral" />} className="mt-7">
+          <SettingsNote
+            role="status"
+            lead={<SettingsStatus tone="neutral" />}
+            className="mt-7"
+          >
             {membersError
               ? "Unable to load team permissions."
               : membersData

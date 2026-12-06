@@ -162,12 +162,10 @@ test.describe("personal Settings on the kit", () => {
       "Add inference credit",
       "Capacity add-ons",
       "Recent usage costs",
-      "Payment method",
+      "Payment method and invoices",
     ]);
     expect(await gridColumns(page.locator(".app-stat-tiles"))).toBe(4);
-    await expect(page.locator(".app-stat-tiles")).toContainText(
-      "35 parallel agent runs"
-    );
+    await expect(page.locator(".app-stat-tiles")).toContainText("35 runs");
     expect(await gridColumns(page.locator(".app-set-presets"))).toBe(7);
     await px(page.locator(".app-set-group").first(), "height", 36);
     await px(

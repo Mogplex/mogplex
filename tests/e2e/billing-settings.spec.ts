@@ -131,12 +131,19 @@ test("personal Billing shows capacity and reviews an add-on change", async ({
     })
   ).toBeVisible();
   await expect(page.getByText("Monthly plan cost")).toBeVisible();
-  await expect(page.getByText("$100.00 / month")).toBeVisible();
-  await expect(page.getByText("35 parallel agent runs")).toBeVisible();
+  // Board tiles: the value, then its unit on the meta line.
+  const tiles = page.locator(".app-stat-tiles");
+  await expect(tiles.getByText("$100.00", { exact: true })).toBeVisible();
+  await expect(tiles.getByText("per month", { exact: true })).toBeVisible();
+  await expect(page.getByText("35 runs", { exact: true })).toBeVisible();
   await expect(page.getByText("25 with plan, 10 add-on")).toBeVisible();
   await expect(page.getByText("Next due date")).toBeVisible();
   await expect(page.getByText("Sep 17, 2026")).toBeVisible();
-  await expect(page.getByText("Visa ending in 4242")).toBeVisible();
+  await expect(
+    page
+      .getByRole("list", { name: "Payment method and invoices" })
+      .getByText("Visa ending in 4242")
+  ).toBeVisible();
   await expect(page.getByText("Expires 12/2028")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Update payment method" })
@@ -231,7 +238,7 @@ test("ordinary Billing hides plan-included capacity meters without an upsell", a
     0
   );
   await expect(page.getByText("7 of 25")).toHaveCount(0);
-  await expect(page.getByText("25 parallel agent runs")).toBeVisible();
+  await expect(page.getByText("25 runs", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Storage add-ons" })
   ).toBeVisible();
@@ -412,7 +419,7 @@ test("legacy subscribers can manage their plan and buy inference credit", async 
 
   await expect(page.getByRole("heading", { name: "Mog Mode" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Manage plan" })).toBeEnabled();
-  await expect(page.getByText("0 parallel agent runs")).toHaveCount(0);
+  await expect(page.getByText("0 runs", { exact: true })).toHaveCount(0);
 
   const topupCheckout = page.waitForRequest("**/api/stripe/checkout");
   await page.getByRole("button", { name: "Pay $10, get $10 credit" }).click();

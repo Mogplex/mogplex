@@ -8,7 +8,6 @@ import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -147,7 +146,7 @@ export function CapacityAddOnDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{addOn ? `Manage ${addOn.name}` : "Manage capacity"}</DialogTitle>
           <DialogDescription>
@@ -172,6 +171,7 @@ export function CapacityAddOnDialog({
                   disabled={quantity === 0 || pending}
                   onClick={() => setQuantity((value) => Math.max(0, value - 1))}
                   size="icon-sm"
+                  className="max-lg:size-10"
                   type="button"
                   variant="secondary"
                 >
@@ -185,6 +185,7 @@ export function CapacityAddOnDialog({
                   disabled={pending || (!allowIncrease && quantity >= currentQuantity)}
                   onClick={() => setQuantity((value) => value + 1)}
                   size="icon-sm"
+                  className="max-lg:size-10"
                   type="button"
                   variant="secondary"
                 >
@@ -232,7 +233,7 @@ export function CapacityAddOnDialog({
           </SettingsNote>
         ) : null}
 
-        <DialogFooter className="border-t border-border pt-4">
+        <DialogFooter>
           {preview ? (
             <Button
               disabled={pending}
@@ -246,11 +247,17 @@ export function CapacityAddOnDialog({
               Back
             </Button>
           ) : (
-            <DialogClose asChild>
-              <Button type="button" variant="ghost" size="sm" disabled={pending}>
-                Cancel
-              </Button>
-            </DialogClose>
+            // A plain button: DialogClose's data-slot would replace the
+            // button's, and the kit footer sizes buttons by that slot.
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
           )}
           <Button
             size="sm"
