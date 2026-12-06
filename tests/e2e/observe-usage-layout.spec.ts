@@ -87,6 +87,9 @@ test.describe("Observe usage calls", () => {
     await row.getByRole("button", { expanded: false }).click();
     await expect(page.getByTestId("observe-call-detail")).toBeVisible();
     await expect(row).toHaveAttribute("aria-selected", "true");
+    await expect(
+      page.getByTestId("observe-call-detail").getByRole("cell")
+    ).toHaveAttribute("aria-colspan", "8");
     // Table navigation reaches the detail: it is a row with one cell.
     await expect(page.getByTestId("observe-call-detail")).toHaveAttribute(
       "role",
@@ -111,6 +114,13 @@ test.describe("Observe usage calls", () => {
     // The search takes the row; the result filter folds behind Filters.
     await expect(page.getByLabel("Call status")).toBeHidden();
     await expect(page.getByLabel("Search activity")).toBeVisible();
+    const filters = page.getByRole("button", { name: /^Filters/ });
+    await expect(filters).toHaveAttribute("aria-expanded", "false");
+    await filters.click();
+    await expect(filters).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByLabel("Call status")).toBeVisible();
+    await filters.click();
+    await expect(page.getByLabel("Call status")).toBeHidden();
     await row.getByRole("button", { expanded: false }).click();
     const detail = page.getByTestId("observe-call-detail");
     await expect(detail).toBeVisible();

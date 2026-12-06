@@ -199,7 +199,7 @@ export function ActivitySection({
                 </DataCell>
                 <DataCell deskOnly data-testid={call.type === "agent" ? "run-repository-location" : undefined} title={where.full} translate="no">{where.text}</DataCell>
                 <DataCell deskOnly onClick={(event) => event.stopPropagation()}><CallPr call={call} repository={repository} /></DataCell>
-                <DataCell className="observe-call-io"><CallIo call={call} /></DataCell>
+                <DataCell><CallIo call={call} /></DataCell>
                 <DataCell variant="end" deskOnly>{call.status === "streaming" ? "Live" : formatDollars(call.cost_usd)}</DataCell>
                 <DataCell variant="end" deskOnly>{formatElapsed(call.duration_ms)}</DataCell>
                 <DataCell variant="end"><time dateTime={call.started_at} title={new Date(call.started_at).toLocaleString()}>{timeAgoShort(call.started_at)}</time></DataCell>
@@ -207,7 +207,7 @@ export function ActivitySection({
               {isExpanded && (
                 // A row of its own, so table navigation reaches the detail.
                 <div role="row" id={`observe-call-detail-${call.id}`} className="observe-call-detail" data-testid="observe-call-detail">
-                  <div role="cell">
+                  <div role="cell" aria-colspan={8}>
                     <CallExpandedRow
                       call={call}
                       repository={repository}
