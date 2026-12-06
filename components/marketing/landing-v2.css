@@ -174,8 +174,8 @@
   outline-offset: 2px;
 }
 
-.mpx-landing section[id],
-.mpx-landing article[id] {
+/* Clear the sticky bar for every in-page target, not only sections. */
+.mpx-landing main [id] {
   scroll-margin-top: 86px;
 }
 

@@ -60,7 +60,16 @@ export function MpxHeader() {
 
   useEffect(() => {
     document.body.classList.toggle("mpx-menu-open", mobileOpen);
-    return () => document.body.classList.remove("mpx-menu-open");
+    if (!mobileOpen)
+      return () => document.body.classList.remove("mpx-menu-open");
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.body.classList.remove("mpx-menu-open");
+    };
   }, [mobileOpen]);
 
   return (

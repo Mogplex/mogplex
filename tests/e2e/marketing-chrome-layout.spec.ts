@@ -52,6 +52,7 @@ for (const theme of ["light", "dark"] as const) {
       }
 
       // The bar stays pinned while the page scrolls under it.
+      await page.mouse.move(720, 600);
       await page.mouse.wheel(0, 1600);
       await expect.poll(async () => (await nav.boundingBox())?.y).toBe(0);
 
@@ -72,3 +73,46 @@ for (const theme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("should land in-page links below the sticky bar", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#run");
+  const top = await page
+    .locator("#run")
+    .evaluate((el) => el.getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(64);
+});
+
+test("should open and close the menu on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(nav.locator(".mkt-brand-lockup")).toBeHidden();
+  await expect(nav.locator(".mkt-brand-mark")).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Pricing" })).toBeHidden();
+  await expect(nav.getByRole("link", { name: "Log in" })).toBeHidden();
+
+  const toggle = page.getByRole("button", { name: "Open menu" });
+  await expect(toggle).toHaveCSS("height", "32px");
+  await toggle.click();
+  const close = page.getByRole("button", { name: "Close menu" });
+  await expect(close).toHaveAttribute("aria-expanded", "true");
+  const menu = page.getByRole("navigation", { name: "Mobile navigation" });
+  for (const name of [...NAV_LINKS, "Log in"]) {
+    await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await menu.getByRole("link", { name: "Pricing", exact: true }).click();
+  await expect(page).toHaveURL(/\/pricing$/);
+  await expect(page.getByRole("button", { name: "Open menu" })).toHaveAttribute(
+    "aria-expanded",
+    "false"
+  );
+  await expect(menu).toBeHidden();
+});

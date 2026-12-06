@@ -22,6 +22,7 @@
   z-index: 30;
   top: 0;
   border-bottom: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(20px); /* Safari before 18 */
   backdrop-filter: blur(20px);
   background: color-mix(in srgb, var(--ground) 82%, transparent);
 }
@@ -201,6 +202,11 @@
 
 /* ══ narrow screens: links fold into the menu (board hides them at 1024) ══ */
 @media (width <= 1024px) {
+  /* An open menu holds the page still under it. */
+  body.mpx-menu-open {
+    overflow: hidden;
+  }
+
   .mkt-brand-lockup {
     display: none;
   }
