@@ -36,6 +36,15 @@ describe("summarizeSessionList", () => {
     expect(summary.label).toBe("3 sessions in 2 projects");
   });
 
+  it("should count unlinked sessions as the rail's Unlinked group", () => {
+    expect(
+      summarizeSessionList(
+        [session("a", null), session("b", null), session("c", "widgets")],
+        new Set()
+      ).label
+    ).toBe("3 sessions in 2 projects");
+  });
+
   it("should use the singular for one session in one project", () => {
     expect(
       summarizeSessionList([session("a", "widgets")], new Set()).label
