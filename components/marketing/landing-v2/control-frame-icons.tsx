@@ -29,3 +29,12 @@ export function StQueued() {
     </svg>
   );
 }
+
+export function StFail() {
+  return (
+    <svg className="lb-st lb-st-fail" viewBox="0 0 14 14" aria-label="failed">
+      <circle cx="7" cy="7" r="5.5" />
+      <path d="M5 5l4 4M9 5l-4 4" />
+    </svg>
+  );
+}

@@ -60,6 +60,10 @@ for (const theme of THEMES) {
         ).toBeVisible();
       }
 
+      // The frame shows spend, never a budget the product cannot set.
+      await expect(frame.getByText(/budget/i)).toHaveCount(0);
+      await expect(frame.getByText("$2.18", { exact: true })).toBeVisible();
+
       // The frame is drawn in the page's theme: its main pane is white in
       // light and the dark panel in dark, never a dark mock on a light page.
       const mainBg = await frame

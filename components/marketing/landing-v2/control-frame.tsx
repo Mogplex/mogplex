@@ -38,7 +38,7 @@ export function ControlFrame() {
               </span>
               <span className="lb-chip">claude-opus-5-5</span>
               <span className="lb-btn lb-btn-secondary lb-btn-xs">Share</span>
-            </div>{" "}
+            </div>
             <ControlThread />
           </div>
         </div>

@@ -528,21 +528,6 @@
   white-space: nowrap;
 }
 
-.lb-meter {
-  overflow: hidden;
-  width: 72px;
-  height: 4px;
-  border-radius: 9999px;
-  background: var(--wash);
-}
-
-.lb-meter i {
-  display: block;
-  height: 100%;
-  border-radius: 9999px;
-  background: var(--text-3);
-}
-
 .lb-runs {
   display: flex;
   flex-direction: column;
@@ -690,8 +675,7 @@
   .lb-toolbar .lb-chip,
   .lb-toolbar .lb-btn,
   .lb-changes .lb-btn-ghost,
-  .lb-changes .lb-btn-secondary,
-  .lb-composer .lb-chip + .lb-chip {
+  .lb-changes .lb-btn-secondary {
     display: none;
   }
 
