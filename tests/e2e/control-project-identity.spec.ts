@@ -71,11 +71,31 @@ async function openGeneralTab(page: Page, navigate = true) {
   return drawer;
 }
 
-function sidebarMark(page: Page): Locator {
+/**
+ * Control's chrome shows the board's repo book; the project's colour and
+ * icon show on its row in the new-session project picker. Opens the picker
+ * (from the rail's New session when the composer is not up) and returns
+ * that row's mark.
+ */
+async function pickerMark(page: Page): Promise<Locator> {
+  const picker = page.getByRole("combobox", { name: "Project", exact: true });
+  if (!(await picker.isVisible()))
+    await page
+      .getByRole("complementary", { name: "Sessions", exact: true })
+      .getByRole("button", { name: "New session" })
+      .click();
+  await picker.click();
   return page
-    .getByRole("complementary", { name: "Sessions" })
-    .locator("button[aria-expanded]", { hasText: "acme/widgets" })
+    .getByRole("listbox", { name: "Project options" })
+    .getByRole("option", { name: /acme\/widgets/ })
     .locator("[data-project-mark]");
+}
+
+async function closePicker(page: Page) {
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("listbox", { name: "Project options" })
+  ).toBeHidden();
 }
 
 /** The colour a theme token resolves to on this page, as computed CSS. */
@@ -98,27 +118,36 @@ async function expectLoadedIcon(mark: Locator) {
     .toBeGreaterThan(0);
 }
 
-test("a project with no saved icon wears its favicon without anyone pressing the button", async ({
+test("the rail and session head show the repo book; the picker row wears the favicon without anyone pressing the button", async ({
   page,
 }) => {
   const { faviconPosts, patches } = await mockProject(page);
   await page.goto(scopedPath("control?mission=task-one"));
 
-  await expectLoadedIcon(sidebarMark(page));
-  await expectLoadedIcon(
-    page.locator("header.control-task-header [data-project-mark]")
-  );
-  // Sidebar and breadcrumb share one lookup, and the server stored it.
+  // The board's book, not the project mark, in the rail and the head.
+  const rail = page.getByRole("complementary", { name: "Sessions" });
+  const header = page.locator("header.control-task-header");
+  await expect(
+    rail
+      .locator("button[aria-expanded]", { hasText: "acme/widgets" })
+      .locator('[data-palette-icon="repo"]')
+  ).toBeVisible();
+  await expect(header.locator('[data-palette-icon="repo"]')).toBeVisible();
+  await expect(rail.locator("[data-project-mark]")).toHaveCount(0);
+  await expect(header.locator("[data-project-mark]")).toHaveCount(0);
+
+  await expectLoadedIcon(await pickerMark(page));
+  // One lookup, and the server stored it.
   expect(faviconPosts).toHaveLength(1);
   expect(patches).toEqual([]);
 
   // Stored once: a later visit renders the saved icon without looking again.
   await page.reload();
-  await expectLoadedIcon(sidebarMark(page));
+  await expectLoadedIcon(await pickerMark(page));
   expect(faviconPosts).toHaveLength(1);
 });
 
-test("a saved colour and favicon show in the sidebar, and a cleared icon never resolves again", async ({
+test("a saved colour and favicon show in the project picker, and a cleared icon never resolves again", async ({
   page,
 }) => {
   const { patches, faviconPosts } = await mockProject(page, {
@@ -141,10 +170,11 @@ test("a saved colour and favicon show in the sidebar, and a cleared icon never r
   });
   await drawer.getByRole("button", { name: "Close" }).click();
 
-  const mark = sidebarMark(page);
+  const mark = await pickerMark(page);
   await expectLoadedIcon(mark);
   const teal = await resolvedColor(page, "var(--project-teal)");
   await expect(mark).toHaveCSS("outline-color", teal);
+  await closePicker(page);
 
   // Clearing the icon falls back to a dot in the chosen colour, for good.
   await openGeneralTab(page, false);
@@ -164,12 +194,14 @@ test("a saved colour and favicon show in the sidebar, and a cleared icon never r
     expect(patches.at(-1)).not.toHaveProperty(key);
 
   await drawer.getByRole("button", { name: "Close" }).click();
-  await expect(sidebarMark(page)).toHaveJSProperty("tagName", "SPAN");
-  await expect(sidebarMark(page)).toHaveCSS("background-color", teal);
+  const dot = await pickerMark(page);
+  await expect(dot).toHaveJSProperty("tagName", "SPAN");
+  await expect(dot).toHaveCSS("background-color", teal);
 
   await page.reload();
-  await expect(sidebarMark(page)).toHaveJSProperty("tagName", "SPAN");
-  await expect(sidebarMark(page)).toHaveCSS("background-color", teal);
+  const reloaded = await pickerMark(page);
+  await expect(reloaded).toHaveJSProperty("tagName", "SPAN");
+  await expect(reloaded).toHaveCSS("background-color", teal);
   expect(faviconPosts).toEqual([]);
 });
 

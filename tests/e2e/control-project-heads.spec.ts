@@ -5,7 +5,7 @@ import {
   mockBaseChrome,
 } from "./helpers/automation-control-plane-fixtures";
 
-test("project identity colors stay distinct and stable across sorting and themes", async ({
+test("every project head in the rail wears the board's repo book, under either sort and in both themes", async ({
   page,
 }) => {
   await enableScopedE2EAuth(page);
@@ -36,34 +36,40 @@ test("project identity colors stay distinct and stable across sorting and themes
   await page.goto(scopedPath("control"));
   const sidebar = page.getByRole("complementary", { name: "Sessions" });
   const names = projects.map((project) => project ?? "Unlinked");
-  const colors = async () =>
-    Promise.all(
-      names.map(async (name) => {
-        const dot = sidebar
-          .getByRole("button", { name: `${name} 1`, exact: true })
-          .locator('span[aria-hidden="true"]');
-        await expect(dot).toBeVisible();
-        return dot.evaluate((node) => getComputedStyle(node).backgroundColor);
-      })
-    );
+  // The board draws the same book on every project head, Unlinked included;
+  // a project's colour and icon live in the project picker instead.
+  const books = async () => {
+    for (const name of names) {
+      const head = sidebar.getByRole("button", {
+        name: `${name} 1`,
+        exact: true,
+      });
+      await expect(head.locator('[data-palette-icon="repo"]')).toHaveCSS(
+        "width",
+        "14px"
+      );
+      await expect(head.locator("[data-project-mark]")).toHaveCount(0);
+    }
+  };
   await page.evaluate(() => document.documentElement.classList.add("dark"));
-  const dark = await colors();
-  expect(new Set(dark).size).toBe(names.length);
-  expect(dark).not.toContain("rgba(0, 0, 0, 0)");
+  await books();
   await sidebar.getByRole("button", { name: "Sidebar options" }).click();
   await page.getByRole("menuitem", { name: "Sort sessions by" }).hover();
   await page.getByRole("menuitemradio", { name: "Name", exact: true }).click();
-  expect(await colors()).toEqual(dark);
+  await books();
   await page.evaluate(() => document.documentElement.classList.remove("dark"));
-  const light = await colors();
-  expect(new Set(light).size).toBe(names.length);
-  expect(light).not.toContain("rgba(0, 0, 0, 0)");
-  for (const [i, color] of light.entries()) expect(color).not.toBe(dark[i]);
-  await sidebar.screenshot({
-    path: "test-results/control-project-geist-colors-light.png",
-  });
-  await page.evaluate(() => document.documentElement.classList.add("dark"));
-  await sidebar.screenshot({
-    path: "test-results/control-project-geist-colors.png",
-  });
+  await books();
+
+  // The phone sessions sheet shares the rail's project heads.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: "Open sessions", exact: true })
+    .click();
+  const sheet = page.getByRole("dialog").filter({ hasText: "acme/alpha" });
+  await expect(
+    sheet
+      .getByRole("button", { name: "acme/alpha 1", exact: true })
+      .locator('[data-palette-icon="repo"]')
+  ).toHaveCSS("width", "14px");
+  await expect(sheet.locator("[data-project-mark]")).toHaveCount(0);
 });

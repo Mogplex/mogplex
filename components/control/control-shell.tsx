@@ -329,7 +329,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
   const sessionListProps = {
     loadState, sessions: displaySessions, selectedId: sessionId,
     workingIds: runningSessionIds, onSelect: handleSelectSession,
-    onNew: startNewSession, onDelete: deleteChat, archive, repos,
+    onNew: startNewSession, onDelete: deleteChat, archive,
   };
   const external = Boolean(activeSession?.external_run_id && messages.length === 0);
   // One lane chip at a time: the session head's on desktop, the view strip's below 1024.
@@ -356,7 +356,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
           projectName={
             (activeSession ? (activeSession.repo_id ? activeSession.project : UNLINKED_GROUP_NAME) : null) ??
             (mission ? (getWorkspace(mission.ws)?.name ?? null) : null)
-          } projectRepo={activeSession?.repo_id ? activeRepo : null}
+          }
           sessionTitle={activeSession?.title ?? mission?.title ?? null}
           branch={resolveCommitPushBranch(activeSandbox)}
           modelId={activeSession?.model_id ?? null}

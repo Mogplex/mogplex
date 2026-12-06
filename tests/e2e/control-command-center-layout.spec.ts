@@ -30,6 +30,9 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
   await px(filter, "height", 24);
   const project = rail.locator("nav button[aria-expanded]").first();
   await px(project, "height", 28);
+  // The project head wears the board's repo book (14px), not a colour dot.
+  await px(project.locator('[data-palette-icon="repo"]'), "width", 14);
+  await expect(rail.locator("[data-project-mark]")).toHaveCount(0);
   const row = rail.locator("[data-control-session-id]").first();
   await px(row, "height", 44);
   await expect(
@@ -41,6 +44,13 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
     /Refresh welcome page/
   );
   await expect(head).toContainText("acme/widgets");
+  // The sub line leads with the 12px repo book.
+  await px(
+    head.locator('.control-head-sub [data-palette-icon="repo"]'),
+    "width",
+    12
+  );
+  await expect(head.locator("[data-project-mark]")).toHaveCount(0);
   await expect(head.getByRole("button", { name: "Add action" })).toContainText(
     "Add action"
   );

@@ -175,6 +175,15 @@
     margin-left: auto;
   }
 
+  /* The board's repo book: 14px in the project select and the rail's
+     project head, 12px in the session sub line (its own svg rule). */
+  .control-repo-book {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--text-3);
+  }
+
   .control-group-list {
     display: flex;
     flex-direction: column;

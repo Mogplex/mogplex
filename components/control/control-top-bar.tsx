@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Book, GitBranch, MoreHoriz, NavArrowDown } from "iconoir-react";
+import { GitBranch, MoreHoriz, NavArrowDown } from "iconoir-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,9 +22,7 @@ import {
   useDirectCommands,
   type DirectCommandsTarget,
 } from "./use-direct-commands";
-import { RepoProjectMark } from "@/components/project-mark";
-import { projectColorClass } from "@/lib/control/session-groups";
-import type { Repo } from "@/lib/types";
+import { PaletteIcon } from "@/components/palette-icons";
 
 export type ControlTopBarProps = {
   /** Reopens the closed task tools panel (desktop). */
@@ -37,8 +35,6 @@ export type ControlTopBarProps = {
   laneChip?: ReactNode;
   /** Project/repo label for the breadcrumb; null when nothing is selected. */
   projectName: string | null;
-  /** The session's repo, for its colour and icon mark; null shows a book. */
-  projectRepo?: Repo | null;
   /** Selected session title; null when nothing is selected. */
   sessionTitle: string | null;
   /** Working branch reported by the active sandbox; null when unknown. */
@@ -77,7 +73,6 @@ export function ControlTopBar({
   phoneToolItems = null,
   laneChip,
   projectName,
-  projectRepo,
   sessionTitle,
   branch,
   modelId = null,
@@ -190,13 +185,7 @@ export function ControlTopBar({
           {laneChip ? <span className="control-head-lane ml-2 inline-flex align-middle">{laneChip}</span> : null}
         </h1>
         <p className="control-head-sub">
-          {projectRepo ? (
-            <span data-task-header-context className="contents">
-              <RepoProjectMark repo={projectRepo} fallbackClass={projectColorClass(projectRepo.full_name)} />
-            </span>
-          ) : (
-            <Book data-task-header-context strokeWidth={1.8} aria-hidden="true" />
-          )}
+          <PaletteIcon name="repo" data-task-header-context className="control-repo-book" />
           <span data-task-header-context className="control-head-crumb">{projectName ?? "Control"}</span>
           {branch ? (
             <>
