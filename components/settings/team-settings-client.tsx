@@ -121,6 +121,7 @@ export function TeamSettingsClient({
                 <SettingsAvatar
                   name={teamName}
                   src={membersData?.team.iconUrl}
+                  icon={teamName.charAt(0).toUpperCase()}
                   size="lg"
                 />
               }

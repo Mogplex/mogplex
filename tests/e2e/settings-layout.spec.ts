@@ -260,6 +260,7 @@ test.describe("team Settings on the kit", () => {
     await expect(
       page.locator(".app-set-row", { hasText: "Team icon" })
     ).toContainText("PNG, JPG, WEBP, or GIF");
+
     await expect(page.locator(".app-page-sub")).toHaveText(
       `${TEAM.name} · Team roles control model, tool, and sandbox permissions.`
     );
@@ -295,6 +296,19 @@ test.describe("team Settings on the kit", () => {
     await expect(
       page.getByRole("switch", { name: /Allow people from/ })
     ).toBeVisible();
+  });
+
+  test("desktop: the team icon tile shows the team's first letter until an icon is uploaded", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockTeamSettings(page, "owner");
+    await page.goto(`${TEAM_SETTINGS_PATH}/members`);
+    await expect(
+      page
+        .locator(".app-set-row", { hasText: "Team icon" })
+        .locator(".app-set-av")
+    ).toHaveText("A");
   });
 
   test("desktop: Audit filters by category, member and time, and its table columns line up", async ({
