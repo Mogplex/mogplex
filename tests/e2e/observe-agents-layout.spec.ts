@@ -82,7 +82,7 @@ async function openObserve(page: Page, query = "") {
 }
 
 test.describe("Observe on the kit", () => {
-  test("desktop: 28px date range and tabs, five stat tiles, 44px run rows, a 400px inspector", async ({
+  test("desktop: 28px date range and tabs, five stat tiles, 44px run rows, a 400px docked inspector", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -115,17 +115,36 @@ test.describe("Observe on the kit", () => {
 
     await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
     const inspector = page.getByRole("region", { name: "Run details" });
+    // A 400px dock at the pane's right edge, under the chrome, beside the list.
     await px(inspector, "width", 400);
+    const dock = await inspector.boundingBox();
+    expect(dock?.x).toBe(1440 - 8 - 400);
+    expect(dock?.y).toBe(44);
     await expect(
       inspector.getByRole("heading", { name: "Review PR #1477" })
     ).toBeVisible();
+    await expect(inspector.getByTestId("observe-run-properties")).toContainText(
+      "PR Review Agent"
+    );
     await px(inspector.getByRole("tab", { name: "Summary" }), "height", 28);
-    // The table stays beside the inspector, without the columns it no longer has room for.
+    // The live-update state is pinned under the body, beside the Esc hint.
+    await expect(inspector.getByText("Esc", { exact: true })).toBeVisible();
+    // The list keeps every column, and ends before the dock.
     await expect(row).toBeVisible();
-    await expect(row).not.toContainText("acme/widgets");
-    await inspector.getByRole("button", { name: "Back to runs" }).click();
-    await expect(inspector).toHaveCount(0);
     await expect(row).toContainText("acme/widgets");
+    const rowBox = await row.boundingBox();
+    expect((rowBox?.x ?? 0) + (rowBox?.width ?? 0)).toBeLessThanOrEqual(
+      dock?.x ?? 0
+    );
+    await expect(
+      inspector.getByRole("button", { name: "Back to runs" })
+    ).toBeHidden();
+    await inspector.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(inspector).toHaveCount(0);
+    await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
+    await expect(inspector).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(inspector).toHaveCount(0);
   });
 
   test("phone: tiles go two-up, rows become cards, the inspector takes the screen", async ({
@@ -159,9 +178,19 @@ test.describe("Observe on the kit", () => {
     const inspector = page.getByRole("region", { name: "Run details" });
     await expect(inspector).toBeVisible();
     await expect(row).toBeHidden();
+    // The run takes the whole screen, over the chrome: back, title, link.
     const bounds = await inspector.boundingBox();
-    expect(bounds?.width).toBe(390 - 32);
+    expect(bounds).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+    await expect(
+      inspector.getByRole("heading", { name: "Review PR #1477" })
+    ).toBeVisible();
+    await expect(
+      inspector.getByRole("button", { name: "Close", exact: true })
+    ).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+    await inspector.getByRole("button", { name: "Back to runs" }).click();
+    await expect(inspector).toHaveCount(0);
+    await expect(row).toBeVisible();
   });
 });
 

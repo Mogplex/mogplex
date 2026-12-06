@@ -338,8 +338,12 @@ function ObservabilityContent() {
   const rangeLabel = ACTIVITY_DATE_RANGE_PRESET_OPTIONS.find((option) => option.value === dateRangeSelection.preset)?.label ?? "Selected dates"
   const dateRangeFilter = <ActivityDateRangeFilter selection={dateRangeSelection} onChange={handleDateRangeChange} />
 
+  // On desktop an open run docks the inspector at the pane's right edge; the
+  // page makes room for it rather than narrowing the list's columns.
+  const inspectorDocked = activeTable === "runs" && searchParams.has("run_id") && !compactShell
+
   return (
-    <Page className="observability-work" data-testid="observe-page">
+    <Page className={inspectorDocked ? "observability-work observe-page--docked" : "observability-work"} data-testid="observe-page">
       <Tabs
         value={activeTable}
         onValueChange={(value) => setActiveTable(value as TableTab)}

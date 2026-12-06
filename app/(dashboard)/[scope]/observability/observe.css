@@ -117,4 +117,177 @@
     flex: none;
     color: var(--text-3);
   }
+
+  /* ───────────── run inspector: a 400px dock beside the list ───────────── */
+  .app-page.observe-page--docked {
+    padding-right: 432px;
+  }
+
+  .observe-inspector {
+    position: fixed;
+    top: calc(44px + env(safe-area-inset-top));
+    right: 8px;
+    bottom: 8px;
+    z-index: 30;
+    display: flex;
+    width: 400px;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--float-bg);
+    box-shadow: var(--shadow-float);
+    color: var(--text-2);
+    outline: none;
+  }
+
+  .observe-ins-head {
+    display: flex;
+    flex: none;
+    min-height: 52px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px 0 20px;
+  }
+
+  .observe-ins-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 15px;
+    line-height: 1.6;
+    letter-spacing: -0.011em;
+    font-weight: 500;
+    color: var(--text-1);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .observe-ins-body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0 20px 20px;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .observe-ins-lead {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .observe-ins-lead p {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+
+  .observe-ins-status {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-sm);
+    color: var(--text-2);
+  }
+
+  .observe-ins-sub {
+    color: var(--text-2);
+  }
+
+  .observe-ins-summary {
+    color: var(--text-3);
+  }
+
+  .observe-props {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    row-gap: 2px;
+    margin: 0;
+    padding: 6px 0;
+    border-block: 1px solid var(--line);
+  }
+
+  .observe-props dt {
+    display: flex;
+    height: 28px;
+    align-items: center;
+    font-size: var(--text-xs);
+    color: var(--text-4);
+  }
+
+  .observe-props dd {
+    height: 28px;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    line-height: 28px;
+    color: var(--text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .observe-ins-activity {
+    display: flex;
+    height: var(--row-group);
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    padding: 0 4px;
+  }
+
+  .observe-ins-foot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    font-size: var(--text-xs);
+    color: var(--text-3);
+  }
+
+  .observe-ins-kbd {
+    margin-left: auto;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--wash);
+    font: 400 var(--text-xs) / 1 var(--font-mono);
+    color: var(--text-4);
+  }
+
+  /* Below 1024 the inspector is the screen: back arrow, title and link in a
+     56px bar, the body scrolling under it, updates pinned at the bottom. */
+  @media (width <= 1023px) {
+    .observe-inspector {
+      inset: 0;
+      z-index: 45;
+      width: auto;
+      padding-top: env(safe-area-inset-top);
+      border-radius: 0;
+      background: var(--background);
+      box-shadow: none;
+    }
+
+    .observe-ins-head {
+      height: 56px;
+      min-height: 56px;
+      margin-bottom: 16px;
+      padding: 0 12px 0 6px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .observe-ins-kbd {
+      display: none;
+    }
+
+    .observe-ins-foot {
+      padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    }
+  }
 }
