@@ -127,9 +127,9 @@ test("mobile drawer switches sessions and stays available from the new composer"
   await drawer.getByRole("button", { name: /^First investigation/ }).click();
   await expect(drawer).not.toBeVisible();
   await expect(page).toHaveURL(/mission=session-0/);
-  await expect(
-    page.getByRole("banner").getByText("First investigation", { exact: true })
-  ).toBeVisible();
+  await expect(page.locator(".app-chrome-title")).toHaveText(
+    "First investigation"
+  );
   await expect(
     page.getByText("First saved response", { exact: true }).last()
   ).toBeVisible();

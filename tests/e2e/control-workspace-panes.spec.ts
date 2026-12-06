@@ -72,12 +72,10 @@ test("mobile tools use a full-width view and return to the same conversation", a
     name: "Ask for follow-up changes",
   });
   await composer.fill("Mobile draft");
-  expect((await page.getByRole("banner").boundingBox())!.height).toBeLessThan(
-    80
-  );
+  expect((await page.locator(".app-chrome").boundingBox())!.height).toBe(56);
   const panel = page.getByRole("complementary", { name: "Task tools" });
   await expect(panel).toBeHidden();
-  await page.getByRole("button", { name: "More task tools" }).click();
+  await page.getByRole("button", { name: "More options" }).click();
   await page.getByRole("menuitem", { name: "Plan" }).click();
   await expect(panel).toContainText("Update welcome copy");
   await page.screenshot({ path: testInfo.outputPath("workspace-mobile.png") });
@@ -256,7 +254,7 @@ test("workspace tools remain usable at tablet width in light mode", async ({
       ratio: 1,
     });
   }
-  await page.getByRole("button", { name: "More task tools" }).click();
+  await page.getByRole("button", { name: "More options" }).click();
   await page.getByRole("menuitem", { name: "Preview" }).click();
   const panel = page.getByRole("complementary", { name: "Task tools" });
   await expect(

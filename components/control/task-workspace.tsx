@@ -26,7 +26,7 @@ import { useWorkspaceTransition } from "./workspace-motion";
 import { Button } from "@/components/ui/button";
 import "./task-workspace.css";
 
-export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMessages, pending, tools, contextBar, navigation, sandboxes, worktrees, onSelectSandbox, onFeedback, onSendMessage, plan, children }: {
+export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMessages, pending, tools, contextBar, navigation, menuSlot, sandboxes, worktrees, onSelectSandbox, onFeedback, onSendMessage, plan, children }: {
   sessionId: string;
   repo: Repo | null;
   sandbox: SandboxRecord | null;
@@ -38,6 +38,8 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   contextBar: ReactNode;
   /** Sessions sheet trigger for the phone view strip. */
   navigation?: ReactNode;
+  /** Hands the phone strip's menu slot to the session head (see ControlPhoneMenu). */
+  menuSlot?: (element: HTMLElement | null) => void;
   sandboxes: ReactNode;
   worktrees: ReactNode;
   onSelectSandbox: (id: string) => void;
@@ -50,17 +52,24 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
 }) {
   const { width, resizing, panelRef, resizerProps } = usePanelWidth({ storageKey: "mogplex.control.tools.width", defaultWidth: 420, minWidth: 320, maxWidth: 1000, handle: "left" });
   const transition = useWorkspaceTransition(resizing);
-  // Closing a pane removes the control that had focus; hand it to what reopens it.
-  const focusAfterClose = useRef<string | null>(null);
-  const closeTool = () => { focusAfterClose.current = "[data-task-tools-toggle], .task-phone-views [aria-pressed]"; tools.closeTool(); };
-  const closeDrawer = () => { focusAfterClose.current = "[data-terminal-toggle], .task-phone-views [aria-pressed]"; tools.closeDrawer(); };
+  // Closing a pane by any path (its buttons, a shortcut, the environment
+  // tabs, starting a chat) can remove the control that had focus; hand focus
+  // to what reopens the pane, unless it already sits on something visible.
+  const lastOpen = useRef({ tool: tools.tool, drawer: tools.drawer });
   useEffect(() => {
-    const selector = focusAfterClose.current;
+    const previous = lastOpen.current;
+    lastOpen.current = { tool: tools.tool, drawer: tools.drawer };
+    const selector = previous.tool && !tools.tool ? "[data-task-tools-toggle], .task-phone-views [aria-pressed]"
+      : previous.drawer && !tools.drawer ? "[data-terminal-toggle], .task-phone-views [aria-pressed]" : null;
     if (!selector) return;
-    focusAfterClose.current = null;
+    const active = document.activeElement;
+    // The closed pane turns inert while it animates out, so focus left inside it counts as lost.
+    if (active instanceof HTMLElement && active !== document.body && active.getClientRects().length > 0 && !active.closest("[inert]")) return;
     const visible = [...document.querySelectorAll<HTMLElement>(selector)].find(element => element.getClientRects().length > 0);
     visible?.focus();
   }, [tools.tool, tools.drawer]);
+  const closeTool = tools.closeTool;
+  const closeDrawer = tools.closeDrawer;
   const [refreshToken, refresh] = useReducer(value => value + 1, 0);
   const wasPending = useRef(pending);
   useEffect(() => { if (wasPending.current && !pending) refresh(); wasPending.current = pending; }, [pending]);
@@ -110,7 +119,7 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   };
   return <div className="task-workspace flex min-h-0 flex-1 flex-col" data-tool-open={Boolean(tools.tool)} data-drawer-open={Boolean(tools.drawer)} data-expanded-pane={tools.expanded ?? undefined}
     onKeyDown={event => { if (event.key === "Escape" && !event.defaultPrevented && tools.expanded) { event.preventDefault(); tools.restoreSize(); } }}>
-    <TaskPhoneStrip tools={tools} navigation={navigation} changedCount={changedCount} artifactCount={artifacts.length} />
+    <TaskPhoneStrip tools={tools} navigation={navigation} changedCount={changedCount} menuSlot={menuSlot} />
     <div className="task-workspace-body relative flex min-h-0 flex-1 flex-col overflow-hidden">
     <div className="task-workspace-main relative flex min-h-0 flex-1 overflow-hidden">
       <motion.div layout layoutDependency={`${tools.tool}:${tools.drawer}:${tools.expanded}`} className="task-conversation flex min-h-0 min-w-0 flex-1 flex-col"><motion.div layout="position" className="flex min-h-0 flex-1 flex-col">{children}</motion.div></motion.div>

@@ -1215,23 +1215,24 @@
       display: flex;
     }
 
+    /* The 56px phone chrome names the session and carries New; the head
+       stays for assistive tech (its h1) and its menus fold into the view
+       strip's More options (control-phone-menu.tsx). */
     .control-task-head {
-      gap: 4px;
-      height: 44px;
-      padding: 0 8px 0 4px;
-    }
-
-    .control-task-head .control-head-text {
-      padding-left: 4px;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     .control-task-head .control-head-sub,
-    .control-task-head [data-task-header-label] {
-      display: none;
-    }
-
     .control-task-head .control-head-actions {
-      gap: 2px;
+      display: none;
     }
 
     .control-new {
@@ -1279,10 +1280,14 @@
       border-bottom: 1px solid var(--line);
     }
 
+    .task-phone-more {
+      display: contents;
+    }
+
     .task-phone-strip > .control-icon-btn,
-    .task-phone-strip > [data-slot] > .control-icon-btn {
-      width: 28px;
-      height: 28px;
+    .task-phone-more > .control-icon-btn {
+      width: 32px;
+      height: 32px;
     }
 
     .task-phone-views {
@@ -1412,9 +1417,3 @@
   flex: 0 1 auto;
 }
 
-@media (width <= 1023px) {
-  .control-task-head [data-action-trigger] {
-    width: 32px;
-    padding: 0;
-  }
-}

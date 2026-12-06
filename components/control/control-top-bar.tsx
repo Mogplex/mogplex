@@ -1,25 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import {
-  Archive,
-  Book,
-  Copy,
-  Download,
-  EditPencil,
-  Eye,
-  GitBranch,
-  Github,
-  Link,
-  MoreHoriz,
-  NavArrowDown,
-  Play,
-  Terminal,
-} from "iconoir-react";
+import { Book, GitBranch, MoreHoriz, NavArrowDown } from "iconoir-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -30,18 +15,13 @@ import {
 } from "./control-top-bar-dialogs";
 import { ControlTopBarActionsMenu } from "./control-top-bar-actions-menu";
 import { ControlTopBarGitMenu } from "./control-top-bar-git-menu";
-import {
-  MENU_CLASS,
-  SEPARATOR_CLASS,
-  TopBarMenuItem as Item,
-  TRIGGER_CLASS,
-} from "./control-top-bar-menu";
+import { MENU_CLASS, TRIGGER_CLASS } from "./control-top-bar-menu";
+import { OpenMenuItems, SessionMenuItems } from "./control-top-bar-items";
+import { ControlPhoneMenu } from "./control-phone-menu";
 import {
   useDirectCommands,
   type DirectCommandsTarget,
 } from "./use-direct-commands";
-import { toast } from "@/hooks/use-toast";
-import { copyText } from "@/lib/clipboard";
 import { RepoProjectMark } from "@/components/project-mark";
 import { projectColorClass } from "@/lib/control/session-groups";
 import type { Repo } from "@/lib/types";
@@ -50,6 +30,10 @@ export type ControlTopBarProps = {
   sessionNavigation?: ReactNode;
   /** Reopens the closed task tools panel (desktop). */
   toolsToggle?: ReactNode;
+  /** The phone view strip's menu slot; the head's menus fold into it below 1024. */
+  phoneMenuTarget?: HTMLElement | null;
+  /** Task tool rows that lead the phone menu. */
+  phoneToolItems?: ReactNode;
   /** Lane chip for a session started as one of several parallel lanes. */
   laneChip?: ReactNode;
   /** Project/repo label for the breadcrumb; null when nothing is selected. */
@@ -91,6 +75,8 @@ function shortModelName(modelId: string) {
 export function ControlTopBar({
   sessionNavigation,
   toolsToggle,
+  phoneMenuTarget = null,
+  phoneToolItems = null,
   laneChip,
   projectName,
   projectRepo,
@@ -146,86 +132,36 @@ export function ControlTopBar({
   };
 
   const title = sessionTitle ?? "No session selected";
+  const actionItems = {
+    commands, agentReady, agentBlockReason, previewUrl, onSendInstruction, onOpenPreview,
+    onRunCustom: () => openPrompt("command"), onStartSandbox, onScheduleAutomation,
+  };
+  const openItems = { previewUrl, repoFullName, onOpenPreview, onOpenTerminal };
+  const gitItems = {
+    branch, agentReady, agentBlockReason, onSendInstruction,
+    onCommitToNewBranch: () => openPrompt("branch"), onDiscard: () => setDiscardOpen(true),
+  };
+  const sessionItems = {
+    hasSession, onCopyLink, onExportTranscript, onArchive,
+    onRename: () => openPrompt("rename", sessionTitle ?? ""),
+  };
   const actions = (
     <div className="task-header-actions control-head-actions">
-      <ControlTopBarActionsMenu
-        commands={commands}
-        agentReady={agentReady}
-        agentBlockReason={agentBlockReason}
-        previewUrl={previewUrl}
-        onSendInstruction={onSendInstruction}
-        onOpenPreview={onOpenPreview}
-        onRunCustom={() => openPrompt("command")}
-        onStartSandbox={onStartSandbox}
-        onScheduleAutomation={onScheduleAutomation}
-      />
+      <ControlTopBarActionsMenu {...actionItems} />
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" data-action-trigger aria-label="Open" className={TRIGGER_CLASS}>
-            <Play className="size-3.5" strokeWidth={1.8} aria-hidden="true" />
             <span data-task-header-label>Open</span>
             <NavArrowDown data-task-header-label className="size-3 text-[var(--text-4)]" strokeWidth={2} aria-hidden="true" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className={MENU_CLASS}>
-          {previewUrl ? (
-            <Item
-              icon={Eye}
-              title={previewUrl}
-              onSelect={onOpenPreview}
-            >
-              Open sandbox preview
-            </Item>
-          ) : null}
-          <Item icon={Terminal} onSelect={onOpenTerminal}>
-            Terminal
-          </Item>
-          {repoFullName ? (
-            <>
-              <Item
-                icon={Github}
-                onSelect={() =>
-                  window.open(
-                    `https://github.com/${repoFullName}`,
-                    "_blank",
-                    "noreferrer"
-                  )
-                }
-              >
-                View on GitHub
-              </Item>
-              <Item
-                icon={Copy}
-                onSelect={() => {
-                  void copyText(
-                    `git clone https://github.com/${repoFullName}.git`
-                  ).then((copied) => {
-                    if (copied) return;
-                    toast({
-                      title: "Copy failed",
-                      description: "Your browser blocked clipboard access.",
-                      variant: "destructive",
-                    });
-                  });
-                }}
-              >
-                Copy clone command
-              </Item>
-            </>
-          ) : null}
+          <OpenMenuItems {...openItems} />
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ControlTopBarGitMenu
-        hasSession={hasSession}
-        branch={branch}
-        agentReady={agentReady}
-        agentBlockReason={agentBlockReason}
-        onSendInstruction={onSendInstruction}
-        onCommitToNewBranch={() => openPrompt("branch")}
-        onDiscard={() => setDiscardOpen(true)}
-      />
+      <ControlTopBarGitMenu hasSession={hasSession} {...gitItems} />
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -238,39 +174,7 @@ export function ControlTopBar({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className={`${MENU_CLASS} w-56`}>
-          <Item
-            icon={EditPencil}
-            disabled={!hasSession}
-            title={hasSession ? undefined : "Select a session first"}
-            onSelect={() => openPrompt("rename", sessionTitle ?? "")}
-          >
-            Rename session
-          </Item>
-          <Item
-            icon={Link}
-            disabled={!hasSession}
-            title={hasSession ? undefined : "Select a session first"}
-            onSelect={onCopyLink}
-          >
-            Copy link
-          </Item>
-          <Item
-            icon={Download}
-            disabled={!hasSession}
-            title={hasSession ? undefined : "Select a session first"}
-            onSelect={onExportTranscript}
-          >
-            Export transcript
-          </Item>
-          <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-          <Item
-            icon={Archive}
-            disabled={!hasSession}
-            title={hasSession ? undefined : "Select a session first"}
-            onSelect={onArchive}
-          >
-            Archive
-          </Item>
+          <SessionMenuItems {...sessionItems} />
         </DropdownMenuContent>
       </DropdownMenu>
       {toolsToggle}
@@ -313,6 +217,7 @@ export function ControlTopBar({
         </p>
       </div>
       {actions}
+      {phoneMenuTarget ? <ControlPhoneMenu target={phoneMenuTarget} toolItems={phoneToolItems} actions={actionItems} open={openItems} git={gitItems} hasSession={hasSession} session={sessionItems} /> : null}
 
       <TopBarPromptDialog
         kind={prompt}
