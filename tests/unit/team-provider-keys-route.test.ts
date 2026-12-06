@@ -123,7 +123,7 @@ for (const actor of ["owner", "admin", "developer", "viewer"] as const) {
           created_at: "2026-01-01",
           updated_at: "2026-02-01",
           // A hint, never the key, and who last saved it.
-          hint: "sk-…9c1e",
+          hint: "sk-proj-…9c1e",
           updated_by: "Marcus Chen",
         },
       ],

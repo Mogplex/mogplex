@@ -1,21 +1,38 @@
 /**
- * Display hints for stored provider keys: the key's public prefix and its
- * last four characters (`vck_…9c1e`, `sk-ant-…4f2a`), never more. Settings
- * rows show the hint so people can tell which key is saved without
- * revealing it.
+ * Display hints for stored provider keys: the vendor's published, non-secret
+ * prefix and the last four characters (`vck_…9c1e`, `sk-ant-…4f2a`), never
+ * more. Settings rows show the hint so people can tell which key is saved
+ * without revealing it.
+ *
+ * The prefix comes only from this allowlist of vendor prefixes; a key in any
+ * other format shows `…` and its last four characters, never its first ones.
+ * Longest prefixes come first so `sk-ant-` wins over `sk-`.
  */
+const VENDOR_PREFIXES = [
+  "sk-or-v1-",
+  "sk-proj-",
+  "sk-ant-",
+  "sk-or-",
+  "sk-",
+  "vck_",
+] as const;
 
-const KNOWN_PREFIXES = ["sk-ant-", "sk-or-v1-", "sk-", "vck_"];
+/** Characters shown from the end of the key. */
+const TAIL_LENGTH = 4;
 
-/** Shortest key that still gets a hint; anything shorter gets none. */
-const MIN_HINT_LENGTH = 12;
+/**
+ * Shortest secret (the key without its vendor prefix) that still gets a
+ * hint, so the tail is never a large share of the secret.
+ */
+const MIN_SECRET_LENGTH = 12;
 
 export function providerKeyHint(key: string | null | undefined): string | null {
   const trimmed = key?.trim();
-  if (!trimmed || trimmed.length < MIN_HINT_LENGTH) return null;
+  if (!trimmed) return null;
   const prefix =
-    KNOWN_PREFIXES.find((candidate) => trimmed.startsWith(candidate)) ?? "";
-  return `${prefix}…${trimmed.slice(-4)}`;
+    VENDOR_PREFIXES.find((candidate) => trimmed.startsWith(candidate)) ?? "";
+  if (trimmed.length - prefix.length < MIN_SECRET_LENGTH) return null;
+  return `${prefix}…${trimmed.slice(-TAIL_LENGTH)}`;
 }
 
 /**

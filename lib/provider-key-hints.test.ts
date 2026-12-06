@@ -10,17 +10,39 @@ describe("providerKeyHint", () => {
     expect(providerKeyHint("sk-or-v1-0123456789abcdef71b0")).toBe(
       "sk-or-v1-…71b0"
     );
-    expect(providerKeyHint("sk-proj-0123456789abcd")).toBe("sk-…abcd");
+    expect(providerKeyHint("sk-proj-0123456789abcd")).toBe("sk-proj-…abcd");
+    expect(providerKeyHint("sk-0123456789abcdefWXYZ")).toBe("sk-…WXYZ");
   });
 
   it("should show only the last four for an unknown format", () => {
     expect(providerKeyHint("  abcdefghijklmnop1234 ")).toBe("…1234");
+    expect(providerKeyHint("gsk_SECRETSECRETSECRET9z8y")).toBe("…9z8y");
+    expect(providerKeyHint("AIzaSyD-SECRETSECRETSECRET")).toBe("…CRET");
   });
 
-  it("should give no hint for a missing or short key", () => {
+  it("should never show the leading characters of an unknown format", () => {
+    const hint = providerKeyHint("SECRETHEAD0123456789tail");
+    expect(hint).toBe("…tail");
+    expect(hint).not.toContain("SEC");
+  });
+
+  it("should cap the tail at four characters", () => {
+    const hint = providerKeyHint("vck_" + "x".repeat(60) + "ABCDEFGH");
+    expect(hint).toBe("vck_…EFGH");
+  });
+
+  it("should give no hint for a missing or very short key", () => {
     expect(providerKeyHint(null)).toBeNull();
+    expect(providerKeyHint(undefined)).toBeNull();
     expect(providerKeyHint("")).toBeNull();
+    expect(providerKeyHint("   ")).toBeNull();
+    expect(providerKeyHint("abcdefghijk")).toBeNull();
     expect(providerKeyHint("sk-short")).toBeNull();
+  });
+
+  it("should give no hint when the secret after a vendor prefix is short", () => {
+    expect(providerKeyHint("sk-ant-abcdefghijk")).toBeNull();
+    expect(providerKeyHint("sk-ant-abcdefghijkl")).toBe("sk-ant-…ijkl");
   });
 });
 
