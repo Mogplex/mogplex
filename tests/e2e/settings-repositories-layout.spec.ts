@@ -94,6 +94,25 @@ test.describe("Repositories on desktop", () => {
     await expect(acme.getByRole("button", { name: /^Show / })).toHaveCount(0);
   });
 
+  test("the removed toggle reads Show removed when the owner filter leaves nothing removed", async ({
+    page,
+  }) => {
+    await dashboard(page);
+    await page.getByRole("button", { name: "Show removed (1)" }).click();
+    await expect(
+      page.getByRole("button", { name: "Hide removed" })
+    ).toHaveAttribute("aria-pressed", "true");
+    await page.getByLabel("Owner", { exact: true }).selectOption("team");
+    const toggle = page.getByRole("button", { name: "Show removed (0)" });
+    await expect(toggle).toBeDisabled();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    // The choice returns with an owner that has removed repositories.
+    await page.getByLabel("Owner", { exact: true }).selectOption("alex");
+    await expect(
+      page.getByRole("button", { name: "Hide removed" })
+    ).toBeVisible();
+  });
+
   test("the not-connected card leads with its count and a neutral Remove all", async ({
     page,
   }) => {
@@ -105,7 +124,10 @@ test.describe("Repositories on desktop", () => {
       name: "Remove all not-connected repositories",
     });
     await expect(removeAll).toBeVisible();
-    expect(await color(removeAll)).not.toBe("rgb(235, 87, 87)");
+    // Neutral secondary, not destructive: it takes the page's text colour,
+    // the same as a repository name.
+    const name = page.getByRole("link", { name: "Open alex/alpha on GitHub" });
+    expect(await color(removeAll)).toBe(await color(name));
     await expect(
       notice.getByRole("listitem").filter({ hasText: "skhard99/docs" })
     ).toHaveText("skhard99/docs · GitHub App not installed for this owner");

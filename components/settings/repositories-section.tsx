@@ -122,6 +122,9 @@ export function RepositoriesSection() {
     />
   );
   const { githubSetup } = admin;
+  // The toggle keeps its state across filters; it only reads as on while
+  // the filters leave something removed to show.
+  const showingRemoved = showRemoved && removed.length > 0;
   /**
    * Sync GitHub (or the GitHub App setup step when sync is not possible yet):
    * a primary pill in the page head on desktop, a full-width 40px secondary
@@ -231,11 +234,11 @@ export function RepositoriesSection() {
           variant="ghost"
           size="sm"
           className="set-repos-removed-toggle"
-          aria-pressed={showRemoved}
+          aria-pressed={showingRemoved}
           disabled={removed.length === 0}
           onClick={() => setShowRemoved((current) => !current)}
         >
-          {showRemoved ? "Hide removed" : `Show removed (${removed.length})`}
+          {showingRemoved ? "Hide removed" : `Show removed (${removed.length})`}
         </Button>
         {syncAction("phone")}
       </Toolbar>
@@ -306,7 +309,7 @@ export function RepositoriesSection() {
         />
       ) : null}
 
-      {showRemoved && removed.length > 0 ? (
+      {showingRemoved ? (
         <SettingsSection
           title="Removed repositories"
           count={removed.length}
