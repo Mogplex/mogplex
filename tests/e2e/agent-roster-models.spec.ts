@@ -71,7 +71,7 @@ test("new agents surface API validation errors instead of failing silently", asy
   await page.goto(scopedPath("agents/roster"));
   await page.getByRole("button", { name: "New Agent" }).click();
   await page.locator("#agent-name-input").fill("PR Reviewer");
-  const createButton = page.getByRole("button", { name: "Create Agent" });
+  const createButton = page.getByRole("button", { name: "Create agent" });
   await expect(createButton).toBeDisabled();
   await page.getByLabel("Category").selectOption("code-review");
   await expect(createButton).toBeEnabled();

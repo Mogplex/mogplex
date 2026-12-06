@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useParams } from "next/navigation"
 import { getActiveTeamRequestHeaders } from "@/components/active-scope-provider"
+import { NavArrowDown } from "iconoir-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { scopedHref } from "@/lib/scoped-href"
 import {
   buildAgentModelOptions,
@@ -40,6 +43,11 @@ type Props = {
   defaultModelId?: string | null
   currentDraft?: CurrentDraft
   onApplyDraft: (draft: AgentDraft) => void
+}
+
+/** "glm-5.3" from "zai/glm-5.3": the id after its provider prefix. */
+export function shortModelId(modelId: string) {
+  return modelId.slice(modelId.lastIndexOf("/") + 1)
 }
 
 const INVALID_DRAFT_ERROR =
@@ -207,100 +215,94 @@ export function AgentDraftAssist({
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
-  const title = mode === "create" ? "AI Assist" : "Customize with AI"
+  const title = mode === "create" ? "Draft with AI" : "Customize with AI"
   const hint =
     mode === "create"
-      ? "Describe the agent you want. A draft will fill the fields below."
+      ? "Describe the agent you want. A draft will fill the fields."
       : "Describe what should change. A draft will update the fields below."
   const placeholder =
     mode === "create"
-      ? "e.g. A PR reviewer that catches risky migrations, weak rollback plans, and missing tests"
-      : "e.g. Make this agent stricter on Next.js caching mistakes and rollout risk"
+      ? "e.g. A PR reviewer that catches risky migrations and missing tests"
+      : "e.g. Make this agent stricter on Next.js caching mistakes"
   const buttonLabel = mode === "create" ? "Draft with AI" : "Update with AI"
 
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-card p-6">
-      <div className="space-y-1">
-        <div className="text-sm font-medium text-foreground">{title}</div>
-        <div className="text-sm text-muted-foreground">{hint}</div>
-      </div>
-
-      <div className="space-y-2">
-        <label htmlFor="agent-ai-request" className="block text-sm font-medium text-foreground">
-          Request
-        </label>
-        <textarea
+    <div className="app-field" data-testid="agent-draft-assist">
+      <label htmlFor="agent-ai-request" className="app-field-label">{title}</label>
+      <div className="flex items-center gap-2 max-lg:flex-wrap">
+        <Input
           id="agent-ai-request"
           aria-label="AI request"
+          aria-describedby="agent-ai-hint"
           value={request}
           onChange={(event) => setRequest(event.target.value)}
           placeholder={placeholder}
-          rows={3}
           maxLength={2000}
           disabled={generating}
+          enterKeyHint="send"
           onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault()
-              generate()
+              void generate()
             }
           }}
-          className="w-full min-h-[100px] resize-none rounded-sm border border-border bg-input px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60"
+          className="min-w-0 flex-1 text-ellipsis max-lg:basis-full"
         />
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1 space-y-2">
-          <label htmlFor="agent-ai-model-select" className="block text-sm font-medium text-foreground">
-            AI model
-          </label>
+        {/* The trigger shows the short model id in mono; the open list keeps full names. */}
+        <span className="app-select relative max-w-[160px] max-lg:max-w-none max-lg:flex-1">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-7 left-2.5 flex items-center truncate font-mono text-xs text-[var(--text-1)]" data-testid="agent-ai-model-label">
+            {shortModelId(generatorModel) || "No enabled models"}
+          </span>
           <select
             id="agent-ai-model-select"
             aria-label="AI model"
             value={generatorModel}
             onChange={(event) => setGeneratorModel(event.target.value)}
             disabled={generating || generatorModelOptions.length === 0}
-            className="w-full h-11 rounded-sm border border-border bg-input px-3 text-sm text-foreground disabled:opacity-60"
+            className="text-transparent"
           >
             {generatorModelOptions.length === 0 && (
-              <option value="">No enabled models available</option>
+              <option value="">No enabled models</option>
             )}
             {generatorModelOptions.map((option) => (
-              <option key={option.id} value={option.id}>
+              <option key={option.id} value={option.id} className="text-foreground">
                 {option.label}
               </option>
             ))}
           </select>
-          {!hasEnabledModels && (
-            <div className="text-[11px] text-muted-foreground">
-              Enable a model first in <a href={scopedHref(scope, "/models/catalog")} className="text-accent-blue hover:underline">Models</a>.
-            </div>
-          )}
-        </div>
-        <button
+          <NavArrowDown aria-hidden="true" />
+        </span>
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={generate}
           disabled={generating || !request.trim() || !generatorModel}
-          className="h-11 rounded-sm bg-primary px-4 text-sm text-primary-foreground disabled:opacity-50"
         >
-          {generating ? "Working..." : buttonLabel}
-        </button>
+          {generating ? "Working…" : buttonLabel}
+        </Button>
       </div>
+      <p id="agent-ai-hint" className="app-field-help">
+        {hasEnabledModels ? hint : (
+          <>Enable a model first in <a href={scopedHref(scope, "/models/catalog")} className="underline underline-offset-2 hover:text-[var(--text-1)]">Models</a>.</>
+        )}
+      </p>
 
       {generating && streamedText && (
-        <div className="rounded-sm border border-border bg-background/60 p-2">
-          <div className="mb-1 text-[11px] text-muted-foreground">Working...</div>
-          <pre className="max-h-[180px] overflow-auto whitespace-pre-wrap font-mono text-xs text-foreground">
+        <div className="rounded-lg bg-[var(--wash)] p-2" role="status">
+          <div className="mb-1 text-xs text-[var(--text-3)]">Working…</div>
+          <pre className="m-0 max-h-[180px] overflow-auto font-mono text-xs whitespace-pre-wrap text-[var(--text-2)]">
             {streamedText}
           </pre>
         </div>
       )}
 
-      {error && <div className="text-sm text-destructive">{error}</div>}
+      {error && <p role="alert" className="m-0 text-sm text-destructive">{error}</p>}
 
       {appliedDraftName && !error && !generating && (
-        <div className="text-[11px] text-muted-foreground">
-          Draft applied to the fields below for <span className="text-foreground">{appliedDraftName}</span>.
-        </div>
+        <p role="status" className="app-field-help">
+          Draft applied to the fields for <span className="text-[var(--text-1)]">{appliedDraftName}</span>.
+        </p>
       )}
     </div>
   )

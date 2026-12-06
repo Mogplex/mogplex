@@ -137,18 +137,30 @@ test("roster shows sharing and usage, attaches skills in the editor, and starts 
 
   await card.getByRole("button", { name: "Agent actions" }).click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
-  const dialog = page.getByRole("dialog", { name: "Edit Agent" });
+  const dialog = page.getByRole("dialog", { name: "Edit agent" });
+  // Attached skills and rules are pressed chips; Add skill opens a
+  // searchable list of the rest.
   await expect(
-    dialog.getByRole("checkbox", { name: /Secrets audit/ })
-  ).toBeChecked();
+    dialog.getByRole("button", { name: /Secrets audit/ })
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByRole("button", { name: /RSC audit/ })).toHaveCount(
+    0
+  );
+  await dialog.getByRole("button", { name: "Add skill" }).click();
+  await expect(page.getByRole("option", { name: /Secrets audit/ })).toHaveCount(
+    0
+  );
+  await page.getByLabel("Search skills").fill("RSC");
+  await page.getByRole("option", { name: /RSC audit/ }).click();
   await expect(
-    dialog.getByRole("checkbox", { name: /RSC audit/ })
-  ).not.toBeChecked();
+    dialog.getByRole("button", { name: /RSC audit/ })
+  ).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Add rule" }).click();
+  await expect(page.getByRole("option", { name: /no-any\.md/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByRole("checkbox", { name: /no-any\.md/ })
-  ).toBeVisible();
-  await expect(
-    dialog.getByRole("checkbox", { name: /Share with team/ })
+    dialog.getByRole("switch", { name: "Share with team" })
   ).toBeChecked();
   await dialog.getByRole("button", { name: "Cancel" }).click();
 

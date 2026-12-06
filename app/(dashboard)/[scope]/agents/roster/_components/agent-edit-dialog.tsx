@@ -6,13 +6,19 @@ import {
   MAX_AGENT_NAME_LENGTH,
   MAX_AGENT_SYSTEM_PROMPT_LENGTH,
 } from "@/lib/agents/validation";
+import { NavArrowDown } from "iconoir-react";
+import { Field } from "@/components/kit/controls";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { AgentDraftAssist } from "@/components/agent-draft-assist";
 import { AgentAttachmentsFields } from "./agent-attachments-fields";
 import type { AgentCategoryRow } from "@/lib/types";
@@ -23,6 +29,14 @@ export type CategoryEntry = [
 ];
 
 const NEW_CATEGORY_SENTINEL = "__new_category__";
+
+// 960px, centred over the content pane (beside the 244px sidebar, or the
+// 64px compact one); the kit makes it a full-screen sheet below 1024px.
+const DIALOG_CLASS =
+  "sm:w-[calc(100%-48px)] sm:max-w-[960px] sm:max-h-[calc(100dvh-48px)] lg:left-[calc(50%+122px)] lg:w-[min(960px,calc(100%-292px))] [:root:has(.app-sidebar[data-compact=true])_&]:lg:left-[calc(50%+32px)] [:root:has(.app-sidebar[data-compact=true])_&]:lg:w-[min(960px,calc(100%-112px))]";
+
+const SELECT_CLASS =
+  "h-10 w-full appearance-none truncate rounded-lg border-0 bg-input pr-8 pl-2.5 text-sm text-foreground shadow-[inset_0_0_0_1px_var(--line)] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring lg:h-8";
 
 export function AgentEditDialog({
   isOpen,
@@ -85,6 +99,8 @@ export function AgentEditDialog({
   canShare: boolean;
   canEditSharing: boolean;
 }) {
+  const promptLength = editPrompt.length.toLocaleString("en-US");
+  const promptLimit = MAX_AGENT_SYSTEM_PROMPT_LENGTH.toLocaleString("en-US");
   return (
     <Dialog
       open={isOpen}
@@ -93,172 +109,163 @@ export function AgentEditDialog({
       }}
     >
       <DialogContent
-        layout="custom" className="flex max-h-[90vh] min-h-[80vh] w-[min(94vw,960px)] max-w-none flex-col gap-0 p-0 lg:w-[70vw] lg:max-w-[1100px]">
-        <DialogHeader className="shrink-0 px-8 pt-8 pb-6">
-          <DialogTitle className="text-xl font-semibold">
-            {isCreating ? "New Agent" : "Edit Agent"}
-          </DialogTitle>
-          <DialogDescription className="text-muted-foreground text-sm">
+        className={DIALOG_CLASS}
+        data-testid="agent-edit-dialog"
+        onOpenAutoFocus={(event) => {
+          // Start on Name, not the close button or the AI request; on a
+          // phone start on the sheet itself so no keyboard rises.
+          event.preventDefault();
+          const phone = window.matchMedia("(width < 1024px)").matches;
+          const target = phone
+            ? (event.currentTarget as HTMLElement | null)
+            : document.getElementById("agent-name-input");
+          target?.focus();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>{isCreating ? "New agent" : "Edit agent"}</DialogTitle>
+          <DialogDescription className="text-sm text-[var(--text-3)] max-lg:sr-only">
             {isCreating
               ? "Create a custom agent with one of your enabled models."
               : "Update the agent identity, category, and system prompt in one place."}
           </DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-8">
-          <AgentDraftAssist
-            mode={isCreating ? "create" : "edit"}
-            enabledModels={enabledModels}
-            modelCatalog={modelCatalog}
-            defaultModelId={defaultModelId}
-            currentDraft={{
-              name: editName,
-              description: editDescription,
-              category: editCategory || null,
-              system_prompt: editPrompt,
-            }}
-            onApplyDraft={(draft) => {
-              setEditName(draft.name);
-              setEditDescription(draft.description);
-              setEditCategory(draft.category);
-              setEditPrompt(draft.system_prompt);
-              setSaveError(null);
-            }}
-          />
-          <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
-            <div className="space-y-2">
-              <label
-                htmlFor="agent-name-input"
-                className="text-foreground block text-sm font-medium"
-              >
-                Name
-              </label>
-              <input
-                id="agent-name-input"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                maxLength={MAX_AGENT_NAME_LENGTH}
-                className="bg-input border-border text-foreground h-11 w-full rounded-sm border px-3 text-sm"
-              />
-            </div>
-            <div className="space-y-2">
-              <span className="text-foreground block text-sm font-medium">
-                Model
-              </span>
-              <p className="text-muted-foreground text-xs">
-                Set per step in the automation that uses this agent, not here.
-                The same agent can run on a different model in each automation.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <label
-                htmlFor="agent-description-input"
-                className="text-foreground block text-sm font-medium"
-              >
-                Description
-              </label>
-              <input
-                id="agent-description-input"
-                value={editDescription}
-                onChange={(e) => setEditDescription(e.target.value)}
-                maxLength={MAX_AGENT_DESCRIPTION_LENGTH}
-                className="bg-input border-border text-foreground h-11 w-full rounded-sm border px-3 text-sm"
-              />
-            </div>
-            <div className="space-y-2">
-              <label
-                htmlFor="agent-category-select"
-                className="text-foreground block text-sm font-medium"
-              >
-                Category
-              </label>
-              <select
-                id="agent-category-select"
-                aria-label="Category"
-                value={editCategory}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  if (next === NEW_CATEGORY_SENTINEL) {
-                    onOpenNewCategory();
-                    return;
-                  }
-                  setEditCategory(next);
-                }}
-                className="bg-input border-border text-foreground h-11 w-full rounded-sm border px-3 text-sm"
-              >
-                <option value="" disabled>
-                  Select a category
-                </option>
-                <optgroup label="Built-in">
-                  {builtInCategoryEntries.map(([slug, { label }]) => (
-                    <option key={slug} value={slug}>
-                      {label}
+          <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6">
+            <div className="flex min-w-0 flex-col gap-3">
+              <Field label="Name">
+                <Input
+                  id="agent-name-input"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  maxLength={MAX_AGENT_NAME_LENGTH}
+                />
+              </Field>
+              <Field label="Description">
+                <Input
+                  id="agent-description-input"
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  maxLength={MAX_AGENT_DESCRIPTION_LENGTH}
+                  className="text-ellipsis"
+                />
+              </Field>
+              <div className="app-field">
+                <label htmlFor="agent-category-select" className="app-field-label">Category</label>
+                <span className="relative block">
+                  <select
+                    id="agent-category-select"
+                    aria-label="Category"
+                    value={editCategory}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      if (next === NEW_CATEGORY_SENTINEL) {
+                        onOpenNewCategory();
+                        return;
+                      }
+                      setEditCategory(next);
+                    }}
+                    className={SELECT_CLASS}
+                  >
+                    <option value="" disabled>
+                      Select a category
                     </option>
-                  ))}
-                </optgroup>
-                {customCategories.length > 0 && (
-                  <optgroup label="Your categories">
-                    {customCategories.map((c) => (
-                      <option key={c.id} value={c.slug}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                <option value={NEW_CATEGORY_SENTINEL}>+ New category...</option>
-              </select>
+                    <optgroup label="Built-in">
+                      {builtInCategoryEntries.map(([slug, { label }]) => (
+                        <option key={slug} value={slug}>
+                          {label}
+                        </option>
+                      ))}
+                    </optgroup>
+                    {customCategories.length > 0 && (
+                      <optgroup label="Your categories">
+                        {customCategories.map((c) => (
+                          <option key={c.id} value={c.slug}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <option value={NEW_CATEGORY_SENTINEL}>New category…</option>
+                  </select>
+                  <NavArrowDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2.5 size-3 -translate-y-1/2 text-[var(--text-3)]" />
+                </span>
+              </div>
+              <div className="app-field">
+                <span className="app-field-label">Model</span>
+                <p className="app-field-help m-0">
+                  Set per step in the automation that uses this agent, not here.
+                  The same agent can run on a different model in each automation.
+                </p>
+              </div>
+              <AgentAttachmentsFields
+                skillIds={skillIds}
+                setSkillIds={setSkillIds}
+                ruleIds={ruleIds}
+                setRuleIds={setRuleIds}
+                shared={shared}
+                setShared={setShared}
+                canShare={canShare}
+                canEditSharing={canEditSharing}
+              />
+            </div>
+            <div className="flex min-w-0 flex-col gap-3">
+              <AgentDraftAssist
+                mode={isCreating ? "create" : "edit"}
+                enabledModels={enabledModels}
+                modelCatalog={modelCatalog}
+                defaultModelId={defaultModelId}
+                currentDraft={{
+                  name: editName,
+                  description: editDescription,
+                  category: editCategory || null,
+                  system_prompt: editPrompt,
+                }}
+                onApplyDraft={(draft) => {
+                  setEditName(draft.name);
+                  setEditDescription(draft.description);
+                  setEditCategory(draft.category);
+                  setEditPrompt(draft.system_prompt);
+                  setSaveError(null);
+                }}
+              />
+              <div className="app-field flex-1">
+                <label htmlFor="agent-system-prompt-input" className="app-field-label flex items-baseline">
+                  System prompt
+                  <span className="ml-auto text-xs font-normal text-[var(--text-4)] tabular-nums" data-testid="agent-prompt-count">
+                    {promptLength} / {promptLimit}
+                  </span>
+                </label>
+                <Textarea
+                  id="agent-system-prompt-input"
+                  value={editPrompt}
+                  onChange={(e) => setEditPrompt(e.target.value)}
+                  maxLength={MAX_AGENT_SYSTEM_PROMPT_LENGTH}
+                  className="min-h-[240px] flex-1 resize-y bg-[var(--app-main)] px-3 py-2.5 font-mono text-xs leading-[1.6] text-[var(--text-2)] [field-sizing:fixed] lg:min-h-[360px]"
+                />
+              </div>
             </div>
           </div>
-          <div className="space-y-2">
-            <label
-              htmlFor="agent-system-prompt-input"
-              className="text-foreground block text-sm font-medium"
-            >
-              System Prompt
-            </label>
-            <textarea
-              id="agent-system-prompt-input"
-              value={editPrompt}
-              onChange={(e) => setEditPrompt(e.target.value)}
-              maxLength={MAX_AGENT_SYSTEM_PROMPT_LENGTH}
-              className="bg-input border-border text-foreground min-h-[320px] w-full resize-y rounded-sm border px-3 py-2 font-mono text-sm"
-            />
-          </div>
-          <AgentAttachmentsFields
-            skillIds={skillIds}
-            setSkillIds={setSkillIds}
-            ruleIds={ruleIds}
-            setRuleIds={setRuleIds}
-            shared={shared}
-            setShared={setShared}
-            canShare={canShare}
-            canEditSharing={canEditSharing}
-          />
           {saveError && (
-            <div className="text-destructive text-sm">{saveError}</div>
+            <p role="alert" className="m-0 text-sm text-destructive">{saveError}</p>
           )}
-          <div className="h-2" />
-        </div>
-        <div className="border-border flex shrink-0 justify-end gap-2 border-t px-8 py-5">
-          <button
-            onClick={onClose}
-            className="text-muted-foreground hover:text-foreground px-3 py-1.5 text-sm"
-          >
+        <DialogFooter>
+          <Button variant="secondary" size="sm" onClick={onClose}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            size="sm"
             onClick={onSave}
             disabled={saving || !editName.trim() || !editCategory}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-sm px-3 py-1.5 text-sm disabled:opacity-50"
           >
             {saving
               ? isCreating
-                ? "Creating..."
-                : "Saving..."
+                ? "Creating…"
+                : "Saving…"
               : isCreating
-                ? "Create Agent"
+                ? "Create agent"
                 : "Save"}
-          </button>
-        </div>
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
