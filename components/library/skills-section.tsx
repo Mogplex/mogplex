@@ -53,6 +53,8 @@ export function SkillsSection({ compact }: Props) {
     : "/api/skills";
   const { data: skills = [], mutate: mutateSkills, isLoading: skillsLoading } = useSWR<Skill[]>(skillsKey, skillsFetcher);
   const { data: allSkills = [], mutate: mutateAllSkills, isLoading: allSkillsLoading } = useSWR<Skill[]>("/api/skills", skillsFetcher);
+  // Best effort: built from the same /api/skills list as the Installed tab, so
+  // it is empty until that loads and sees only the newest 200 skills.
   const installedNames = useMemo(() => installedSkillNames(allSkills), [allSkills]);
   const installedLabel = allSkillsLoading ? "Installed" : `Installed (${allSkills.length})`;
 
