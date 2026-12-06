@@ -227,12 +227,16 @@ test("models catalog supports provider, state, pricing filters, and state sortin
   // Opened from the keyboard, the menu takes focus; the row's actions stay
   // visible while it is open.
   const menuTrigger = page.getByTestId("models-row-menu-openai/gpt-oss-120b");
+  await page.mouse.move(0, 0); // no row hover keeps it visible
   await menuTrigger.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(menuTrigger.locator("xpath=..")).toHaveCSS("opacity", "1");
-  await page.keyboard.press("Escape");
-  await usePrimary("openai/gpt-oss-120b");
+  // Use as primary is the first item and takes focus; Enter picks it.
+  await expect(
+    page.getByTestId("models-set-default-openai/gpt-oss-120b")
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(primaryRole("openai/gpt-oss-120b")).toHaveText("Primary");
   await expect(primaryRole("minimax/minimax-m2.7")).toHaveCount(0);
   expect(defaultModel).toBe("minimax/minimax-m2.7");
