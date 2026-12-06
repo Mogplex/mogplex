@@ -160,7 +160,7 @@ export function TeamSettingsClient({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="max-lg:w-7 max-lg:px-0"
+                        className="max-lg:w-7 max-lg:has-[>svg]:px-0"
                         disabled={busyKey === "icon"}
                         onClick={() => void removeTeamIcon()}
                       >
