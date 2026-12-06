@@ -112,8 +112,10 @@
   color-scheme: dark;
 }
 
-/* Plain links inherit; the kit Button rendered as a link keeps its own color. */
-.auth-shell a:not([data-slot="button"]) {
+/* Plain links inherit; the kit Button rendered as a link keeps its own color.
+   :where() keeps this reset at zero specificity so every `.auth-* a` rule
+   below (foot, legal, note, nav, minor links) wins over it. */
+.auth-shell :where(a:not([data-slot="button"])) {
   color: inherit;
   text-decoration: none;
 }
@@ -261,11 +263,18 @@
 
 .auth-title {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--text-1);
   font-size: 24px;
   font-weight: 500;
   letter-spacing: -0.012em;
   line-height: 1.33;
+}
+
+.auth-title b,
+.auth-title strong {
+  color: var(--text-1);
+  font-weight: 500;
 }
 
 .auth-sub,
@@ -282,8 +291,17 @@
   font-weight: 500;
 }
 
+.auth-sub a,
 .auth-text a {
   color: var(--text-1);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.auth-sub a:hover,
+.auth-text a:hover {
+  text-decoration-color: currentColor;
 }
 
 /* ---------- forms ---------- */
@@ -546,15 +564,21 @@
 
 .auth-code {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--text-3);
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 13px;
+  font-variant-ligatures: none;
   letter-spacing: 0;
 }
 
+/* Commands wrap instead of clipping inside the 400px panel, and ligatures
+   stay off so `--update` reads as two hyphens when copied. */
 .auth-codeblock {
   margin: 0;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--wash);

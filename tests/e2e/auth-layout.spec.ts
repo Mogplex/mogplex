@@ -73,6 +73,52 @@ test.describe("auth shell on desktop", () => {
     expect(accent).toBe(false);
   });
 
+  test("inline links lift off their sentence and the header lists the board's six links", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await expect(page.getByTestId("signin-form")).toBeVisible();
+    const color = (locator: Locator) =>
+      locator.evaluate((el) => getComputedStyle(el).color);
+
+    const nav = page.locator(".auth-nav").getByRole("navigation", {
+      name: "Main",
+    });
+    await expect(nav.getByRole("link")).toHaveText([
+      "Platform",
+      "Developers",
+      "Pricing",
+      "Docs",
+      "Changelog",
+      "GitHub",
+    ]);
+
+    // Foot link is text-1 against the text-3 sentence; legal links are
+    // text-3 against text-4; minor links and nav links are text-3.
+    const foot = page.locator(".auth-foot").first();
+    const footLink = foot.getByRole("link", { name: "Create an account" });
+    expect(await color(footLink)).not.toBe(await color(foot));
+    expect(await color(footLink)).toBe(
+      await color(page.locator(".auth-title"))
+    );
+    const legal = page.getByTestId("login-legal");
+    const legalLink = legal.getByRole("link").first();
+    expect(await color(legalLink)).not.toBe(await color(legal));
+    expect(await color(legalLink)).toBe(await color(foot));
+    expect(await color(page.locator(".auth-minor").first())).toBe(
+      await color(foot)
+    );
+    expect(await color(nav.getByRole("link").first())).toBe(await color(foot));
+
+    await page.goto("/signup?plan=pro");
+    const changePlan = page.getByTestId("plan-chip").getByRole("link");
+    await expect(changePlan).toHaveCSS("text-decoration-line", "underline");
+    await expect(page.locator(".auth-title")).toHaveCSS(
+      "overflow-wrap",
+      "anywhere"
+    );
+  });
+
   test("sign up leads with GitHub as the primary and keeps the plan chip in the panel", async ({
     page,
   }) => {
@@ -282,6 +328,21 @@ test.describe("auth shell on a phone", () => {
         document.documentElement.clientWidth
     );
     expect(overflow).toBe(false);
+  });
+
+  test("CLI commands wrap inside the panel instead of clipping", async ({
+    page,
+  }) => {
+    await page.goto("/cli-auth");
+    const blocks = page.locator(".auth-codeblock");
+    await expect(blocks).toHaveCount(2);
+    for (const block of await blocks.all()) {
+      const clipped = await block.evaluate(
+        (el) => el.scrollWidth > el.clientWidth
+      );
+      expect(clipped).toBe(false);
+      await expect(block).toHaveCSS("font-variant-ligatures", "none");
+    }
   });
 
   test("a notice sits at the top of the phone frame", async ({ page }) => {
