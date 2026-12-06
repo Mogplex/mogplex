@@ -1419,7 +1419,8 @@
 
   /* New project adds the owner select and the name. Every control has a 40%
      basis, so two fit a line: project and model keep the first line in
-     halves, and the owner and name (ordered after them) share the next. */
+     halves, and the owner and name (ordered after them) share the next.
+     The order is visual only: Tab goes project, owner, name, then model. */
   .control-new-project:has([data-slot="select-trigger"]) {
     flex-wrap: wrap;
   }
