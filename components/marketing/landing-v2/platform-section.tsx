@@ -32,7 +32,7 @@ export function PlatformSection() {
         />
         <div className="lb-grid-3">
           <article className="lb-card">
-            <div className="lb-crop">
+            <div className="lb-crop" aria-hidden>
               <div className="lb-ui">
                 <div className="lb-ui-head">
                   Worktrees <span className="lb-t4">5</span>
@@ -84,7 +84,7 @@ export function PlatformSection() {
             </p>
           </article>
           <article className="lb-card">
-            <div className="lb-crop">
+            <div className="lb-crop" aria-hidden>
               <div className="lb-ui">
                 <div className="lb-ui-head">
                   Run cost <span className="lb-t4">Last 7 days</span>
@@ -120,7 +120,7 @@ export function PlatformSection() {
             </p>
           </article>
           <article className="lb-card">
-            <div className="lb-crop">
+            <div className="lb-crop" aria-hidden>
               <div className="lb-ui">
                 <div className="lb-ui-head">Gates on main</div>
                 <div className="lb-ui-row lb-g-kv">

@@ -1,0 +1,339 @@
+/* The landing's lower half: the run trace frame from the landing board
+   (landing.css `.frame--trace`, `.trace`, `.wf-*`, `.detail`, `.codebox`), a
+   424px view with a toolbar, a waterfall of spans and the selected call's
+   detail; then the three features, the kept cards, and the closing call to
+   action with its facts. The frame shell, toolbar, chips and props come from
+   landing-hero.css; status glyph sizes from landing-sections.css. */
+
+.lb-frame.lb-frame-trace {
+  margin-top: 64px;
+}
+
+.lb-frame-trace .lb-view {
+  display: flex;
+  height: 424px;
+  flex-direction: column;
+  background: var(--app-main);
+  color: var(--text-2);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+.lb-trace {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+
+.lb-wf {
+  padding: 8px 0;
+}
+
+.lb-wf-head,
+.lb-wf-row {
+  display: grid;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  grid-template-columns: 300px minmax(0, 1fr) 64px;
+}
+
+.lb-wf-head {
+  height: 32px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+  color: var(--text-4);
+  font-size: 12px;
+}
+
+.lb-wf-head .lb-right {
+  text-align: right;
+}
+
+.lb-ticks {
+  display: flex;
+  justify-content: space-between;
+}
+
+.lb-wf-row {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  margin: 0 8px;
+}
+
+.lb-wf-row[data-selected] {
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.lb-wf-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.lb-wf-name .lb-n {
+  overflow: hidden;
+  color: var(--text-1);
+  text-overflow: ellipsis;
+}
+
+.lb-wf-name .lb-m {
+  color: var(--text-4);
+  font-size: 12px;
+}
+
+.lb-in1 {
+  padding-left: 18px;
+}
+
+.lb-in2 {
+  padding-left: 36px;
+}
+
+.lb-track {
+  position: relative;
+  height: 20px;
+}
+
+.lb-track i {
+  position: absolute;
+  top: 7px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--text-4);
+}
+
+.lb-wf-row[data-selected] .lb-track i {
+  background: var(--text-1);
+}
+
+.lb-track i.lb-root {
+  background: var(--line);
+}
+
+.lb-wf-row .lb-dur {
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.lb-detail {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  padding: 20px 24px;
+  border-left: 1px solid var(--line);
+  gap: 20px;
+}
+
+.lb-codebox {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* the three facts under the trace frame */
+.lb-features {
+  display: grid;
+  margin-top: 64px;
+  gap: 48px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lb-feature .lb-h-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lb-feature .lb-h-card svg.lb-ic {
+  color: var(--text-3);
+}
+
+.lb-feature .lb-body {
+  margin-top: 8px;
+}
+
+/* cards kept from the previous landing (HOME-12): text only, no crop */
+.lb-kept {
+  margin-top: 64px;
+}
+
+.lb-card.lb-card-text {
+  min-height: 0;
+  padding: 32px;
+}
+
+.lb-policies {
+  display: grid;
+  margin: 20px 0 0;
+}
+
+.lb-policies > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  gap: 16px;
+}
+
+.lb-policies dt {
+  color: var(--text-3);
+}
+
+.lb-policies dd {
+  margin: 0;
+  color: var(--text-1);
+  text-align: right;
+}
+
+.lb-roles {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 20px 0 0;
+  gap: 6px;
+  list-style: none;
+}
+
+.lb-roles li {
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+/* closing call to action */
+.lb-cta .lb-body + .lb-body {
+  margin-top: 12px;
+}
+
+.lb-cta .lb-body a {
+  color: var(--text-1);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.lb-cta .lb-actions {
+  display: flex;
+  margin-top: 32px;
+  gap: 12px;
+}
+
+.lb-facts {
+  display: grid;
+  margin: 64px 0 0;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.lb-facts > div {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.lb-facts dt {
+  color: var(--text-4);
+  font-size: 12px;
+}
+
+/* The URL facts have no break opportunity; let them wrap rather than push
+   the page wider while the web font is still swapping in. */
+.lb-facts dd {
+  margin: 4px 0 0;
+  color: var(--text-1);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* Below 1240 the trace drops its detail aside; below 768 the waterfall
+   keeps names and durations only, at their real size. */
+@media (width <= 1240px) {
+  .lb-trace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lb-detail {
+    display: none;
+  }
+}
+
+@media (width <= 1024px) {
+  .lb-features,
+  .lb-facts {
+    gap: 32px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lb-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 768px) {
+  .lb-frame-trace .lb-view {
+    height: auto;
+  }
+
+  .lb-wf-head,
+  .lb-wf-row {
+    grid-template-columns: minmax(0, 1fr) 56px;
+  }
+
+  /* The run's status chip stays (the hero frame hides all of its chips on
+     a phone); duration and spend drop. */
+  .lb-frame-trace .lb-toolbar .lb-chip {
+    display: inline-flex;
+  }
+
+  .lb-wf-head .lb-ticks,
+  .lb-track,
+  .lb-frame-trace .lb-toolbar .lb-chip ~ .lb-chip {
+    display: none;
+  }
+
+  .lb-in1 {
+    padding-left: 12px;
+  }
+
+  .lb-in2 {
+    padding-left: 24px;
+  }
+}
+
+@media (width <= 640px) {
+  .lb-frame.lb-frame-trace {
+    margin-top: 40px;
+  }
+
+  .lb-frame-trace .lb-crumb b {
+    max-width: 180px;
+  }
+
+  .lb-wf-name .lb-m {
+    display: none;
+  }
+
+  /* Half a phone column is narrower than the URL facts. */
+  .lb-facts {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

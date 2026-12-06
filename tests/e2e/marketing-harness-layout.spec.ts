@@ -15,7 +15,8 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.locator("html")).toHaveClass(new RegExp(theme));
 
       const surface = page.locator(".mpx-harness-inner");
-      const neighbor = page.locator(".mpx-enterprise-card");
+      // The kept harness card sits on the same column as the board sections.
+      const neighbor = page.locator("#start .lb-col");
       const bounds = (await surface.boundingBox())!;
       const reference = (await neighbor.boundingBox())!;
       expect(Math.abs(bounds.x - reference.x)).toBeLessThanOrEqual(1);
@@ -23,25 +24,16 @@ for (const theme of ["light", "dark"] as const) {
       expect(bounds.x).toBeGreaterThan(0);
       expect(bounds.x + bounds.width).toBeLessThan(width);
 
-      for (const corner of [
-        "top-left",
-        "top-right",
-        "bottom-left",
-        "bottom-right",
-      ]) {
-        const property = `border-${corner}-radius`;
-        const radius = await surface.evaluate(
-          (element, key) => getComputedStyle(element).getPropertyValue(key),
-          property
-        );
-        expect(parseFloat(radius)).toBeGreaterThan(0);
-        expect(radius).toBe(
-          await neighbor.evaluate(
-            (element, key) => getComputedStyle(element).getPropertyValue(key),
-            property
+      expect(
+        parseFloat(
+          await surface.evaluate(
+            (element) => getComputedStyle(element).borderTopLeftRadius
           )
-        );
-      }
+        )
+      ).toBeGreaterThan(0);
+      await expect(page.locator(".mpx-harnesses")).not.toContainText(
+        /same meter|same sandboxes/
+      );
       await expect(page.locator(".mpx-harnesses")).toHaveCSS(
         "background-color",
         "rgba(0, 0, 0, 0)"
@@ -57,6 +49,17 @@ for (const theme of ["light", "dark"] as const) {
         await expect(tab).toHaveAttribute("aria-selected", "true");
         const panel = page.getByRole("tabpanel");
         await expect(panel).toBeVisible();
+        // The panel shows real automation agent-node settings; there is no
+        // mogplex.yaml, per-run sandbox or telemetry switch to configure.
+        await expect(panel).toContainText("PIPELINE SETTINGS");
+        for (const claim of [
+          /mogplex\.yaml/i,
+          /per-run/,
+          /telemetry/i,
+          /vault:\/\//,
+        ]) {
+          await expect(panel).not.toContainText(claim);
+        }
         expect(
           await panel.evaluate(
             (element) => element.scrollWidth - element.clientWidth

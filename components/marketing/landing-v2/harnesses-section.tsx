@@ -46,8 +46,8 @@ export function HarnessesSection() {
           <p className="mpx-harness-lede">
             Mogplex does not lock you to one agent. Pick the native
             Mogplex agent, Claude Code, or Codex for each pipeline. Every
-            harness runs in the same sandboxes, behind the same gates, on
-            the same meter.
+            harness gets the same Mogplex tools, stops at the same gates,
+            and reports into the same run history.
           </p>
         </div>
         <div
@@ -83,7 +83,7 @@ export function HarnessesSection() {
         >
           <div className="mpx-code-panel">
             <header>
-              <span>MOGPLEX.YAML</span>
+              <span>PIPELINE SETTINGS</span>
               <b>
                 <i aria-hidden />
                 {harness.status}
@@ -91,7 +91,7 @@ export function HarnessesSection() {
             </header>
             <pre>
               <code>
-                <span className="t-root">run:</span>
+                <span className="t-root">agent:</span>
                 {"\n"}
                 {harness.yaml.map(([key, value, hot]) => (
                   <Fragment key={key}>
