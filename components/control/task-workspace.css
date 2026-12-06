@@ -18,7 +18,6 @@
    with the shown file washed, then that file's diff. */
 .task-changes > div:first-child { flex-wrap: wrap; padding: 12px; gap: 10px 12px; }
 .task-changes [data-testid="changed-files-toggle"] { font-size: 13px; font-weight: 500; color: var(--text-1); }
-.task-changes [data-testid="changed-files-toggle"] > span:first-child { display: none; }
 .task-changes [data-testid="changed-files-toggle"] .font-mono { font-size: 12px; font-weight: 400; }
 .task-changes > div:first-child > span.font-mono { margin-left: auto; font-size: 12px; }
 .task-changes > div:first-child > span.ml-auto { flex-basis: 100%; margin-left: 0; gap: 4px; }

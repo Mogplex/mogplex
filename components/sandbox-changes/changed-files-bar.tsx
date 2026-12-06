@@ -252,6 +252,14 @@ function SandboxChangedFilesBar({
   );
   if (files.length === 0 && changes.ahead === 0 && !delivery && !error && presentation === "inline") return null;
   const actionsDisabled = disabled || busy || loading;
+  const summary = (
+    <>
+      <span>
+        {files.length} {files.length === 1 ? "file" : "files"} changed
+      </span>
+      {files.length > 0 ? <Counts {...totals} /> : null}
+    </>
+  );
 
   return (
     <div
@@ -259,19 +267,26 @@ function SandboxChangedFilesBar({
       className={`border-border-dim bg-background/60 text-[11px] ${presentation === "panel" ? "task-changes" : "border-t"}`}
     >
       <div className="flex items-center gap-2 px-2 py-1">
-        <button
-          type="button"
-          data-testid="changed-files-toggle"
-          className="flex min-w-0 items-center gap-1.5 text-left hover:underline"
-          onClick={() => setExpanded((value) => !value)}
-          aria-expanded={expanded}
-        >
-          <span className="text-muted-foreground">{expanded ? "▾" : "▸"}</span>
-          <span>
-            {files.length} {files.length === 1 ? "file" : "files"} changed
-          </span>
-          {files.length > 0 ? <Counts {...totals} /> : null}
-        </button>
+        {presentation === "panel" ? (
+          // The board's summary row does not collapse: the panel is the list.
+          <div
+            data-testid="changed-files-toggle"
+            className="flex min-w-0 items-center gap-1.5"
+          >
+            {summary}
+          </div>
+        ) : (
+          <button
+            type="button"
+            data-testid="changed-files-toggle"
+            className="flex min-w-0 items-center gap-1.5 text-left hover:underline"
+            onClick={() => setExpanded((value) => !value)}
+            aria-expanded={expanded}
+          >
+            <span className="text-muted-foreground">{expanded ? "▾" : "▸"}</span>
+            {summary}
+          </button>
+        )}
         {changes.branch ? (
           <span
             className="truncate font-mono text-muted-foreground"
