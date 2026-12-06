@@ -27,7 +27,17 @@ const TAB_CLASS = "app-tab data-[state=active]:bg-[var(--wash)]"
  * panel itself takes focus when a run opens, and Escape inside it (or
  * anywhere, on a phone) closes it.
  */
-export type RunActionReceipt = { message: string; runId?: string }
+/**
+ * The answer to a run action. `jobId` is the run acted on; `runId` the new run
+ * a requeue started. Requeue exists for flow runs only (agent runs are never
+ * requeueable), so the new run opens as a flow run.
+ */
+export type RunActionReceipt = { message: string; jobId: string; runId?: string }
+
+/** Whether a receipt belongs in the sheet for run `id`. */
+export function receiptForRun(receipt: RunActionReceipt | null | undefined, id: string | null) {
+  return Boolean(receipt && id && (receipt.jobId === id || receipt.runId === id))
+}
 
 const COVERS_PANE = "(width < 1400px)"
 const subscribeCoversPane = (onChange: () => void) => {
@@ -92,10 +102,10 @@ export function RunInspector({ id, source, busy, error: actionError, receipt, on
       <div className="observe-ins-body" data-testid="observe-run-inspector-body">
         {isLoading && <div className="space-y-3" role="status" aria-label="Loading run details"><div className="h-5 w-3/4 animate-pulse rounded bg-[var(--wash)]" /><div className="h-20 animate-pulse rounded-lg bg-[var(--wash)]" /></div>}
         {error && <div className="space-y-3" role="alert"><p className="m-0 text-sm">{error instanceof Error ? error.message : "Run details could not be loaded."}</p><Button variant="secondary" size="sm" onClick={() => void refresh()}>Try again</Button></div>}
-        {receipt && (
+        {receipt && receiptForRun(receipt, id) && (
           <div role="status" data-testid="observe-run-receipt" className="flex flex-wrap items-center gap-3 rounded-lg bg-[var(--wash)] px-3 py-2 text-sm">
             <p className="m-0 flex-1">{receipt.message}</p>
-            {receipt.runId && <Button asChild variant="secondary" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(receipt.runId)}`}>Inspect retry run</Link></Button>}
+            {receipt.runId && receipt.runId !== id && <Button asChild variant="secondary" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(receipt.runId)}`}>Inspect retry run</Link></Button>}
           </div>
         )}
         {data && run && work && <>

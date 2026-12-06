@@ -338,8 +338,13 @@ test("failed run confirms new-attempt consequences and never invents recovery", 
   );
   await page.route(`**/api/observability/jobs/${run.id}/requeue`, (route) => {
     attempts++;
-    return fulfillJson(route, { ok: true });
+    return fulfillJson(route, { ok: true, jobRunId: "run-retry" });
   });
+  await page.route("**/api/observability/jobs/run-retry?*", (route) =>
+    fulfillJson(route, {
+      run: { ...run, id: "run-retry", status: "pending", requeueable: false },
+    })
+  );
   await page.goto(scopedPath(`observability?view=runs&run_id=${run.id}`));
   const inspector = page.getByRole("region", { name: "Run details" });
   await expect(inspector.getByText("Timed out", { exact: true })).toBeVisible();
@@ -370,9 +375,15 @@ test("failed run confirms new-attempt consequences and never invents recovery", 
   ).toHaveCount(0);
   expect(attempts).toBe(1);
   // The sheet carries the receipt, so it is never hidden behind the sheet.
-  await expect(inspector.getByTestId("observe-run-receipt")).toContainText(
-    "Request accepted"
-  );
+  const receipt = inspector.getByTestId("observe-run-receipt");
+  await expect(receipt).toContainText("Request accepted");
+  // In the new run's sheet the receipt stays, without a link to itself.
+  await receipt.getByRole("link", { name: "Inspect retry run" }).click();
+  await expect(page).toHaveURL(/run_id=run-retry/);
+  await expect(receipt).toContainText("Request accepted");
+  await expect(
+    receipt.getByRole("link", { name: "Inspect retry run" })
+  ).toHaveCount(0);
 });
 
 test("inaccessible run has a recoverable error without unrelated details", async ({
