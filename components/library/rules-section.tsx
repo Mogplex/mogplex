@@ -1,10 +1,13 @@
 "use client"
-import { useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import useSWR from "swr"
 import { mutateJson } from "@/lib/client-fetch"
 import { toast } from "@/hooks/use-toast"
 import { SkeletonList } from "@/components/skeleton-list"
-import { Plus, Trash } from "iconoir-react"
+import { Page as PageIcon, Plus } from "iconoir-react"
+import { useAgents } from "@/hooks/use-agents"
+import { ruleExcerpt, ruleUsageCounts } from "@/lib/agents/rule-text"
+import { RULE_EDITOR_HEADING_ID, RuleEditor, type RuleFile, useConfirmRuleDelete } from "./rule-editor"
 import { AgentsPageHead } from "@/components/agents/agents-page-head"
 import { EmptyState } from "@/components/kit/empty-state"
 import { ListRow } from "@/components/kit/list-row"
@@ -12,21 +15,26 @@ import { Page } from "@/components/kit/page-head"
 import { Panel, PanelBody, PanelHead } from "@/components/kit/panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
-type FileItem = { id: string; name: string; content: string; type: string }
+type FileItem = RuleFile
 
 interface Props {
   /** Compact mode for split-pane usage */
   compact?: boolean
 }
 
+const NEW_RULE_BUTTON_ID = "new-rule-button"
+
 const fetcher = (url: string) => fetch(url).then(res => res.ok ? res.json() : [])
 
 export function RulesSection({ compact }: Props) {
   const { data: files = [], mutate, isLoading } = useSWR<FileItem[]>("/api/rules?table=agent_rules", fetcher)
   const [selected, setSelected] = useState<FileItem | null>(null)
+  const [chosenId, setChosenId] = useState<string | null>(null)
+  const { agents } = useAgents()
+  const usage = useMemo(() => ruleUsageCounts(agents), [agents])
+  const confirmDelete = useConfirmRuleDelete()
   const [editing, setEditing] = useState(false)
   const [content, setContent] = useState("")
   const [newName, setNewName] = useState("")
@@ -54,10 +62,21 @@ export function RulesSection({ compact }: Props) {
     }
   }
 
+  // On a phone the list hides once a rule is chosen; take focus to the editor.
+  const choose = (id: string) => {
+    setChosenId(id)
+    if (!window.matchMedia("(width < 64rem)").matches) return
+    requestAnimationFrame(() => document.getElementById(RULE_EDITOR_HEADING_ID)?.focus())
+  }
+  // One create at a time: Enter twice, or Enter then Create, must not add the rule twice.
+  const creatingRef = useRef(false)
+  const [creating, setCreating] = useState(false)
   const createFile = async () => {
-    if (!newName.trim()) return
+    if (!newName.trim() || creatingRef.current) return
+    creatingRef.current = true
+    setCreating(true)
     try {
-      await mutateJson("/api/rules", {
+      const created = await mutateJson("/api/rules", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ table: "agent_rules", name: newName.trim(), content: `# ${newName.trim()}\n\n`, type: "rules" }),
@@ -65,8 +84,12 @@ export function RulesSection({ compact }: Props) {
       setNewName("")
       setShowNew(false)
       await mutate()
+      if (created && typeof created === "object" && "id" in created && typeof created.id === "string") choose(created.id)
     } catch (error) {
       toast({ title: "Cannot create rule", description: error instanceof Error ? error.message : "Action failed", variant: "destructive" })
+    } finally {
+      creatingRef.current = false
+      setCreating(false)
     }
   }
 
@@ -92,8 +115,8 @@ export function RulesSection({ compact }: Props) {
             <div className="p-2 border-b border-border space-y-1">
               <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="filename.md" className="w-full px-2 py-1 bg-input border border-border rounded text-[11px] text-foreground" />
               <div className="flex gap-1">
-                <button onClick={createFile} className="flex-1 px-2 py-1 bg-primary text-primary-foreground text-[11px] rounded">Add</button>
-                <button onClick={() => setShowNew(false)} className="px-2 py-1 bg-secondary text-[11px] rounded">Cancel</button>
+                <button onClick={createFile} disabled={creating} className="flex-1 px-2 py-1 bg-primary text-primary-foreground text-[11px] rounded">Add</button>
+                <button onClick={() => setShowNew(false)} disabled={creating} className="px-2 py-1 bg-secondary text-[11px] rounded">Cancel</button>
               </div>
             </div>
           )}
@@ -102,7 +125,7 @@ export function RulesSection({ compact }: Props) {
             {files.map(f => (
               <div key={f.id} onClick={() => selectFile(f)} className={`flex items-center justify-between px-2 py-1 cursor-pointer hover:bg-secondary group ${selected?.id === f.id ? "bg-secondary text-foreground" : ""}`}>
                 <span className="text-[11px] truncate">{f.name}</span>
-                <button onClick={e => { e.stopPropagation(); deleteFile(f.id) }} className="text-[11px] text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100">Delete</button>
+                <button onClick={async e => { e.stopPropagation(); if (await confirmDelete(f, usage.get(f.id) ?? 0)) void deleteFile(f.id) }} className="text-[11px] text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100">Delete</button>
               </div>
             ))}
           </div>
@@ -137,42 +160,49 @@ export function RulesSection({ compact }: Props) {
     )
   }
 
-  // Full-page layout: 280px list panel beside the editor; stacked below 1024.
-  const cancelEdit = () => { setContent(selected?.content ?? ""); setEditing(false) }
+  // Full-page layout: 280px list beside the always-editable form. Desktop
+  // opens on the first rule; a phone shows the list, then the editor alone.
+  const chosen = files.find(f => f.id === chosenId)
+  const shown = chosen ?? files[0]
+  const backToList = () => {
+    const id = chosenId
+    setChosenId(null)
+    requestAnimationFrame(() => document.getElementById(`rule-row-${id}`)?.focus())
+  }
   return (
     <Page data-testid="agent-rules">
       <AgentsPageHead
         keepActions
         actions={
-          <Button type="button" onClick={() => setShowNew(true)}>
+          <Button type="button" id={NEW_RULE_BUTTON_ID} onClick={() => setShowNew(true)}>
             <Plus aria-hidden="true" />
-            New Rule
+            New rule
           </Button>
         }
       />
-      <p className="app-meta mb-3">
-        Global: applies to every space unless excluded in that space&apos;s settings.
-        {isLoading ? " " : ` ${files.length} rule${files.length === 1 ? "" : "s"}. `}Rules provide instructions and constraints for your agents.
+      <p className={cn("app-meta my-3", chosen && "max-lg:hidden")}>
+        Rules are instructions and constraints inlined into every run of the agents that use them.
       </p>
 
       {showNew && (
         <Panel className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-[var(--text-1)]">New Rule</span>
+          <span className="text-sm font-medium text-[var(--text-1)]">New rule</span>
           <Input
             value={newName}
             onChange={e => setNewName(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter") void createFile() }}
             placeholder="rule-name.md"
             aria-label="Rule name"
+            disabled={creating}
             className="min-w-0 flex-1 basis-48"
           />
-          <Button type="button" size="sm" onClick={createFile}>Create</Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setShowNew(false)}>Cancel</Button>
+          <Button type="button" size="sm" disabled={creating} onClick={createFile}>Create</Button>
+          <Button type="button" size="sm" variant="ghost" disabled={creating} onClick={() => setShowNew(false)}>Cancel</Button>
         </Panel>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[280px_minmax(0,1fr)]" data-testid="rules-layout">
-        <Panel flush className="self-start">
+      <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]" data-testid="rules-layout">
+        <Panel flush className={cn(chosen && "max-lg:hidden")}>
           <PanelHead meta={isLoading ? undefined : files.length}>Rules</PanelHead>
           <PanelBody>
             {isLoading ? (
@@ -187,60 +217,51 @@ export function RulesSection({ compact }: Props) {
               files.map(f => (
                 <ListRow
                   key={f.id}
+                  id={`rule-row-${f.id}`}
                   tall
                   role="button"
                   tabIndex={0}
-                  aria-current={selected?.id === f.id ? "true" : undefined}
-                  className={cn("cursor-pointer", selected?.id === f.id && "bg-[var(--wash)]")}
-                  onClick={() => selectFile(f)}
-                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectFile(f) } }}
+                  aria-current={shown?.id === f.id ? "true" : undefined}
+                  className={cn(
+                    "cursor-pointer",
+                    shown?.id === f.id && "lg:bg-[var(--wash)] lg:shadow-[inset_0_0_0_1px_var(--line)]",
+                    chosen?.id === f.id && "bg-[var(--wash)] shadow-[inset_0_0_0_1px_var(--line)]"
+                  )}
+                  onClick={() => choose(f.id)}
+                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(f.id) } }}
+                  leading={<PageIcon aria-hidden="true" className="size-3.5 text-[var(--text-4)]" />}
                   title={f.name}
-                  description={f.content.slice(0, 100)}
-                  meta={
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Delete" className="rounded-md" onClick={e => { e.stopPropagation(); deleteFile(f.id) }}>
-                      <Trash aria-hidden="true" />
-                    </Button>
-                  }
+                  description={ruleExcerpt(f.content)}
                 />
               ))
             )}
           </PanelBody>
         </Panel>
 
-        <Panel flush className="min-h-[320px]">
-          {selected ? (
-            <>
-              <PanelHead
-                meta={
-                  <span className="flex items-center gap-1">
-                    {editing ? (
-                      <>
-                        <Button type="button" size="sm" onClick={saveFile}>Save</Button>
-                        <Button type="button" size="sm" variant="ghost" onClick={cancelEdit}>Cancel</Button>
-                      </>
-                    ) : (
-                      <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(true)}>Edit</Button>
-                    )}
-                  </span>
-                }
-              >
-                <span className="font-mono text-xs">{selected.name}</span>
-              </PanelHead>
-              {editing ? (
-                <Textarea
-                  value={content}
-                  onChange={e => setContent(e.target.value)}
-                  aria-label="Rule content"
-                  className="min-h-[280px] rounded-none border-0 bg-transparent px-4 py-3 font-mono text-xs shadow-none focus-visible:ring-0"
-                />
-              ) : (
-                <pre className="m-0 whitespace-pre-wrap px-4 py-3 font-sans text-xs leading-5 text-[var(--text-1)]">{content}</pre>
-              )}
-            </>
-          ) : (
-            <EmptyState title="Select a rule" text="Pick a rule to read or edit it." />
-          )}
-        </Panel>
+        {shown ? (
+          <div className={cn(chosen ? "max-lg:mt-3" : "max-lg:hidden")}>
+            <RuleEditor
+              key={shown.id}
+              rule={shown}
+              usedBy={usage.get(shown.id) ?? 0}
+              onSaved={() => mutate()}
+              onDeleted={async (id) => {
+                const index = files.findIndex(f => f.id === id)
+                const next = files[index + 1] ?? files[index - 1]
+                if (chosenId === id) setChosenId(null)
+                await mutate()
+                // Keep the keyboard's place: the next rule (its row on a
+                // phone, the reopened editor on desktop), or New rule when none is left.
+                requestAnimationFrame(() => {
+                  const phone = window.matchMedia("(width < 64rem)").matches
+                  const target = !next ? NEW_RULE_BUTTON_ID : phone ? `rule-row-${next.id}` : RULE_EDITOR_HEADING_ID
+                  document.getElementById(target)?.focus()
+                })
+              }}
+              onBack={backToList}
+            />
+          </div>
+        ) : null}
       </div>
     </Page>
   )

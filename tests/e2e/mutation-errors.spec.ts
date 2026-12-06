@@ -58,38 +58,36 @@ async function setupRules(page: Page, failedMethod: string) {
     return fulfillJson(route, saved);
   });
   await page.goto(scopedPath("agents/rules"));
-  await expect(page.getByText(rule.name, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(rule.name, { exact: true }).first()
+  ).toBeVisible();
 }
 
 test("failed rule saves retain the draft and allow a successful retry", async ({
   page,
 }) => {
   await setupRules(page, "PUT");
-  await page.getByText(rule.name, { exact: true }).click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("textbox").fill("Unsaved instructions");
+  const body = page.getByLabel("Body");
+  await expect(body).toHaveValue(rule.content);
+  await body.fill("Unsaved instructions");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
     page.getByText("Rule access denied", { exact: true })
   ).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveValue("Unsaved instructions");
-  await expect(page.getByText(rule.content, { exact: true })).toBeVisible();
+  await expect(body).toHaveValue("Unsaved instructions");
   await page.route("**/api/rules", (route) =>
     fulfillJson(route, { ...rule, content: "Unsaved instructions" })
   );
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(body).toHaveValue("Unsaved instructions");
   await expect(
-    page.getByRole("button", { name: "Edit", exact: true })
-  ).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  await expect(
-    page.getByText("Unsaved instructions", { exact: true })
-  ).toBeVisible();
+    page.getByRole("button", { name: "Save", exact: true })
+  ).toBeDisabled();
 });
 
 test("failed rule creation keeps the name and form open", async ({ page }) => {
   await setupRules(page, "POST");
-  await page.getByRole("button", { name: "New Rule", exact: true }).click();
+  await page.getByRole("button", { name: "New rule", exact: true }).click();
   await page.getByPlaceholder("rule-name.md").fill("draft.md");
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(
@@ -100,15 +98,16 @@ test("failed rule creation keeps the name and form open", async ({ page }) => {
 
 test("failed rule deletion retains the selected rule", async ({ page }) => {
   await setupRules(page, "DELETE");
-  await page.getByText(rule.name, { exact: true }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete rule", exact: true })
+    .click();
   await expect(
     page.getByText("Rule access denied", { exact: true })
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Edit", exact: true })
-  ).toBeVisible();
-  await expect(page.getByText(rule.content, { exact: true })).toHaveCount(2);
+  await expect(page.getByLabel("Title")).toHaveValue(rule.name);
+  await expect(page.getByLabel("Body")).toHaveValue(rule.content);
 });
 
 test("failed assignment actions report errors and restore their controls", async ({
