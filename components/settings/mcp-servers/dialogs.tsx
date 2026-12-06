@@ -153,7 +153,7 @@ function McpServerDialogBody({
           <span className="app-field-label" aria-hidden="true">Transport</span>
           <Segmented
             label="Transport"
-            className="lg:self-start max-lg:w-full max-lg:[&>button]:h-10 max-lg:[&>button]:flex-1 max-lg:[&>button]:justify-center"
+            className="lg:self-start max-lg:w-full max-lg:[&>button]:flex-1 max-lg:[&>button]:justify-center"
             options={TRANSPORT_OPTIONS}
             value={form.transport}
             onChange={(transport) => set("transport", transport)}

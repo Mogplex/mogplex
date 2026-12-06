@@ -138,9 +138,10 @@ test.describe("MCP server dialog", () => {
     expect(valueBox.y).toBeGreaterThan(nameBox.y + nameBox.height - 1);
     expect(valueBox.width).toBeGreaterThan(220);
 
-    const segments = dialog
-      .getByRole("group", { name: "Transport" })
-      .getByRole("button");
+    const transport = dialog.getByRole("group", { name: "Transport" });
+    await expect(transport).toHaveCSS("height", "28px");
+    const segments = transport.getByRole("button");
+    await expect(segments.first()).toHaveCSS("height", "24px");
     const first = await box(segments.first());
     const second = await box(segments.last());
     expect(Math.abs(first.width - second.width)).toBeLessThanOrEqual(1);
