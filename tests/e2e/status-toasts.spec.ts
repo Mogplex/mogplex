@@ -33,7 +33,7 @@ async function dragTouch(
 }
 
 for (const theme of ["light", "dark"] as const) {
-  test(`status cards in ${theme} have real tints, readable icons, and visible controls`, async ({
+  test(`status cards in ${theme} share the neutral surface, carry coloured icons, and keep visible controls`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -43,6 +43,7 @@ for (const theme of ["light", "dark"] as const) {
       .click();
     await expect(page.locator("[data-variant]")).toHaveCount(4);
     const icons: string[] = [];
+    const iconColors: string[] = [];
     for (const variant of ["success", "info", "warning", "destructive"]) {
       const toast = page.locator(`[data-variant="${variant}"]`);
       await expect(toast).toHaveCSS("opacity", "1");
@@ -100,6 +101,10 @@ for (const theme of ["light", "dark"] as const) {
         return {
           background,
           popover,
+          iconColor: getComputedStyle(icon).color,
+          iconSize: icon.getBoundingClientRect().width,
+          radius: getComputedStyle(element).borderTopLeftRadius,
+          borderLeft: getComputedStyle(element).borderLeftWidth,
           icon: contrast(icon),
           title: contrast(title),
           close: contrast(close),
@@ -110,7 +115,13 @@ for (const theme of ["light", "dark"] as const) {
           ).join("|"),
         };
       });
-      expect(measured.background).not.toEqual(measured.popover);
+      // Board kit.css `.toast`: one neutral float surface for every status,
+      // 10px corners, no accent bar; the 14px icon carries the colour.
+      expect(measured.background).toEqual(measured.popover);
+      expect(measured.radius).toBe("10px");
+      expect(measured.borderLeft).toBe("0px");
+      expect(measured.iconSize).toBe(14);
+      iconColors.push(measured.iconColor);
       expect(measured.icon).toBeGreaterThanOrEqual(3);
       expect(measured.title).toBeGreaterThanOrEqual(4.5);
       expect(measured.close).toBeGreaterThanOrEqual(3);
@@ -119,6 +130,7 @@ for (const theme of ["light", "dark"] as const) {
       icons.push(measured.iconMarkup);
     }
     expect(new Set(icons).size).toBe(4);
+    expect(new Set(iconColors).size).toBe(4);
     const screenshot = testInfo.outputPath(`toasts-${theme}.png`);
     await page
       .locator('[data-slot="toast-viewport"]')
@@ -415,4 +427,57 @@ test.describe("touch notifications", () => {
     await expect(page.getByTestId("stop-count")).toHaveText("1");
     await client.detach();
   });
+});
+
+test("outside Control the stack sits bottom-right, 360px wide and 40px up", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await loadStatusToastFixture(page, "dark");
+  // Without the composer the toaster falls back to the board position.
+  await page.locator("#control-composer").evaluate((node) => node.remove());
+  await page
+    .getByRole("button", { name: "Show statuses", exact: true })
+    .click();
+  const viewport = page.locator('[data-slot="toast-viewport"]');
+  await expect(page.locator("[data-variant]")).toHaveCount(4);
+  await expect
+    .poll(async () => {
+      const box = await viewport.boundingBox();
+      return (
+        box && {
+          right: Math.round(1440 - box.x - box.width),
+          bottom: Math.round(900 - box.y - box.height),
+          width: Math.round(box.width),
+        }
+      );
+    })
+    .toEqual({ right: 16, bottom: 40, width: 360 });
+  const first = await page.locator("[data-variant]").first().boundingBox();
+  expect(first?.height).toBeGreaterThanOrEqual(44);
+});
+
+test("outside Control a phone stack spans the width 12px in and 48px up", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loadStatusToastFixture(page, "light");
+  await page.locator("#control-composer").evaluate((node) => node.remove());
+  await page
+    .getByRole("button", { name: "Show statuses", exact: true })
+    .click();
+  const viewport = page.locator('[data-slot="toast-viewport"]');
+  await expect(page.locator("[data-variant]")).toHaveCount(4);
+  await expect
+    .poll(async () => {
+      const box = await viewport.boundingBox();
+      return (
+        box && {
+          left: Math.round(box.x),
+          right: Math.round(390 - box.x - box.width),
+          bottom: Math.round(844 - box.y - box.height),
+        }
+      );
+    })
+    .toEqual({ left: 12, right: 12, bottom: 48 });
 });
