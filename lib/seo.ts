@@ -6,7 +6,7 @@ export const DEFAULT_TITLE = "Mogplex | The open-source agent foundry";
 export const DEFAULT_DESCRIPTION =
   "Mogplex is the open-source agent foundry. Agents build, test, and review code in sandboxes you can watch, on a platform you can read. Your gates decide what ships.";
 export const SOCIAL_IMAGE = {
-  url: "/opengraph-image.png?v=20261205-1",
+  url: "/opengraph-image.png?v=20261206-1",
   width: 1200,
   height: 630,
   alt: "Mogplex wordmark and cat mark with the headline: The open-source agent foundry",
