@@ -425,7 +425,7 @@ test("observability centers runtime runs and exposes repair/requeue actions", as
     .getByRole("button", { name: "Confirm retry as new run" })
     .click();
   await expect.poll(() => requeueCount).toBe(1);
-  await inspector.getByRole("button", { name: "Back to runs" }).click();
+  await inspector.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Mention Bot", exact: true }).click();
   await expect(
     inspector.getByText("Repository run limit reached")
@@ -444,14 +444,14 @@ test("observability centers runtime runs and exposes repair/requeue actions", as
     .click();
   await inspector.getByRole("button", { name: "Confirm repair run" }).click();
   await expect.poll(() => repairCount).toBe(1);
-  await inspector.getByRole("button", { name: "Back to runs" }).click();
+  await inspector.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Reviewer Bot", exact: true }).click();
   await expect(
     inspector.getByText(
       "The review completed with no findings. This does not mean the PR has been merged."
     )
   ).toBeVisible();
-  await inspector.getByRole("button", { name: "Back to runs" }).click();
+  await inspector.getByRole("button", { name: "Close", exact: true }).click();
 
   expect(cancelCount).toBe(1);
   expect(repairCount).toBe(1);

@@ -79,7 +79,7 @@ async function openObserve(page: Page, query = "") {
 }
 
 test.describe("Observe on the kit", () => {
-  test("desktop: 28px date range and tabs, five stat tiles, 44px run rows, a 400px inspector", async ({
+  test("desktop: 28px date range and tabs, five stat tiles, 44px run rows, a 400px docked inspector", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -112,17 +112,71 @@ test.describe("Observe on the kit", () => {
 
     await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
     const inspector = page.getByRole("region", { name: "Run details" });
+    // A 400px dock at the pane's right edge, under the chrome, beside the list.
     await px(inspector, "width", 400);
+    const dock = await inspector.boundingBox();
+    expect(dock?.x).toBe(1440 - 8 - 400);
+    expect(dock?.y).toBe(44);
     await expect(
       inspector.getByRole("heading", { name: "Review PR #1477" })
     ).toBeVisible();
+    await expect(inspector.getByTestId("observe-run-properties")).toContainText(
+      "PR Review Agent"
+    );
     await px(inspector.getByRole("tab", { name: "Summary" }), "height", 28);
-    // The table stays beside the inspector, without the columns it no longer has room for.
+    // The live-update state is pinned under the body, beside the Esc hint.
+    await expect(inspector.getByText("Esc", { exact: true })).toBeVisible();
+    // The list keeps every column, and ends before the dock with room for
+    // the run title.
     await expect(row).toBeVisible();
-    await expect(row).not.toContainText("acme/widgets");
-    await inspector.getByRole("button", { name: "Back to runs" }).click();
-    await expect(inspector).toHaveCount(0);
+    const workCell = await row
+      .locator(`#work-${run.id}`)
+      .locator("..")
+      .boundingBox();
+    expect(workCell?.width ?? 0).toBeGreaterThanOrEqual(120);
     await expect(row).toContainText("acme/widgets");
+    const rowBox = await row.boundingBox();
+    expect((rowBox?.x ?? 0) + (rowBox?.width ?? 0)).toBeLessThanOrEqual(
+      dock?.x ?? 0
+    );
+    await expect(
+      inspector.getByRole("button", { name: "Back to runs" })
+    ).toBeHidden();
+    await inspector.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(inspector).toHaveCount(0);
+    await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
+    await expect(inspector).toBeVisible();
+    // Escape in the page behind the dock belongs to the page.
+    await page.getByLabel("Date range").focus();
+    await page.keyboard.press("Escape");
+    await expect(inspector).toBeVisible();
+    await inspector.focus();
+    await page.keyboard.press("Escape");
+    await expect(inspector).toHaveCount(0);
+
+    // Below 1400 the dock would squeeze the columns, so the run takes the
+    // pane: the sheet spans from the sidebar to the pane's right edge.
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
+    const pane = await inspector.boundingBox();
+    expect(pane).toEqual({
+      x: 244,
+      y: 44,
+      width: 1100 - 244 - 8,
+      height: 900 - 44 - 8,
+    });
+    await expect(row).toBeHidden();
+    expect(await pageWidth(page)).toBeLessThanOrEqual(1100);
+    // Covering the page, the sheet takes it out of the tab order (the sidebar
+    // stays usable), and Escape from anywhere closes it.
+    const work = page.locator(".observability-work");
+    await expect(work).toHaveAttribute("inert", "");
+    const nav = page.getByTestId("app-nav-observe");
+    await expect(nav).not.toHaveAttribute("inert", "");
+    await nav.focus();
+    await page.keyboard.press("Escape");
+    await expect(inspector).toHaveCount(0);
+    await expect(work).not.toHaveAttribute("inert", "");
   });
 
   test("phone: tiles go two-up, rows become cards, the inspector takes the screen", async ({
@@ -156,8 +210,25 @@ test.describe("Observe on the kit", () => {
     const inspector = page.getByRole("region", { name: "Run details" });
     await expect(inspector).toBeVisible();
     await expect(row).toBeHidden();
+    // The run takes the whole screen, over the chrome: back, title, link.
     const bounds = await inspector.boundingBox();
-    expect(bounds?.width).toBe(390 - 32);
+    expect(bounds).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+    await expect(
+      inspector.getByRole("heading", { name: "Review PR #1477" })
+    ).toBeVisible();
+    await expect(
+      inspector.getByRole("button", { name: "Close", exact: true })
+    ).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+    // Out of the page's tree, it keeps the phone's 44px touch targets, and
+    // the covered page leaves the tab order until the panel closes.
+    await px(inspector.getByRole("tab", { name: "Summary" }), "height", 44);
+    expect(await page.locator("body > [inert]").count()).toBeGreaterThan(0);
+    await inspector.getByRole("button", { name: "Back to runs" }).click();
+    await expect(inspector).toHaveCount(0);
+    await expect(row).toBeVisible();
+    await expect(page.locator("body > [inert]")).toHaveCount(0);
+    // Focus comes back to the run's title in the list.
+    await expect(row.locator(`#work-${run.id}`)).toBeFocused();
   });
 });

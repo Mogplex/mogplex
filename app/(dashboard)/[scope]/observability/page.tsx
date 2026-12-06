@@ -50,6 +50,7 @@ import Link from "next/link"
 import { UsageAndCost, ReconciliationNotice } from "./_components/observability-usage-section"
 import { readWorkView, writeWorkFilters, type WorkView } from "@/lib/observability/work-route"
 import { PressureSection } from "./_components/pressure-section"
+import { receiptForRun, type RunActionReceipt } from "./_components/run-inspector"
 import { RunsSection } from "./_components/runs-section"
 import "./observe.css"
 
@@ -256,7 +257,7 @@ function ObservabilityContent() {
   )
   const [jobActionId, setJobActionId] = useState<string | null>(null)
   const [jobActionError, setJobActionError] = useState<{ id: string; message: string } | null>(null)
-  const [actionReceipt, setActionReceipt] = useState<{ message: string; runId?: string } | null>(null)
+  const [actionReceipt, setActionReceipt] = useState<RunActionReceipt | null>(null)
   // One action in flight at a time: jobActionId only disables the acting
   // row's buttons, so without this guard a second job's action could start
   // and then be re-enabled mid-flight by the first action's cleanup.
@@ -282,7 +283,7 @@ function ObservabilityContent() {
         : action === "cancel" ? "Cancellation requested. The run may take time to stop."
         : result?.started ? "The runtime accepted the start request. Follow the run for its result."
         : "Request accepted. Execution has not been confirmed; check the latest run state."
-      setActionReceipt({ message, runId: typeof result?.jobRunId === "string" ? result.jobRunId : undefined })
+      setActionReceipt({ message, jobId, runId: typeof result?.jobRunId === "string" ? result.jobRunId : undefined })
       await refreshJobs()
     } catch (error) {
       console.error(`Failed to ${action} job run`, error)
@@ -338,8 +339,12 @@ function ObservabilityContent() {
   const rangeLabel = ACTIVITY_DATE_RANGE_PRESET_OPTIONS.find((option) => option.value === dateRangeSelection.preset)?.label ?? "Selected dates"
   const dateRangeFilter = <ActivityDateRangeFilter selection={dateRangeSelection} onChange={handleDateRangeChange} />
 
+  // On desktop an open run docks the inspector at the pane's right edge; the
+  // page makes room for it rather than narrowing the list's columns.
+  const inspectorDocked = activeTable === "runs" && searchParams.has("run_id") && !compactShell
+
   return (
-    <Page className="observability-work" data-testid="observe-page">
+    <Page className={inspectorDocked ? "observability-work observe-page--docked" : "observability-work"} data-testid="observe-page">
       <Tabs
         value={activeTable}
         onValueChange={(value) => setActiveTable(value as TableTab)}
@@ -366,7 +371,8 @@ function ObservabilityContent() {
         </TabsList>
       </PageHead>
 
-      {actionReceipt && <div role="status" className="app-panel mt-4 flex flex-wrap items-center gap-3 !py-3 text-sm"><p className="m-0">{actionReceipt.message}</p>{actionReceipt.runId && <Button asChild variant="secondary" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(actionReceipt.runId)}`}>Inspect retry run</Link></Button>}</div>}
+      {/* The sheet of the run acted on (or of the run it started) carries the receipt; anywhere else it shows here. */}
+      {actionReceipt && !(activeTable === "runs" && receiptForRun(actionReceipt, searchParams.get("run_id"))) && <div role="status" className="app-panel mt-4 flex flex-wrap items-center gap-3 !py-3 text-sm"><p className="m-0">{actionReceipt.message}</p>{actionReceipt.runId && <Button asChild variant="secondary" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(actionReceipt.runId)}`}>Inspect retry run</Link></Button>}</div>}
 
         <TabsContent value="runs" className="pt-2">
           {statsError ? <LoadError subject="Automation health" onRetry={() => void refreshStats()} /> : <ObservabilitySummary
@@ -385,6 +391,7 @@ function ObservabilityContent() {
             phoneRange={compactShell ? dateRangeFilter : undefined}
             jobActionId={jobActionId}
             jobActionError={jobActionError?.id === searchParams.get("run_id") ? jobActionError.message : null}
+            jobActionReceipt={actionReceipt}
             loadError={jobsError}
             onRefresh={() => void refreshJobs()}
             onUpdateJobFilter={updateJobFilter}

@@ -93,18 +93,20 @@ test("scrolling past the inspector end does not move the page", async ({
   await expect(
     inspector.getByRole("heading", { name: "Review PR #1477" })
   ).toBeVisible();
+  // The head and the updates footer stay put; the body between them scrolls.
+  const body = inspector.getByTestId("observe-run-inspector-body");
   const shell = page.locator(".app-shell-content");
   const pageScroll = await shell.evaluate((element) => element.scrollTop);
-  const end = await inspector.evaluate(
+  const end = await body.evaluate(
     (element) => element.scrollHeight - element.clientHeight
   );
   expect(end).toBeGreaterThan(0);
-  const bounds = await inspector.boundingBox();
+  const bounds = await body.boundingBox();
   if (!bounds) throw new Error("Inspector is not visible");
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 30);
   // Await installation: locator resolution can otherwise race the wheel input.
   // Wrap the promise so evaluateHandle returns before the scroll event fires.
-  const scrolled = await inspector.evaluateHandle((element) => ({
+  const scrolled = await body.evaluateHandle((element) => ({
     complete: new Promise<void>((resolve) =>
       // eslint-disable-next-line github/prefer-observers -- One-shot native scroll synchronization in this browser test.
       element.addEventListener("scroll", () => resolve(), { once: true })
@@ -123,7 +125,7 @@ test("scrolling past the inspector end does not move the page", async ({
     await scrolled.dispose();
   }
   expect(
-    await inspector.evaluate(
+    await body.evaluate(
       (element) =>
         element.scrollHeight - element.clientHeight - element.scrollTop
     )
@@ -137,7 +139,7 @@ test("scrolling past the inspector end does not move the page", async ({
       )
   );
   expect(await shell.evaluate((element) => element.scrollTop)).toBe(pageScroll);
-  await expect(inspector).toHaveCSS("overscroll-behavior-y", "contain");
+  await expect(body).toHaveCSS("overscroll-behavior-y", "contain");
   await expect(shell).toHaveCSS("overscroll-behavior-y", "none");
   await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", "none");
   await expect(shell).toHaveCSS("overscroll-behavior-x", "auto");
@@ -278,7 +280,13 @@ for (const viewport of [
       await expect(metadata).not.toHaveAttribute("open", "");
       await metadata.locator("summary").click();
       await expect(metadata).toHaveAttribute("open", "");
-      await inspector.getByRole("button", { name: "Back to runs" }).click();
+      // A docked panel closes with X; the phone screen goes back with an arrow.
+      await inspector
+        .getByRole("button", {
+          name: viewport.width < 1024 ? "Back to runs" : "Close",
+          exact: true,
+        })
+        .click();
       await expect(
         page.getByRole("button", {
           name: "Inspect Review PR #1477",
@@ -330,8 +338,13 @@ test("failed run confirms new-attempt consequences and never invents recovery", 
   );
   await page.route(`**/api/observability/jobs/${run.id}/requeue`, (route) => {
     attempts++;
-    return fulfillJson(route, { ok: true });
+    return fulfillJson(route, { ok: true, jobRunId: "run-retry" });
   });
+  await page.route("**/api/observability/jobs/run-retry?*", (route) =>
+    fulfillJson(route, {
+      run: { ...run, id: "run-retry", status: "pending", requeueable: false },
+    })
+  );
   await page.goto(scopedPath(`observability?view=runs&run_id=${run.id}`));
   const inspector = page.getByRole("region", { name: "Run details" });
   await expect(inspector.getByText("Timed out", { exact: true })).toBeVisible();
@@ -345,6 +358,15 @@ test("failed run confirms new-attempt consequences and never invents recovery", 
   await expect(
     inspector.getByText(/may repeat work and incur additional cost/)
   ).toBeVisible();
+  // Escape backs out of the confirm and leaves the inspector open.
+  await page.keyboard.press("Escape");
+  await expect(
+    inspector.getByRole("group", { name: "Retry as new run" })
+  ).toHaveCount(0);
+  await expect(inspector).toBeVisible();
+  await inspector
+    .getByRole("button", { name: "Retry as new run", exact: true })
+    .click();
   await inspector
     .getByRole("button", { name: "Confirm retry as new run" })
     .click();
@@ -352,6 +374,26 @@ test("failed run confirms new-attempt consequences and never invents recovery", 
     inspector.getByRole("group", { name: "Retry as new run" })
   ).toHaveCount(0);
   expect(attempts).toBe(1);
+  // The sheet carries the receipt, so it is never hidden behind the sheet.
+  const receipt = inspector.getByTestId("observe-run-receipt");
+  await expect(receipt).toContainText("Request accepted");
+  // In the new run's sheet the receipt stays, without a link to itself.
+  await receipt.getByRole("link", { name: "Inspect retry run" }).click();
+  await expect(page).toHaveURL(/run_id=run-retry/);
+  await expect(receipt).toContainText("Request accepted");
+  await expect(
+    receipt.getByRole("link", { name: "Inspect retry run" })
+  ).toHaveCount(0);
+  // With the sheet closed the page carries the receipt, once.
+  await inspector.getByRole("button", { name: "Close" }).click();
+  await expect(inspector).toHaveCount(0);
+  const banner = page
+    .getByRole("status")
+    .filter({ hasText: "Request accepted" });
+  await expect(banner).toHaveCount(1);
+  await expect(
+    banner.getByRole("link", { name: "Inspect retry run" })
+  ).toBeVisible();
 });
 
 test("inaccessible run has a recoverable error without unrelated details", async ({
