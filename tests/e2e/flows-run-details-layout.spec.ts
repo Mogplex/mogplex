@@ -147,7 +147,7 @@ test("phone: touch-sized controls, dispatch glyphs that match the outcome, and a
   const dialog = await openDetails(page, 390, 844, {
     ...failed,
     start_attempts: 2,
-    last_start_source: "repair",
+    last_start_source: "manual_retry",
     dispatch_events: [
       dispatchEvent("started", 1),
       dispatchEvent("cancel_requested", 2),
@@ -171,7 +171,7 @@ test("phone: touch-sized controls, dispatch glyphs that match the outcome, and a
   // A cancel in progress reads as running; outcomes that are neither a
   // success nor a failure carry no glyph rather than "did not run".
   const glyph = (outcome: string) =>
-    dialog.getByTestId(`run-details-dispatch-${outcome}`).getByRole("img");
+    dialog.locator(`[data-outcome="${outcome}"]`).getByRole("img");
   await expect.soft(glyph("started")).toHaveAttribute("data-status", "done");
   await expect
     .soft(glyph("cancel_requested"))
@@ -183,6 +183,6 @@ test("phone: touch-sized controls, dispatch glyphs that match the outcome, and a
   const attempts = dialog
     .getByTestId("run-details-summary")
     .locator(".app-stat-tile", { hasText: "Attempts" });
-  await expect.soft(attempts).toContainText("Last start · repair");
+  await expect.soft(attempts).toContainText("Last start · manual retry");
   await expect.soft(attempts).not.toContainText("start attempts");
 });

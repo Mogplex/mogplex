@@ -6,6 +6,7 @@ import {
   flowRunStatusLabel,
   flowWaitDescription,
   formatDuration,
+  formatJobRunStartSource,
   formatRunSourceType,
   getActiveFlowWaits,
   getRunCancellationState,
@@ -54,6 +55,13 @@ test("dispatch outcomes keep labels and tones aligned for queued, started, and c
 test("run source labels render PR opened in uppercase", () => {
   assert.equal(formatRunSourceType("pr_opened"), "PR OPENED");
   assert.equal(formatRunSourceType("issue_opened"), "issue opened");
+});
+
+test("run start sources read as words rather than enum values", () => {
+  assert.equal(formatJobRunStartSource("manual_retry"), "manual retry");
+  assert.equal(formatJobRunStartSource("cron"), "schedule");
+  assert.equal(formatJobRunStartSource("api"), "API");
+  assert.equal(formatJobRunStartSource("some_new_source"), "some new source");
 });
 
 test("running flow runs with an active durable wait present as waiting", () => {

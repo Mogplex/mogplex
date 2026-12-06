@@ -14,6 +14,8 @@ const CLOCK = {
 } as const;
 
 // The viewer's own zone is the common case, so its formatters are built once.
+// They resolve the zone when built, so it is pinned for the page's life; a
+// change of the system zone shows after a reload.
 const STAMP_FORMAT = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",

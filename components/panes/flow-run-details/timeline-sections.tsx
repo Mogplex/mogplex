@@ -111,13 +111,11 @@ export function RunDispatchTimelineSection({ runDetail }: { runDetail: FlowRunDe
       {runDetail.dispatch_events.length === 0 ? <p className={EMPTY_CLASS}>No dispatch events recorded for this run.</p> : null}
       {runDetail.dispatch_events.map((event) => {
         const eventMetadata = formatJson(event.metadata)
+        const status = dispatchStatus(event.outcome)
         return (
           <div key={event.id}>
-            <div data-testid={`run-details-dispatch-${event.outcome}`} className={ROW_CLASS}>
-              {(() => {
-                const status = dispatchStatus(event.outcome)
-                return status ? <RunStatusIcon state={runStatusIconState(status)} /> : <span aria-hidden className="size-3.5 shrink-0" />
-              })()}
+            <div data-testid={`run-details-dispatch-${event.id}`} data-outcome={event.outcome} className={ROW_CLASS}>
+              {status ? <RunStatusIcon state={runStatusIconState(status)} /> : <span aria-hidden className="size-3.5 shrink-0" />}
               <span className="min-w-0 flex-1 truncate text-[var(--text-2)]">{dispatchOutcomeLabel(event.outcome)}</span>
               <span className={cn(META_CLASS, "min-w-0 truncate")}>
                 {dispatchEventKindLabel(event.event_kind)} · {formatRunStamp(event.created_at)}

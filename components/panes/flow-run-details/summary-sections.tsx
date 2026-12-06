@@ -8,6 +8,7 @@ import {
   flowRunStatusLabel,
   flowWaitDescription,
   formatDuration,
+  formatJobRunStartSource,
   formatReviewFindingLocation,
   formatRunSourceType,
   getActiveFlowWaits,
@@ -39,7 +40,7 @@ export function RunDetailsSummary({ runDetail }: { runDetail: FlowRunDetail }) {
         <StatTile
           label="Attempts"
           value={attempts}
-          meta={runDetail.last_start_source ? `Last start · ${runDetail.last_start_source}` : undefined}
+          meta={runDetail.last_start_source ? `Last start · ${formatJobRunStartSource(runDetail.last_start_source)}` : undefined}
         />
         <StatTile
           label="Activity"

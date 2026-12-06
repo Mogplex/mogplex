@@ -6,6 +6,7 @@ import { DialogClose, DialogDescription, DialogTitle } from "@/components/ui/dia
 import {
   flowRunStatusLabel,
   formatJson,
+  formatJobRunStartSource,
   formatRunSourceType,
   getRunCancellationState,
   getRunInvocation,
@@ -149,7 +150,7 @@ export function RunDetailsOverview({ runDetail }: { runDetail: FlowRunDetail }) 
       <DetailsSection order={RUN_DETAILS_ORDER.technical} testId="run-details-technical">
         <Disclosure summary="Technical details">
           <PropList>
-            <Prop label="Last start source">{runDetail.last_start_source || "n/a"}</Prop>
+            <Prop label="Last start source">{runDetail.last_start_source ? formatJobRunStartSource(runDetail.last_start_source) : "n/a"}</Prop>
             <Prop label="Cancellation requested">{formatRunStamp(runDetail.cancel_requested_at) ?? "n/a"}</Prop>
             <Prop label="Cancelled at">{formatRunStamp(runDetail.cancelled_at) ?? "n/a"}</Prop>
             <Prop label="Cancel reason">
