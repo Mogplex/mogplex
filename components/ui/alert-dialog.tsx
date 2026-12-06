@@ -3,6 +3,12 @@
 import * as React from 'react'
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 
+import {
+  OVERLAY_FOOTER,
+  OVERLAY_PHONE_FULLSCREEN,
+  OVERLAY_TITLE_ROW,
+  OVERLAY_TITLE_WITHOUT_BACK,
+} from '@/components/ui/overlay-layout'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 
@@ -54,8 +60,11 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(
-          'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 grid h-dvh w-full content-start gap-4 overflow-y-auto p-5 duration-200 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[440px] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:shadow-[var(--shadow-float)] sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95',
+          // The kit dialog frame: 52px title row, body, footer bar; full-screen
+          // below 1024px. Confirmations have no X: Cancel is the way out.
+          'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 flex h-dvh w-full flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-0 pb-5 duration-200 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[440px] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:shadow-[var(--shadow-float)] lg:data-[state=closed]:zoom-out-95 lg:data-[state=open]:zoom-in-95',
           className,
+          OVERLAY_PHONE_FULLSCREEN,
         )}
         {...props}
       />
@@ -70,7 +79,7 @@ function AlertDialogHeader({
   return (
     <div
       data-slot="alert-dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
+      className={cn('contents', className)}
       {...props}
     />
   )
@@ -83,10 +92,7 @@ function AlertDialogFooter({
   return (
     <div
       data-slot="alert-dialog-footer"
-      className={cn(
-        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
-        className,
-      )}
+      className={cn(OVERLAY_FOOTER, className)}
       {...props}
     />
   )
@@ -99,7 +105,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn('text-foreground text-base leading-snug font-medium', className)}
+      className={cn(OVERLAY_TITLE_ROW, OVERLAY_TITLE_WITHOUT_BACK, className)}
       {...props}
     />
   )
@@ -124,6 +130,7 @@ function AlertDialogAction({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action>) {
   return (
     <AlertDialogPrimitive.Action
+      data-slot="button"
       className={cn(buttonVariants(), className)}
       {...props}
     />
@@ -136,6 +143,7 @@ function AlertDialogCancel({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
   return (
     <AlertDialogPrimitive.Cancel
+      data-slot="button"
       className={cn(buttonVariants({ variant: 'outline' }), className)}
       {...props}
     />

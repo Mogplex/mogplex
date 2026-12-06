@@ -88,7 +88,8 @@ export function SandboxLaunchDialog({ form }: SandboxLaunchDialogProps) {
         }
       }}
     >
-      <DialogContent className="border-border/80 bg-background/96 flex max-h-[calc(100vh-2rem)] max-w-xl flex-col overflow-hidden p-0 shadow-2xl backdrop-blur-sm">
+      <DialogContent
+        layout="custom" className="border-border/80 bg-background/96 flex max-h-[calc(100vh-2rem)] max-w-xl flex-col overflow-hidden p-0 shadow-2xl backdrop-blur-sm">
         <div className="border-border/70 shrink-0 border-b px-6 py-5">
           <DialogHeader className="gap-2 text-left">
             <DialogTitle className="text-base">

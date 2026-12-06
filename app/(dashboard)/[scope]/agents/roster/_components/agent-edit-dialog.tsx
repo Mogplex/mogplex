@@ -92,7 +92,8 @@ export function AgentEditDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="flex max-h-[90vh] min-h-[80vh] w-[min(94vw,960px)] max-w-none flex-col gap-0 p-0 lg:w-[70vw] lg:max-w-[1100px]">
+      <DialogContent
+        layout="custom" className="flex max-h-[90vh] min-h-[80vh] w-[min(94vw,960px)] max-w-none flex-col gap-0 p-0 lg:w-[70vw] lg:max-w-[1100px]">
         <DialogHeader className="shrink-0 px-8 pt-8 pb-6">
           <DialogTitle className="text-xl font-semibold">
             {isCreating ? "New Agent" : "Edit Agent"}
