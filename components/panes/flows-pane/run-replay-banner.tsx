@@ -74,7 +74,7 @@ export function RunReplayBanner(props: RunReplayBannerProps) {
       <span className="mr-1 min-w-0 truncate [&_b]:font-medium [&_b]:text-[var(--text-1)]">
         {run ? (
           <>
-            Replaying run <span className="font-mono text-[12px]">#{shortRunId(run.id)}</span> · {describe(run, props.stepLabel)} · {runClockTime(run)}
+            Replaying run <span className="font-mono text-[12px]">#{shortRunId(run.id)}</span> · {describe(run, props.stepLabel)} · <span data-testid="flow-replay-clock">{runClockTime(run)}</span>
           </>
         ) : props.loadError ? (
           props.loadError

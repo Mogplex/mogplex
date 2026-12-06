@@ -56,7 +56,6 @@ export function ReplayBanner({ replay, phone, ...retry }: { replay: RunReplaySta
  */
 export function ReplayPhoneView({
   replay,
-  scope,
   nodes,
   triggerProvider,
   selectedNodeId,
@@ -64,7 +63,6 @@ export function ReplayPhoneView({
   ...retry
 }: {
   replay: RunReplayState
-  scope: string | undefined
   nodes: FlowCanvasNode[]
   triggerProvider: string
   selectedNodeId: string | null

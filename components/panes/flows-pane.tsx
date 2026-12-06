@@ -431,7 +431,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
                     <div aria-hidden="true" data-testid="flow-canvas-vignette" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: FLOW_CANVAS_VIGNETTE_BACKGROUND }} />
                     {phone ? <PhoneCanvasChrome /> : <><Controls showInteractive={false} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} position="bottom-left" className="flows-zoom-cluster" /><ResponsiveMiniMap /></>}
                   </ReactFlow>
-                  {replay.active ? (phone ? <ReplayPhoneView replay={replay} scope={scope} nodes={replayCanvas.nodes} triggerProvider={currentTriggerProvider} selectedNodeId={selectedNode?.id ?? null} onSelectNode={selectCanvasNode} {...replayRetry} />
+                  {replay.active ? (phone ? <ReplayPhoneView replay={replay} nodes={replayCanvas.nodes} triggerProvider={currentTriggerProvider} selectedNodeId={selectedNode?.id ?? null} onSelectNode={selectCanvasNode} {...replayRetry} />
                     : <ReplayBanner replay={replay} {...replayRetry} />) : null}
                   {!phone && contextMenu && contextMenuPosition && <CanvasContextMenu contextMenu={contextMenu} contextMenuRef={contextMenuRef} contextMenuPosition={contextMenuPosition} hasCanvasSelection={hasCanvasSelection} canUndo={canUndo && !editsLocked} canRedo={canRedo && !editsLocked} shortcutPrefix={primaryModifierLabel}
                     saving={saving} dirty={dirty} draftNodes={draft?.nodes ?? []} runContextMenuAction={runContextMenuAction} addNode={addNode} insertNodeOnEdge={insertNodeOnEdge} appendNodeAfter={appendNodeAfter} tidyCanvasLayout={tidyCanvasLayout} straightenCanvasSelection={straightenCanvasSelection}

@@ -1,7 +1,8 @@
 /* The editor's desktop header on the board: a 44px row of 28px controls. */
 
+/* Display stays with the call site's utilities (`hidden @4xl/flows:inline-flex`):
+   this file is unlayered, so a display here would beat them at every width. */
 .flows-head-control {
-  display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   gap: 6px;

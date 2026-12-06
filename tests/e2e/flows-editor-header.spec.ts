@@ -172,6 +172,23 @@ test.describe("Automation editor header", () => {
     );
   });
 
+  test("should fold the Layout menu away when the pane is narrow", async ({
+    page,
+  }) => {
+    await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/alex/automations/flow-1");
+    const layout = page.getByTestId("flow-layout-menu");
+    await expect(layout).toBeVisible();
+
+    // The header narrows with the pane, not the window: a workspace pane
+    // under 896px wide drops Layout before the actions it would crowd.
+    await page
+      .locator(".flows-pane")
+      .evaluate((pane) => ((pane as HTMLElement).style.width = "860px"));
+    await expect(layout).toBeHidden();
+  });
+
   test("should keep every header control clear of its neighbours at common widths", async ({
     page,
   }) => {
