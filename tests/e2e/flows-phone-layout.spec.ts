@@ -335,6 +335,8 @@ test.describe("Version diffs and proposals on a phone", () => {
     ]);
     await openPatchEditor(page);
     await canvasNode(page, "agent-1").click();
+    // The sheet is inert until it has opened; typing earlier is lost.
+    await expect(sheet(page)).toHaveAttribute("data-state", "open");
     const input = sheet(page).getByTestId("flow-assistant-input");
     await input.fill("Post to #ops when the review fails.");
     await input.press("Enter");
