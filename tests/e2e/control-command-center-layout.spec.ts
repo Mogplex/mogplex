@@ -324,6 +324,20 @@ test("phone Command Center: one 56px chrome bar with the title and New, a Chat /
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);
+  // The follow-up composer's options stay one row: permission, tools and
+  // context collapse to icons, the model name truncates.
+  const opts = page.locator(".control-composer--follow .control-composer-opts");
+  // One row: every visible option overlaps every other vertically.
+  const rows = await opts.evaluate((node) =>
+    [...node.children]
+      .filter((child) => (child as HTMLElement).offsetParent)
+      .map((child) => child.getBoundingClientRect())
+      .map(({ top, bottom }) => ({ top, bottom }))
+  );
+  expect(rows.length).toBeGreaterThan(2);
+  expect(Math.max(...rows.map((r) => r.top))).toBeLessThan(
+    Math.min(...rows.map((r) => r.bottom))
+  );
 
   // Changes is a full-screen view with a back control and every tool as a tab.
   await views.getByRole("button", { name: /^Changes/ }).click();
