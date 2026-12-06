@@ -31,7 +31,7 @@ export function NewModelsList({ models }: { models: NewModel[] }) {
   const byId = new Map(catalog.map((entry) => [entry.id, entry]));
 
   return (
-    <ul className="-mx-3 my-0 list-none p-0 lg:-mt-1 lg:max-h-[272px] lg:overflow-auto">
+    <ul className="-mx-3 my-0 list-none p-0 text-[13px] leading-5 lg:-mt-1 lg:max-h-[272px] lg:overflow-auto">
       {models.map((model) => {
         const entry = byId.get(model.id);
         return (
