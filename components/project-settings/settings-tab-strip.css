@@ -1,0 +1,27 @@
+/* The board's project settings tabs: every tab fits one row in the 560px
+   sheet with 6px sides on each pill; on a phone the row is 36px tall under
+   a hairline and scrolls. Unlayered to beat the trigger's utilities. */
+.settings-tabs [data-slot="tabs-trigger"] {
+  padding-inline: 6px;
+}
+
+.settings-tabs [data-slot="tabs-list"] {
+  gap: 4px;
+}
+
+@media (width <= 1023px) {
+  .settings-tabs {
+    margin: -16px 0 0;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .settings-tabs [data-slot="tabs-list"] {
+    height: 44px;
+  }
+
+  .settings-tabs [data-slot="tabs-trigger"] {
+    height: 36px;
+    padding-inline: 10px;
+  }
+}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import "./settings-tab-strip.css";
 
 const EDGE_SLACK_PX = 1;
 const REVEAL_MARGIN_PX = 24;
@@ -64,7 +65,7 @@ export function SettingsTabStrip({
     "pointer-events-none absolute inset-y-0 w-8 from-muted to-transparent transition-opacity duration-150";
 
   return (
-    <div className="relative mx-4 mt-3 shrink-0">
+    <div className="settings-tabs relative mx-3 mt-2 shrink-0">
       <TabsList
         ref={listRef}
         className="relative w-full justify-start overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
