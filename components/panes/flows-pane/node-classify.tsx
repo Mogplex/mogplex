@@ -83,18 +83,16 @@ export function ClassifyNodeCard(props: {
         <span className="flows-node-icon" aria-hidden>
           <ListSelect />
         </span>
-        <div className="min-w-0">
-          <div className="flows-node-kicker">Classify · {classifyKindLabel(props.data.output)}</div>
-          <div className="flows-node-title">{props.data.label || "Classify"}</div>
-        </div>
+        <div className="flows-node-kicker">Classify · {classifyKindLabel(props.data.output)}</div>
       </div>
+      <div className="flows-node-title">{props.data.label || "Classify"}</div>
       <div className="flows-node-contract line-clamp-2">
         {props.data.question || "Add a question"}
       </div>
       <div className="flows-node-footer">
         <span>{display.lastRun ? metrics || display.lastRun.status : "not run yet"}</span>
       </div>
-      <div className="border-t border-[var(--flows-node-border)] px-[14px] pt-1" style={{ paddingBottom: ROWS_PADDING_BOTTOM_PX }}>
+      <div className="border-t border-[var(--line)] px-[11px] pt-1" style={{ paddingBottom: ROWS_PADDING_BOTTOM_PX }}>
         {rows.map((row) => (
           <div
             key={row.handleId ?? "default"}

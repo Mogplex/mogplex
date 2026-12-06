@@ -227,6 +227,26 @@ test("a run opened from the Runs view also leaves the graph at 60%", async ({
   await expect(zoomValue).toHaveText("60%");
 });
 
+test("leaving a replay through Runs still centres a graph that fits", async ({
+  page,
+}) => {
+  // At 1000px the phone layout applies and the fixture graph fits, so the
+  // placement centres it. Leaving a replay through Runs used to place it
+  // while the canvas was hidden, against a width of 0, which left-aligns it.
+  await openOnPhone(page, "/alex/automations/flow-1", 1000);
+  await expect(canvasNode(page, "agent-a")).toBeVisible();
+  const placed = await canvasNode(page, "agent-a").boundingBox();
+
+  await page.goto("/alex/automations/flow-1/runs/job-failed");
+  await expect(page.getByTestId("flow-replay-banner")).toBeVisible();
+  await page.getByTestId("flows-runs-tab").click();
+  await expect(page.getByTestId("flow-replay-banner")).toHaveCount(0);
+  await page.getByTestId("flows-canvas-tab").click();
+  await expect
+    .poll(async () => (await canvasNode(page, "agent-a").boundingBox())?.x)
+    .toBeCloseTo(placed?.x ?? Number.NaN, 0);
+});
+
 test("the closed sheet keeps its controls out of the tab order", async ({
   page,
 }) => {
@@ -234,6 +254,20 @@ test("the closed sheet keeps its controls out of the tab order", async ({
   const sheet = page.getByTestId("flows-right-sheet");
   await expect(sheet).toHaveAttribute("data-state", "closed");
   await expect(sheet).toHaveAttribute("inert", "");
+  // Tabbing from the canvas never lands inside the closed sheet.
+  await page
+    .getByTestId("flow-phone-zoom")
+    .getByRole("button", { name: "Zoom in" })
+    .focus();
+  for (let step = 0; step < 12; step += 1) {
+    await page.keyboard.press("Tab");
+    const inSheet = await page.evaluate(() =>
+      Boolean(
+        document.activeElement?.closest('[data-testid="flows-right-sheet"]')
+      )
+    );
+    expect(inSheet).toBe(false);
+  }
   await canvasNode(page, "agent-a").click();
   await expect(sheet).toHaveAttribute("data-state", "open");
   await expect(sheet).not.toHaveAttribute("inert");

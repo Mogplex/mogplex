@@ -78,9 +78,6 @@ export function useRunReplay(params: UseRunReplayParams) {
   const [drawerExpanded, setDrawerExpanded] = useState(true);
   const [inspectorTab, setInspectorTab] = useState<ReplayInspectorTab>("run");
   const [detailsOpen, setDetailsOpen] = useState(false);
-  // The palette folds to a strip while replaying, without changing the
-  // collapsed state the editor remembers.
-  const [paletteCollapsed, setPaletteCollapsed] = useState(true);
   const onRoute = Boolean(flowId && scope);
 
   const enterRun = useCallback(
@@ -89,7 +86,6 @@ export function useRunReplay(params: UseRunReplayParams) {
       setCursor(null);
       setDrawerExpanded(true);
       setInspectorTab("run");
-      setPaletteCollapsed(true);
       if (onRoute && flowId && scope)
         writeLocation(buildAutomationRunHref(scope, flowId, runId));
     },
@@ -233,8 +229,6 @@ export function useRunReplay(params: UseRunReplayParams) {
     inspectorTab,
     setInspectorTab,
     detailsOpen,
-    paletteCollapsed: Boolean(selectedRunId) && paletteCollapsed,
-    setPaletteCollapsed,
     setDetailsOpen,
     enterRun,
     exitReplay,

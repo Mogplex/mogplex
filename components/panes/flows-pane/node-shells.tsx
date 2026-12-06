@@ -2,13 +2,14 @@
 
 import { useEffect, type ReactNode, type SVGProps } from "react"
 import { Handle, Position, useUpdateNodeInternals } from "@xyflow/react"
-import { Check, Plus, Xmark } from "iconoir-react"
+import { Plus } from "iconoir-react"
 import { cn } from "@/lib/utils"
 import { FAILURE_HANDLE_ID } from "@/lib/flows/graph"
 import { formatRunMetrics } from "@/lib/flows/node-presentation"
 import type { FlowAgentHarness, FlowAgentNodeRole } from "@/lib/types"
 import { FLOW_AGENT_HARNESS_OPTIONS } from "./constants"
 import type { FlowNodeDisplay } from "./node-display"
+import { RunStatusIcon } from "./run-status-icon"
 import type { FlowNodeLibraryItem } from "./types"
 
 export function getRoleTheme(role: FlowAgentNodeRole) {
@@ -74,16 +75,16 @@ function LastRunState({ display }: { display: FlowNodeDisplay }) {
   const metrics = formatRunMetrics(run.durationMs, run.costUsd)
   if (run.status === "success") {
     return (
-      <span className="flows-node-run flows-node-run-ok">
-        <Check aria-hidden />
+      <span className="flows-node-run">
+        <RunStatusIcon state="done" />
         {metrics || "last run ok"}
       </span>
     )
   }
   if (run.status === "failed") {
     return (
-      <span className="flows-node-run flows-node-run-error">
-        <Xmark aria-hidden />
+      <span className="flows-node-run">
+        <RunStatusIcon state="fail" />
         {metrics ? `failed · ${metrics}` : "failed"}
       </span>
     )
@@ -98,8 +99,6 @@ export type FlowNodeShellProps = {
   kicker: string
   title: string
   icon: ReactNode
-  /** Agents carry the accent on their icon so they stand out from plumbing. */
-  accentIcon?: boolean
   contract?: ReactNode
   contractMono?: boolean
   target?: boolean
@@ -120,7 +119,6 @@ export function FlowNodeShell({
   kicker,
   title,
   icon,
-  accentIcon = false,
   contract,
   contractMono = false,
   target = true,
@@ -179,25 +177,34 @@ export function FlowNodeShell({
         />
       ))}
       <div className="flows-node-head">
-        <span className={cn("flows-node-icon", accentIcon && "flows-node-icon-accent")} aria-hidden>
+        <span className="flows-node-icon" aria-hidden>
           {icon}
         </span>
-        <div className="min-w-0">
-          <div className="flows-node-kicker">
-            {patchState ? `${patchState.prefix} ${kicker}` : kicker}
-          </div>
-          <div className="flows-node-title" title={title}>{title}</div>
+        <div className="flows-node-kicker">
+          {patchState ? `${patchState.prefix} ${kicker}` : kicker}
         </div>
       </div>
+      <div className="flows-node-title" title={title}>{title}</div>
       {contract ? (
         <div className={cn("flows-node-contract", contractMono && "font-mono")}>{contract}</div>
-      ) : (
-        <div className="h-3" />
-      )}
+      ) : null}
       {display.variant === "fail" && display.runNote ? (
         <div data-testid={`flow-node-run-note-${nodeId}`} className="flows-node-run-note" title={display.runNote}>
           {display.runNote}
         </div>
+      ) : null}
+      {showErrorSlot && failedWithoutHandler ? (
+        <button
+          type="button"
+          data-testid={`flow-add-error-handler-${nodeId}`}
+          onClick={(event) => {
+            event.stopPropagation()
+            display.onAddErrorHandler?.(nodeId, event.clientX, event.clientY)
+          }}
+          className="flows-node-missing-handler nodrag nopan"
+        >
+          <span data-testid={`flow-replay-missing-handler-${nodeId}`}>No error handler · add one</span>
+        </button>
       ) : null}
       {footer ? (
         <div className="flows-node-footer">
@@ -216,13 +223,11 @@ export function FlowNodeShell({
           ) : null}
         </div>
       ) : null}
-      {showErrorSlot ? (
+      {showErrorSlot && !failedWithoutHandler ? (
         <div
-          data-testid={failedWithoutHandler ? `flow-replay-missing-handler-${nodeId}` : undefined}
           className={cn(
             "flows-node-error-slot nodrag nopan",
             vertical && "flows-node-error-slot-vertical",
-            failedWithoutHandler && "flows-node-error-slot-callout",
           )}
         >
           <span aria-hidden className="flows-node-error-slot-line" />
@@ -236,7 +241,7 @@ export function FlowNodeShell({
             className="flows-node-error-slot-button"
           >
             <Plus aria-hidden />
-            {failedWithoutHandler ? "No error handler · add one" : "Add error handler"}
+            Add error handler
           </button>
         </div>
       ) : null}

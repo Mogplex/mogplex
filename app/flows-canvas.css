@@ -1,106 +1,112 @@
-/* Automations canvas: node anatomy, edge insert affordance, zoom cluster,
-   minimap and runs strip. Imported by dashboard.css ahead of its own rules,
-   so selectors here carry the `.flows-pane` prefix to outrank the older,
+/* Automations canvas: node anatomy, edge insert affordance and runs strip.
+   Imported by dashboard.css ahead of its own rules, so selectors here carry
+   the `.flows-pane` prefix to outrank the older,
    unprefixed node rules there. Colours come from the flows palette tokens
    defined in dashboard.css, which follow the light and dark themes. */
 @layer utilities {
+  /* The board's node card: 232 wide, a 1px line ring, 14px bare icon and a
+     sentence-case kicker, the title, one or two 18px lines, and a 32px
+     footer with the run's status icon and the output ports. */
   .flows-pane .flows-node-card {
     position: relative;
+    display: flex;
+    flex-direction: column;
     width: 232px;
-    border: 1px solid var(--flows-node-border);
-    border-radius: var(--radius-lg);
-    background: var(--flows-node-bg);
-    box-shadow: var(--flows-node-shadow);
+    min-height: 108px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--app-main);
+    box-shadow: none;
     font-family: var(--font-sans);
+    color: var(--text-3);
     transition:
       border-color 120ms ease,
-      box-shadow 120ms ease,
       opacity 120ms ease;
   }
 
   .flows-pane .flows-node-card.flows-node-compact {
     width: 200px;
+    min-height: 0;
   }
 
   .flows-pane .flows-node-card .flows-node-head {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
+    height: 18px;
     min-width: 0;
-    padding: 12px 14px 0;
-  }
-
-  .flows-pane .flows-node-card.flows-node-compact .flows-node-head {
-    padding-bottom: 0;
+    margin: 9px 11px 0;
   }
 
   .flows-pane .flows-node-card .flows-node-icon {
-    display: grid;
+    display: inline-flex;
     flex-shrink: 0;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 1px solid var(--flows-node-border);
-    border-radius: var(--radius-lg);
-    background: var(--flows-node-bg-raised);
-    color: var(--flows-node-title);
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--text-3);
   }
 
   .flows-pane .flows-node-card .flows-node-icon svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  .flows-pane .flows-node-card .flows-node-icon-accent {
-    color: var(--primary);
+    width: 14px;
+    height: 14px;
   }
 
   .flows-pane .flows-node-card .flows-node-kicker {
+    min-width: 0;
     overflow: hidden;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    line-height: 1;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    line-height: 18px;
     text-overflow: ellipsis;
-    text-transform: uppercase;
     white-space: nowrap;
-    color: var(--muted-foreground);
+    color: var(--text-3);
   }
 
   .flows-pane .flows-node-card .flows-node-title {
-    margin-top: 4px;
+    height: 20px;
+    margin: 4px 11px 0;
     overflow: hidden;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.25;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--flows-node-title);
+    color: var(--text-1);
   }
 
   .flows-pane .flows-node-card .flows-node-contract {
-    padding: 10px 14px 12px;
-    overflow-wrap: anywhere;
+    margin: 0 11px;
+    overflow: hidden;
     font-size: 12px;
-    line-height: 1.4;
-    color: var(--muted-foreground);
+    line-height: 18px;
+    text-overflow: ellipsis;
+    color: var(--text-3);
   }
 
   .flows-pane .flows-node-card .flows-node-contract.font-mono {
+    font-family: var(--font-sans);
+  }
+
+  .flows-pane .flows-node-card .flows-node-contract .font-mono,
+  .flows-pane .flows-node-card .flows-node-contract code {
     font-family: var(--font-mono);
-    font-size: 11.5px;
   }
 
   .flows-pane .flows-node-contract-parts {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 10px;
+    gap: 0 10px;
   }
 
   .flows-pane .flows-node-contract-parts b {
     font-weight: 500;
-    color: var(--foreground);
+    color: var(--text-2);
   }
 
   /* Run state and port labels each stay on one line; when both do not fit
@@ -110,21 +116,22 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px 8px;
-    white-space: nowrap;
-    border-top: 1px solid var(--flows-node-border);
-    padding: 8px 14px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 500;
+    gap: 0 8px;
+    min-height: 32px;
+    margin-top: auto;
+    padding: 0 11px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
     line-height: 1;
-    color: var(--muted-foreground);
+    white-space: nowrap;
+    color: var(--text-3);
   }
 
   .flows-pane .flows-node-run {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
+    min-width: 0;
   }
 
   .flows-pane .flows-node-run svg {
@@ -132,62 +139,52 @@
     height: 12px;
   }
 
-  .flows-pane .flows-node-run-ok {
-    color: var(--flows-tone-success-text);
-  }
-
-  .flows-pane .flows-node-run-error,
-  .flows-pane .flows-node-port-error {
-    color: var(--flows-tone-danger-text);
-  }
-
   .flows-pane .flows-node-ports {
     display: inline-flex;
     margin-left: auto;
-    gap: 12px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--muted-foreground);
+    gap: 8px;
+    color: var(--text-4);
   }
 
-  /* Ports: a small socket on the node edge. The error port is the same size,
-     only its ring and label say it is the failure route. */
+  /* Ports: an 8px socket on the node edge with a hairline ring. */
   .flows-pane .flows-node-card .flows-node-handle {
     width: 8px !important;
     height: 8px !important;
     min-width: 0;
     min-height: 0;
-    border: 2px solid var(--flows-handle-border) !important;
-    background: var(--background) !important;
+    border: 1px solid var(--text-4) !important;
+    background: var(--app-main) !important;
   }
 
-  .flows-pane .flows-node-card .flows-node-handle-error {
-    border-color: var(--flows-tone-danger) !important;
-  }
-
-  /* Variants. Selection and run outcome both colour the frame; text and icons
-     in the footer carry the same state for readers who cannot see colour. */
+  /* Selection is a 1px text-3 ring; run outcome lives in the footer's icon,
+     so a failed node stays neutral and a skipped one fades. */
   .flows-pane .react-flow__node.selected > .flows-node-card,
   .flows-pane .flows-node-card[data-selected="true"] {
-    border-color: var(--flows-canvas-edge-stroke-selected);
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent),
-      var(--flows-node-shadow);
-  }
-
-  .flows-pane .flows-node-card.flows-node-variant-fail {
-    border-color: var(--flows-tone-danger);
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--flows-tone-danger) 30%, transparent),
-      var(--flows-node-shadow);
-  }
-
-  .flows-pane .flows-node-card.flows-node-variant-done {
-    border-color: color-mix(in srgb, var(--flows-tone-success) 55%, var(--flows-node-border));
+    border-color: var(--text-3);
   }
 
   .flows-pane .flows-node-card.flows-node-variant-skip {
-    opacity: 0.45;
+    opacity: 0.5;
+  }
+
+  /* A run that failed with no error route: the callout sits inside the card. */
+  .flows-pane .flows-node-card .flows-node-missing-handler {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    margin: 6px 11px 0;
+    border-radius: 6px;
+    outline: 1px dashed var(--line);
+    outline-offset: -1px;
+    font-size: 12px;
+    color: var(--text-3);
+    transition: color 120ms ease;
+  }
+
+  .flows-pane .flows-node-card .flows-node-missing-handler:hover,
+  .flows-pane .flows-node-card .flows-node-missing-handler:focus-visible {
+    color: var(--text-1);
   }
 
   .flows-pane .flows-node-card.flows-node-variant-ghost {
@@ -285,8 +282,8 @@
 
   .flows-pane .flows-node-error-slot-button:hover,
   .flows-pane .flows-node-error-slot-button:focus-visible {
-    border-color: var(--primary);
-    color: var(--foreground);
+    border-color: var(--text-3);
+    color: var(--text-1);
   }
 
   .flows-pane .flows-node-error-slot-vertical {
@@ -347,47 +344,6 @@
     color: var(--popover-foreground);
   }
 
-  /* Zoom cluster and minimap share the canvas's bottom-left corner. React
-     Flow's stylesheet is unlayered, so the properties it sets need
-     !important to be overridden from this layer. */
-  .flows-pane .react-flow__controls.flows-zoom-cluster {
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--card);
-    padding: 0;
-    box-shadow: none;
-    backdrop-filter: none;
-  }
-
-  .flows-pane .flows-zoom-cluster .react-flow__controls-button {
-    width: 32px !important;
-    height: 32px !important;
-    border: 0 !important;
-    border-radius: 0;
-    background: var(--card) !important;
-    color: var(--muted-foreground) !important;
-  }
-
-  .flows-pane .flows-zoom-cluster .react-flow__controls-button:hover {
-    background: var(--accent) !important;
-    color: var(--foreground) !important;
-  }
-
-  .flows-pane .flows-zoom-cluster .react-flow__controls-button svg {
-    fill: currentColor !important;
-  }
-
-  .flows-pane .react-flow__minimap.flows-minimap {
-    margin-left: 60px !important;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--card) 90%, transparent);
-    padding: 0;
-    box-shadow: none;
-    backdrop-filter: none;
-  }
-
   /* Runs strip under the canvas. */
   .flows-pane .flows-runs-strip {
     flex: none;
@@ -406,36 +362,20 @@
     font-weight: 500;
   }
   /* Run replay: the run's path is drawn on the canvas. Edges it did not take
-     fade; a failed node prints its exit code, and a missing error handler is
-     called out beside it instead of waiting for hover. */
+     fade; a failed node prints its error as a line, and a missing error
+     handler is called out inside the card instead of waiting for hover. */
   .flows-pane .flows-edge-replay-untaken {
     opacity: 0.35;
   }
 
   .flows-pane .flows-node-card .flows-node-run-note {
-    margin-top: -6px;
+    margin: 0 11px;
     overflow: hidden;
-    padding: 0 14px 10px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.4;
+    font-size: 12px;
+    line-height: 18px;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--flows-tone-danger-text);
-  }
-
-  .flows-pane .flows-node-error-slot.flows-node-error-slot-callout {
-    display: flex;
-  }
-
-  .flows-pane .flows-node-error-slot-callout .flows-node-error-slot-line {
-    border-color: var(--flows-tone-danger);
-  }
-
-  .flows-pane .flows-node-error-slot-callout .flows-node-error-slot-button {
-    border-color: var(--flows-tone-danger);
-    background: color-mix(in srgb, var(--flows-tone-danger) 6%, var(--flows-node-bg));
-    color: var(--flows-tone-danger-text);
+    color: var(--text-3);
   }
 
   /* The scrubber: a step bar with a marker at the cursor. Its range input is
