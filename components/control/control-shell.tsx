@@ -343,7 +343,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
   return (
     <div className="control-shell">
       <SessionList {...sessionListProps} />
-      {activeSession?.external_run_id && messages.length === 0 ? <div className="control-main"><div className="control-phone-bar"><MobileSessionList {...sessionListProps} /><span className="control-phone-title">{activeSession.title}</span></div><ExternalRunConversation key={activeSession.id} session={{ ...activeSession, external_run_id: activeSession.external_run_id }} renderWorkspace={renderWorkspace} onContinued={async draft => { if (!await selectSession(activeSession.id)) throw new Error("Could not reload this session. Try again."); setComposerInput(draft); }} /></div> : <div className="control-task-column control-main">
+      {activeSession?.external_run_id && messages.length === 0 ? <div className="control-main"><div className="control-phone-bar"><MobileSessionList {...sessionListProps} /><span className="control-phone-title">{activeSession.title}</span></div><ExternalRunConversation key={activeSession.id} session={{ ...activeSession, external_run_id: activeSession.external_run_id }} renderWorkspace={renderWorkspace} headerAction={<TaskToolsToggle tools={taskTools} />} onContinued={async draft => { if (!await selectSession(activeSession.id)) throw new Error("Could not reload this session. Try again."); setComposerInput(draft); }} /></div> : <div className="control-task-column control-main">
         <ControlTopBar
           toolsToggle={<TaskToolsToggle tools={taskTools} />}
           laneChip={<LaneChip session={activeSession} sessions={displaySessions} onOpenLane={handleSelectSession} onArchive={archive.archive} />}

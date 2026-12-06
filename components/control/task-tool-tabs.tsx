@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { MoreHoriz, SidebarCollapse } from "iconoir-react";
 import {
   DropdownMenu,
@@ -53,7 +53,18 @@ export function TaskPhoneStrip({ tools, navigation, changedCount, artifactCount 
   tools: Tools; navigation?: ReactNode; changedCount: number; artifactCount: number;
 }) {
   const chat = !tools.tool && !tools.drawer;
-  const open = (tool: TaskTool) => { tools.closeDrawer(); tools.openTool(tool); };
+  // A view opened here hides the strip, so hand focus to the view's back control.
+  const focusAfterOpen = useRef<string | null>(null);
+  const picked = useRef(false);
+  const open = (tool: TaskTool) => { focusAfterOpen.current = ".task-tools-back"; tools.closeDrawer(); tools.openTool(tool); };
+  const openTerminal = () => { focusAfterOpen.current = ".task-terminal-back"; tools.openDrawer("terminal"); };
+  useEffect(() => {
+    const selector = focusAfterOpen.current;
+    if (!selector) return;
+    focusAfterOpen.current = null;
+    const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [tools.tool, tools.drawer]);
   const more: Array<{ id: TaskTool; label: string; count?: number }> = [
     { id: "preview", label: "Preview" }, { id: "review", label: "Review" }, { id: "files", label: "Files" },
     { id: "plan", label: "Plan" }, { id: "artifacts", label: "Artifacts", count: artifactCount },
@@ -65,19 +76,19 @@ export function TaskPhoneStrip({ tools, navigation, changedCount, artifactCount 
       <button type="button" className="app-seg" aria-pressed={tools.tool === "changes"} onClick={() => open("changes")}>
         Changes{changedCount > 0 ? <span className="app-count">{changedCount}</span> : null}
       </button>
-      <button type="button" className="app-seg" aria-pressed={Boolean(tools.drawer)} onClick={() => tools.openDrawer("terminal")}>Terminal</button>
+      <button type="button" className="app-seg" aria-pressed={Boolean(tools.drawer)} onClick={openTerminal}>Terminal</button>
     </div>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label="More task tools" className="control-icon-btn size-9"><MoreHoriz className="size-4" aria-hidden="true" /></button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
-        {more.map(item => <DropdownMenuItem key={item.id} onSelect={() => open(item.id)}>
+      <DropdownMenuContent align="end" className="w-52" onCloseAutoFocus={event => { if (picked.current) event.preventDefault(); picked.current = false; }}>
+        {more.map(item => <DropdownMenuItem key={item.id} onSelect={() => { picked.current = true; open(item.id); }}>
           <span className="flex-1">{item.label}</span>{item.count ? <span className="app-count">{item.count}</span> : null}
         </DropdownMenuItem>)}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => open("worktrees")}>Worktrees</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => open("sandboxes")}>Sandboxes</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { picked.current = true; open("worktrees"); }}>Worktrees</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { picked.current = true; open("sandboxes"); }}>Sandboxes</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   </div>;

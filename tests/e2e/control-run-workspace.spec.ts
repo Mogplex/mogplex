@@ -90,6 +90,16 @@ for (const switchTask of [false, true]) {
           .locator("iframe")
       ).toHaveAttribute("src", /preview\.example\.test\/two/);
       await page.getByRole("button", { name: "Close task tools" }).click();
+      // The external run's header keeps a way back to the closed panel.
+      const reopen = page
+        .getByTestId("control-external-run")
+        .getByRole("button", { name: "Show task tools" });
+      await expect(reopen).toBeFocused();
+      await reopen.click();
+      await expect(
+        page.getByRole("complementary", { name: "Task tools" })
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Close task tools" }).click();
       release();
       await expect(continuation).toBeEnabled();
       await expect(

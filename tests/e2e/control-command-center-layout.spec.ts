@@ -160,6 +160,9 @@ test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that
   await expect(
     panel.getByRole("button", { name: "Open changes", exact: true })
   ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    panel.getByRole("button", { name: "Back to chat" })
+  ).toBeFocused();
   await panel.getByRole("button", { name: "Back to chat" }).click();
   await expect(panel).toBeHidden();
   await expect(views.getByRole("button", { name: "Chat" })).toBeFocused();
@@ -169,6 +172,9 @@ test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that
   const terminal = page.getByRole("region", { name: "Task terminal" });
   await expect(terminal).toBeVisible();
   await expect(strip).toBeHidden();
+  await expect(
+    terminal.getByRole("button", { name: "Back to chat" })
+  ).toBeFocused();
   await terminal.getByRole("button", { name: "Back to chat" }).click();
   await expect(terminal).toBeHidden();
 
@@ -188,6 +194,9 @@ test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that
     ).toBeVisible();
   await page.getByRole("menuitem", { name: "Plan" }).click();
   await expect(panel).toContainText("Update welcome copy");
+  await expect(
+    panel.getByRole("button", { name: "Back to chat" })
+  ).toBeFocused();
   await panel.getByRole("button", { name: "Back to chat" }).click();
 
   await strip
