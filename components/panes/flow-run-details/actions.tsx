@@ -12,10 +12,11 @@ import {
 } from "@/lib/flows/run-presentation"
 import type { FlowRunDetail, FlowRunRecord } from "@/lib/types"
 import type { ActiveRunActions } from "../run-action-buttons"
+import { RUN_DETAILS_ORDER } from "@/lib/flows/run-details-order"
 import { DetailsSection, SectionLabel } from "./primitives"
 
 const PILL_CLASS =
-  "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-40"
+  "inline-flex h-7 max-lg:h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-40"
 const SECONDARY_CLASS = `${PILL_CLASS} bg-[var(--btn-secondary-bg)] text-[var(--text-1)] shadow-[inset_0_0_0_1px_var(--btn-secondary-ring)] hover:bg-[var(--wash)]`
 const GHOST_CLASS = `${PILL_CLASS} text-[var(--text-2)] hover:bg-[var(--wash)] hover:text-[var(--text-1)]`
 
@@ -42,7 +43,7 @@ export function RunDetailsActions({
   const hasLinks = Boolean(invocation.workspaceHref || invocation.sandboxHref)
 
   return (
-    <DetailsSection order={2} testId="run-details-actions">
+    <DetailsSection order={RUN_DETAILS_ORDER.actions} testId="run-details-actions">
       <SectionLabel>Actions</SectionLabel>
       <div className="flex flex-wrap items-center gap-1.5">
         {actionRun

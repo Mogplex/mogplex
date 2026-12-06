@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { stubFlowsPage } from "./helpers/flows-pane-keyboard-fixtures";
+import type { FlowRunDetail } from "@/lib/types";
 import {
   buildFailedRunDetail,
   stubReplayRuns,
@@ -9,10 +10,15 @@ import {
 // actions as pills, node execution with status icons and a count. Below
 // 1024px it is a full-screen sheet with a back arrow and one scroll column.
 
-async function openDetails(page: Page, width: number, height: number) {
+async function openDetails(
+  page: Page,
+  width: number,
+  height: number,
+  detail: FlowRunDetail = buildFailedRunDetail()
+) {
   await page.setViewportSize({ width, height });
   await stubFlowsPage(page);
-  await stubReplayRuns(page, [buildFailedRunDetail()]);
+  await stubReplayRuns(page, [detail]);
   await page.goto("/alex/automations/flow-1/runs/job-failed");
   await page.getByTestId("flow-replay-details").click();
   const dialog = page.getByTestId("run-details-dialog");
@@ -119,4 +125,64 @@ test("phone: a full-screen sheet with one scroll column in the board's order", a
 
   await dialog.getByRole("button", { name: "Back" }).click();
   await expect(dialog).toBeHidden();
+});
+
+test("phone: touch-sized controls, dispatch glyphs that match the outcome, and an Attempts tile that adds to its value", async ({
+  page,
+}) => {
+  const failed = buildFailedRunDetail();
+  const dispatchEvent = (
+    outcome: FlowRunDetail["dispatch_events"][number]["outcome"],
+    second: number
+  ): FlowRunDetail["dispatch_events"][number] => ({
+    id: `dispatch-${outcome}`,
+    event_kind: "control",
+    outcome,
+    reason: null,
+    metadata: null,
+    created_at: new Date(
+      Date.parse(failed.created_at) + second * 1000
+    ).toISOString(),
+  });
+  const dialog = await openDetails(page, 390, 844, {
+    ...failed,
+    start_attempts: 2,
+    last_start_source: "repair",
+    dispatch_events: [
+      dispatchEvent("started", 1),
+      dispatchEvent("cancel_requested", 2),
+      dispatchEvent("cancelled", 3),
+      dispatchEvent("reconciled", 4),
+    ],
+  });
+
+  // The board's 44px phone hit areas: Back, and the action pills at 40px.
+  const back = (await dialog
+    .getByRole("button", { name: "Back" })
+    .boundingBox())!;
+  expect.soft(back.width).toBeGreaterThanOrEqual(44);
+  expect.soft(back.height).toBeGreaterThanOrEqual(44);
+  const retry = (await dialog
+    .getByTestId("run-details-actions")
+    .getByRole("button", { name: "Retry run", exact: true })
+    .boundingBox())!;
+  expect.soft(retry.height).toBe(40);
+
+  // A cancel in progress reads as running; outcomes that are neither a
+  // success nor a failure carry no glyph rather than "did not run".
+  const glyph = (outcome: string) =>
+    dialog.getByTestId(`run-details-dispatch-${outcome}`).getByRole("img");
+  await expect.soft(glyph("started")).toHaveAttribute("data-status", "done");
+  await expect
+    .soft(glyph("cancel_requested"))
+    .toHaveAttribute("data-status", "running");
+  await expect.soft(glyph("cancelled")).toHaveCount(0);
+  await expect.soft(glyph("reconciled")).toHaveCount(0);
+
+  // The tile's meta adds the last start's source instead of repeating "2".
+  const attempts = dialog
+    .getByTestId("run-details-summary")
+    .locator(".app-stat-tile", { hasText: "Attempts" });
+  await expect.soft(attempts).toContainText("Last start · repair");
+  await expect.soft(attempts).not.toContainText("start attempts");
 });
