@@ -142,7 +142,7 @@ const ToastAction = React.forwardRef<
     ref={ref}
     className={cn(
       // A text action ("View"): 500 weight on text-1, 28px tall, 44px on a phone.
-      'inline-flex h-7 shrink-0 items-center justify-center self-center rounded-md px-1.5 text-sm font-medium text-foreground transition-colors outline-none hover:bg-[var(--wash)] focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 max-lg:h-11 max-lg:min-w-11 group-data-[compact]/viewport:h-11 group-data-[compact]/viewport:min-w-11',
+      'inline-flex h-7 shrink-0 items-center justify-center self-center rounded-md px-1.5 text-sm font-medium text-foreground transition-colors outline-none hover:bg-[var(--wash,rgb(18_24_38_/_4%))] dark:hover:bg-[var(--wash,rgb(255_255_255_/_4%))] focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 max-lg:h-11 max-lg:min-w-11 group-data-[compact]/viewport:h-11 group-data-[compact]/viewport:min-w-11',
       className,
     )}
     {...props}
@@ -158,7 +158,7 @@ const ToastClose = React.forwardRef<
     ref={ref}
     aria-label="Dismiss notification"
     className={cn(
-      'inline-flex size-7 shrink-0 items-center justify-center self-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-[var(--wash)] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none max-lg:size-11 group-data-[compact]/viewport:size-11',
+      'inline-flex size-7 shrink-0 items-center justify-center self-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-[var(--wash,rgb(18_24_38_/_4%))] dark:hover:bg-[var(--wash,rgb(255_255_255_/_4%))] hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none max-lg:size-11 group-data-[compact]/viewport:size-11',
       className,
     )}
     toast-close=""
