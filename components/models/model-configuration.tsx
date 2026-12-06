@@ -8,6 +8,7 @@ import { Panel, PanelHead } from "@/components/kit/panel";
 import { ModelChainEditor } from "@/components/library/model-chain-editor";
 import { NewModelsPolicy } from "@/components/models/new-models-policy";
 import { useModels } from "@/hooks/use-models";
+import { providerLabel } from "@/lib/models/provider-label";
 import { scopedHref } from "@/lib/scoped-href";
 import { useModelChainContext } from "./model-chain-context";
 import { RoutingPreview, type RoutingStep } from "./routing-preview";
@@ -32,7 +33,7 @@ export function ModelConfiguration() {
         : model.is_enabled
           ? "ready"
           : "disabled";
-      return { id, label, name: model?.name ?? id, provider: model?.provider ?? null, state };
+      return { id, label, name: model?.name ?? id, provider: model ? providerLabel(model.provider) : null, state };
     };
     return [
       describe(chain.value.primary, "Primary"),

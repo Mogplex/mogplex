@@ -5,6 +5,7 @@ import { Reorder } from "motion/react";
 import { Panel, PanelHead } from "@/components/kit/panel";
 import { Button } from "@/components/ui/button";
 import { ACCOUNT_FALLBACK_MODEL_MAX_COUNT } from "@/lib/models/fallback-limits";
+import { describeChainChange } from "@/lib/models/chain-change";
 import { providerLabel } from "@/lib/models/provider-label";
 import { cn } from "@/lib/utils";
 import { ModelChainPicker, type ChainCatalogModel } from "./model-chain-picker";
@@ -112,7 +113,7 @@ export function ModelChainEditor({ value, saved, catalog, onChange, onSave, onDi
           </div>
         </div>
         <div className="flex min-h-11 flex-wrap items-center gap-2 border-t border-[var(--line)] py-1.5 pr-2 pl-4 max-lg:justify-end max-lg:pl-2">
-          <p role="status" aria-live="polite" className={cn("app-meta m-0 min-w-0 flex-1", status ? "max-lg:basis-full" : "max-lg:sr-only")}>{status || (dirty ? "Unsaved changes." : "")}</p>
+          <p role="status" aria-live="polite" className={cn("app-meta m-0 min-w-0 flex-1", status ? "max-lg:basis-full" : "max-lg:sr-only")}>{status || (dirty ? (saved ? describeChainChange(value, saved, id => catalog.find(model => model.id === id)?.name ?? id) : "Unsaved changes.") : "")}</p>
           <Button size="sm" variant="ghost" className="max-lg:h-10 max-lg:px-4" disabled={!dirty || saving} onClick={onDiscard}>Discard</Button>
           <Button size="sm" className="max-lg:h-10 max-lg:px-5" disabled={!dirty || saving || invalid} onClick={onSave}>{saving ? "Saving..." : "Save chain"}</Button>
         </div>

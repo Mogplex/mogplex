@@ -171,9 +171,21 @@ test.describe("Models on the kit", () => {
       .getByRole("listitem");
     await expect(steps).toHaveCount(2);
     await px(steps.first(), "height", 44);
-    await expect(
-      page.getByRole("region", { name: "Defaults by surface" })
-    ).toContainText("1 override");
+    await expect(steps.first()).toContainText("Primary · OpenAI");
+    const surfaces = page.getByRole("region", { name: "Defaults by surface" });
+    await expect(surfaces).toContainText("1 override");
+    // No empty status strip under the last surface.
+    await expect(surfaces.locator(".border-t")).toHaveCount(0);
+
+    // The foot names what the draft changes.
+    await chain
+      .getByRole("button", { name: "Add a fallback", exact: true })
+      .click();
+    await page.getByRole("option", { name: spare.name, exact: true }).click();
+    await expect(chain.getByRole("status")).toHaveText(
+      `Unsaved changes. ${spare.name} added as fallback 2.`
+    );
+    await expect(chain.getByText("2 / 4", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Catalog policy" })
     ).toBeVisible();
@@ -260,6 +272,15 @@ test.describe("Models on the kit", () => {
         )
       ).toBe(true);
     }
+    // Each surface is a ringed card with its picker under the name.
+    const chat = page.getByTestId("surface-model-chat");
+    await expect(chat).not.toHaveCSS("box-shadow", "none");
+    const chatPicker = chat.getByRole("button", { name: "Web chat model" });
+    expect((await chatPicker.boundingBox())!.y).toBeGreaterThan(
+      (await chat.getByText("Web chat", { exact: true }).boundingBox())!.y + 20
+    );
+    // Request order is desktop only.
+    await expect(page.getByTestId("models-routing-preview")).toBeHidden();
     // The state word is read out but only the icon shows.
     await px(chain.getByText("Ready", { exact: true }).first(), "width", 1);
     // Foot: text-button Discard, then a right-aligned Save chain pill.
