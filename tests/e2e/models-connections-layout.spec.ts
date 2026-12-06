@@ -132,6 +132,13 @@ test.describe("Models on the kit", () => {
     const row = page.getByTestId("models-row").first();
     await px(row, "height", 44);
     await expect(row).toContainText(model.id);
+    await expect(row).toContainText("OpenAI");
+    // Board columns: 20 / 1fr / 88 / 56 / 76 / 84 / 128 / 40.
+    const cols = await row.evaluate((element) =>
+      getComputedStyle(element).gridTemplateColumns.split(" ")
+    );
+    expect(cols.at(-2)).toBe("128px");
+    expect(cols[2]).toBe("88px");
 
     await page.getByTestId(`models-add-fallback-${spare.id}`).click();
     const bar = page.getByTestId("models-chain-draft-bar");
@@ -182,7 +189,11 @@ test.describe("Models on the kit", () => {
     expect(await gridColumns(page.getByTestId("models-tiles"))).toBe(2);
     const row = page.getByTestId("models-row").first();
     await expect(row).toHaveCSS("display", "flex");
-    await expect(row).toContainText("In $1.25");
+    // Card: name and switch, then one summary line with display names.
+    await expect(row.getByTestId("models-row-summary")).toHaveText(
+      "OpenAI · 400k · $1.25 / $10.00"
+    );
+    expect((await row.boundingBox())!.height).toBeLessThanOrEqual(70);
     await expect(row.getByText(model.id)).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
     // Tiles show label and value only.
@@ -216,7 +227,8 @@ test.describe("Models on the kit", () => {
     await expect(sheet).toBeHidden();
     await expect(filters).toContainText("1");
 
-    await page.getByTestId(`models-add-fallback-${spare.id}`).click();
+    await page.getByTestId(`models-row-menu-${spare.id}`).click();
+    await page.getByTestId(`models-menu-add-fallback-${spare.id}`).click();
     const bounds = await page
       .getByTestId("models-chain-draft-bar")
       .boundingBox();

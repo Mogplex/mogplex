@@ -118,10 +118,9 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
   ).not.toBe("none");
   await page.getByTestId("models-tab-catalog").click();
   await expect(page).toHaveURL(/\/models\/catalog$/);
+  await page.getByTestId("models-row-menu-openai/five").click();
   await page.getByTestId("models-set-default-openai/five").click();
-  await expect(page.getByTestId("models-set-default-openai/five")).toHaveCount(
-    0
-  );
+  await expect(page.getByTestId("models-row-menu-openai/five")).toHaveCount(0);
   await expect(page.getByTestId("models-chain-role-openai/five")).toHaveText(
     "Primary"
   );
@@ -129,6 +128,10 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
   await expect(page.getByTestId("models-chain-role-openai/three")).toHaveText(
     "Fallback 3"
   );
+  // Unsaved roles carry the draft icon.
+  await expect(
+    page.getByTestId("models-chain-role-openai/three")
+  ).toHaveAttribute("data-draft", "true");
   await expect(page.getByTestId("models-draft-indicator")).toBeVisible();
   await expect(page.getByTestId("models-chain-draft-bar")).toContainText(
     "Routing chain changed"

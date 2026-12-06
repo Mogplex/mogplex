@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Chip } from "@/components/kit/controls";
 import { Page, PageHead } from "@/components/kit/page-head";
-import { StatusDot } from "@/components/kit/status-dot";
+import { StatusIcon } from "@/components/kit/status-icon";
 import { SubNav } from "@/components/kit/subnav";
 import { useModels } from "@/hooks/use-models";
 import { scopedHref } from "@/lib/scoped-href";
@@ -30,7 +30,7 @@ function DraftIndicator() {
   if (!chain.dirty) return null;
   return (
     <Chip data-testid="models-draft-indicator">
-      <StatusDot tone="info" pulse />
+      <StatusIcon state="draft" className="size-3" />
       Unsaved routing changes
     </Chip>
   );

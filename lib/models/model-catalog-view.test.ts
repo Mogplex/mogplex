@@ -55,8 +55,10 @@ describe("model catalog formatting", () => {
   it("formats per-token prices per million tokens", () => {
     expect(formatPerMillion(undefined)).toBe("—");
     expect(formatPerMillion(0.0000025)).toBe("$2.50");
-    expect(formatPerMillion(0.000075)).toBe("$75");
-    expect(formatPerMillion(0.0000001)).toBe("$0.1");
+    expect(formatPerMillion(0.000075)).toBe("$75.00");
+    expect(formatPerMillion(0.000025)).toBe("$25.00");
+    expect(formatPerMillion(0.000000075)).toBe("$0.075");
+    expect(formatPerMillion(0.0000001)).toBe("$0.10");
   });
 
   it("describes recommendation freshness relative to now", () => {
