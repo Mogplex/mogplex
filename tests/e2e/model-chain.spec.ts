@@ -72,7 +72,6 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
   await expect(
     section.getByRole("button", { name: "Save chain" })
   ).toBeDisabled();
-  expect((await section.boundingBox())!.width).toBeLessThanOrEqual(760);
   await expectFullRouteWidth(page, page.getByTestId("models-configuration"));
   await expect(page.getByTestId("models-routing-preview")).toContainText(
     "Fallback 2"
@@ -81,11 +80,13 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
     name: "Fallback 1",
     exact: true,
   });
-  const move = section.getByRole("button", { name: "Move fallback 1 down" });
-  expect(
-    (await move.boundingBox())!.x -
-      ((await first.boundingBox())!.x + (await first.boundingBox())!.width)
-  ).toBeLessThan(50);
+  // Board row: grip, label, picker (with the provider), state, remove.
+  await expect(
+    section.getByRole("button", { name: "Reorder fallback 1" })
+  ).toBeVisible();
+  await expect(
+    section.getByRole("button", { name: /Move fallback/ })
+  ).toHaveCount(0);
   await page.screenshot({
     path: testInfo.outputPath("model-chain-desktop.png"),
   });
@@ -140,13 +141,32 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
     .getByRole("button", { name: "Add a fallback", exact: true })
     .click();
   await page.getByRole("option", { name: "Four", exact: true }).click();
-  await expect(section.getByText("4/4", { exact: true })).toBeVisible();
+  await expect(section.getByText("4 / 4", { exact: true })).toBeVisible();
+  await expect(section.getByText("Unsaved", { exact: true })).toHaveCount(3);
   await expect(
     section.getByRole("button", { name: "Add a fallback", exact: true })
   ).toBeDisabled();
-  await section.getByRole("button", { name: "Move fallback 1 down" }).click();
+  await section.getByRole("button", { name: "Reorder fallback 1" }).focus();
+  await page.keyboard.press("ArrowDown");
   await expect(first).toContainText("Two");
-  await section.getByRole("button", { name: "Move fallback 2 up" }).click();
+  await expect(
+    section.getByRole("button", { name: "Reorder fallback 2" })
+  ).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(first).toContainText("One");
+  // Pointer drag on the grip reorders too.
+  const grip = await section
+    .getByRole("button", { name: "Reorder fallback 1" })
+    .boundingBox();
+  await page.mouse.move(grip!.x + grip!.width / 2, grip!.y + grip!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip!.x + grip!.width / 2, grip!.y + 70, {
+    steps: 12,
+  });
+  await page.mouse.up();
+  await expect(first).toContainText("Two");
+  await section.getByRole("button", { name: "Reorder fallback 2" }).focus();
+  await page.keyboard.press("ArrowUp");
   await expect(first).toContainText("One");
   await first.click();
   await page
@@ -210,10 +230,17 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
   ).toBe(true);
   await page.getByTestId("models-toggle-openai/five").click();
   await page.getByTestId("models-tab-configuration").click();
-  for (let index = 0; index < 4; index++)
+  for (let index = 0; index < 4; index++) {
     await section
       .getByRole("button", { name: "Remove fallback 1", exact: true })
       .click();
+    // Focus stays in the list: the next grip, then the add picker.
+    await expect(
+      index < 3
+        ? section.getByRole("button", { name: "Reorder fallback 1" })
+        : section.getByRole("button", { name: "Add a fallback", exact: true })
+    ).toBeFocused();
+  }
   await section.getByRole("button", { name: "Save chain" }).click();
   await expect(section.getByRole("status")).toHaveText("Chain saved.");
   expect(saved.fallbacks).toEqual([]);

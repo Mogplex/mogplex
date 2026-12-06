@@ -132,7 +132,7 @@ export function ConnectionsSection() {
           initiateOAuth={initiateOAuth}
         />
 
-        <SectionLabel className="mt-4" meta={connectionsLoading ? undefined : `${count} ${count === 1 ? "connection" : "connections"}`}>
+        <SectionLabel className="mt-4" meta={connectionsLoading ? undefined : <span className="max-lg:hidden">{`${count} ${count === 1 ? "connection" : "connections"}`}</span>}>
           Connections
         </SectionLabel>
         <ConnectionsTable

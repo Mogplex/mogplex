@@ -63,6 +63,8 @@ export function useModelChain() {
 
   return {
     value,
+    /** The chain as last loaded or saved; undefined until the first load. */
+    saved: data,
     dirty,
     saving,
     status,

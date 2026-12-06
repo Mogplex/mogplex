@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { SearchField, Segmented, SelectField, Toolbar } from "@/components/kit/controls";
+import { SearchField, Toolbar } from "@/components/kit/controls";
 import { StatTile, StatTiles } from "@/components/kit/stat-tiles";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useModels } from "@/hooks/use-models";
 import { chainIncludes } from "@/components/library/model-chain";
+import { CatalogFilterControls, DEFAULT_CATALOG_FILTERS } from "./catalog-filters";
 import { ChainDraftBar } from "./chain-draft-bar";
 import { useModelChainContext } from "./model-chain-context";
 import { ModelCatalogTable } from "./model-catalog-table";
@@ -16,8 +17,6 @@ import {
   timeAgo,
   type CatalogFilters,
   type CatalogRow,
-  type ModelStateFilter,
-  type PricingFilter,
   type SortDirection,
   type SortKey,
 } from "@/lib/models/model-catalog-view";
@@ -25,8 +24,9 @@ import {
 const valueSkeleton = <Skeleton className="mt-1 h-5 w-12" />;
 
 /**
- * Catalog tab: four stat tiles, a 28px filter row and the model table, with
- * the floating chain bar once a row edits the routing chain.
+ * Catalog tab: four stat tiles, a 28px filter row (a Filters sheet below
+ * 1024) and the model table, with the floating chain bar once a row edits
+ * the routing chain.
  */
 export function ModelCatalog() {
   const chain = useModelChainContext();
@@ -34,7 +34,7 @@ export function ModelCatalog() {
   const { catalog, toggleModel, isLoading, error } = useModels();
   // No counts or empty-filter message until the catalog has loaded once.
   const loading = isLoading && catalog.length === 0;
-  const [filters, setFilters] = useState<CatalogFilters>({ search: "", provider: "all", state: "all", pricing: "all" });
+  const [filters, setFilters] = useState<CatalogFilters>(DEFAULT_CATALOG_FILTERS);
   const [sortKey, setSortKey] = useState<SortKey>("provider");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
@@ -80,7 +80,7 @@ export function ModelCatalog() {
   return (
     <div data-testid="models-content" className="w-full min-w-0">
       <section aria-label="Catalog summary" className="mt-4">
-        <StatTiles data-testid="models-tiles">
+        <StatTiles data-testid="models-tiles" className="max-lg:[&_.app-stat-meta]:hidden">
           <StatTile
             label="Enabled"
             value={loading ? valueSkeleton : enabledCount}
@@ -111,52 +111,29 @@ export function ModelCatalog() {
         </StatTiles>
       </section>
 
-      <Toolbar>
+      <Toolbar className="mt-2 flex-nowrap lg:flex-wrap">
         <SearchField
           label="Search models"
           placeholder="Search models, providers, IDs, capabilities..."
           value={filters.search}
           onChange={(value) => setFilter("search", value)}
           testId="models-search"
-          className="w-full lg:max-w-[560px] lg:flex-1"
+          className="min-w-0 flex-1 lg:max-w-[560px]"
         />
-        <SelectField data-testid="models-provider-filter" label="Provider" value={filters.provider} onChange={(event) => setFilter("provider", event.target.value)}>
-          <option value="all">All providers</option>
-          {providers.map((provider) => (
-            <option key={provider} value={provider}>{provider}</option>
-          ))}
-        </SelectField>
-        <SelectField data-testid="models-enabled-filter" label="State" value={filters.state} onChange={(event) => setFilter("state", event.target.value as ModelStateFilter)}>
-          <option value="all">All states</option>
-          <option value="default">Primary</option>
-          <option value="enabled">Enabled</option>
-          <option value="disabled">Disabled</option>
-        </SelectField>
-        <SelectField data-testid="models-pricing-filter" label="Pricing" value={filters.pricing} onChange={(event) => setFilter("pricing", event.target.value as PricingFilter)}>
-          <option value="all">Any pricing</option>
-          <option value="priced">Has pricing</option>
-          <option value="unpriced">No pricing</option>
-        </SelectField>
-        <SelectField data-testid="models-sort-key" label="Sort by" value={sortKey} onChange={(event) => handleSort(event.target.value as SortKey)}>
-          <option value="provider">Sort: provider</option>
-          <option value="name">Sort: model</option>
-          <option value="state">Sort: state</option>
-          <option value="context_length">Sort: context</option>
-          <option value="pricing_input">Sort: input price</option>
-          <option value="pricing_output">Sort: output price</option>
-          <option value="is_enabled">Sort: enabled</option>
-        </SelectField>
-        <span data-testid="models-sort-direction" className="inline-flex">
-          <Segmented
-            label="Sort direction"
-            value={sortDirection}
-            onChange={setSortDirection}
-            options={[
-              { value: "asc", label: "Asc" },
-              { value: "desc", label: "Desc" },
-            ]}
-          />
-        </span>
+        <CatalogFilterControls
+          filters={filters}
+          providers={providers}
+          sortKey={sortKey}
+          sortDirection={sortDirection}
+          onFilter={setFilter}
+          onSortKey={handleSort}
+          onSortDirection={setSortDirection}
+          onReset={() => {
+            setFilters((current) => ({ ...DEFAULT_CATALOG_FILTERS, search: current.search }));
+            setSortKey("provider");
+            setSortDirection("asc");
+          }}
+        />
       </Toolbar>
 
       <ModelCatalogTable

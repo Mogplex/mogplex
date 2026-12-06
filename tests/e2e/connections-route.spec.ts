@@ -251,7 +251,7 @@ test("Connections keeps service actions visible on a narrow screen", async ({
     .getByTestId("dashboard-shell")
     .getByTestId("settings-preset-neon");
   await expect(card).toBeVisible();
-  await card.getByRole("button", { name: "+ Add" }).click();
+  await card.getByRole("button", { name: "Add Neon" }).click();
   await expect(card.getByPlaceholder("Neon API key")).toBeVisible();
   const bounds = await card.boundingBox();
   expect(bounds).not.toBeNull();

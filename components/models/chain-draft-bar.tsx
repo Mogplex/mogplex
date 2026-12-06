@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { ArrowRight } from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { scopedHref } from "@/lib/scoped-href";
+import { cn } from "@/lib/utils";
 import { useModelChainContext } from "./model-chain-context";
 
 /**
@@ -36,20 +37,20 @@ export function ChainDraftBar({ modelName }: { modelName: (id: string) => string
           ))}
         </div>
       </div>
-      <p role="status" aria-live="polite" className="app-meta">
+      <p role="status" aria-live="polite" className={cn("app-meta", !chain.status && "max-lg:sr-only")}>
         {chain.status || (chain.dirty ? "Unsaved changes." : "")}
       </p>
       <div className="flex w-full items-center gap-1 lg:w-auto">
-        <Button asChild size="sm" variant="ghost" className="max-lg:flex-1">
+        <Button asChild size="sm" variant="ghost" className="max-lg:h-10 max-lg:flex-1">
           <Link href={scopedHref(scope, "/models/configuration")}>
             Review
             <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
-        <Button size="sm" variant="ghost" className="max-lg:flex-1" disabled={!chain.dirty || chain.saving} onClick={chain.onDiscard}>
+        <Button size="sm" variant="ghost" className="max-lg:h-10 max-lg:flex-1" disabled={!chain.dirty || chain.saving} onClick={chain.onDiscard}>
           Discard
         </Button>
-        <Button size="sm" className="max-lg:flex-1" disabled={!chain.dirty || chain.saving} onClick={chain.onSave}>
+        <Button size="sm" className="max-lg:h-10 max-lg:flex-1" disabled={!chain.dirty || chain.saving} onClick={chain.onSave}>
           {chain.saving ? "Saving..." : "Save chain"}
         </Button>
       </div>

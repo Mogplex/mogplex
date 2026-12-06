@@ -140,7 +140,7 @@ test.describe("Models on the kit", () => {
     await expect(page.getByTestId("models-draft-indicator")).toBeVisible();
   });
 
-  test("desktop: configuration is two columns with the chain editor capped at 760px", async ({
+  test("desktop: configuration is two columns; chain rows carry grip, picker with provider, state icon", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -149,11 +149,15 @@ test.describe("Models on the kit", () => {
     expect(await gridColumns(page.getByTestId("models-configuration"))).toBe(2);
     const chain = page.getByRole("region", { name: "Default and fallbacks" });
     await expect(chain).toContainText("1 of 4 fallbacks");
-    expect((await chain.boundingBox())!.width).toBeLessThanOrEqual(760);
+    const primary = chain.getByRole("button", { name: "Primary", exact: true });
+    await px(primary, "height", 28);
+    await px(primary, "width", 380);
+    await expect(primary).toContainText("OpenAI");
+    await expect(chain.getByText("Ready", { exact: true })).toHaveCount(2);
     await px(
-      chain.getByRole("button", { name: "Primary", exact: true }),
-      "height",
-      28
+      chain.getByRole("button", { name: "Reorder fallback 1" }),
+      "width",
+      16
     );
     const steps = page
       .getByTestId("models-routing-preview")
@@ -181,12 +185,84 @@ test.describe("Models on the kit", () => {
     await expect(row).toContainText("In $1.25");
     await expect(row.getByText(model.id)).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+    // Tiles show label and value only.
+    await expect(
+      page.getByTestId("models-tiles").getByText("Synced from AI Gateway")
+    ).toBeHidden();
+
+    // One search field and one Filters control; the rest lives in a sheet.
+    await expect(page.getByTestId("models-provider-filter")).toBeHidden();
+    const search = page.locator(".app-search", {
+      has: page.getByTestId("models-search"),
+    });
+    expect((await search.boundingBox())!.width).toBeGreaterThan(240);
+    const filters = page.getByTestId("models-filters-open");
+    await px(filters, "height", 28);
+    const toolbarTop = (await search.boundingBox())!.y;
+    expect((await filters.boundingBox())!.y).toBe(toolbarTop);
+    await filters.click();
+    const sheet = page.getByTestId("models-filters-sheet");
+    await expect(sheet.getByRole("heading", { name: "Filters" })).toBeVisible();
+    await px(sheet.getByTestId("models-sheet-provider-filter"), "height", 40);
+    // Each visible label points at its select.
+    await sheet.getByText("Pricing", { exact: true }).click();
+    await expect(
+      sheet.getByTestId("models-sheet-pricing-filter")
+    ).toBeFocused();
+    await sheet
+      .getByTestId("models-sheet-provider-filter")
+      .selectOption("openai");
+    await sheet.getByRole("button", { name: "Show results" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(filters).toContainText("1");
 
     await page.getByTestId(`models-add-fallback-${spare.id}`).click();
     const bounds = await page
       .getByTestId("models-chain-draft-bar")
       .boundingBox();
     expect(bounds?.width).toBe(390);
+    await px(
+      page
+        .getByTestId("models-chain-draft-bar")
+        .getByRole("button", { name: "Save chain" }),
+      "height",
+      40
+    );
+    expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+  });
+
+  test("phone: chain rows keep the full model name, state as an icon, 40px foot buttons", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openModels(page, "models/configuration");
+
+    const chain = page.getByRole("region", { name: "Default and fallbacks" });
+    for (const name of ["Primary", "Fallback 1"]) {
+      const picker = chain.getByRole("button", { name, exact: true });
+      expect((await picker.boundingBox())!.width).toBeGreaterThan(150);
+      const label = picker.locator("span").first();
+      expect(
+        await label.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth
+        )
+      ).toBe(true);
+    }
+    // The state word is read out but only the icon shows.
+    await px(chain.getByText("Ready", { exact: true }).first(), "width", 1);
+    // Foot: text-button Discard, then a right-aligned Save chain pill.
+    const save = chain.getByRole("button", { name: "Save chain" });
+    const discard = chain.getByRole("button", { name: "Discard", exact: true });
+    await px(save, "height", 40);
+    await px(discard, "height", 40);
+    const saveBox = (await save.boundingBox())!;
+    const discardBox = (await discard.boundingBox())!;
+    expect(saveBox.width).toBeLessThan(130);
+    expect(discardBox.x + discardBox.width).toBeLessThanOrEqual(saveBox.x);
+    const panel = (await chain.boundingBox())!;
+    expect(
+      panel.x + panel.width - (saveBox.x + saveBox.width)
+    ).toBeLessThanOrEqual(12);
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 });
@@ -248,6 +324,30 @@ test.describe("Connections on the kit", () => {
     await expect(row).toHaveCSS("display", "flex");
     await expect(row).toContainText("Linear");
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+
+    // Preset names never truncate: the add control is a 28px plus.
+    const presets = page.getByTestId("connections-presets");
+    await px(
+      presets.getByRole("button", { name: "Add Browserbase" }),
+      "width",
+      28
+    );
+    for (const id of ["browserbase", "sanity", "trigger"]) {
+      const name = page
+        .getByTestId(`settings-preset-${id}`)
+        .locator(".truncate")
+        .first();
+      expect(
+        await name.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth
+        )
+      ).toBe(true);
+    }
+    // The odd last card spans both columns.
+    const cards = presets.locator(":scope > div");
+    const last = await cards.last().boundingBox();
+    const first = await cards.first().boundingBox();
+    expect(last!.width).toBeGreaterThan(first!.width * 1.9);
 
     await page.getByRole("tab", { name: "MCP Servers", exact: true }).click();
     await expect(page.getByTestId(`mcp-server-${server.id}`)).toBeVisible();

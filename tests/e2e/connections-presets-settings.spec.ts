@@ -88,7 +88,7 @@ test("settings handles duplicate preset adds gracefully and shows preset origin 
   await expect(page.getByTestId("settings-preset-zapier")).toHaveCount(1);
 
   const presetCard = page.getByTestId("settings-preset-supabase");
-  await presetCard.getByRole("button", { name: "+ Add" }).click();
+  await presetCard.getByRole("button", { name: "Add Supabase" }).click();
   await presetCard.getByPlaceholder("sbp_...").fill("sbp_duplicate_token");
   await presetCard.getByRole("button", { name: "Add" }).click();
 
@@ -174,7 +174,7 @@ test("settings starts provider OAuth for hosted MCP presets instead of auto-test
   await page.waitForLoadState("networkidle");
 
   const presetCard = page.getByTestId("settings-preset-notion");
-  await presetCard.getByRole("button", { name: "+ Add" }).click();
+  await presetCard.getByRole("button", { name: "Add Notion" }).click();
   await expect(presetCard).toContainText(
     "Connect through the provider OAuth flow"
   );
@@ -254,7 +254,7 @@ test("settings quick-add supports Zapier's secret full MCP URL", async ({
   await page.waitForLoadState("networkidle");
 
   const presetCard = page.getByTestId("settings-preset-zapier");
-  await presetCard.getByRole("button", { name: "+ Add" }).click();
+  await presetCard.getByRole("button", { name: "Add Zapier" }).click();
   await expect(presetCard).toContainText(
     "Paste the full MCP server URL from Zapier's Connect tab"
   );

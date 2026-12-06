@@ -9,7 +9,8 @@ import {
 } from "@/lib/connections/presets"
 import type { ConnectionPreset } from "@/lib/connections/presets"
 import type { PresetConnectionState } from "@/lib/connections/presentation"
-import { StatusDot } from "@/components/kit/status-dot"
+import { Plus } from "iconoir-react"
+import { StatusIcon } from "@/components/kit/status-icon"
 import { getPresetIcon } from "@/components/settings/preset-icons"
 import { Button } from "@/components/ui/button"
 import { PasswordInput } from "@/components/ui/password-input"
@@ -35,8 +36,9 @@ type PresetGridProps = {
 
 /**
  * Quick-add cards for the preset services: three across from 1280, two
- * below. A card shows its connection state once configured; otherwise
- * "+ Add" opens the credential form inside the card.
+ * below (an odd last card spans both columns). A card shows its connection
+ * state once configured; otherwise "+ Add" (just the plus below 1024) opens
+ * the credential form inside the card.
  */
 export function PresetGrid({
   presetStates,
@@ -154,7 +156,7 @@ export function PresetGrid({
   }, [presetMcpUrl, presetCredentials, mutateConnections, initiateOAuth])
 
   return (
-    <div data-testid="connections-presets" className="grid grid-cols-2 gap-2 xl:grid-cols-3">
+    <div data-testid="connections-presets" className="grid grid-cols-2 gap-2 xl:grid-cols-3 max-xl:[&>*:last-child:nth-child(odd)]:col-span-full">
       {CONNECTION_PRESETS.map(preset => {
         const presetState = presetStates[preset.id]
         const isConfigured = configuredPresetIds.has(preset.id)
@@ -166,7 +168,7 @@ export function PresetGrid({
           <div
             key={preset.id}
             data-testid={`settings-preset-${preset.id}`}
-            className="flex min-h-[60px] min-w-0 flex-col justify-center gap-0.5 rounded-lg py-2 pr-2 pl-3 shadow-[inset_0_0_0_1px_var(--line)]"
+            className="flex min-h-[60px] min-w-0 flex-col justify-center gap-0.5 rounded-lg py-2 pr-2 pl-3 shadow-[inset_0_0_0_1px_var(--line)] max-lg:justify-start"
           >
             <div className="flex h-7 items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-[var(--text-1)]">
@@ -179,25 +181,31 @@ export function PresetGrid({
                   onClick={() => scrollToConnectionRow(presetState.connection?.id)}
                   className="app-meta flex flex-none items-center gap-1.5 rounded-sm pr-1 hover:text-[var(--text-1)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
                 >
-                  <StatusDot tone={isConnected ? "ok" : "warn"} />
-                  {presetState.label}
+                  <StatusIcon state={isConnected ? "done" : "warn"} className="size-3" />
+                  <span className="max-lg:sr-only">{presetState.label}</span>
                 </button>
               ) : !loading ? (
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="flex-none px-2"
+                  className={cn("flex-none px-2", !isActive && "max-lg:w-7 max-lg:px-0")}
+                  aria-label={isActive ? undefined : `Add ${preset.name}`}
                   onClick={() => { setActivePreset(isActive ? null : preset); setPresetCredentials({}); setPresetMcpUrl(""); setPresetStatus(null) }}
                 >
-                  {isActive ? "Cancel" : "+ Add"}
+                  {isActive ? "Cancel" : (
+                    <>
+                      <Plus aria-hidden="true" className="size-3.5" />
+                      <span className="max-lg:hidden">Add</span>
+                    </>
+                  )}
                 </Button>
               ) : null}
             </div>
-            <div className="truncate pr-1 text-xs text-[var(--text-3)] max-lg:line-clamp-2 max-lg:whitespace-normal">{preset.description}</div>
-            {isConfigured && presetState.detail && (
-              <div className="text-xs leading-tight text-[var(--warn)]">{presetState.detail}</div>
-            )}
+            {/* A configured preset that still needs something says so in place of its description. */}
+            <div className="truncate pr-1 text-xs text-[var(--text-3)] max-lg:line-clamp-2 max-lg:whitespace-normal">
+              {isConfigured && presetState.detail ? presetState.detail : preset.description}
+            </div>
             {status && !isActive && (
               <div className={cn("text-xs", status.type === "success" ? "text-[var(--ok)]" : status.type === "error" ? "text-[var(--bad)]" : "text-[var(--text-3)]")}>
                 {status.message}
