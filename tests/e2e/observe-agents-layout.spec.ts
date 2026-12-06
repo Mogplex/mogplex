@@ -61,6 +61,16 @@ const run: ObservabilityJob = {
   cancelable: false,
 };
 
+// A failed run that never recorded a cost.
+const failedRun: ObservabilityJob = {
+  ...run,
+  id: "00000000-0000-4000-8000-000000000078",
+  status: "failed",
+  cost_usd: null,
+  error: "Sandbox boot failed",
+  metadata: { pr_number: 1478, pr_title: "Bump deps", head_ref: "deps" },
+};
+
 async function openObserve(page: Page, query = "") {
   await enableScopedE2EAuth(page);
   await mockActivationFlow(page);
@@ -68,7 +78,7 @@ async function openObserve(page: Page, query = "") {
     fulfillJson(route, buildObservabilitySummary([]))
   );
   await page.route("**/api/observability/jobs?*", (route) =>
-    fulfillJson(route, { jobs: [run], total: 1, page: 1, limit: 25 })
+    fulfillJson(route, { jobs: [run, failedRun], total: 2, page: 1, limit: 25 })
   );
   await page.route(`**/api/observability/jobs/${run.id}?*`, (route) =>
     fulfillJson(route, {
@@ -109,6 +119,18 @@ test.describe("Observe on the kit", () => {
     await px(row, "height", 44);
     await expect(row).toContainText("acme/widgets");
     await expect(row).toContainText("PR Review Agent · pr opened");
+    // A 16px status glyph leads the row; the time stands alone and the cost
+    // prints in cents.
+    const glyph = row.locator('svg[data-state="done"]');
+    await px(glyph, "width", 16);
+    await expect(row.locator("time")).toHaveText(/ago$/);
+    await expect(row).not.toContainText("1m 10s");
+    await expect(row.locator("time")).toHaveAttribute("title", /· 1m 10s$/);
+    await expect(row).toContainText("$0.35");
+    // A failed run leads with the cross, and a missing cost reads "—".
+    const failedRow = page.getByTestId(`observe-run-${failedRun.id}`);
+    await expect(failedRow.locator('svg[data-state="fail"]')).toHaveCount(1);
+    await expect(failedRow).toContainText("—");
 
     await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
     const inspector = page.getByRole("region", { name: "Run details" });
