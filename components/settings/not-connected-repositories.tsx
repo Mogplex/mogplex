@@ -37,30 +37,38 @@ export function NotConnectedRepositories({
   return (
     <SettingsSection
       aria-label="Not connected repositories"
-      title={`${count} ${noun(count)} not connected`}
-      description="An older GitHub sign-in imported these, and the Mogplex GitHub App doesn't cover them, so PR reviews and automations never run there and they don't appear anywhere else in Mogplex."
-      actions={
-        <ConfirmRemoveButton
-          label={removingLabel ?? "Remove all"}
-          ariaLabel="Remove all not-connected repositories"
-          title={`Remove ${count} not-connected ${noun(count)}?`}
-          confirmLabel={`Remove ${count} ${noun(count)}`}
-          description="Nothing changes on GitHub. They stay hidden. Once the GitHub App covers them (install it for the owner, or add them to an existing installation's repository access) and you sync, you can restore them from Show removed."
-          disabled={removing}
-          onConfirm={onRemoveAll}
-        />
-      }
     >
-      <SettingsCard as="ul" aria-label="Not connected repositories list">
-        {repos.map(({ repo, reason }) => (
-          <SettingsRow
-            key={repo.id}
-            as="li"
-            lead={<StatusDot tone="empty" />}
-            label={<span className="font-normal text-[var(--text-2)]">{repo.full_name}</span>}
-            description={REASON_LABEL[reason]}
-          />
-        ))}
+      <SettingsCard>
+        <SettingsRow
+          top
+          stack
+          lead={<StatusDot tone="warn" />}
+          label={`${count} ${noun(count)} not connected`}
+          description="An older GitHub sign-in imported these, and the Mogplex GitHub App doesn't cover them, so PR reviews and automations never run there and they don't appear anywhere else in Mogplex."
+          end={
+            <ConfirmRemoveButton
+              label={removingLabel ?? "Remove all"}
+              ariaLabel="Remove all not-connected repositories"
+              title={`Remove ${count} not-connected ${noun(count)}?`}
+              confirmLabel={`Remove ${count} ${noun(count)}`}
+              description="Nothing changes on GitHub. They stay hidden. Once the GitHub App covers them (install it for the owner, or add them to an existing installation's repository access) and you sync, you can restore them from Show removed."
+              disabled={removing}
+              variant="secondary"
+              onConfirm={onRemoveAll}
+            />
+          }
+        />
+        <ul aria-label="Not connected repositories list" className="set-repos-nc-list">
+          {repos.map(({ repo, reason }) => (
+            <li key={repo.id} className="set-repos-nc">
+              <span>
+                <span className="set-repos-nc-name">{repo.full_name}</span>
+                {" · "}
+                {REASON_LABEL[reason]}
+              </span>
+            </li>
+          ))}
+        </ul>
       </SettingsCard>
     </SettingsSection>
   );

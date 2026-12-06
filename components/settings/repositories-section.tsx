@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Chip, SearchField, SelectField, Toolbar } from "@/components/kit/controls";
+import { Refresh } from "iconoir-react";
+import { SearchField, SelectField, Toolbar } from "@/components/kit/controls";
 import { EmptyState } from "@/components/kit/empty-state";
 import { PageHead } from "@/components/kit/page-head";
 import { SettingsCard, SettingsNote, SettingsSection } from "@/components/kit/settings";
@@ -37,6 +38,7 @@ import { RepositoryOwnerGroup } from "./repository-owner-group";
 import { useRepositoryAdmin } from "./use-repository-admin";
 import { useRepositoryContext } from "./use-repository-context";
 import { SkeletonList } from "@/components/skeleton-list";
+import "./repositories.css";
 
 /**
  * Settings home for connected repositories: GitHub sync, project settings,
@@ -120,13 +122,62 @@ export function RepositoriesSection() {
     />
   );
   const { githubSetup } = admin;
+  /**
+   * Sync GitHub (or the GitHub App setup step when sync is not possible yet):
+   * a primary pill in the page head on desktop, a full-width 40px secondary
+   * pill under the toolbar on a phone, where the head's actions hide.
+   */
+  const syncAction = (placement: "default" | "phone") => {
+    const phone = placement === "phone";
+    const variant = phone ? "secondary" : "default";
+    // Tailwind utilities, so they outrank the button's own height and display.
+    const className = phone ? "w-full max-lg:h-10 lg:hidden" : undefined;
+    if (githubSetup.canSyncRepos) {
+      return (
+        <Button
+          type="button"
+          size="sm"
+          variant={variant}
+          className={className}
+          disabled={admin.syncing}
+          onClick={() =>
+            void admin
+              .sync()
+              .then(() => context.refreshInstallations())
+              .catch(() => undefined)
+          }
+        >
+          <Refresh aria-hidden="true" className="size-3.5" />
+          {admin.syncing ? "Syncing…" : "Sync GitHub"}
+        </Button>
+      );
+    }
+    const action = githubSetup.primaryAction;
+    if (!action) return null;
+    return (
+      <Button asChild size="sm" variant={variant} className={className}>
+        <a
+          href={action.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() =>
+            trackActivation("github_connect_started", {
+              source: "settings_repositories",
+              connection_mode: action.kind === "connect" ? "oauth" : "app",
+            })
+          }
+        >
+          {action.label}
+        </a>
+      </Button>
+    );
+  };
 
   return (
     <>
       <PageHead
         title="Repositories"
-        description="Repositories the Mogplex GitHub App can see, grouped by owner."
-        keepActions
+        description="Repositories Mogplex can work on, grouped by GitHub owner. Day-to-day repo work lives in Command Center."
         actions={
           <>
             {context.lastSyncedAt ? (
@@ -140,85 +191,54 @@ export function RepositoriesSection() {
             <Button asChild variant="ghost" size="sm">
               <Link href={scopedHref(scope, "/sandboxes")}>Manage sandboxes</Link>
             </Button>
-            {githubSetup.canSyncRepos ? (
-              <Button
-                type="button"
-                size="sm"
-                disabled={admin.syncing}
-                onClick={() =>
-                  void admin
-                    .sync()
-                    .then(() => context.refreshInstallations())
-                    .catch(() => undefined)
-                }
-              >
-                {admin.syncing ? "Syncing…" : "Sync GitHub"}
-              </Button>
-            ) : githubSetup.primaryAction ? (
-              <Button asChild size="sm">
-                <a
-                  href={githubSetup.primaryAction.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() =>
-                    trackActivation("github_connect_started", {
-                      source: "settings_repositories",
-                      connection_mode:
-                        githubSetup.primaryAction?.kind === "connect" ? "oauth" : "app",
-                    })
-                  }
-                >
-                  {githubSetup.primaryAction.label}
-                </a>
-              </Button>
-            ) : null}
+            {syncAction("default")}
           </>
         }
-      >
-        <Toolbar>
-          <SearchField
-            label="Search repositories"
-            value={search}
-            onChange={setSearch}
-            placeholder="Search repositories…"
+      />
+      <Toolbar className="set-repos-toolbar">
+        <SearchField
+          label="Search repositories"
+          value={search}
+          onChange={setSearch}
+          placeholder="Search repositories…"
+        />
+        <SelectField
+          label="Owner"
+          value={owner}
+          onChange={(event) => setOwner(event.target.value)}
+        >
+          <option value="all">All owners</option>
+          {owners.map((login) => (
+            <option key={login} value={login}>
+              {login}
+            </option>
+          ))}
+        </SelectField>
+        {owner !== "all" && ownerRepos.length > 0 ? (
+          <ConfirmRemoveButton
+            label={removingLabel ?? `Remove all from ${owner}`}
+            ariaLabel={`Remove all from ${owner}`}
+            title={`Remove all ${ownerRepos.length} ${ownerRepos.length === 1 ? "repository" : "repositories"} from ${owner}?`}
+            confirmLabel={`Remove ${ownerRepos.length} ${ownerRepos.length === 1 ? "repository" : "repositories"}`}
+            disabled={admin.removingOwner}
+            onConfirm={() =>
+              void admin.removeRepos(ownerRepos, `Hidden from ${owner}.`)
+            }
           />
-          {owners.length > 1 ? (
-            <SelectField
-              label="Owner"
-              value={owner}
-              onChange={(event) => setOwner(event.target.value)}
-            >
-              <option value="all">All owners</option>
-              {owners.map((login) => (
-                <option key={login} value={login}>
-                  {login}
-                </option>
-              ))}
-            </SelectField>
-          ) : null}
-          {owner !== "all" && ownerRepos.length > 0 ? (
-            <ConfirmRemoveButton
-              label={removingLabel ?? `Remove all from ${owner}`}
-              ariaLabel={`Remove all from ${owner}`}
-              title={`Remove all ${ownerRepos.length} ${ownerRepos.length === 1 ? "repository" : "repositories"} from ${owner}?`}
-              confirmLabel={`Remove ${ownerRepos.length} ${ownerRepos.length === 1 ? "repository" : "repositories"}`}
-              disabled={admin.removingOwner}
-              onConfirm={() =>
-                void admin.removeRepos(ownerRepos, `Hidden from ${owner}.`)
-              }
-            />
-          ) : null}
-          {removed.length > 0 ? (
-            <Chip
-              className="ml-auto"
-              pressed={showRemoved}
-              onClick={() => setShowRemoved((current) => !current)}
-            >
-              {showRemoved ? "Hide removed" : `Show removed (${removed.length})`}
-            </Chip>
-          ) : null}
-        </Toolbar>
-      </PageHead>
+        ) : null}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="set-repos-removed-toggle"
+          aria-pressed={showRemoved}
+          disabled={removed.length === 0}
+          onClick={() => setShowRemoved((current) => !current)}
+        >
+          {showRemoved ? "Hide removed" : `Show removed (${removed.length})`}
+        </Button>
+        {syncAction("phone")}
+      </Toolbar>
       {admin.syncError ? (
         <SettingsNote role="alert" tone="bad" lead={<StatusDot tone="bad" />}>
           {admin.syncError}
@@ -250,6 +270,7 @@ export function RepositoriesSection() {
                   manageUrl={group.manageUrl}
                   automations={group.automations}
                   automationsHref={scopedHref(scope, "/automations")}
+                  expanded={Boolean(query)}
                 >
                   {group.repos.map((repo) =>
                     renderRow(repo, repo.name || repo.full_name)
@@ -289,7 +310,7 @@ export function RepositoriesSection() {
         <SettingsSection
           title="Removed repositories"
           count={removed.length}
-          description="Hidden from Command Center and project pickers. Restore one to bring it back."
+          description="Hidden from Command Center and project pickers. Nothing changed on GitHub."
         >
           <SettingsCard as="ul" aria-label="Removed repositories">
             {removed.map((repo) => renderRow(repo))}

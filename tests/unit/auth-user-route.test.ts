@@ -113,7 +113,7 @@ test("GET /api/auth/user derives connected state from vault-backed OAuth storage
       github_covered_repo_count: 0,
       github_status_label: "App installed",
       github_status_detail:
-        "The GitHub App is installed, but no covered repositories are synced into Projects yet.",
+        "The GitHub App is installed, but no covered repositories are synced into Mogplex yet.",
       github_primary_action: {
         kind: "open_spaces",
         label: "Sync repositories",
