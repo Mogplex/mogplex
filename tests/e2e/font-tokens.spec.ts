@@ -6,6 +6,7 @@
 import { expect, test } from "@playwright/test";
 import { mockActivationFlow } from "./helpers/activation-fixtures";
 import { enableScopedE2EAuth, scopedPath } from "./helpers/auth";
+import { setupPatchEditor } from "./helpers/flows-assistant-patch-fixtures";
 
 test("should resolve the font tokens at the root and set kit mono text in Geist Mono", async ({
   page,
@@ -38,4 +39,26 @@ test("should resolve the font tokens at the root and set kit mono text in Geist 
   );
   expect(bodyFont).toMatch(/inter/iu);
   expect(bodyFont).not.toMatch(/geist ?mono/iu);
+});
+
+test("should keep the automation editor in Inter now that the mono token resolves", async ({
+  page,
+}) => {
+  await setupPatchEditor(page, "dark");
+  if (!page.url().includes("/automations/flow-1"))
+    await page.goto("/alex/automations/flow-1");
+  const card = page.locator(".flows-node-card").first();
+  await expect(card).toBeVisible();
+
+  // Per the board only the contract line is mono; the pane, kickers, type
+  // chips, footer and edge labels used to read var(--font-mono) by mistake.
+  const fonts = await page.evaluate(() =>
+    [".flows-pane", ".flows-node-kicker", ".flows-node-footer"].map(
+      (selector) => {
+        const element = document.querySelector(selector);
+        return element ? getComputedStyle(element).fontFamily : selector;
+      }
+    )
+  );
+  for (const font of fonts) expect(font).toMatch(/inter/iu);
 });
