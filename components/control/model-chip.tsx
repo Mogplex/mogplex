@@ -54,7 +54,7 @@ export function ModelChip({
   );
 
   return (
-    <div className="relative">
+    <div className="control-model-chip relative">
       <button
         ref={btnRef}
         disabled={disabled || loading}

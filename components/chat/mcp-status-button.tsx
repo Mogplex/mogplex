@@ -174,7 +174,7 @@ export function McpStatusButton({ repoId }: { repoId?: string }) {
         title="MCP tools status"
       >
         <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 rounded-full ${summary.dot}`} />
-        <span>{summary.label}</span>
+        <span className="mcp-status-label">{summary.label}</span>
         <span role="status" aria-live="polite" className="sr-only">{SUMMARY_STATUS[summary.state]}</span>
       </button>
       {open && menuPos && createPortal(

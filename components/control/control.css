@@ -1490,9 +1490,9 @@
       gap: 4px;
     }
 
-    .control-composer--follow .control-composer-opts > [title="Tool permissions"] .control-chip-text,
-    .control-composer--follow .control-context-word,
-    .control-composer--follow .control-opts-tools button > span:not(.sr-only):not([aria-hidden]) {
+    .control-composer--follow [data-compact="icon"] .control-chip-text,
+    .control-composer--follow [data-compact="icon"] .mcp-status-label,
+    .control-composer--follow .control-context-word {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -1507,12 +1507,12 @@
       justify-content: center;
     }
 
-    .control-composer--follow .control-composer-opts > .relative {
+    .control-composer--follow .control-composer-opts > .control-model-chip {
       min-width: 0;
       max-width: 96px;
     }
 
-    .control-composer--follow .control-composer-opts > .relative > button {
+    .control-composer--follow .control-model-chip > button {
       max-width: 100%;
     }
 

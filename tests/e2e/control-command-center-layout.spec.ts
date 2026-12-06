@@ -327,17 +327,28 @@ test("phone Command Center: one 56px chrome bar with the title and New, a Chat /
   // The follow-up composer's options stay one row: permission, tools and
   // context collapse to icons, the model name truncates.
   const opts = page.locator(".control-composer--follow .control-composer-opts");
-  // One row: every visible option overlaps every other vertically.
-  const rows = await opts.evaluate((node) =>
-    [...node.children]
-      .filter((child) => (child as HTMLElement).offsetParent)
-      .map((child) => child.getBoundingClientRect())
-      .map(({ top, bottom }) => ({ top, bottom }))
-  );
-  expect(rows.length).toBeGreaterThan(2);
-  expect(Math.max(...rows.map((r) => r.top))).toBeLessThan(
-    Math.min(...rows.map((r) => r.bottom))
-  );
+  // Every option fits inside the row (the composer clips, so an overflowing
+  // option would hide Send rather than widen the page), and the permission
+  // chip is down to its icon.
+  await expect
+    .poll(() =>
+      opts.evaluate((node) => {
+        const row = node.getBoundingClientRect();
+        return [...node.children]
+          .filter((child) => (child as HTMLElement).offsetParent)
+          .every((child) => {
+            const box = child.getBoundingClientRect();
+            return box.left >= row.left - 0.5 && box.right <= row.right + 0.5;
+          });
+      })
+    )
+    .toBe(true);
+  await expect
+    .poll(
+      async () =>
+        (await opts.getByTitle("Tool permissions").boundingBox())?.width ?? 0
+    )
+    .toBeLessThanOrEqual(36);
 
   // Changes is a full-screen view with a back control and every tool as a tab.
   await views.getByRole("button", { name: /^Changes/ }).click();
