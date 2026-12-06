@@ -53,7 +53,16 @@ test("global error sets the theme scope before first paint", async () => {
   // The boundary replaces the root layout, so it owns the theme class: an
   // inline script in <head> resolves it before paint instead of a forced
   // "dark" that was wrong for light users.
-  assert.match(globalError, /<html lang="en" suppressHydrationWarning>/);
+  assert.match(
+    globalError,
+    /<html\s+lang="en"[^>]*\ssuppressHydrationWarning\s*>/
+  );
+  assert.doesNotMatch(globalError, /<html[^>]*\bdark\b[^>]*>/);
+  // The next/font variables sit on <html> so the :root font tokens resolve.
+  assert.match(
+    globalError,
+    /<html[^>]*className=\{`\$\{InterSans\.variable\} \$\{GeistMono\.variable\}`\}/
+  );
   assert.match(
     globalError,
     /<script dangerouslySetInnerHTML=\{\{ __html: PREPAINT_THEME_SCRIPT \}\} \/>/

@@ -21,10 +21,15 @@ test("should resolve the font tokens at the root and set kit mono text in Geist 
     return {
       mono: root.getPropertyValue("--font-mono").trim(),
       sans: root.getPropertyValue("--font-sans").trim(),
+      // Set by the next/font classes; empty unless they sit on <html>.
+      geistMono: root.getPropertyValue("--font-geist-mono").trim(),
+      inter: root.getPropertyValue("--font-inter").trim(),
     };
   });
   expect(tokens.mono).not.toBe("");
   expect(tokens.sans).not.toBe("");
+  expect(tokens.geistMono).not.toBe("");
+  expect(tokens.inter).not.toBe("");
 
   // The status bar is a kit surface set in var(--font-mono).
   const statusFont = await page
@@ -46,19 +51,32 @@ test("should keep the automation editor in Inter now that the mono token resolve
 }) => {
   await setupPatchEditor(page, "dark");
   if (!page.url().includes("/automations/flow-1"))
-    await page.goto("/alex/automations/flow-1");
+    await page.goto(scopedPath("automations/flow-1"));
   const card = page.locator(".flows-node-card").first();
   await expect(card).toBeVisible();
 
   // Per the board only the contract line is mono; the pane, kickers, type
   // chips, footer and edge labels used to read var(--font-mono) by mistake.
-  const fonts = await page.evaluate(() =>
-    [".flows-pane", ".flows-node-kicker", ".flows-node-footer"].map(
-      (selector) => {
-        const element = document.querySelector(selector);
-        return element ? getComputedStyle(element).fontFamily : selector;
-      }
-    )
-  );
+  const fonts = await page.evaluate(() => {
+    // Type chips (runs tab) and edge labels are not on this canvas; mount one
+    // of each in the pane so their rules are measured too.
+    const pane = document.querySelector(".flows-pane");
+    for (const className of ["flows-node-chip", "flows-edge-label"]) {
+      const probe = document.createElement("span");
+      probe.className = className;
+      probe.textContent = "Agent";
+      pane?.append(probe);
+    }
+    return [
+      ".flows-pane",
+      ".flows-node-kicker",
+      ".flows-node-footer",
+      ".flows-node-chip",
+      ".flows-edge-label",
+    ].map((selector) => {
+      const element = document.querySelector(selector);
+      return element ? getComputedStyle(element).fontFamily : selector;
+    });
+  });
   for (const font of fonts) expect(font).toMatch(/inter/iu);
 });
