@@ -44,7 +44,7 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
   );
 
   // The follow-up composer is flush with the conversation column.
-  const column = page.locator(".control-task-column");
+  const column = page.locator(".task-conversation");
   const composer = page.getByTestId("control-composer-dropzone");
   await expect
     .poll(async () => {
@@ -57,15 +57,44 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
     .toEqual([0, 0]);
   await expect(composer).toHaveCSS("border-radius", "0px");
 
-  const planTab = page.getByRole("button", { name: "Open plan", exact: true });
+  // The tool panel opens on Changes beside the conversation; its tabs live
+  // in the panel's 40px head and the closed terminal is a 36px strip.
+  const panel = page.getByRole("complementary", { name: "Task tools" });
+  await expect(panel).toBeVisible();
+  await px(panel, "width", 420);
+  const changesTab = panel.getByRole("button", {
+    name: "Open changes",
+    exact: true,
+  });
+  await expect(changesTab).toHaveAttribute("aria-pressed", "true");
+  // The muted count is the live working tree's changed files.
+  await expect(changesTab.locator(".app-count")).toHaveText("1");
+  await px(panel.locator(".task-tools-head"), "height", 40);
+  const planTab = panel.getByRole("button", { name: "Open plan", exact: true });
   await px(planTab, "height", 28);
   await planTab.click();
-  const panel = page.getByRole("complementary", { name: "Task tools" });
   await expect(panel).toContainText("Update welcome copy");
-  await px(panel, "width", 420);
   await expect(
     page.getByRole("separator", { name: "Resize task tools" })
   ).toBeVisible();
+  const strip = page.locator(".task-terminal-strip");
+  await px(strip, "height", 36);
+  // Closed, the views are plain buttons; one opens the drawer and takes focus there.
+  await expect(strip.getByRole("button", { name: /^Commands/ })).toBeVisible();
+  await expect(strip.locator(".task-terminal-summary")).toHaveText(
+    /^pnpm test/
+  );
+  await strip.getByRole("button", { name: "Logs", exact: true }).click();
+  const terminal = page.getByRole("region", { name: "Task terminal" });
+  await expect(
+    terminal.getByRole("tab", { name: "Logs", exact: true })
+  ).toBeFocused();
+  await terminal.getByRole("button", { name: "Close terminal" }).click();
+  await expect(strip).toBeVisible();
+  await panel.getByRole("button", { name: "Close task tools" }).click();
+  await expect(panel).toBeHidden();
+  await head.getByRole("button", { name: "Show task tools" }).click();
+  await expect(panel).toContainText("Update welcome copy");
 });
 
 test("1200px: the session rail narrows to 240px beside the icon rail", async ({
@@ -80,7 +109,7 @@ test("1200px: the session rail narrows to 240px beside the icon rail", async ({
   await expect(rail).toHaveCSS("width", "240px");
 });
 
-test("phone Command Center: one 44px bar, sessions in a 320px sheet, tool tabs in one scrolling row", async ({
+test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that never scrolls sideways, sessions in a 320px sheet", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -96,23 +125,81 @@ test("phone Command Center: one 44px bar, sessions in a 320px sheet, tool tabs i
   await expect(addAction).toBeVisible();
   await px(addAction, "width", 32);
 
-  for (const tool of ["preview", "changes"]) {
-    await expect(
-      page.getByRole("button", { name: `Open ${tool}`, exact: true })
-    ).toBeInViewport({ ratio: 1 });
+  // The conversation opens first; the strip under the head switches views.
+  const panel = page.getByRole("complementary", { name: "Task tools" });
+  await expect(panel).toBeHidden();
+  const strip = page.locator(".task-phone-strip");
+  await px(strip, "height", 36);
+  const views = page.getByRole("group", { name: "Session view" });
+  for (const name of ["Chat", /^Changes/, "Terminal"]) {
+    await expect(views.getByRole("button", { name })).toBeInViewport({
+      ratio: 1,
+    });
   }
-  // The row scrolls sideways instead of wrapping: the last tabs sit past the
-  // edge until the row is scrolled, and the page itself never widens.
-  for (const tool of ["plan", "terminal"]) {
-    const tab = page.getByRole("button", { name: `Open ${tool}`, exact: true });
-    await tab.scrollIntoViewIfNeeded();
-    await expect(tab).toBeInViewport({ ratio: 0.99 });
-  }
+  await expect(views.getByRole("button", { name: "Chat" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await expect(
+    views.getByRole("button", { name: /^Changes/ }).locator(".app-count")
+  ).toHaveText("1");
+  await expect(
+    page.getByRole("button", { name: "More task tools" })
+  ).toBeInViewport({ ratio: 1 });
+  expect(
+    await strip.evaluate((node) => node.scrollWidth <= node.clientWidth)
+  ).toBe(true);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);
 
-  await head
+  // Changes is a full-screen view with a back control and every tool as a tab.
+  await views.getByRole("button", { name: /^Changes/ }).click();
+  await expect(panel).toBeVisible();
+  await expect(strip).toBeHidden();
+  await expect(
+    panel.getByRole("button", { name: "Open changes", exact: true })
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    panel.getByRole("button", { name: "Back to chat" })
+  ).toBeFocused();
+  await panel.getByRole("button", { name: "Back to chat" }).click();
+  await expect(panel).toBeHidden();
+  await expect(views.getByRole("button", { name: "Chat" })).toBeFocused();
+
+  // Terminal takes the column too, and the strip steps aside for it.
+  await views.getByRole("button", { name: "Terminal" }).click();
+  const terminal = page.getByRole("region", { name: "Task terminal" });
+  await expect(terminal).toBeVisible();
+  await expect(strip).toBeHidden();
+  await expect(
+    terminal.getByRole("button", { name: "Back to chat" })
+  ).toBeFocused();
+  await terminal.getByRole("button", { name: "Back to chat" }).click();
+  await expect(terminal).toBeHidden();
+
+  // The other tools and the environment views sit in the overflow menu.
+  await page.getByRole("button", { name: "More task tools" }).click();
+  for (const name of [
+    "Preview",
+    "Review",
+    "Files",
+    "Plan",
+    "Artifacts",
+    "Worktrees",
+    "Sandboxes",
+  ])
+    await expect(
+      page.getByRole("menuitem", { name, exact: true })
+    ).toBeVisible();
+  await page.getByRole("menuitem", { name: "Plan" }).click();
+  await expect(panel).toContainText("Update welcome copy");
+  await expect(
+    panel.getByRole("button", { name: "Back to chat" })
+  ).toBeFocused();
+  await panel.getByRole("button", { name: "Back to chat" }).click();
+
+  await strip
     .getByRole("button", { name: "Open sessions", exact: true })
     .click();
   const sheet = page.getByRole("dialog", { name: "Sessions", exact: true });
@@ -132,7 +219,7 @@ test("320px Command Center: the sessions sheet clamps to the viewport minus the 
   await page.setViewportSize({ width: 320, height: 568 });
   await mockControlWorkspace(page);
   await page
-    .getByRole("banner")
+    .locator(".task-phone-strip")
     .getByRole("button", { name: "Open sessions", exact: true })
     .click();
   const sheet = page.getByRole("dialog", { name: "Sessions", exact: true });

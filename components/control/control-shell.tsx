@@ -29,6 +29,7 @@ import { currentTurnMessages } from "@/lib/control/turn-progress";
 import { Timeline } from "./timeline";
 import { Composer } from "./composer";
 import { TaskWorkspace } from "./task-workspace";
+import { TaskToolsToggle } from "./task-tool-tabs";
 import { WorkspaceMotion } from "./workspace-motion";
 import { useTaskTools } from "./use-task-tools";
 import { SessionList } from "./session-list";
@@ -330,7 +331,7 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
   const renderWorkspace: ExternalRunWorkspaceRenderer = ({ messages: taskMessages, running, children, onFeedback }) => <TaskWorkspace
     sessionId={activeChatId} repo={activeRepo} sandbox={activeSandbox}
     messages={taskMessages} terminalMessages={activeSession?.external_run_id && messages.length === 0 ? taskMessages : terminalMessages} pending={running}
-    tools={taskTools} onSelectSandbox={selectSandbox} onFeedback={onFeedback} onSendMessage={activeSession?.external_run_id && messages.length === 0 ? undefined : sendChatText} plan={activeSession?.external_run_id && messages.length === 0 ? undefined : sessionPlan}
+    tools={taskTools} navigation={activeSession?.external_run_id && messages.length === 0 ? undefined : <MobileSessionList {...sessionListProps} />} onSelectSandbox={selectSandbox} onFeedback={onFeedback} onSendMessage={activeSession?.external_run_id && messages.length === 0 ? undefined : sendChatText} plan={activeSession?.external_run_id && messages.length === 0 ? undefined : sessionPlan}
     contextBar={<WorkspaceTabs view={view} onViewChange={setView} sandboxes={sandboxes} worktrees={controlWorktrees.worktrees} repositoryName={activeRepo?.full_name ?? "Repository"} selectedSandboxId={activeSandbox?.id ?? null}
       onFocusSandbox={id => { selectSandbox(id); setFocusSandboxId(id); }} />}
     sandboxes={<SandboxesPanel sandboxes={sandboxes} loading={sandboxesLoading} hasRepository={Boolean(activeRepo)} repositoryLoading={reposLoading}
@@ -342,9 +343,9 @@ function ControlShellInner({ initialData, initialMissionId, initialRepo, initial
   return (
     <div className="control-shell">
       <SessionList {...sessionListProps} />
-      {activeSession?.external_run_id && messages.length === 0 ? <div className="control-main"><div className="control-phone-bar"><MobileSessionList {...sessionListProps} /><span className="control-phone-title">{activeSession.title}</span></div><ExternalRunConversation key={activeSession.id} session={{ ...activeSession, external_run_id: activeSession.external_run_id }} renderWorkspace={renderWorkspace} onContinued={async draft => { if (!await selectSession(activeSession.id)) throw new Error("Could not reload this session. Try again."); setComposerInput(draft); }} /></div> : <div className="control-task-column control-main">
+      {activeSession?.external_run_id && messages.length === 0 ? <div className="control-main"><div className="control-phone-bar"><MobileSessionList {...sessionListProps} /><span className="control-phone-title">{activeSession.title}</span></div><ExternalRunConversation key={activeSession.id} session={{ ...activeSession, external_run_id: activeSession.external_run_id }} renderWorkspace={renderWorkspace} headerAction={<TaskToolsToggle tools={taskTools} />} onContinued={async draft => { if (!await selectSession(activeSession.id)) throw new Error("Could not reload this session. Try again."); setComposerInput(draft); }} /></div> : <div className="control-task-column control-main">
         <ControlTopBar
-          sessionNavigation={<MobileSessionList {...sessionListProps} />}
+          toolsToggle={<TaskToolsToggle tools={taskTools} />}
           laneChip={<LaneChip session={activeSession} sessions={displaySessions} onOpenLane={handleSelectSession} onArchive={archive.archive} />}
           projectName={
             (activeSession ? (activeSession.repo_id ? activeSession.project : UNLINKED_GROUP_NAME) : null) ??

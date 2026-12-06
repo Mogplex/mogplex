@@ -48,6 +48,8 @@ import type { Repo } from "@/lib/types";
 
 export type ControlTopBarProps = {
   sessionNavigation?: ReactNode;
+  /** Reopens the closed task tools panel (desktop). */
+  toolsToggle?: ReactNode;
   /** Lane chip for a session started as one of several parallel lanes. */
   laneChip?: ReactNode;
   /** Project/repo label for the breadcrumb; null when nothing is selected. */
@@ -88,6 +90,7 @@ function shortModelName(modelId: string) {
 
 export function ControlTopBar({
   sessionNavigation,
+  toolsToggle,
   laneChip,
   projectName,
   projectRepo,
@@ -270,6 +273,7 @@ export function ControlTopBar({
           </Item>
         </DropdownMenuContent>
       </DropdownMenu>
+      {toolsToggle}
     </div>
   );
 

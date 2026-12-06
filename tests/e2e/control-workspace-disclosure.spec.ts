@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mockControlWorkspace } from "./helpers/control-workspace-fixture";
 import { setupControlSidebar } from "./helpers/control-sidebar-fixture";
 
-test("tool buttons collapse and reopen the same preview without losing the draft", async ({
+test("the tool panel closes and reopens on the same preview without losing the draft", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
@@ -11,33 +11,39 @@ test("tool buttons collapse and reopen the same preview without losing the draft
     name: "Ask for follow-up changes",
   });
   await composer.fill("Keep my place");
-  const toggle = page.getByRole("button", {
-    name: "Open preview",
-    exact: true,
-  });
   const panel = page.getByRole("complementary", { name: "Task tools" });
-  await toggle.click();
+  // From 1024 up the panel starts open on Changes.
+  await expect(
+    panel.getByRole("button", { name: "Open changes", exact: true })
+  ).toHaveAttribute("aria-pressed", "true");
+  await panel
+    .getByRole("button", { name: "Open preview", exact: true })
+    .click();
   const frame = await panel
     .getByTitle("Sandbox Preview", { exact: true })
     .elementHandle();
-  await toggle.click();
+  await panel.getByRole("button", { name: "Close task tools" }).click();
   await expect(panel).toBeHidden();
-  await toggle.click();
+  const reopen = page.getByRole("button", { name: "Show task tools" });
+  await expect(reopen).toBeFocused();
+  await reopen.click();
   await expect(panel).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Open preview", exact: true })
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(reopen).toBeHidden();
   expect(await frame!.evaluate((node) => node.isConnected)).toBe(true);
   await expect(composer).toHaveValue("Keep my place");
-  const terminal = page.getByRole("button", {
-    name: "Open terminal",
-    exact: true,
-  });
-  await terminal.click();
+  await page
+    .getByRole("button", { name: "Open terminal", exact: true })
+    .click();
+  const terminal = page.getByRole("region", { name: "Task terminal" });
+  await expect(terminal).toBeVisible();
+  await terminal.getByRole("button", { name: "Close terminal" }).click();
+  await expect(terminal).toBeHidden();
   await expect(
-    page.getByRole("region", { name: "Task terminal" })
-  ).toBeVisible();
-  await terminal.click();
-  await expect(
-    page.getByRole("region", { name: "Task terminal" })
-  ).toBeHidden();
+    page.getByRole("button", { name: "Open terminal", exact: true })
+  ).toBeFocused();
   for (const name of [/^Sandboxes,/, /^Worktrees,/]) {
     const environment = page.getByRole("button", { name });
     await environment.click();
@@ -77,7 +83,7 @@ test("tools expand into the workspace and restore their split size and conversat
   await page
     .getByRole("button", { name: "Open terminal", exact: true })
     .click();
-  await page.getByRole("tab", { name: "Commands", exact: true }).click();
+  await page.getByRole("tab", { name: /^Commands/ }).click();
   await page
     .getByRole("button", { name: "Expand terminal", exact: true })
     .click();
@@ -158,8 +164,12 @@ test("pane transitions animate, remain interruptible, and respect reduced motion
   await mockControlWorkspace(page);
   const plan = page.getByRole("button", { name: "Open plan", exact: true });
   const panel = page.getByRole("complementary", { name: "Task tools" });
+  await plan.click();
+  await page.getByRole("button", { name: "Close task tools" }).click();
+  await expect(panel).toBeHidden();
+  const reopen = page.getByRole("button", { name: "Show task tools" });
   const reveal = () =>
-    plan.evaluate(
+    reopen.evaluate(
       (button) =>
         new Promise<string[]>((resolve) => {
           const pane = document.querySelector<HTMLElement>(
@@ -180,13 +190,13 @@ test("pane transitions animate, remain interruptible, and respect reduced motion
   await page
     .getByRole("textbox", { name: "Ask for follow-up changes" })
     .fill("Keep typing through pane changes");
-  await plan.click({ clickCount: 3 });
+  await page.getByRole("button", { name: "Close task tools" }).click();
   await expect(panel).toBeHidden();
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(new Set(await reveal())).toEqual(new Set(["none"]));
   await expect(panel).toContainText("Update welcome copy");
   await expect(panel).toHaveCSS("transform", "none");
-  await plan.click();
+  await page.getByRole("button", { name: "Close task tools" }).click();
   await expect(panel).toBeHidden();
   await expect(
     page.getByRole("textbox", { name: "Ask for follow-up changes" })
@@ -228,7 +238,7 @@ test("collapsing command output does not initialize an interactive terminal", as
   const shell = page.locator("#task-output-terminal");
   await expect(shell).toContainText("Select a sandbox to open its terminal.");
   await page
-    .getByRole("button", { name: "Open terminal", exact: true })
+    .getByRole("button", { name: "Close terminal", exact: true })
     .click();
   await expect(
     page.getByRole("region", { name: "Task terminal" })

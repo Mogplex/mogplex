@@ -21,7 +21,7 @@ async function openRoster(page: Page) {
 /** Move focus out of text fields onto a plain button, as a keyboard user would. */
 async function blurFocus(page: Page) {
   const button = page.getByRole("button", {
-    name: /^(New Agent|Open terminal)$/,
+    name: /^(New Agent|Open terminal|Close terminal)$/,
   });
   await button.first().focus();
 }
@@ -157,7 +157,7 @@ test("Command Center shortcuts drive the terminal, tool panes, and sessions", as
   });
   await expect(terminalTab).toHaveAttribute("aria-selected", "true");
   // With another drawer tab showing, ⌘J switches to the terminal instead of closing.
-  await terminal.getByRole("tab", { name: "Commands", exact: true }).click();
+  await terminal.getByRole("tab", { name: /^Commands/ }).click();
   await blurFocus(page);
   await page.keyboard.press("ControlOrMeta+j");
   await expect(terminal).toBeVisible();

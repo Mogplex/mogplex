@@ -56,9 +56,10 @@ test("Run tests runs in the sandbox during a turn and lists its exit code under 
   await expect(runTests).not.toHaveAttribute("aria-disabled", "true");
   await runTests.click();
 
-  await expect(
-    page.getByRole("tab", { name: "Commands", exact: true })
-  ).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /^Commands/ })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
   const output = page.getByTestId("control-terminal-activity");
   const row = output.locator('[data-command-source="operator"]');
   await expect(row).toContainText("CI=1 pnpm run test");
