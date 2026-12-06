@@ -25,8 +25,11 @@ export function brandmarkSvg(): string {
 
 /**
  * The transactional email logos: the lockup on a transparent ground, in the
- * colour of the glyphs. The templates in `emails/` display the 788 x 172 pair
- * at 165 x 36.
+ * colour of the glyphs. The boxes are the previous exports' pixel sizes, kept
+ * so the templates in `emails/` can go on displaying the 788 x 172 pair at
+ * 165 x 36. The lockup's aspect (108.75 x 24) is slightly narrower than the
+ * old file's (197 x 43), so it fills each box's height and leaves about four
+ * pixels of transparent margin on either side.
  */
 export const EMAIL_LOGOS = [
   {

@@ -3,7 +3,7 @@ import { MOGPLEX_MARK_PATH } from "./mogplex-mark"
 import {
   MOGPLEX_WORDMARK_BASELINE,
   MOGPLEX_WORDMARK_PATHS,
-  MOGPLEX_WORDMARK_VIEWBOX,
+  MOGPLEX_WORDMARK_SIZE,
 } from "./mogplex-wordmark"
 
 /**
@@ -20,7 +20,6 @@ export const MOGPLEX_LOCKUP = {
   height: 24,
 } as const
 
-const [, , wordmarkWidth] = MOGPLEX_WORDMARK_VIEWBOX.split(" ").map(Number)
 const catHeight = 10 * MOGPLEX_LOCKUP.cell
 const wordmarkX = 11 * MOGPLEX_LOCKUP.cell + MOGPLEX_LOCKUP.gap
 const wordmarkY = Number(
@@ -29,7 +28,7 @@ const wordmarkY = Number(
 
 /** The lockup's drawing box, in lockup units. */
 export const MOGPLEX_LOCKUP_SIZE = {
-  width: wordmarkX + wordmarkWidth * MOGPLEX_LOCKUP.wordmarkScale,
+  width: wordmarkX + MOGPLEX_WORDMARK_SIZE.width * MOGPLEX_LOCKUP.wordmarkScale,
   height: MOGPLEX_LOCKUP.height,
 } as const
 

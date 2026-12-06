@@ -30,7 +30,7 @@ export function AuthHeader({
     <header className="auth-nav">
       <div className="auth-col">
         <Link href="/" className="auth-logo" aria-label="Mogplex home">
-          <MogplexLockup />
+          <MogplexLockup aria-hidden />
         </Link>
         <nav className="auth-links" aria-label="Main">
           {LINKS.map((link) =>

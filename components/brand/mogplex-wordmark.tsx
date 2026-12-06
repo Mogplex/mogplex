@@ -1,7 +1,9 @@
 import type { SVGProps } from "react"
 
 /** The "mogplex" wordmark's drawing box. */
-export const MOGPLEX_WORDMARK_VIEWBOX = "0 0 140 32"
+export const MOGPLEX_WORDMARK_SIZE = { width: 140, height: 32 } as const
+
+export const MOGPLEX_WORDMARK_VIEWBOX = `0 0 ${MOGPLEX_WORDMARK_SIZE.width} ${MOGPLEX_WORDMARK_SIZE.height}`
 
 /** Where the letters sit in the wordmark box (the bottom of the "l"). */
 export const MOGPLEX_WORDMARK_BASELINE = 25.0661
