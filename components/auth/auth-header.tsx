@@ -12,6 +12,7 @@ const LINKS = [
   { label: "Developers", href: "/#run" },
   { label: "Pricing", href: "/pricing" },
   { label: "Docs", href: "https://docs.mogplex.com" },
+  { label: "Changelog", href: `${GITHUB_URL}/releases` },
   { label: "GitHub", href: GITHUB_URL },
 ] as const;
 
