@@ -14,42 +14,9 @@ import {
   MOGPLEX_MARK_PATH,
   MOGPLEX_MARK_VIEWBOX,
 } from "../../components/brand/mogplex-mark";
+import { pathExtents } from "../support/path-extents";
 
 const root = path.join(import.meta.dirname, "..", "..");
-
-/** The bounding box of a path made only of M, H, V and Z commands. */
-function pathExtents(d: string) {
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (const [, command, args] of d.matchAll(/([MHVZ])([^MHVZ]*)/g)) {
-    const values = args.trim().split(/\s+/).filter(Boolean).map(Number);
-    switch (command) {
-      case "M": {
-        xs.push(values[0]);
-        ys.push(values[1]);
-
-        break;
-      }
-      case "H": {
-        xs.push(...values);
-
-        break;
-      }
-      case "V": {
-        ys.push(...values);
-
-        break;
-      }
-      // No default
-    }
-  }
-  return {
-    minX: Math.min(...xs),
-    maxX: Math.max(...xs),
-    minY: Math.min(...ys),
-    maxY: Math.max(...ys),
-  };
-}
 
 test("should cut the mark's eyes out of the body the face animates", () => {
   assert.equal(
@@ -62,6 +29,23 @@ test("should cut the mark's eyes out of the body the face animates", () => {
     minY: 0,
     maxY: 10,
   });
+});
+
+test("should widen and shut the eyes inside the open arrow's own box", () => {
+  // The swaps must stay where the mark's cut-outs are, or a blink would move
+  // the eye. `wide` fills the arrow's box; `shut` is its middle row.
+  for (const [index, openPath] of MOGPLEX_FACE_EYES.open.entries()) {
+    const open = pathExtents(openPath);
+    const shut = pathExtents(MOGPLEX_FACE_EYES.shut[index]);
+
+    assert.deepEqual(pathExtents(MOGPLEX_FACE_EYES.wide[index]), open);
+    assert.deepEqual(shut, {
+      minX: open.minX,
+      maxX: open.maxX,
+      minY: open.minY + 1,
+      maxY: open.maxY - 1,
+    });
+  }
 });
 
 test("should keep every eye shape one cell inside the body at every gaze", () => {
