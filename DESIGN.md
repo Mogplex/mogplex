@@ -529,11 +529,21 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   through the normal archive action and leaves their worktrees untouched. The
   session list folds a group's lanes under one parent row.
 - **[Dialog](./components/ui/dialog.tsx):** reuse the Radix-backed focus and
-  dismissal behavior. On the `sm` breakpoint and up it is a 440px floating
-  surface with 12px corners, `--shadow-float` and 20px padding; a call site
-  widens it with `sm:max-w-*` (the command palette is 720px). Below `sm` it
-  fills the screen as a sheet with a 44px close target. Alert dialogs, sheets,
-  menus, popovers and tooltips share the floating surface.
+  dismissal behavior. From 1024px up it is a 440px floating surface with 12px
+  corners and `--shadow-float`; a call site widens it with `sm:max-w-*`. The
+  kit layout comes from the slots: `DialogTitle` is the 52px head row (15px
+  medium, 28px X at the right), the description and fields form the body
+  (20px sides, 16px gaps), and `DialogFooter` is a bar with a top hairline and
+  right-aligned 28px buttons. Below 1024px (the phone shell, tablets included)
+  every dialog, confirmation (`AlertDialog`) and right `Sheet` fills the screen:
+  a sticky 56px head with a hairline, a 44px back arrow in place of the X, and
+  the footer pinned to the bottom with 40px buttons sharing the row. A dialog
+  that draws its own head passes `layout="custom"` and keeps only the frame and
+  the close control. Right sheets float 8px in from the edges at
+  `--sheet-w` (420px by default), with `SheetHeader` as the 52px head,
+  `SheetBody` for the scrolling body and `SheetFooter` adding an `Esc` hint;
+  only the project settings drawer opts into `resizable`. Menus, popovers and
+  tooltips share the floating surface.
   Provide a title and description. Use inline disclosure when it can complete
   the task without interrupting the surrounding work.
 
