@@ -1,57 +1,46 @@
+import type { ReactNode } from "react";
+import { Clock } from "iconoir-react";
 import type { ObservabilityStats } from "@/hooks/use-observability";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { StatTiles } from "@/components/kit/stat-tiles";
-import { successTone } from "@/lib/observability/stat-card-tone";
 import { MetricCell } from "./observability-metric-components";
+import { formatTokens } from "@/lib/observability/formatters";
 import {
-  formatCostUsd,
-  formatDuration,
-  formatSandboxTime,
-  formatTokens,
-} from "@/lib/observability/formatters";
+  formatCount,
+  formatDollars,
+  formatElapsed,
+  formatHoursMinutes,
+} from "@/lib/observability/observe-format";
 
-// Tooltip copy below hardcodes tunable operational constants. If one of these
-// changes, update the matching tooltip text:
-// - 2-min staleness: STALE_PENDING_JOB_THRESHOLD_MS (lib/workflows/job-run-repair.ts)
-// - 5-min repair cadence: /api/cron/repair-jobs schedule (vercel.json)
+// Copy below hardcodes tunable operational constants. If one of these
+// changes, update the matching text:
 // - 10-min cost reconciliation: trigger/reconcile-ai-call-costs.ts cron
 // - 1-hour reconciliation staleness: reconciliationStaleBefore (app/api/observability/stats/route.ts)
 
-// Threshold is a count of pending calls (not duration). Above this, the
-// reconciliation hint turns amber. Tuned against typical Anthropic
-// reconciliation latency (~minutes); revisit if reconciler throughput or
-// the provider SLA changes materially.
-export const RECONCILIATION_WARNING_THRESHOLD = 10;
-
+/** "Usage and cost" over five tiles; `rangeControl` replaces the range text where the head's date range is hidden. */
 export function UsageAndCost({
   summary,
   rangeLabel,
+  rangeControl,
 }: {
   summary: ObservabilityStats["summary"];
   rangeLabel: string;
+  rangeControl?: ReactNode;
 }) {
   const hasCalls = summary.total_calls > 0;
-  const callSuccessTone = hasCalls
-    ? successTone(summary.success_rate)
-    : undefined;
 
   return (
     <section aria-labelledby="usage-summary-heading" data-testid="observe-usage-summary">
       <div className="app-section-label">
-        <h2 id="usage-summary-heading" className="m-0 text-xs font-medium text-[var(--text-1)]">
+        <h2 id="usage-summary-heading" className="m-0 text-xs font-normal text-[var(--text-3)]">
           Usage and cost
         </h2>
-        <span className="app-meta">{rangeLabel}</span>
+        {rangeControl ? <div className="ml-auto">{rangeControl}</div> : <span className="app-meta">{rangeLabel}</span>}
       </div>
-      <StatTiles className="lg:grid-cols-5">
+      <StatTiles className="observe-tiles">
         <MetricCell
           label="AI calls"
-          value={String(summary.total_calls)}
-          detail={`${summary.calls_today} today`}
+          value={formatCount(summary.total_calls)}
+          detail={`${formatCount(summary.calls_today)} today`}
           info="AI calls that started inside the selected range. The detail shows calls since midnight UTC."
         />
         <MetricCell
@@ -62,8 +51,8 @@ export function UsageAndCost({
         />
         <MetricCell
           label="Known cost"
-          value={formatCostUsd(summary.total_cost)}
-          detail={`${formatCostUsd(summary.cost_today)} today`}
+          value={formatDollars(summary.total_cost)}
+          detail={`${formatDollars(summary.cost_today)} today`}
           info="Known per-call costs in the selected range. Calls still awaiting gateway reconciliation contribute nothing until their final cost arrives."
         />
         <MetricCell
@@ -71,16 +60,15 @@ export function UsageAndCost({
           value={hasCalls ? `${summary.success_rate}%` : "No calls"}
           detail={
             hasCalls
-              ? `${formatDuration(summary.avg_duration_ms)} average`
+              ? `${formatElapsed(summary.avg_duration_ms)} average`
               : "No activity in range"
           }
-          tone={callSuccessTone}
           info="Calls that finished successfully as a share of all calls in the selected range."
         />
         <MetricCell
           label="Sandbox time"
-          value={formatSandboxTime(summary.sandbox_time_ms)}
-          detail={`${summary.sandbox_active} active · ${summary.sandbox_total} total`}
+          value={formatHoursMinutes(summary.sandbox_time_ms)}
+          detail={`${formatCount(summary.sandbox_active)} active · ${formatCount(summary.sandbox_total)} total`}
           info="Sandbox lifetime overlapping the selected range. Active and total counts are current and all-time respectively."
         />
       </StatTiles>
@@ -88,25 +76,18 @@ export function UsageAndCost({
   );
 }
 
+/** One neutral line under the usage tiles while gateway costs are still arriving. */
 export function ReconciliationNotice({ pending }: { pending: number | null }) {
   if (pending === null || pending === 0) return null;
 
   return (
-    <Tooltip>
-      <TooltipTrigger
-        className={`app-meta cursor-help text-left underline decoration-[var(--text-4)] decoration-dotted underline-offset-2 ${
-          pending > RECONCILIATION_WARNING_THRESHOLD
-            ? "text-accent-amber"
-            : ""
-        }`}
-      >
-        {pending} calls awaiting cost reconciliation
-      </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-[300px] text-[11px]">
-        Gateway-billed calls whose final cost has not been fetched from the AI
-        gateway yet. A Trigger.dev cron reconciles costs every 10 minutes; a
-        persistently high count means reconciliation is stuck.
-      </TooltipContent>
-    </Tooltip>
+    <p className="observe-recon" data-testid="observe-reconciliation">
+      <Clock aria-hidden="true" />
+      <span>
+        {formatCount(pending)} {pending === 1 ? "call" : "calls"} awaiting cost
+        reconciliation. Gateway costs reconcile every 10 minutes; missing cost
+        is not zero.
+      </span>
+    </p>
   );
 }

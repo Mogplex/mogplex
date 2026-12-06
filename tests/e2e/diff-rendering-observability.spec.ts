@@ -140,7 +140,7 @@ test("observability renders nested tool output diffs with the shared viewer", as
   await page.waitForLoadState("networkidle");
 
   await expect(
-    page.getByRole("heading", { name: "Observability", level: 1 })
+    page.getByRole("heading", { name: "Observe", level: 1 })
   ).toBeVisible();
   // The call_id deep link lands the table tab group on the Activity tab.
   await expect(page.getByRole("tab", { name: /^Usage/ })).toHaveAttribute(

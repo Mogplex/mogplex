@@ -40,7 +40,7 @@ test("successful command output does not display a failure for empty stderr", as
   });
   await page.goto(scopedPath(`observability?call_id=${call.id}`));
   await expect(
-    page.getByRole("heading", { name: "Observability", level: 1 })
+    page.getByRole("heading", { name: "Observe", level: 1 })
   ).toBeVisible();
   await expect(page.getByText(/command completed/)).toBeVisible();
   await expect(page.getByText(/internal service error/)).toHaveCount(0);
@@ -74,7 +74,7 @@ test("provider billing diagnostics show support guidance without a top-up link",
   });
   await page.goto(scopedPath(`observability?call_id=${call.id}`));
   await expect(
-    page.getByRole("heading", { name: "Observability", level: 1 })
+    page.getByRole("heading", { name: "Observe", level: 1 })
   ).toBeVisible();
   await expect(page.getByText(/internal service error/).first()).toBeVisible();
   await expect(

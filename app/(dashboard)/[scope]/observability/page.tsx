@@ -20,6 +20,7 @@ import { useRepos } from "@/hooks/use-repos"
 import { useSessionsStore } from "@/hooks/use-sessions"
 import { getExpandedCallRowIds } from "@/lib/observability/call-expansion"
 import {
+  ACTIVITY_DATE_RANGE_PRESET_OPTIONS,
   buildActivityDateRangeHref,
   isCustomRangeIncomplete,
   readActivityDateRangeSelection,
@@ -28,6 +29,8 @@ import {
 } from "@/lib/observability/activity-date-range"
 import { navigateToSandboxHealth } from "@/hooks/sandbox-navigation"
 import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider"
+import { useIsCompactShell } from "@/hooks/use-mobile"
+import { formatCount } from "@/lib/observability/observe-format"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Page, PageHead } from "@/components/kit/page-head"
 import type { AiCall } from "@/lib/types"
@@ -48,6 +51,7 @@ import { UsageAndCost, ReconciliationNotice } from "./_components/observability-
 import { readWorkView, writeWorkFilters, type WorkView } from "@/lib/observability/work-route"
 import { PressureSection } from "./_components/pressure-section"
 import { RunsSection } from "./_components/runs-section"
+import "./observe.css"
 
 const INITIAL_FILTERS: ActivityFilters = {
   page: 1,
@@ -58,9 +62,15 @@ const INITIAL_FILTERS: ActivityFilters = {
 
 type TableTab = "runs" | "failures" | "pressure" | "activity"
 
-function TabCount({ value }: { value: number | undefined }) {
+/** A tab's count, grouped by thousands; `deskOnly` drops it below 1024 so the four phone tabs fit. */
+function TabCount({ value, deskOnly = false }: { value: number | undefined; deskOnly?: boolean }) {
   if (value === undefined) return null
-  return <span className="app-count">{value}</span>
+  return <span className={deskOnly ? "app-count hidden lg:inline" : "app-count"}>{formatCount(value)}</span>
+}
+
+/** Full label on desktop, the board's short one below 1024. */
+function TabLabel({ full, short }: { full: string; short: string }) {
+  return <><span className="hidden lg:inline">{full}</span><span className="lg:hidden">{short}</span></>
 }
 
 const TAB_CLASS = "app-tab data-[state=active]:bg-[var(--wash)]"
@@ -73,6 +83,7 @@ function ObservabilityContent() {
   const { repos } = useRepos()
   const openWorkspaceSession = useSessionsStore((s) => s.openWorkspaceSession)
   const legacyWorkspace = useLegacyWorkspaceEnabled()
+  const compactShell = useIsCompactShell()
 
   const dateRangeSelection = useMemo<ActivityDateRangeSelection>(
     () => readActivityDateRangeSelection(searchParams),
@@ -138,7 +149,7 @@ function ObservabilityContent() {
     from: isCurrentPendingView ? undefined : dateRange.from,
     to: isCurrentPendingView ? undefined : dateRange.to,
   }), [jobFilters, dateRange.from, dateRange.to, isCurrentPendingView])
-  const { data: jobsData, isLoading: jobsLoading, error: jobsError, refresh: refreshJobs } = useObservabilityJobs(jobsQuery)
+  const { data: jobsData, isLoading: jobsLoading, error: jobsError, refresh: refreshJobs, connection: jobsConnection } = useObservabilityJobs(jobsQuery)
   const jobs = jobsData?.jobs ?? []
   const jobsTotal = jobsData?.total ?? 0
   const jobsPages = Math.max(1, Math.ceil(jobsTotal / jobFilters.limit))
@@ -324,51 +335,45 @@ function ObservabilityContent() {
     )
   }, [repos])
 
+  const rangeLabel = ACTIVITY_DATE_RANGE_PRESET_OPTIONS.find((option) => option.value === dateRangeSelection.preset)?.label ?? "Selected dates"
+  const dateRangeFilter = <ActivityDateRangeFilter selection={dateRangeSelection} onChange={handleDateRangeChange} />
+
   return (
     <Page className="observability-work" data-testid="observe-page">
-      <PageHead
-        title="Observability"
-        description="Follow the work, understand the outcome, and decide what happens next."
-        keepActions
-        actions={
-          <ActivityDateRangeFilter
-            selection={dateRangeSelection}
-            onChange={handleDateRangeChange}
-          />
-        }
-      />
-
-      {statsError ? <LoadError subject="Automation health" onRetry={() => void refreshStats()} /> : <ObservabilitySummary
-        summary={stats?.summary}
-        rangePreset={dateRangeSelection.preset}
-        onInspectPressure={inspectPressure}
-        onInspectRuns={inspectRuns}
-        showUsage={false}
-      />}
-
-      {actionReceipt && <div role="status" className="app-panel mt-4 flex flex-wrap items-center gap-3 !py-3 text-sm"><p className="m-0">{actionReceipt.message}</p>{actionReceipt.runId && <Button asChild variant="secondary" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(actionReceipt.runId)}`}>Inspect retry run</Link></Button>}</div>}
-
       <Tabs
         value={activeTable}
         onValueChange={(value) => setActiveTable(value as TableTab)}
-        className="mt-4 gap-0"
+        className="gap-0"
       >
-        <TabsList aria-label="Observability sections" className="app-subnav h-auto w-auto">
+      <PageHead
+        title="Observe"
+        description="Follow the work, understand the outcome, and decide what happens next."
+        actions={compactShell ? undefined : dateRangeFilter}
+      >
+        <TabsList aria-label="Observe views" className="app-subnav observe-tabs h-auto w-auto">
           <TabsTrigger value="runs" className={TAB_CLASS}>
-            Runs <TabCount value={jobsData?.total} />
+            Runs <TabCount value={jobsData?.total} deskOnly />
           </TabsTrigger>
           <TabsTrigger value="failures" className={TAB_CLASS}>
-            Needs attention
+            <TabLabel full="Needs attention" short="Attention" />
           </TabsTrigger>
           <TabsTrigger value="pressure" className={TAB_CLASS}>
-            Automation events <TabCount value={pressureData?.total} />
+            <TabLabel full="Automation events" short="Events" /> <TabCount value={pressureData?.total} />
           </TabsTrigger>
           <TabsTrigger value="activity" className={TAB_CLASS}>
-            Usage <TabCount value={data?.total} />
+            Usage <TabCount value={data?.total} deskOnly />
           </TabsTrigger>
         </TabsList>
+      </PageHead>
 
-        <TabsContent value="runs">
+      {actionReceipt && <div role="status" className="app-panel mt-4 flex flex-wrap items-center gap-3 !py-3 text-sm"><p className="m-0">{actionReceipt.message}</p>{actionReceipt.runId && <Button asChild variant="secondary" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(actionReceipt.runId)}`}>Inspect retry run</Link></Button>}</div>}
+
+        <TabsContent value="runs" className="pt-2">
+          {statsError ? <LoadError subject="Automation health" onRetry={() => void refreshStats()} /> : <ObservabilitySummary
+            summary={stats?.summary}
+            onInspectPressure={inspectPressure}
+            onInspectRuns={inspectRuns}
+          />}
           <RunsSection
             jobs={jobs}
             jobsLoading={jobsLoading}
@@ -376,6 +381,8 @@ function ObservabilityContent() {
             jobsPages={jobsPages}
             jobFilters={jobFilters}
             isCurrentPendingView={isCurrentPendingView}
+            connection={jobsConnection}
+            phoneRange={compactShell ? dateRangeFilter : undefined}
             jobActionId={jobActionId}
             jobActionError={jobActionError?.id === searchParams.get("run_id") ? jobActionError.message : null}
             loadError={jobsError}
@@ -419,7 +426,7 @@ function ObservabilityContent() {
 
         <TabsContent value="activity" className="pt-3">
           <div className="space-y-4">
-          {stats?.summary && <><UsageAndCost summary={stats.summary} rangeLabel="Selected dates" /><ReconciliationNotice pending={stats.summary.reconciliation_pending} /></>}
+          {stats?.summary && <div><UsageAndCost summary={stats.summary} rangeLabel={rangeLabel} rangeControl={compactShell ? dateRangeFilter : undefined} /><ReconciliationNotice pending={stats.summary.reconciliation_pending} /></div>}
           {activityError ? <LoadError subject="AI activity" onRetry={() => void refreshActivity()} /> : <ActivitySection
             calls={calls}
             isLoading={isLoading}

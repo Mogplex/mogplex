@@ -3,6 +3,7 @@ import type {
   AutomationFailureFilterOptions,
   AutomationFailureRecord,
 } from "@/lib/automation-failure-observability";
+import { useState } from "react";
 import useSWR from "swr";
 import { useRealtimeRouteRefresh } from "@/hooks/use-realtime-route-refresh";
 import {
@@ -313,16 +314,21 @@ export function useAiCallEvents(aiCallId: string | null) {
   };
 }
 
+export type RealtimeConnection = "connecting" | "connected" | "disconnected";
+
 export function useObservabilityJobs(filters: JobsFilters | null) {
   const url = filters ? buildJobsUrl(filters) : null;
   const { data, error, mutate, isLoading } = useSWR<JobsResponse>(url, fetcher);
+  const [connection, setConnection] =
+    useState<RealtimeConnection>("connecting");
   useRealtimeRouteRefresh({
     channelName: `observability-jobs:${url ?? "disabled"}`,
     specs: OBSERVABILITY_JOBS_REALTIME_SPECS,
     onInvalidate: mutate,
     enabled: Boolean(url),
+    onConnectionChange: setConnection,
   });
-  return { data, error, refresh: mutate, isLoading };
+  return { data, error, refresh: mutate, isLoading, connection };
 }
 
 export function useObservabilityAutomationEvents(

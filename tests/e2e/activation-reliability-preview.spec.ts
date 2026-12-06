@@ -219,9 +219,7 @@ test("user-billed sandbox errors stay aligned across preview, health, and observ
   await page.goto(scopedPath("observability"));
   await page.waitForLoadState("networkidle");
 
-  await expect(
-    page.getByRole("heading", { name: "Observability" })
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Observe" })).toBeVisible();
   await page.getByRole("tab", { name: /^Usage/ }).click();
 
   const callsSection = page.getByRole("tabpanel");

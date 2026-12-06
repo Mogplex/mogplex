@@ -89,12 +89,25 @@ test.describe("Observe on the kit", () => {
     await openObserve(page);
 
     await expect(
-      page.getByRole("heading", { level: 1, name: "Observability" })
+      page.getByRole("heading", { level: 1, name: "Observe" })
     ).toBeVisible();
     await px(page.getByLabel("Date range"), "height", 28);
     await px(page.getByRole("tab", { name: /^Runs/ }), "height", 28);
+    // Tabs sit in the head; the health strip follows them, on the Runs tab only.
+    const tabs = await page
+      .getByRole("tablist", { name: "Observe views" })
+      .boundingBox();
+    const health = await page.getByTestId("observe-health").boundingBox();
+    expect(health?.y ?? 0).toBeGreaterThan(
+      (tabs?.y ?? 0) + (tabs?.height ?? 0)
+    );
+    await expect(page.getByText("Run history", { exact: true })).toHaveCount(0);
     expect(await gridColumns(page.getByTestId("observe-signals"))).toBe(5);
     await px(page.getByLabel("Run status"), "height", 28);
+    await expect(
+      page.getByLabel("Run status").locator("option:checked")
+    ).toHaveText("All statuses");
+    await expect(page.getByTestId("observe-runs-live")).toBeVisible();
     const row = page.getByTestId(`observe-run-${run.id}`);
     await px(row, "height", 44);
     await expect(row).toContainText("acme/widgets");
@@ -122,7 +135,20 @@ test.describe("Observe on the kit", () => {
     await openObserve(page);
 
     await expect(page.locator(".app-chrome-title")).toHaveText("Observe");
+    // The head's actions hide on a phone; the range moves into the toolbar
+    // beside a Filters button that folds the status and source selects.
     await expect(page.getByLabel("Date range")).toBeVisible();
+    await expect(page.getByLabel("Run status")).toBeHidden();
+    await page.getByRole("button", { name: "Filters" }).click();
+    await expect(page.getByLabel("Run status")).toBeVisible();
+    // Four short tabs fit the strip without scrolling.
+    const usageTab = await page
+      .getByRole("tab", { name: "Usage" })
+      .boundingBox();
+    expect((usageTab?.x ?? 0) + (usageTab?.width ?? 0)).toBeLessThanOrEqual(
+      390 - 16
+    );
+    await expect(page.getByRole("tab", { name: "Attention" })).toBeVisible();
     expect(await gridColumns(page.getByTestId("observe-signals"))).toBe(2);
     const row = page.getByTestId(`observe-run-${run.id}`);
     await expect(row).toHaveCSS("display", "flex");

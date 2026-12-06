@@ -352,35 +352,15 @@ test("observability centers runtime runs and exposes repair/requeue actions", as
   await expect(
     page.getByRole("heading", { name: "Automation health" })
   ).toBeVisible();
-  await expect(
-    page.getByLabel("Automation health").getByText("Issues recorded")
-  ).toBeVisible();
   await expect(page.getByText("Run success")).toBeVisible();
   await expect(page.getByText("66.7%", { exact: true })).toBeVisible();
-  await expect(page.getByText("Operational signals")).toBeVisible();
   await expect(page.getByText("Prevented", { exact: true })).toBeVisible();
-  await expect(page.getByText("2 events not run")).toBeVisible();
-  await expect(page.getByText("1 start attempt retried")).toBeVisible();
-  await expect(page.getByText("1 failed start attempt")).toBeVisible();
-  await expect(page.getByText("Run history", { exact: true })).toBeVisible();
-  await expect(page.getByText("1 run remains failed")).toBeVisible();
-  await expect(page.getByText("1 delayed run", { exact: true })).toBeVisible();
-
-  const recoveryRequestPromise = page.waitForRequest((request) => {
-    const url = new URL(request.url());
-    return (
-      url.pathname === "/api/observability/jobs" &&
-      url.searchParams.get("status") === "pending" &&
-      url.searchParams.get("only_repairable") === "true"
-    );
-  });
-  await page.getByText("1 delayed run", { exact: true }).click();
-  const recoveryRequest = new URL((await recoveryRequestPromise).url());
-  expect(recoveryRequest.searchParams.get("from")).toBeNull();
-  expect(recoveryRequest.searchParams.get("to")).toBeNull();
-  await expect(
-    page.getByText("Current active work across all dates.")
-  ).toBeVisible();
+  await expect(page.getByText("Events not run")).toBeVisible();
+  await expect(page.getByText("Starts retried")).toBeVisible();
+  await expect(page.getByText("Failed starts")).toBeVisible();
+  // The strip states counts, not a verdict or a "Run history" call to action.
+  await expect(page.getByText("Issues recorded")).toHaveCount(0);
+  await expect(page.getByText("Run history", { exact: true })).toHaveCount(0);
 
   const pendingRequestPromise = page.waitForRequest((request) => {
     const url = new URL(request.url());
@@ -394,6 +374,25 @@ test("observability centers runtime runs and exposes repair/requeue actions", as
   const pendingRequest = new URL((await pendingRequestPromise).url());
   expect(pendingRequest.searchParams.get("from")).toBeNull();
   expect(pendingRequest.searchParams.get("to")).toBeNull();
+  await expect(
+    page.getByText("Current active work across all dates.")
+  ).toBeVisible();
+
+  // Pending work stays unbounded by the date range when narrowed to runs
+  // Mogplex can recover.
+  const recoveryRequestPromise = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return (
+      url.pathname === "/api/observability/jobs" &&
+      url.searchParams.get("status") === "pending" &&
+      url.searchParams.get("only_repairable") === "true"
+    );
+  });
+  await page.getByRole("button", { name: "Repairable only" }).click();
+  const recoveryRequest = new URL((await recoveryRequestPromise).url());
+  expect(recoveryRequest.searchParams.get("from")).toBeNull();
+  expect(recoveryRequest.searchParams.get("to")).toBeNull();
+  await page.getByRole("button", { name: "Repairable only" }).click();
 
   await page
     .getByRole("button", { name: "Inspect 2 prevented events" })

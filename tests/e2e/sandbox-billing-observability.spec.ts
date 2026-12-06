@@ -72,9 +72,7 @@ test("observability surfaces sandbox compute and AI billing details", async ({
   await page.goto(scopedPath("observability"));
   await page.waitForLoadState("networkidle");
 
-  await expect(
-    page.getByRole("heading", { name: "Observability" })
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Observe" })).toBeVisible();
   await page.getByRole("tab", { name: /^Usage/ }).click();
 
   const activitySection = page.getByRole("tabpanel");
