@@ -15,7 +15,7 @@ export const OVERLAY_PHONE_FULLSCREEN =
 
 /** The 52px desktop head row; on a phone a sticky 56px head with a bottom hairline. */
 export const OVERLAY_TITLE_ROW =
-  "text-foreground flex min-h-[52px] shrink-0 items-center pr-8 text-[15px] leading-[1.6] font-medium tracking-[-0.011em] max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:-mx-5 max-lg:min-h-14 max-lg:border-b max-lg:border-border max-lg:bg-popover max-lg:pr-3 lg:-mb-4";
+  "text-foreground flex min-h-[52px] shrink-0 items-center pr-8 text-[15px] leading-[1.6] font-medium tracking-[-0.011em] max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:-mx-5 max-lg:min-h-14 max-lg:border-b max-lg:border-border max-lg:bg-(--overlay-bg) max-lg:pr-3 lg:-mb-4";
 
 /** Leaves room for the 44px back arrow (6px inset) on a phone. */
 export const OVERLAY_TITLE_WITH_BACK = "max-lg:pl-[58px]";
@@ -27,7 +27,7 @@ export const OVERLAY_TITLE_WITHOUT_BACK = "max-lg:pl-5";
  * to full width. Sticky at -20px so it sits on the dialog's bottom padding.
  */
 export const OVERLAY_FOOTER =
-  "border-border bg-popover sticky -bottom-5 z-10 -mx-5 -mb-5 mt-auto flex shrink-0 items-center justify-end gap-2 border-t px-4 py-3 lg:[&_[data-slot=button]]:h-7 lg:[&_[data-slot=button]]:px-2.5 max-lg:flex-wrap max-lg:[&>[data-slot=button]]:flex-1 max-lg:[&>:not([data-slot=button])]:w-full max-lg:[&_[data-slot=button]]:h-10";
+  "border-border bg-(--overlay-bg) sticky -bottom-5 z-10 -mx-5 -mb-5 mt-auto flex shrink-0 items-center justify-end gap-2 border-t px-4 py-3 lg:[&_[data-slot=button]]:h-7 lg:[&_[data-slot=button]]:px-2.5 max-lg:flex-wrap max-lg:[&>[data-slot=button]]:flex-1 max-lg:[&>:not([data-slot=button])]:w-full max-lg:[&_[data-slot=button]]:h-10";
 
 /** 28px X at the head's right edge, desktop only in the kit layout. */
 export const OVERLAY_CLOSE =

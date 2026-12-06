@@ -185,7 +185,7 @@ function WorktreeRow({
         ) : null}
       </div>
       <AlertDialog open={archiveOpen} onOpenChange={setArchiveOpen}>
-        <AlertDialogContent className="border-ink-700 bg-ink-900">
+        <AlertDialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)]">
           <AlertDialogHeader>
             <AlertDialogTitle>Archive this worktree?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -202,7 +202,7 @@ function WorktreeRow({
         </AlertDialogContent>
       </AlertDialog>
       <AlertDialog open={pruneOpen} onOpenChange={setPruneOpen}>
-        <AlertDialogContent className="border-ink-700 bg-ink-900">
+        <AlertDialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)]">
           <AlertDialogHeader>
             <AlertDialogTitle>Prune this checkout?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -223,7 +223,7 @@ function WorktreeRow({
         </AlertDialogContent>
       </AlertDialog>
       <AlertDialog open={forcePruneOpen} onOpenChange={setForcePruneOpen}>
-        <AlertDialogContent className="border-ink-700 bg-ink-900">
+        <AlertDialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)]">
           <AlertDialogHeader>
             <AlertDialogTitle>Retire the sandbox binding?</AlertDialogTitle>
             <AlertDialogDescription>

@@ -375,7 +375,7 @@ export function SandboxCard({
         />
       </div>
       <AlertDialog open={stopOpen} onOpenChange={setStopOpen}>
-        <AlertDialogContent className="border-ink-700 bg-ink-900">
+        <AlertDialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)]">
           <AlertDialogHeader>
             <AlertDialogTitle>Stop sandbox compute?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -393,7 +393,7 @@ export function SandboxCard({
         </AlertDialogContent>
       </AlertDialog>
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent className="border-ink-700 bg-ink-900">
+        <AlertDialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)]">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete sandbox record?</AlertDialogTitle>
             <AlertDialogDescription>

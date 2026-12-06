@@ -223,7 +223,7 @@ export function CompareView({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto overscroll-contain border-ink-700 bg-ink-950 sm:max-w-5xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto overscroll-contain border-ink-700 [--overlay-bg:var(--ink-950)] sm:max-w-5xl">
           <DialogHeader>
             <DialogTitle>Compare lanes</DialogTitle>
             <DialogDescription>
@@ -257,7 +257,7 @@ export function CompareView({
           if (!next) setKeeping(null);
         }}
       >
-        <AlertDialogContent className="border-ink-700 bg-ink-900">
+        <AlertDialogContent className="border-ink-700 [--overlay-bg:var(--ink-900)]">
           <AlertDialogHeader>
             <AlertDialogTitle>Keep lane {keeping?.lane}?</AlertDialogTitle>
             <AlertDialogDescription>

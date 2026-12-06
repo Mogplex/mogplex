@@ -34,6 +34,12 @@ async function openMcpTab(page: Page) {
   await expect(page.getByTestId("mcp-server-s1")).toBeVisible();
 }
 
+function background(locator: Locator) {
+  return locator.evaluate(
+    (element) => getComputedStyle(element).backgroundColor
+  );
+}
+
 async function box(locator: Locator) {
   const value = await locator.boundingBox();
   if (!value) throw new Error("no box");
@@ -69,6 +75,7 @@ test.describe("overlays from 1024px up", () => {
 
     const footer = dialog.locator('[data-slot="dialog-footer"]');
     await expect(footer).toHaveCSS("border-top-width", "1px");
+    expect(await background(footer)).toBe(await background(dialog));
     const foot = await box(footer);
     expect(Math.round(foot.y + foot.height)).toBe(
       Math.round(frame.y + frame.height)
@@ -122,6 +129,12 @@ for (const viewport of [
       const title = dialog.locator('[data-slot="dialog-title"]');
       expect((await box(title)).height).toBe(56);
       await expect(title).toHaveCSS("border-bottom-width", "1px");
+      // The sticky bars share the dialog's surface, whatever it is.
+      const surface = await background(dialog);
+      expect(await background(title)).toBe(surface);
+      expect(
+        await background(dialog.locator('[data-slot="dialog-footer"]'))
+      ).toBe(surface);
 
       const foot = await box(dialog.locator('[data-slot="dialog-footer"]'));
       expect(Math.round(foot.y + foot.height)).toBe(viewport.height);

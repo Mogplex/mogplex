@@ -93,7 +93,9 @@ function DialogContent({
         className={cn(
           // Floating 440px surface with the float shadow (ring included), widened
           // per call site with sm:max-w-*. Below 1024px it is full-screen.
-          'bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 flex h-dvh w-full flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-0 pb-5 duration-200 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[440px] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:shadow-[var(--shadow-float)] lg:data-[state=closed]:zoom-out-95 lg:data-[state=open]:zoom-in-95',
+          // The surface is a variable so the sticky head and footer bars match a
+          // call site that sets its own (`[--overlay-bg:var(--ink-900)]`).
+          '[--overlay-bg:var(--popover)] bg-(--overlay-bg) text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 flex h-dvh w-full flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-0 pb-5 duration-200 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[440px] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:shadow-[var(--shadow-float)] lg:data-[state=closed]:zoom-out-95 lg:data-[state=open]:zoom-in-95',
           className,
           OVERLAY_PHONE_FULLSCREEN,
         )}
