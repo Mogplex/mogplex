@@ -348,7 +348,7 @@ test.describe("Connections on the kit", () => {
     await expect(page.getByRole("tab", { name: "MCP servers" })).toContainText(
       "1"
     );
-    await px(page.getByRole("button", { name: "Add server" }), "height", 32);
+    await px(page.getByRole("button", { name: "Add server" }), "height", 28);
     const card = page.getByTestId(`mcp-server-${server.id}`);
     await expect(card).toContainText("https://docs.example.com/mcp");
     await expect(card).toContainText("1 saved secret");
@@ -413,6 +413,9 @@ test.describe("Connections on the kit", () => {
 
     await page.getByRole("tab", { name: "MCP servers", exact: true }).click();
     await expect(page.getByTestId(`mcp-server-${server.id}`)).toBeVisible();
+    await expect(
+      page.getByTestId(`mcp-server-${server.id}`).getByText(/^Updated /)
+    ).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 
@@ -450,7 +453,8 @@ test.describe("Connections on the kit", () => {
     await expect(toggle).toBeChecked();
     await toggle.click();
     await expect(toggle).not.toBeChecked();
-    await expect(card).toContainText("Disabled");
+    // The switch alone shows the state; no Disabled chip beside it.
+    await expect(card.getByText("Disabled", { exact: true })).toHaveCount(0);
     expect(bodies).toEqual([{ enabled: false }]);
 
     failNext = true;

@@ -59,7 +59,7 @@ export function ConnectionTest({ server, onResult, actions }: {
   const prompts = available.length - automatic;
   const failure = error ?? (result?.status === "error" ? diagnosticMessages[result.code] : null);
   return <>
-    <div role="status" aria-live="polite" className="mx-4 border-t border-[var(--line)] py-3 text-sm">
+    <div role="status" aria-live="polite" className="mx-4 border-t border-[var(--line)] py-3 text-sm max-lg:mx-3">
       {!result && !error && !testing && <p className="app-meta m-0">Not tested in this visit.</p>}
       {failure && <p className="m-0 flex items-start gap-2 text-[var(--text-2)]"><StatusDot tone="bad" className="mt-1.5" />{failure}</p>}
       {success && <>
@@ -87,7 +87,7 @@ export function ConnectionTest({ server, onResult, actions }: {
       </>}
       {result && <p className="app-meta m-0 mt-2">Last test: {new Date(result.checkedAt).toLocaleString()}. Availability can change.</p>}
     </div>
-    <div className="flex min-h-11 flex-wrap items-center gap-2 border-t border-[var(--line)] py-1.5 pr-2 pl-4">
+    <div className="flex min-h-11 flex-wrap items-center gap-2 border-t border-[var(--line)] py-1.5 pr-2 pl-4 max-lg:pl-3">
       <Button type="button" size="sm" variant="secondary" disabled={testing} onClick={() => void testConnection()}>{testing ? "Testing connection..." : "Test connection"}</Button>
       <span className="app-meta max-lg:hidden">Lists tools without running them.</span>
       {actions !== undefined && <span className="ml-auto flex items-center gap-1">{actions}</span>}

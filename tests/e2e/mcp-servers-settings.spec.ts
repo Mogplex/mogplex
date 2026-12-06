@@ -238,6 +238,11 @@ test("Connections MCP tab supports add, edit, secret overwrite, and delete witho
 
   await expect(page.getByText("supabase")).toBeVisible();
   await expect(page.getByText("CLI only", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(
+      "Local servers run through the CLI. Test this server from the CLI on your computer."
+    )
+  ).toBeVisible();
   expect(postBodies).toHaveLength(1);
 
   await page.getByRole("button", { name: "Edit" }).click();
@@ -303,6 +308,8 @@ test("Connections MCP tab supports add, edit, secret overwrite, and delete witho
   await expect(page.getByPlaceholder("Overwrite saved secret")).toHaveValue("");
   await page.getByRole("switch", { name: "Server enabled" }).click();
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByText("Disabled", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("switch", { name: "remote-docs enabled" })
+  ).not.toBeChecked();
   expect(patchBodies[2]).toMatchObject({ enabled: false, headerSecrets: {} });
 });

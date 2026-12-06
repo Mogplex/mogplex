@@ -163,7 +163,7 @@ export function McpServersPageClient() {
             <Chip>{stats.stdio} stdio</Chip>
             <Chip>{stats.http} http</Chip>
           </ChipRow>
-          <Button onClick={openCreateDialog} className="ml-auto">
+          <Button size="sm" onClick={openCreateDialog} className="ml-auto">
             <Plus aria-hidden="true" />
             Add server
           </Button>
