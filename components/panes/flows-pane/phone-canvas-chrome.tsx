@@ -1,14 +1,7 @@
 "use client"
 
-import { Panel, useReactFlow, useViewport, type Node, type ReactFlowInstance } from "@xyflow/react"
-import { ControlSlider } from "iconoir-react"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { FLOW_FIT_VIEW_OPTIONS } from "@/lib/flows/fit-view"
+import { Panel, type Node, type ReactFlowInstance } from "@xyflow/react"
+import { CanvasZoomPill } from "./canvas-zoom"
 
 /** The board's phone canvas: 60%, graph centred, its top just under the chip row. */
 export const PHONE_CANVAS_ZOOM = 0.6
@@ -35,9 +28,6 @@ export function placeGraphForPhone<N extends Node>(instance: Pick<ReactFlowInsta
  * top right (− 60% + and a view menu). Rendered inside ReactFlow.
  */
 export function PhoneCanvasChrome() {
-  const reactFlow = useReactFlow()
-  const { zoom } = useViewport()
-
   return (
     <>
       <Panel position="top-left" className="flows-phone-panel">
@@ -46,31 +36,7 @@ export function PhoneCanvasChrome() {
         </span>
       </Panel>
       <Panel position="top-right" className="flows-phone-panel">
-        <div role="group" aria-label="Zoom" data-testid="flow-phone-zoom" className="app-segmented flows-phone-zoom">
-          <button type="button" className="app-seg" aria-label="Zoom out" onClick={() => void reactFlow.zoomOut()}>
-            −
-          </button>
-          <button
-            type="button"
-            className="app-seg flows-phone-zoom-value"
-            aria-label="Reset zoom to 60%"
-            onClick={() => void reactFlow.zoomTo(PHONE_CANVAS_ZOOM)}
-          >
-            {Math.round(zoom * 100)}%
-          </button>
-          <button type="button" className="app-seg" aria-label="Zoom in" onClick={() => void reactFlow.zoomIn()}>
-            +
-          </button>
-          <DropdownMenu>
-            <DropdownMenuTrigger className="app-seg" aria-label="View options">
-              <ControlSlider aria-hidden="true" className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="flows-theme w-44">
-              <DropdownMenuItem onSelect={() => void reactFlow.fitView(FLOW_FIT_VIEW_OPTIONS)}>Fit to screen</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void reactFlow.zoomTo(1)}>Zoom to 100%</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <CanvasZoomPill resetZoom={PHONE_CANVAS_ZOOM} testId="flow-phone-zoom" />
       </Panel>
     </>
   )

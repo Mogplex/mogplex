@@ -5,7 +5,7 @@ import { useParams } from "next/navigation"
 import { useTheme } from "next-themes"
 import useSWR from "swr"
 import useSWRInfinite from "swr/infinite"
-import { Background, BackgroundVariant, Controls, ReactFlow, type ColorMode, type ReactFlowInstance } from "@xyflow/react"
+import { Background, BackgroundVariant, Panel, ReactFlow, type ColorMode, type ReactFlowInstance } from "@xyflow/react"
 import { useAgents } from "@/hooks/use-agents"
 import { useModels } from "@/hooks/use-models"
 import { useRepos } from "@/hooks/use-repos"
@@ -23,8 +23,8 @@ import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { SidebarExpand } from "iconoir-react"
 import {
   type AutomationHarnessesResponse,
-  FLOW_CANVAS_BACKGROUND, FLOW_CANVAS_VIGNETTE_BACKGROUND, AUTOSAVE_DELAY_MS, PUBLISH_SUCCESS_STATE_MS,
-  ResponsiveMiniMap, NODE_TYPES,
+  FLOW_CANVAS_BACKGROUND, AUTOSAVE_DELAY_MS, PUBLISH_SUCCESS_STATE_MS,
+  NODE_TYPES,
   CanvasContextMenu, SaveTemplateDialog, DeleteTemplateDialog, RunsTabContent, ExecutionBar,
   ConditionInspector, ClassifyInspector, ParallelInspector, JoinInspector, DelayInspector, EndInspector,
   EditorHeader, EditorToolbarLegacyBanner,
@@ -54,7 +54,10 @@ import { useInspectorReveal } from "./flows-pane/use-inspector-reveal"
 import { inspectorRevealReason } from "@/lib/flows/inspector-reveal"
 import { useIsCompactShell } from "@/hooks/use-mobile"
 import { PhoneEditorHeader } from "./flows-pane/phone-editor-header"
-import { PhoneCanvasChrome, placeGraphForPhone } from "./flows-pane/phone-canvas-chrome"
+import { PhoneCanvasChrome } from "./flows-pane/phone-canvas-chrome"
+import { useGraphPlacement } from "./flows-pane/use-graph-placement"
+import { CanvasZoomPill } from "./flows-pane/canvas-zoom"
+import { useRailWidth } from "./flows-pane/use-rail-width"
 import "./flows-pane/flows-phone.css"
 
 const NO_FLOWS: Flow[] = []
@@ -291,11 +294,11 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const contextMenuRef = useRef<HTMLDivElement | null>(null)
   const canvasClipboardRef = useRef<FlowDraftClipboard | null>(null)
   const canvasPasteCountRef = useRef(0)
-  const fitGraphForPhone = useCallback((instance: ReactFlowInstance<FlowCanvasNode>) => placeGraphForPhone(instance, canvasRef.current?.clientWidth ?? 0), [])
+  const { fitGraphForPhone, openGraph } = useGraphPlacement(canvasRef, activeFlowTab === "editor")
   const { updateDraft, handleFlowNameChange, onNodesChange, onEdgesChange, onConnect, onSelectionChange,
     updateNodeData, updateTriggerInstallations } = useFlowCanvasHandlers({
     setHistory, historyMergeRef, selectedFlow, reactFlowRef, fittedFlowIdRef, hydratedFlowIdRef,
-    installations, selectedStartNode, readOnly: draftReadOnly, fitGraph: phone ? fitGraphForPhone : undefined,
+    installations, selectedStartNode, readOnly: draftReadOnly, fitGraph: phone ? fitGraphForPhone : openGraph,
   })
   const { getDefaultInsertionPosition, addNode, selectCanvasNode, applyTriggerPreset, deleteSelectedNode,
     deleteSelectedCanvasItems, duplicateSelectedCanvasItems, duplicateContextMenuNode, deleteContextMenuNode,
@@ -322,7 +325,12 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const replay = useRunReplay({ flowId, routeRunId: runId, scope, selectedFlowId, selectedRunId, setSelectedRunId, setActiveFlowTab, flowRuns,
     runDetail: selectedRunDetail, runDetailError: selectedRunDetailError, edges: draft?.edges ?? NO_EDGES, selectCanvasNode,
     viewport: replayViewport, focusFailedNode: !phone })
-  const paletteCollapsed = sidebarCollapsed || replay.paletteCollapsed
+  // At the rail width the library starts as its strip; expanding it there
+  // lasts until the window leaves that width.
+  const rail = useRailWidth()
+  const [railPaletteOpen, setRailPaletteOpen] = useState(false)
+  useEffect(() => { if (!rail) setRailPaletteOpen(false) }, [rail])
+  const paletteCollapsed = rail ? !railPaletteOpen || sidebarCollapsed : sidebarCollapsed
   const replayCanvas = useReplayCanvas(renderedCanvasNodes, overlayActions.canvasEdges, replay)
   const replayRetry = { activeRunActions, onRunAction: (jobId: string, action: FlowRunAction) => { void runFlowJobAction(jobId, action) } }
   const { runAutomationSandboxTest, generateWebhookSecret, copyWebhookValue, runTriggerTest } = useFlowTestHandlers({
@@ -414,7 +422,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
       {inspectorDockCollapsed && <button type="button" onClick={() => inspectorReveal.setCollapsed(false)} aria-label="Expand inspector" title="Expand inspector" className="flows-inspector-dock-toggle absolute right-3 top-[60px] z-30 size-8 place-items-center rounded-md border border-border bg-card/95 text-muted-foreground shadow-sm transition-colors hover:border-foreground/25 hover:text-foreground"><SidebarExpand className="size-4 rotate-180" /></button>}
       <div ref={paneGridRef} style={{ "--flows-panel-width": `${panelWidth}px` } as CSSProperties}
         className={cn("flows-pane-grid grid min-h-0 flex-1", inspectorOpen && "flows-pane-grid-inspector-open", paletteCollapsed && "flows-pane-grid-sidebar-collapsed", inspectorDockCollapsed && "flows-pane-grid-inspector-collapsed")}>
-        {phone ? null : <NodeLibrarySidebar sidebarCollapsed={paletteCollapsed} onCollapse={(collapsed) => { replay.setPaletteCollapsed(collapsed); setSidebarCollapsed(collapsed) }} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} addingDisabled={editsLocked} />}
+        {phone ? null : <NodeLibrarySidebar sidebarCollapsed={paletteCollapsed} onCollapse={(collapsed) => { if (rail) { setRailPaletteOpen(!collapsed); if (!collapsed) setSidebarCollapsed(false) } else setSidebarCollapsed(collapsed) }} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} addingDisabled={editsLocked} />}
         <section ref={editorRef} tabIndex={0} onMouseDownCapture={(event) => focusOnOwnMouseDown(event, editorRef)} className="flows-editor-column min-w-0 min-h-0 flex flex-col bg-transparent outline-none">
           {!selectedFlow || !draft ? <div data-testid="flow-editor-placeholder" className="flex h-full flex-col items-center justify-center gap-2 font-sans text-sm text-muted-foreground">{routeFlowMissing ? <><span>This automation does not exist or you no longer have access to it.</span><a href={automationsHref} className="text-foreground underline underline-offset-4">Back to Automations</a></> : flowId || isLoading ? "Loading automation…" : "Select or create a flow to begin."}</div> : (
             <Tabs value={replay.active ? "editor" : activeFlowTab} onValueChange={setActiveFlowTab} className="relative flex min-h-0 flex-1 flex-col gap-0">
@@ -426,10 +434,9 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
                     onMoveEnd={(_e, v) => updateDraft((c) => ({ ...c, viewport: v }), { recordHistory: false })} defaultViewport={draft.viewport}
                     onNodeContextMenu={(e, n) => { e.preventDefault(); e.stopPropagation(); if (canvasLocked) return; canvasRef.current?.focus(); openNodeContextMenu(n as FlowCanvasNode, e.clientX, e.clientY) }}
                     onEdgeContextMenu={(e, ed) => { e.preventDefault(); e.stopPropagation(); if (canvasLocked) return; canvasRef.current?.focus(); openEdgeContextMenu(ed.id, e.clientX, e.clientY) }}
-                    minZoom={FLOW_CANVAS_MIN_ZOOM} fitView={!phone} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
+                    minZoom={FLOW_CANVAS_MIN_ZOOM} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
                     <Background variant={BackgroundVariant.Dots} gap={FLOW_CANVAS_BACKGROUND.gap} size={FLOW_CANVAS_BACKGROUND.dotSize} color={FLOW_CANVAS_BACKGROUND.dotColor} bgColor={FLOW_CANVAS_BACKGROUND.baseColor} />
-                    <div aria-hidden="true" data-testid="flow-canvas-vignette" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: FLOW_CANVAS_VIGNETTE_BACKGROUND }} />
-                    {phone ? <PhoneCanvasChrome /> : <><Controls showInteractive={false} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} position="bottom-left" className="flows-zoom-cluster" /><ResponsiveMiniMap /></>}
+                    {phone ? <PhoneCanvasChrome /> : <Panel position="bottom-left" className="flows-canvas-panel"><CanvasZoomPill resetZoom={1} testId="flow-canvas-zoom" /></Panel>}
                   </ReactFlow>
                   {replay.active ? (phone ? <ReplayPhoneView replay={replay} nodes={replayCanvas.nodes} triggerProvider={currentTriggerProvider} selectedNodeId={selectedNode?.id ?? null} onSelectNode={selectCanvasNode} {...replayRetry} />
                     : <ReplayBanner replay={replay} {...replayRetry} />) : null}

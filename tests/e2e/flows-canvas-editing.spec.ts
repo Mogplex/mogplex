@@ -337,6 +337,6 @@ test("nodes render the replay and proposal variants", async ({ page }) => {
   await expect(canvasNode(page, "agent-b")).toContainText("new");
   await expect(canvasNode(page, "end").locator(".flows-node-card")).toHaveCSS(
     "opacity",
-    "0.45"
+    "0.5"
   );
 });

@@ -283,3 +283,13 @@ export function hasUpstreamAgentRole(
 
   return false;
 }
+
+/**
+ * Where a new flow's starter chain sits: top-down, one layer per node, as the
+ * board draws automations. The step matches Layout's vertical spacing
+ * (a 120px card plus the 96px layer gap); the compact End card is centred
+ * under the 232px cards above it.
+ */
+export function newFlowNodePosition(layer: number, compact = false) {
+  return { x: compact ? 96 : 80, y: 80 + layer * 216 };
+}

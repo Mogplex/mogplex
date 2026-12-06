@@ -110,7 +110,6 @@ export function AgentNodeCard({
       display={display}
       kicker={`Agent · ${flowAgentRoleLabel(data.role || "review")}`}
       title={data.label || "Agent node"}
-      accentIcon
       icon={<FlowHarnessIcon harness={harness} data-testid={`flow-canvas-harness-icon-${harness}`} />}
       contract={contract ? (
         <span className="flows-node-contract-parts" data-testid={`flow-node-contract-${id}`}>

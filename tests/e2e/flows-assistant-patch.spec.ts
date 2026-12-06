@@ -22,14 +22,14 @@ function nodeTransform(page: Page, id: string) {
     .evaluate((node) => (node as HTMLElement).style.transform);
 }
 
-/** The composer's left edge, less the minimap's right edge plus the 16px gutter. */
-async function minimapClearance(page: Page) {
+/** The composer's left edge, less the zoom pill's right edge plus the 16px gutter. */
+async function zoomPillClearance(page: Page) {
   const composer = await page
     .getByTestId("flow-assistant-composer")
     .boundingBox();
-  const minimap = await page.locator(".react-flow__minimap").boundingBox();
-  if (!composer || !minimap) throw new Error("composer or minimap not drawn");
-  return composer.x - (minimap.x + minimap.width + 16);
+  const zoom = await page.getByTestId("flow-canvas-zoom").boundingBox();
+  if (!composer || !zoom) throw new Error("composer or zoom pill not drawn");
+  return composer.x - (zoom.x + zoom.width + 16);
 }
 
 async function askAssistant(page: Page, request: string) {
@@ -295,8 +295,8 @@ test.describe("Automation assistant patch", () => {
       "idle"
     );
     await expect(page.getByTestId("flow-save-status")).toHaveText("Saved");
-    // The collapsed composer keeps the canvas gutter from the minimap.
-    await expect.poll(() => minimapClearance(page)).toBeGreaterThanOrEqual(0);
+    // The collapsed composer keeps the canvas gutter from the zoom pill.
+    await expect.poll(() => zoomPillClearance(page)).toBeGreaterThanOrEqual(0);
 
     const input = page.getByTestId("flow-assistant-input");
     await input.fill("Post to #ops when the review fails.");
@@ -436,6 +436,18 @@ test.describe("Automation assistant patch", () => {
     await expect
       .poll(() => savedNodeIds(getFlow().draft_graph))
       .toEqual(["agent-1", "end", "post-summary", "start"]);
+
+    // The positive control for the ⌘Z above: from the same pane focus, undo
+    // works again once the diff is gone. The first ⌘Z takes the restore back,
+    // the next one the drag made before the diff.
+    await page
+      .locator(".react-flow__pane")
+      .click({ position: { x: 20, y: 20 } });
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(canvasNode(page, "label-pr")).toBeVisible();
+    await expect.poll(() => nodeTransform(page, "start")).toEqual(startMoved);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => nodeTransform(page, "start")).toEqual(startBefore);
   });
 
   test("should close a version diff when the editor switches to another automation", async ({

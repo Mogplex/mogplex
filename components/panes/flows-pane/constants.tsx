@@ -108,29 +108,13 @@ export const CONDITION_OPERATOR_OPTIONS: FlowConditionOperator[] = [
   "not_in",
 ]
 
+/** The board's canvas: a 16px dot grid in the line colour on the sidebar ground. */
 export const FLOW_CANVAS_BACKGROUND = {
-  gap: 22,
-  dotSize: 1.2,
-  dotColor: "var(--flows-canvas-dot)",
-  baseColor: "var(--background)",
+  gap: 16,
+  dotSize: 1,
+  dotColor: "var(--line)",
+  baseColor: "var(--app-sidebar)",
 } as const
-
-export const FLOW_CANVAS_VIGNETTE = {
-  ellipse: "90% 70%",
-  position: "50% 45%",
-  edgeColor: "var(--flows-canvas-vignette-edge)",
-  edgeStop: "75%",
-  baseColor: "var(--flows-canvas-vignette-base)",
-} as const
-
-export const FLOW_CANVAS_VIGNETTE_BACKGROUND = `
-  radial-gradient(
-    ellipse ${FLOW_CANVAS_VIGNETTE.ellipse} at ${FLOW_CANVAS_VIGNETTE.position},
-    transparent 0%,
-    ${FLOW_CANVAS_VIGNETTE.edgeColor} ${FLOW_CANVAS_VIGNETTE.edgeStop},
-    ${FLOW_CANVAS_VIGNETTE.baseColor} 100%
-  )
-`
 
 export const FLOW_AGENT_ROLE_OPTIONS: FlowAgentRoleOption[] = [
   {

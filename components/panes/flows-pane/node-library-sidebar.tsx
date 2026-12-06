@@ -1,8 +1,8 @@
 "use client"
 
 import { useMemo, useState, type ComponentType } from "react"
-import { Search, SidebarCollapse, SidebarExpand } from "iconoir-react"
-import { cn } from "@/lib/utils"
+import { SidebarCollapse, SidebarExpand } from "iconoir-react"
+import { SearchField } from "@/components/kit/controls"
 import type { FlowActionOperation, FlowNodeType } from "@/lib/types"
 import { FLOW_NODE_LIBRARY_GROUPS, TRIGGER_PRESETS } from "./constants"
 import type { FlowNodeLibraryItem } from "./types"
@@ -24,12 +24,8 @@ export interface NodeLibrarySidebarProps {
   addingDisabled?: boolean
 }
 
-const PALETTE_ICON_CLASS =
-  "grid size-7 shrink-0 place-items-center rounded-md border border-border bg-secondary text-muted-foreground"
-
-function iconToneClass(item: { type?: string }) {
-  return item.type === "agent" ? "text-primary" : undefined
-}
+const ICON_BUTTON_CLASS =
+  "grid size-7 shrink-0 place-items-center rounded-lg text-[var(--text-3)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)] disabled:pointer-events-none disabled:opacity-40"
 
 function matches(query: string, ...parts: string[]) {
   return !query || parts.join(" ").toLowerCase().includes(query)
@@ -41,7 +37,6 @@ function PaletteRow({
   description,
   testId,
   disabled,
-  iconClassName,
   onClick,
 }: {
   icon: ComponentType<{ className?: string }>
@@ -49,7 +44,6 @@ function PaletteRow({
   description: string
   testId: string
   disabled?: boolean
-  iconClassName?: string
   onClick: () => void
 }) {
   return (
@@ -59,23 +53,22 @@ function PaletteRow({
       title={description}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-10 w-full items-center gap-2.5 rounded-md px-2 text-left text-[13px] text-foreground transition-colors hover:bg-accent focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40"
+      className="flex h-7 w-full shrink-0 items-center gap-[9px] rounded-lg px-2 text-left text-[13px] font-[450] text-[var(--text-2)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)] focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40"
     >
-      <span aria-hidden="true" className={cn(PALETTE_ICON_CLASS, iconClassName)}>
-        <Icon className="size-4" />
-      </span>
+      <Icon aria-hidden="true" className="size-3.5 shrink-0 text-[var(--text-3)]" />
       <span className="min-w-0 flex-1 truncate">{label}</span>
     </button>
   )
 }
 
 function SectionLabel({ children }: { children: string }) {
-  return <div className="ui-kicker px-2 pt-3 pb-1">{children}</div>
+  return <div className="mt-1 flex h-7 items-center px-2 text-xs text-[var(--text-4)]">{children}</div>
 }
 
 /**
  * The editor's node palette: search plus the node types grouped as
- * Triggers, Agents, Flow control, Data, and Actions. Collapses to a 44px strip.
+ * Triggers, Agents, Flow control, Data, and Actions, in 28px rows. Collapses
+ * to a 44px strip.
  */
 export function NodeLibrarySidebar({
   sidebarCollapsed,
@@ -108,18 +101,18 @@ export function NodeLibrarySidebar({
         aria-label="Nodes"
         data-testid="flow-node-library"
         data-collapsed="true"
-        className="flex min-h-0 flex-col items-center gap-1.5 overflow-hidden border-r border-border bg-sidebar py-2.5 font-sans"
+        className="flex min-h-0 flex-col items-center gap-1 overflow-hidden border-r border-[var(--line)] bg-[var(--app-main)] py-2 font-sans"
       >
         <button
           type="button"
           onClick={() => onCollapse(false)}
           aria-label="Expand node palette"
           title="Expand node palette"
-          className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className={ICON_BUTTON_CLASS}
         >
-          <SidebarExpand className="size-4" />
+          <SidebarExpand className="size-3.5" />
         </button>
-        <span aria-hidden="true" className="my-1 h-px w-5 bg-border" />
+        <span aria-hidden="true" className="my-1 h-px w-5 bg-[var(--line)]" />
         {stripItems.map((item) => {
           const Icon = item.icon
           return (
@@ -130,9 +123,9 @@ export function NodeLibrarySidebar({
               title={`Add ${item.label}`}
               disabled={addingDisabled}
               onClick={() => onAddNode(item.type, undefined, item.operation)}
-              className={cn(PALETTE_ICON_CLASS, "transition-colors hover:border-foreground/25 hover:text-foreground disabled:pointer-events-none disabled:opacity-40", iconToneClass(item))}
+              className={ICON_BUTTON_CLASS}
             >
-              <Icon className="size-4" />
+              <Icon className="size-3.5" />
             </button>
           )
         })}
@@ -144,36 +137,29 @@ export function NodeLibrarySidebar({
     <aside
       aria-label="Nodes"
       data-testid="flow-node-library"
-      className="flex min-h-0 flex-col overflow-hidden border-r border-border bg-sidebar font-sans"
+      className="flex min-h-0 flex-col overflow-hidden border-r border-[var(--line)] bg-[var(--app-main)] font-sans"
     >
-      <div className="flex flex-col gap-1.5 px-2 pt-2.5 pb-1">
-        <div className="flex items-center justify-between pl-0.5">
-          <label htmlFor="flow-node-search" className="ui-kicker">
-            Nodes
-          </label>
-          <button
-            type="button"
-            onClick={() => onCollapse(true)}
-            aria-label="Collapse node palette"
-            title="Collapse node palette"
-            className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <SidebarCollapse className="size-3.5" />
-          </button>
-        </div>
-        <div className="flex h-8 items-center gap-2 rounded-md border border-border bg-secondary px-2.5 text-muted-foreground focus-within:border-ring focus-within:text-foreground">
-          <Search aria-hidden="true" className="size-3.5 shrink-0" />
-          <input
-            id="flow-node-search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search nodes…"
-            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-foreground shadow-none outline-none placeholder:text-muted-foreground"
-          />
-        </div>
+      <div className="flex items-center gap-1 px-2 pt-2 pb-1">
+        <SearchField
+          label="Search nodes"
+          value={search}
+          onChange={setSearch}
+          placeholder="Search nodes…"
+          className="flex-1"
+          inputProps={{ id: "flow-node-search" }}
+        />
+        <button
+          type="button"
+          onClick={() => onCollapse(true)}
+          aria-label="Collapse node palette"
+          title="Collapse node palette"
+          className={ICON_BUTTON_CLASS}
+        >
+          <SidebarCollapse className="size-3.5" />
+        </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-2 pb-3">
+      <div className="flex flex-1 flex-col overflow-y-auto px-2 pb-2">
         {triggerPresets.length > 0 ? (
           <section aria-label="Triggers">
             <SectionLabel>Triggers</SectionLabel>
@@ -201,7 +187,6 @@ export function NodeLibrarySidebar({
                 label={item.label}
                 description={item.description}
                 testId={`flow-library-add-${item.testId}`}
-                iconClassName={iconToneClass(item)}
                 disabled={addingDisabled}
                 onClick={() => onAddNode(item.type, undefined, item.operation)}
               />
@@ -210,14 +195,10 @@ export function NodeLibrarySidebar({
         ))}
 
         {nodeGroups.length === 0 && triggerPresets.length === 0 ? (
-          <div className="mx-1 mt-3 rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
+          <div className="mt-3 px-2 text-xs text-[var(--text-3)]">
             No nodes match &ldquo;{search.trim()}&rdquo;.
           </div>
         ) : null}
-      </div>
-
-      <div className="border-t border-border px-3 py-2 text-[11.5px] text-muted-foreground">
-        Click to add, or right-click an edge.
       </div>
     </aside>
   )

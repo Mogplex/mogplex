@@ -150,7 +150,6 @@ export * from "./constants";
 
 // Canvas utilities
 export {
-  ResponsiveMiniMap,
   readFlowTabFromLocation,
   isMacPrimaryModifier,
   createDraftHistory,

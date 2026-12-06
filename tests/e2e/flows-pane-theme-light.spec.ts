@@ -61,15 +61,27 @@ test("workflows builder and portalled surfaces follow the light app theme", asyn
   expect(canvasThemeColors.canvasBackground).toBe(
     canvasThemeColors.themeBackground
   );
-  const canvasBg = await page
-    .locator(".react-flow__background")
-    .evaluate((node) => getComputedStyle(node).backgroundColor);
-  expect((await normalizeCssColors(page, [canvasBg]))[0]).toBe(
-    expectedLightBackground
-  );
+  // The canvas is the board's sidebar ground; node cards sit on the main
+  // surface, so both follow the light theme.
+  const surfaces = await page.locator(".flows-canvas").evaluate((node) => {
+    const tokens = getComputedStyle(node);
+    const background = node.querySelector(".react-flow__background");
+    return {
+      canvas: background ? getComputedStyle(background).backgroundColor : "",
+      sidebar: tokens.getPropertyValue("--app-sidebar").trim(),
+      main: tokens.getPropertyValue("--app-main").trim(),
+    };
+  });
+  const [canvasGround, expectedGround, expectedNodeCard] =
+    await normalizeCssColors(page, [
+      surfaces.canvas,
+      surfaces.sidebar,
+      surfaces.main,
+    ]);
+  expect(canvasGround).toBe(expectedGround);
+  // Light, not a dark surface left behind by the theme switch.
+  expect(Number(expectedNodeCard.split(",")[0])).toBeGreaterThan(200);
 
-  // Node cards must sit on a light surface too — they are the one place that
-  // still paints its own background rather than inheriting the canvas.
   const nodeCardBackgrounds = await page
     .locator(".flows-node-card")
     .evaluateAll((nodes) =>
@@ -82,7 +94,7 @@ test("workflows builder and portalled surfaces follow the light app theme", asyn
   );
   expect(
     normalizedLightNodeCards.every(
-      (background) => background === expectedLightCard
+      (background) => background === expectedNodeCard
     )
   ).toBe(true);
   await page.screenshot({

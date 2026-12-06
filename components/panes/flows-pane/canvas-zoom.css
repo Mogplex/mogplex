@@ -1,0 +1,23 @@
+/* The canvas zoom pill: − 100% + and a view menu, on the board's 28px segments. */
+.react-flow__panel.flows-canvas-panel {
+  margin: 12px;
+}
+
+.flows-zoom-pill {
+  background: var(--app-main);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.flows-zoom-pill .app-seg {
+  min-width: 28px;
+  justify-content: center;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The kit marks a pressed segment; the zoom value is an action, not a toggle. */
+.flows-zoom-pill .flows-zoom-value {
+  color: var(--text-1);
+  background: var(--app-main);
+  box-shadow: 0 0 0 1px var(--line);
+}

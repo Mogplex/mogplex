@@ -17,10 +17,10 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   await page.waitForLoadState("networkidle");
 
   await expect(page.locator(".react-flow.dark")).toBeVisible();
-  await expect(
-    page.locator(".react-flow__controls-button").first()
-  ).toBeVisible();
-  await expect(page.locator(".react-flow__minimap")).toBeVisible();
+  // The board's zoom pill replaces React Flow's controls and the minimap.
+  await expect(page.getByTestId("flow-canvas-zoom")).toBeVisible();
+  await expect(page.locator(".react-flow__controls")).toHaveCount(0);
+  await expect(page.locator(".react-flow__minimap")).toHaveCount(0);
   await expect(page.getByTestId("flow-node-library")).toBeVisible();
   await expect(page.getByTestId("flow-trigger-preset-schedule")).toBeVisible();
   await expect(page.getByTestId("flow-library-add-agent")).toBeVisible();
@@ -46,53 +46,27 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
     1
   );
 
-  const controlsButtonBg = await page
-    .locator(".react-flow__controls-button")
-    .first()
-    .evaluate((node) => getComputedStyle(node).backgroundColor);
-  const miniMapBg = await page
-    .locator(".react-flow__minimap")
-    .evaluate((node) => getComputedStyle(node).backgroundColor);
-  const canvasThemeColors = await page
-    .locator(".flows-canvas")
-    .evaluate((node) => {
-      const styles = getComputedStyle(node);
-      return {
-        canvasBackground: styles
-          .getPropertyValue("--xy-background-color")
-          .trim(),
-        themeBackground: styles.getPropertyValue("--background").trim(),
-      };
-    });
-  const canvasBackgroundLayers = await page
-    .locator(".flows-canvas")
-    .evaluate((node) => {
-      const background = node.querySelector(".react-flow__background");
-      const dots = node.querySelector(".react-flow__background-pattern.dots");
-      const vignette = node.querySelector(
-        '[data-testid="flow-canvas-vignette"]'
-      );
-      const viewport = node.querySelector(".react-flow__viewport");
-
-      if (!background || !dots || !vignette || !viewport) {
-        throw new Error("Flow canvas background layers are incomplete");
-      }
-
-      const backgroundStyles = getComputedStyle(background);
-      const vignetteStyles = getComputedStyle(vignette);
-      const viewportStyles = getComputedStyle(viewport);
-
-      return {
-        backgroundColor: backgroundStyles.backgroundColor,
-        backgroundZIndex: Number(backgroundStyles.zIndex),
-        dotsClass: dots.getAttribute("class") ?? "",
-        dotFill: getComputedStyle(dots).fill,
-        vignetteBackground: vignetteStyles.backgroundImage,
-        vignettePointerEvents: vignetteStyles.pointerEvents,
-        vignetteZIndex: Number(vignetteStyles.zIndex),
-        viewportZIndex: Number(viewportStyles.zIndex),
-      };
-    });
+  // The canvas is the board's 16px dot grid in the line colour on the
+  // sidebar ground, with no vignette; node cards sit on the main surface.
+  const canvasLayers = await page.locator(".flows-canvas").evaluate((node) => {
+    const background = node.querySelector(".react-flow__background");
+    const dots = node.querySelector(".react-flow__background-pattern.dots");
+    const pattern = node.querySelector(".react-flow__background pattern");
+    const tokens = getComputedStyle(node);
+    if (!background || !dots || !pattern) {
+      throw new Error("Flow canvas background layers are incomplete");
+    }
+    return {
+      backgroundColor: getComputedStyle(background).backgroundColor,
+      dotFill: getComputedStyle(dots).fill,
+      gap: pattern.getAttribute("width"),
+      sidebar: tokens.getPropertyValue("--app-sidebar").trim(),
+      line: tokens.getPropertyValue("--line").trim(),
+      main: tokens.getPropertyValue("--app-main").trim(),
+      vignettes: node.querySelectorAll('[data-testid="flow-canvas-vignette"]')
+        .length,
+    };
+  });
   const nodeCardBackgrounds = await page
     .locator(".flows-node-card")
     .evaluateAll((nodes) =>
@@ -109,43 +83,25 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
       )
     );
 
-  expect(controlsButtonBg).not.toBe("rgba(0, 0, 0, 0)");
-  expect(miniMapBg).not.toBe("rgba(0, 0, 0, 0)");
-  expect(canvasThemeColors.canvasBackground).toBe(
-    canvasThemeColors.themeBackground
-  );
-  const [expectedDarkBackground, actualDarkBackground, expectedDarkCard] =
+  const [expectedGround, actualGround, expectedDot, actualDot, expectedCard] =
     await normalizeCssColors(page, [
-      "#040503",
-      canvasBackgroundLayers.backgroundColor,
-      "#080907",
+      canvasLayers.sidebar,
+      canvasLayers.backgroundColor,
+      canvasLayers.line,
+      canvasLayers.dotFill,
+      canvasLayers.main,
     ]);
-  expect(actualDarkBackground).toBe(expectedDarkBackground);
-  expect(canvasBackgroundLayers.dotsClass).toContain("dots");
-  const [actualDotFill, expectedDotFill] = await normalizeCssColors(page, [
-    canvasBackgroundLayers.dotFill,
-    "oklch(98.84% 0.006 95 / 12%)",
-  ]);
-  expect(actualDotFill).toBe(expectedDotFill);
-  expect(canvasBackgroundLayers.vignetteBackground).toContain(
-    "radial-gradient"
-  );
-  expect(canvasBackgroundLayers.vignettePointerEvents).toBe("none");
-  expect(canvasBackgroundLayers.backgroundZIndex).toBeLessThan(
-    canvasBackgroundLayers.vignetteZIndex
-  );
-  expect(canvasBackgroundLayers.vignetteZIndex).toBeLessThan(
-    canvasBackgroundLayers.viewportZIndex
-  );
+  expect(actualGround).toBe(expectedGround);
+  expect(actualDot).toBe(expectedDot);
+  expect(canvasLayers.gap).toBe("16");
+  expect(canvasLayers.vignettes).toBe(0);
   expect(nodeCardBackgrounds.length).toBeGreaterThan(0);
   const normalizedDarkNodeCards = await normalizeCssColors(
     page,
     nodeCardBackgrounds
   );
   expect(
-    normalizedDarkNodeCards.every(
-      (background) => background === expectedDarkCard
-    )
+    normalizedDarkNodeCards.every((background) => background === expectedCard)
   ).toBe(true);
   expect(
     nodeTypeClasses.every(
@@ -228,19 +184,20 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
     tabletActionsBox!.x < tabletTabsBox!.x + tabletTabsBox!.width;
   expect(tabsOverlapActions).toBe(false);
 
-  // The palette collapses to a 44px icon strip instead of disappearing.
-  await page.getByRole("button", { name: "Collapse node palette" }).click();
-  const paletteStripBox = await page
-    .getByTestId("flow-node-library")
-    .boundingBox();
-  expect(paletteStripBox).not.toBeNull();
-  expect(paletteStripBox!.width).toBe(44);
+  // At the shell's rail width the palette starts as its 44px icon strip; it
+  // still expands on request and folds back.
+  const library = page.getByTestId("flow-node-library");
+  await expect.poll(async () => (await library.boundingBox())?.width).toBe(44);
   await page.getByRole("button", { name: "Expand node palette" }).click();
   await expect(page.getByPlaceholder("Search nodes…")).toBeVisible();
+  await page.getByRole("button", { name: "Collapse node palette" }).click();
+  await expect.poll(async () => (await library.boundingBox())?.width).toBe(44);
 
   // At desktop width the name and the view switch share the row without
   // overlapping the actions.
   await page.setViewportSize({ width: 1760, height: 720 });
+  // Past the rail width the palette is open again.
+  await expect(page.getByPlaceholder("Search nodes…")).toBeVisible();
   const nameBox = await page.getByTestId("flow-name-input").boundingBox();
   const desktopTabsBox = await page.getByTestId("flow-view-tabs").boundingBox();
   const desktopActionsBox = await page

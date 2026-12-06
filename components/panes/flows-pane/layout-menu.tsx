@@ -11,17 +11,18 @@ const LAYOUT_OPTIONS: Array<{
   description: string
   icon: ReactNode
 }> = [
-  {
-    mode: "horizontal",
-    label: "Horizontal",
-    description: "Left to right",
-    icon: <AlignHorizontalCenters />,
-  },
+  // Top to bottom first: new flows are laid out that way, as the board draws them.
   {
     mode: "vertical",
     label: "Vertical",
     description: "Top to bottom",
     icon: <AlignVerticalCenters />,
+  },
+  {
+    mode: "horizontal",
+    label: "Horizontal",
+    description: "Left to right",
+    icon: <AlignHorizontalCenters />,
   },
   {
     mode: "tidy",

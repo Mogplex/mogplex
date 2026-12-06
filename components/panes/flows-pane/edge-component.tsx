@@ -41,7 +41,7 @@ function patchStroke(patch: FlowRenderableEdgeData["patch"]) {
 }
 
 /**
- * A graph edge. Hovering it lights the path in the accent and offers a "+"
+ * A graph edge. Hovering it darkens the path and offers a "+"
  * that opens the node picker and splices the chosen node into this edge.
  * Error routes are dashed and keep the neutral stroke; the node's labelled
  * error port says what they are.
@@ -72,8 +72,9 @@ export function FlowSemanticEdge({
   })
   const showInsert = Boolean(edgeData?.onInsertMenu) && (hovered || selected)
   const replay = edgeData?.replay
-  const replayStroke =
-    replay === "taken" ? "var(--flows-tone-success)" : replay === "error" ? "var(--flows-tone-danger)" : undefined
+  // The run's path is drawn in text-2 over the resting text-4 edges; the
+  // failed node and its footer say where it stopped.
+  const replayStroke = replay === "taken" || replay === "error" ? "var(--text-2)" : undefined
 
   return (
     <>
@@ -93,7 +94,7 @@ export function FlowSemanticEdge({
           className={cn("flows-edge-path-foreground", toneClass)}
           style={{
             // Inline, because React Flow's unlayered stroke rule outranks ours.
-            stroke: hovered ? "var(--primary)" : (patchStroke(edgeData?.patch) ?? replayStroke),
+            stroke: hovered ? "var(--text-2)" : (patchStroke(edgeData?.patch) ?? replayStroke),
             strokeWidth: selected || hovered || replayStroke ? 2 : 1.5,
             strokeDasharray: edgeData?.patch ? PATCH_DASH[edgeData.patch] : isErrorRoute ? "4 4" : undefined,
             opacity: edgeData?.patch === "removed" ? 0.6 : undefined,

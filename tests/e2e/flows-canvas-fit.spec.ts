@@ -46,11 +46,33 @@ async function canvasZoom(page: Page) {
 }
 
 test.describe("Canvas fit", () => {
-  test("first load fits the whole graph beside the palette and inspector", async ({
+  test("first load opens at a readable zoom, on the graph's first node", async ({
     page,
   }) => {
     await stubFlowsPage(page);
+    // At 1280px the canvas is about 650px wide, where a whole-graph fit of
+    // this four-node chain would shrink it to about 50%.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/alex/automations/flow-1");
+    await expect(canvasNode(page, "start")).toBeVisible();
+
+    // The opening fit is capped at 100% and held at 80%, so the 232px cards
+    // stay legible; a graph too wide for that opens on its top-left corner.
+    await expect.poll(() => canvasZoom(page)).toBeGreaterThanOrEqual(0.8);
+    expect(await canvasZoom(page)).toBeLessThanOrEqual(1);
+    await expect.poll(() => nodesOutsidePane(page, ["start"])).toEqual([]);
+    const card = await canvasNode(page, "start").boundingBox();
+    expect(card?.width ?? 0).toBeGreaterThanOrEqual(232 * 0.8 - 1);
+  });
+
+  test("Fit to screen still frames the whole graph", async ({ page }) => {
+    await stubFlowsPage(page);
     await openEditor(page);
+    await page
+      .getByTestId("flow-canvas-zoom")
+      .getByRole("button", { name: "View options" })
+      .click();
+    await page.getByRole("menuitem", { name: "Fit to screen" }).click();
 
     await expect
       .poll(() => nodesOutsidePane(page, ["start", "end"]))

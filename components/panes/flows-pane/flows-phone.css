@@ -118,21 +118,8 @@
   white-space: nowrap;
 }
 
-.flows-phone-zoom {
-  background: var(--app-main);
-  box-shadow: 0 0 0 1px var(--line);
-}
-
-.flows-phone-zoom .app-seg {
-  min-width: 28px;
-  justify-content: center;
-  padding: 0 6px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The kit marks a pressed segment; tabs and the zoom value are not toggles. */
-.flows-phone-header .flows-phone-tabs .app-seg[aria-selected="true"],
-.flows-phone-zoom .flows-phone-zoom-value {
+/* The kit marks a pressed segment; tabs are not toggles. */
+.flows-phone-header .flows-phone-tabs .app-seg[aria-selected="true"] {
   color: var(--text-1);
   background: var(--app-main);
   box-shadow: 0 0 0 1px var(--line);

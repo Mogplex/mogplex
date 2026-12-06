@@ -1,9 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
 import { DEFAULT_FLOW_SCHEDULE } from "@/lib/flows/schedule-defaults"
-import { MiniMap, useStore as useReactFlowStore } from "@xyflow/react"
-import { getMinimapSize } from "@/lib/flows/minimap-size"
 import type { FlowDraftSnapshot } from "@/lib/flows/editor"
 import {
   buildTriggerFilter,
@@ -11,31 +8,6 @@ import {
 } from "@/lib/flows/trigger-accounts"
 import type { FlowStartFilter, TriggerEvent } from "@/lib/types"
 import { EVENT_OPTIONS } from "./constants"
-
-/**
- * The minimap has to track the canvas, not the window — docking the inspector
- * narrows the canvas without the window changing at all.
- *
- * It gets an explicit `style` rather than a CSS rule because React Flow reads
- * `style.width`/`style.height` to build its pan scale; see `getMinimapSize`.
- */
-export function ResponsiveMiniMap() {
-  const canvasWidth = useReactFlowStore((state) => state.width)
-  const canvasHeight = useReactFlowStore((state) => state.height)
-  const size = useMemo(
-    () => getMinimapSize(canvasWidth, canvasHeight),
-    [canvasWidth, canvasHeight]
-  )
-  return (
-    <MiniMap
-      pannable
-      zoomable
-      position="bottom-left"
-      className="flows-minimap hidden xl:block"
-      style={size}
-    />
-  )
-}
 
 export function readFlowTabFromLocation(): "editor" | "runs" {
   if (typeof window === "undefined") return "editor"
