@@ -186,7 +186,7 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
           className={cn("text-[var(--text-3)]", props.assistantOpen && "bg-[var(--wash)] text-[var(--text-1)]")}
         >
           Assistant
-          <kbd className="flows-head-kbd hidden @min-[90rem]/flows:inline">{primaryModifierLabel}I</kbd>
+          <kbd className="flows-head-kbd hidden @7xl/flows:inline">{primaryModifierLabel}I</kbd>
         </Button>
         <Button
           type="button"

@@ -31,6 +31,10 @@ test.describe("Automation editor header", () => {
       "Run test · ~$0.02 / run · ~50s"
     );
     await expect(header.getByRole("button", { name: "Undo" })).toHaveCount(0);
+    // Assistant carries its shortcut, as on the board.
+    await expect(
+      page.getByTestId("flow-assistant-toggle").locator("kbd")
+    ).toHaveText(/^(⌘|Ctrl\+)I$/);
     // The name carries the latest run's outcome as the board's status icon.
     await expect(
       page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("img")
