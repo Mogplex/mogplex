@@ -1,170 +1,13 @@
+import { expect, test } from "@playwright/test";
+import { scopedPath } from "./helpers/auth";
 import {
-  expect,
-  test,
-  type Locator,
-  type Page,
-  type Route,
-} from "@playwright/test";
-import { linkedVercelCapability } from "./helpers/activation-fixtures";
-import { enableScopedE2EAuth, scopedPath } from "./helpers/auth";
-
-// Computed sizes retry until layout settles; a bounding box read
-// mid-transition is off by a hundred-thousandth of a pixel.
-const px = (locator: Locator, property: "height" | "width", size: number) =>
-  expect(locator).toHaveCSS(property, `${size}px`);
-
-const gridColumns = (locator: Locator) =>
-  locator.evaluate(
-    (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length
-  );
-
-const pageWidth = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth);
-
-async function fulfillJson(route: Route, data: unknown, status = 200) {
-  await route.fulfill({
-    status,
-    contentType: "application/json",
-    body: JSON.stringify(data),
-  });
-}
-
-const connectedUser = {
-  id: "user-1",
-  email: "alex@example.com",
-  username: "alex",
-  name: "Alex",
-  avatar_url: "https://example.com/avatar.png",
-  github_connected: true,
-  github_app_connected: true,
-  github_app_available: true,
-  github_connection_mode: "app" as const,
-  vercel: linkedVercelCapability,
-};
-
-const enabledModel = {
-  id: "minimax/minimax-m2.7",
-  provider: "minimax",
-  name: "MiniMax M2.7",
-  context_length: 1_000_000,
-  capabilities: ["tool-use"],
-  is_available: true,
-};
-
-const agentAt = (ordinal: number) => ({
-  id: `00000000-0000-4000-8000-00000000000${ordinal}`,
-  user_id: "user-1",
-  team_id: null,
-  name: `REVIEWER-${ordinal}`,
-  slug: `reviewer-${ordinal}`,
-  model: enabledModel.id,
-  system_prompt: "Review the pull request.",
-  description: "Reviews pull requests for correctness and style regressions.",
-  category: "code-review",
-  source_template: null,
-  created_at: "2026-09-01T00:00:00.000Z",
-  shared: false,
-  owned: true,
-  skill_ids: [],
-  rule_ids: [],
-});
-
-async function mockAgentsShell(page: Page) {
-  await enableScopedE2EAuth(page);
-  await page.route("**/api/auth/user", (route) =>
-    fulfillJson(route, { user: connectedUser })
-  );
-  await page.route("**/api/settings", (route) =>
-    fulfillJson(route, { default_model: enabledModel.id, theme: "dark" })
-  );
-  await page.route("**/api/memberships", (route) => fulfillJson(route, []));
-  await page.route("**/api/models", (route) =>
-    fulfillJson(route, {
-      models: [enabledModel],
-      catalog: [{ ...enabledModel, is_enabled: true }],
-    })
-  );
-  await page.route("**/api/repos**", (route) => fulfillJson(route, []));
-  await page.route("**/api/agents", (route) =>
-    fulfillJson(route, [agentAt(1), agentAt(2), agentAt(3)])
-  );
-  await page.route("**/api/agents/usage", (route) => fulfillJson(route, {}));
-  await page.route("**/api/agent-categories", (route) =>
-    fulfillJson(route, [])
-  );
-  await page.route("**/api/skills**", (route) =>
-    fulfillJson(route, [
-      {
-        id: "skill-1",
-        name: "Deploy checklist",
-        description: "Steps before shipping",
-        scope: { kind: "global" },
-        content: "# Deploy",
-        is_public: false,
-        tags: [],
-        usage_count: 2,
-        created_at: "2026-09-01T00:00:00.000Z",
-      },
-    ])
-  );
-  await page.route("**/api/skills/catalog**", (route) =>
-    fulfillJson(route, {
-      skills: [
-        {
-          id: "skill-1",
-          slug: "deploy-checklist",
-          name: "Deploy checklist",
-          description: "Steps before shipping",
-        },
-      ],
-    })
-  );
-  await page.route("**/api/skills/registry*", (route) =>
-    fulfillJson(route, {
-      skills: [
-        {
-          id: "acme/toolbox/review-bot",
-          skillId: "review-bot",
-          name: "Review Bot",
-          source: "acme/toolbox",
-          installs: 42,
-          description: "Review incoming pull requests",
-        },
-      ],
-    })
-  );
-  await page.route("**/api/rules**", (route) =>
-    fulfillJson(route, [
-      {
-        id: "rule-1",
-        name: "Review rules",
-        content: "Original instructions",
-        type: "rules",
-      },
-    ])
-  );
-  // A search returns nothing, so a test can tell a searched lane from the full one.
-  await page.route("**/api/memories**", (route) =>
-    fulfillJson(route, {
-      session: [],
-      semantic: new URL(route.request().url()).searchParams.has("q")
-        ? []
-        : [
-            {
-              id: "memory-1",
-              lane: "semantic",
-              content: "Files stay at or under 500 lines.",
-              metadata: { source: "promotion" },
-              created_at: "2026-11-20T12:00:00.000Z",
-              updated_at: "2026-11-20T12:00:00.000Z",
-            },
-          ],
-      episodic: [],
-      procedural: [],
-      counts: { session: 0, semantic: 2, episodic: 0, procedural: 0 },
-    })
-  );
-}
+  agentAt,
+  fulfillJson,
+  gridColumns,
+  mockAgentsShell,
+  pageWidth,
+  px,
+} from "./helpers/agents-shell-fixtures";
 
 test.describe("Agents on the kit", () => {
   test("desktop roster: shared head with the section tabs, 28px search, 24px category chips, cards three across", async ({
@@ -184,9 +27,9 @@ test.describe("Agents on the kit", () => {
       "aria-current",
       "page"
     );
-    await px(page.getByRole("button", { name: "New Agent" }), "height", 32);
+    await px(page.getByRole("button", { name: "New agent" }), "height", 32);
     await px(page.locator(".app-search"), "height", 28);
-    const allTab = page.getByRole("tab", { name: /^All \(3\)$/ });
+    const allTab = page.getByRole("tab", { name: /^All 3$/ });
     await px(allTab, "height", 24);
     await expect(allTab).toHaveAttribute("aria-selected", "true");
     const grid = page
@@ -197,6 +40,23 @@ test.describe("Agents on the kit", () => {
       });
     expect(await gridColumns(grid)).toBe(3);
     await expect(page.getByRole("button", { name: "Run" })).toHaveCount(3);
+    // Section tabs carry counts (Memories none); chips only for populated
+    // categories; the Last run sort sits beside the search.
+    await expect(rosterTab).toHaveText("Roster3");
+    await expect(page.getByTestId("subnav-skills")).toHaveText("Skills1");
+    await expect(page.getByTestId("subnav-rules")).toHaveText("Rules1");
+    await expect(page.getByTestId("subnav-memories")).toHaveText("Memories");
+    await expect(
+      page.getByRole("tablist", { name: "Agent categories" }).getByRole("tab")
+    ).toHaveText([/^All\s*3$/, /^PR Review\s*3$/]);
+    await px(page.getByLabel("Sort agents"), "height", 28);
+    // Card head: name and one state chip on a single 24px row.
+    const head = grid.getByText("REVIEWER-1", { exact: true }).locator("..");
+    await px(head, "height", 24);
+    await expect(head.getByText("Custom", { exact: true })).toBeVisible();
+    await expect(grid.getByTestId("agent-last-run").first()).toHaveText(
+      "No runs yet"
+    );
   });
 
   test("edit dialog: 960px over the content pane, identity column beside the prompt, kit controls", async ({
@@ -295,6 +155,60 @@ test.describe("Agents on the kit", () => {
     expect((save?.y ?? 0) + (save?.height ?? 0)).toBeGreaterThan(844 - 20);
   });
 
+  test("a category chip whose last agent is deleted falls back to All", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockAgentsShell(page);
+    let agents = [
+      agentAt(1),
+      agentAt(2),
+      { ...agentAt(3), category: "security" },
+    ];
+    await page.route(
+      (url) => url.pathname === "/api/agents",
+      (route) => {
+        if (route.request().method() === "DELETE") {
+          const id = new URL(route.request().url()).searchParams.get("id");
+          agents = agents.filter((agent) => agent.id !== id);
+          // The second delete also brings a Security agent back.
+          if (id === agentAt(2).id) {
+            agents = [...agents, { ...agentAt(4), category: "security" }];
+          }
+          return fulfillJson(route, { ok: true });
+        }
+        return fulfillJson(route, agents);
+      }
+    );
+    await page.goto(scopedPath("agents/roster"));
+    const chips = page.getByRole("tablist", { name: "Agent categories" });
+    const security = chips.getByRole("tab", { name: /^Security\s*1$/ });
+    await security.click();
+    await expect(security).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("button", { name: "Agent actions" }).click();
+    await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+    await expect(security).toHaveCount(0);
+    await expect(chips.getByRole("tab", { name: /^All\s*2$/ })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await expect(page.getByText("REVIEWER-1", { exact: true })).toBeVisible();
+    // When Security fills again the chip returns, but All stays selected.
+    await page
+      .locator(".app-panel")
+      .filter({ has: page.getByText("REVIEWER-2", { exact: true }) })
+      .last()
+      .getByRole("button", { name: "Agent actions" })
+      .click();
+    await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+    await expect(security).toBeVisible();
+    await expect(security).toHaveAttribute("aria-selected", "false");
+    await expect(chips.getByRole("tab", { name: /^All\s*2$/ })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+  });
+
   test("1200 and 390: the card grid goes two-up, then one-up with the head action kept", async ({
     page,
   }) => {
@@ -312,7 +226,7 @@ test.describe("Agents on the kit", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator(".app-chrome-title")).toHaveText("Agents");
     expect(await gridColumns(grid)).toBe(1);
-    await expect(page.getByRole("button", { name: "New Agent" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New agent" })).toBeVisible();
     // The section tabs scroll sideways instead of widening the page.
     await expect(page.getByTestId("subnav-memories")).toBeVisible();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);

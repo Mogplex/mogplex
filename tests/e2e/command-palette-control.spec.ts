@@ -45,7 +45,7 @@ test("command palette opens Control and restores a saved session from another da
     )
   );
   await page.goto(scopedPath("agents/roster"));
-  await page.getByRole("button", { name: "New Agent", exact: true }).waitFor();
+  await page.getByRole("button", { name: "New agent", exact: true }).waitFor();
   await page.keyboard.press("Meta+k");
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("combobox").fill("Command Center");
@@ -55,7 +55,7 @@ test("command palette opens Control and restores a saved session from another da
   await dialog.getByRole("combobox").press("Enter");
   await expect(page).toHaveURL(new RegExp(`${scopedPath("control")}$`));
   await page.goto(scopedPath("agents/roster"));
-  await page.getByRole("button", { name: "New Agent", exact: true }).waitFor();
+  await page.getByRole("button", { name: "New agent", exact: true }).waitFor();
   await page.keyboard.press("Meta+k");
   await dialog.getByRole("combobox").fill("September invoices");
   await expect(dialog.getByText("Sessions", { exact: true })).toBeVisible();
@@ -119,7 +119,7 @@ test("session search reports a failed list and retries without closing the palet
     )
   );
   await page.goto(scopedPath("agents/roster"));
-  await page.getByRole("button", { name: "New Agent", exact: true }).waitFor();
+  await page.getByRole("button", { name: "New agent", exact: true }).waitFor();
   await page.keyboard.press("Meta+k");
   const dialog = page.getByRole("dialog");
   await expect(
