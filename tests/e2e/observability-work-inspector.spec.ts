@@ -286,14 +286,17 @@ for (const viewport of [
         })
       ).toBeVisible();
       await page
-        .getByRole("tab", { name: "Needs attention", exact: true })
+        // "Attention" below 1024, where the tabs use short labels.
+        .getByRole("tab", { name: /^(Needs attention|Attention)/ })
         .click();
       await expect(
         page.getByText(
           "No workflow approval requests are waiting for your decision."
         )
       ).toBeVisible();
-      await page.getByRole("tab", { name: /Automation events/ }).click();
+      await page
+        .getByRole("tab", { name: /^(Automation events|Events)/ })
+        .click();
       await expect(
         page.getByText(/Counts are events, not failed runs/)
       ).toBeVisible();

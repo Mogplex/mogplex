@@ -1,7 +1,7 @@
 "use client"
 
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import { NavArrowRight } from "iconoir-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,7 +13,7 @@ import {
 } from "@/components/kit/data-table"
 import { EmptyState } from "@/components/kit/empty-state"
 import { StatusDot, type StatusTone } from "@/components/kit/status-dot"
-import type { JobsFilters } from "@/hooks/use-observability"
+import type { JobsFilters, RealtimeConnection } from "@/hooks/use-observability"
 import type { ObservabilityJob } from "@/lib/types"
 import { presentWork, workDuration } from "@/lib/observability/work-presentation"
 import { AutomationCostCell } from "@/components/observability/automation-presentation-cells"
@@ -35,9 +35,9 @@ const STATUS_TONE: Record<string, StatusTone> = {
 const COLUMNS_FULL = "14px minmax(0,1fr) 128px 104px 72px 64px 28px"
 const COLUMNS_BESIDE_INSPECTOR = "14px minmax(0,1fr) 104px 72px"
 
-export function RunsSection({ jobs, jobsLoading, jobsTotal, jobsPages, jobFilters, isCurrentPendingView, jobActionId, jobActionError, loadError, onRefresh, onUpdateJobFilter, onRunJobAction }: {
+export function RunsSection({ jobs, jobsLoading, jobsTotal, jobsPages, jobFilters, isCurrentPendingView, connection, phoneRange, jobActionId, jobActionError, loadError, onRefresh, onUpdateJobFilter, onRunJobAction }: {
   jobs: ObservabilityJob[]; jobsLoading: boolean; jobsTotal: number; jobsPages: number;
-  jobFilters: JobsFilters; isCurrentPendingView: boolean; jobActionId: string | null;
+  jobFilters: JobsFilters; isCurrentPendingView: boolean; connection: RealtimeConnection; phoneRange?: ReactNode; jobActionId: string | null;
   jobActionError: string | null; loadError?: unknown; onRefresh?: () => void;
   onUpdateJobFilter: (key: keyof JobsFilters, value: JobsFilters[keyof JobsFilters]) => void;
   onRunJobAction: (jobId: string, action: WorkAction) => Promise<void>;
@@ -60,7 +60,7 @@ export function RunsSection({ jobs, jobsLoading, jobsTotal, jobsPages, jobFilter
     router.push(`${pathname}?${next}`, { scroll: false })
   }
   return <section id="runs" tabIndex={-1} className="min-w-0 scroll-mt-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-    <RunsControls jobsLoading={jobsLoading} jobFilters={jobFilters} isCurrentPendingView={isCurrentPendingView} onUpdateJobFilter={onUpdateJobFilter} />
+    <RunsControls jobFilters={jobFilters} isCurrentPendingView={isCurrentPendingView} connection={connection} phoneRange={phoneRange} onUpdateJobFilter={onUpdateJobFilter} />
     {Boolean(loadError) && <div role="alert" className="app-panel mb-3 flex flex-wrap items-center gap-3 !py-3 text-sm"><p className="m-0">Runs could not be refreshed. Previously loaded results may be out of date.</p><Button variant="secondary" size="sm" onClick={onRefresh}>Try again</Button></div>}
     <div className={selected ? "grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]" : "min-w-0"}>
       <div className={selected ? "hidden min-w-0 xl:block" : "min-w-0"}>

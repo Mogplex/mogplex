@@ -1,0 +1,120 @@
+/* Observe: layout glue on top of the app kit (board screens observe-runs and
+   observe-usage). Components layer, so Tailwind utilities on a call site
+   still win. */
+@layer components {
+  /* Five tiles across, three from 1024 to 1279, two below with the last
+     spanning the row. */
+  .app-stat-tiles.observe-tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  @media (width <= 1279px) {
+    .app-stat-tiles.observe-tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (width <= 1023px) {
+    .app-stat-tiles.observe-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .app-stat-tiles.observe-tiles > :last-child {
+      grid-column: span 2;
+    }
+  }
+
+  /* The tab strip, the date range and the runs toolbar keep the kit's
+     28px on a phone, as the board draws them; the older observability rule
+     in dashboard.css raises them to 44px. Other selects keep 44px. */
+  .observability-work .observe-tabs [role="tab"],
+  .observability-work .observe-range .app-select > select,
+  .observability-work .observe-run-filters .app-select > select {
+    min-height: 0;
+  }
+
+  /* Date range: the select led by a calendar glyph. */
+  .observe-range {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .observe-range > svg {
+    position: absolute;
+    left: 9px;
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    color: var(--text-3);
+    pointer-events: none;
+  }
+
+  .observe-range .app-select > select {
+    padding-left: 29px;
+  }
+
+  /* Runs toolbar: filters, the phone "Filters" toggle, live state. */
+  .observe-run-filters {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  @media (width <= 1023px) {
+    .observe-run-filters {
+      flex-basis: 100%;
+      order: 1;
+    }
+  }
+
+  .observe-filters-toggle {
+    display: inline-flex;
+    height: var(--control-h);
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: var(--wash);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
+  .observe-filters-toggle > svg {
+    width: 14px;
+    height: 14px;
+    color: var(--text-3);
+  }
+
+  .observe-filters-toggle:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .observe-live {
+    margin-left: auto;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-xs);
+    color: var(--text-3);
+  }
+
+  /* Usage: one neutral line while gateway costs are still arriving. */
+  .observe-recon {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 0;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    color: var(--text-3);
+  }
+
+  .observe-recon > svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--text-3);
+  }
+}

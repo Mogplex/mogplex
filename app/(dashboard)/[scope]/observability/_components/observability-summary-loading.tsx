@@ -9,7 +9,7 @@ export function LoadingSummary() {
         <div className="h-3 w-32 animate-pulse rounded bg-[var(--wash)]" />
         <div className="h-3 w-56 animate-pulse rounded bg-[var(--wash)]" />
       </div>
-      <div className="app-stat-tiles lg:grid-cols-5">
+      <div className="app-stat-tiles observe-tiles">
         {Array.from({ length: 5 }, (_, index) => (
           <div key={index} className="app-stat-tile h-[66px] animate-pulse" />
         ))}

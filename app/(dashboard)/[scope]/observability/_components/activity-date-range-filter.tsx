@@ -1,5 +1,6 @@
 "use client"
 
+import { Calendar } from "iconoir-react"
 import { SelectField } from "@/components/kit/controls"
 import { Input } from "@/components/ui/input"
 import {
@@ -29,12 +30,15 @@ function fromLocalInputValue(value: string): string | undefined {
   return parsed.toISOString()
 }
 
+/** The page's date range: a 28px select led by a calendar glyph, with From/To fields for a custom range. */
 export function ActivityDateRangeFilter({
   selection,
   onChange,
+  testId = "observe-date-range",
 }: {
   selection: ActivityDateRangeSelection
   onChange: (next: ActivityDateRangeSelection) => void
+  testId?: string
 }) {
   const handlePresetChange = (preset: ActivityDateRangePreset) => {
     if (preset === "custom") {
@@ -58,7 +62,9 @@ export function ActivityDateRangeFilter({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2" data-testid="observe-date-range">
+    <div className="flex flex-wrap items-center gap-2" data-testid={testId}>
+      <span className="observe-range">
+      <Calendar aria-hidden="true" />
       <SelectField
         label="Date range"
         value={selection.preset}
@@ -72,6 +78,7 @@ export function ActivityDateRangeFilter({
           </option>
         ))}
       </SelectField>
+      </span>
 
       {selection.preset === "custom" && (
         <div className="flex flex-wrap items-center gap-2">

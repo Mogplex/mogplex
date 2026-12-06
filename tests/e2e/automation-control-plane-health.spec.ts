@@ -65,44 +65,37 @@ for (const failedRuns of [0, 12]) {
     await page.goto(scopedPath("observability"));
     await page.waitForLoadState("networkidle");
 
+    // The strip states counts, not a verdict: no health chip, no "Run
+    // history" call to action, neutral tiles whatever the failure count.
     const health = page.getByRole("region", { name: "Automation health" });
     await expect(
-      health.getByText(failedRuns > 0 ? "Issues recorded" : "Healthy", {
-        exact: true,
-      })
+      health.getByText("0 running · 0 pending · 7,626 tracked all time")
     ).toBeVisible();
-    await expect(
-      health.getByText("Needs attention", { exact: true })
-    ).toHaveCount(0);
-    await expect(
-      health.getByText("Action required", { exact: true })
-    ).toHaveCount(0);
-    await expect(
-      health.getByText("Run history", { exact: true })
-    ).toBeVisible();
-    await expect(
-      health.getByText(
-        "0 running runs · 0 pending runs · 7626 tracked all time"
-      )
-    ).toBeVisible();
+    for (const verdict of [
+      "Issues recorded",
+      "Healthy",
+      "Needs attention",
+      "Action required",
+      "Run history",
+    ]) {
+      await expect(health.getByText(verdict, { exact: true })).toHaveCount(0);
+    }
     await expect(
       page.getByText("Recent pressure", { exact: true })
     ).toHaveCount(0);
-    if (failedRuns > 0) {
-      await expect(health.getByText("12 runs remain failed")).toBeVisible();
-      await health.screenshot({
-        path: testInfo.outputPath("automation-health.png"),
-      });
-    } else {
-      await expect(page.getByText("No failed or delayed runs")).toBeVisible();
-      await expect(
-        page.getByText("Start failures", { exact: true })
-      ).toBeVisible();
-      await expect(page.getByText("2 failed start attempts")).toBeVisible();
-      await expect(
-        page.getByText("3 delayed start attempts retried automatically.")
-      ).toBeVisible();
-    }
+    await expect(
+      health.getByText(`${failedRuns > 0 ? 75 : 100}%`)
+    ).toBeVisible();
+    await expect(health.getByText("804 concluded")).toBeVisible();
+    await expect(
+      health.getByRole("button", { name: "Inspect 2 failed start attempts" })
+    ).toContainText("Failed starts");
+    await expect(
+      health.getByRole("button", { name: "Inspect 3 delayed start attempts" })
+    ).toContainText("Starts retried");
+    await health.screenshot({
+      path: testInfo.outputPath("automation-health.png"),
+    });
   });
 }
 
