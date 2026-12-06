@@ -12,26 +12,14 @@ import {
   parseAutomationsView,
 } from "@/lib/automations-route"
 
-const countFetcher = async (url: string): Promise<unknown> => {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`API error: ${response.status}`)
-  return response.json()
-}
-
-const CACHE_ONLY = {
-  revalidateOnMount: false,
-  revalidateIfStale: false,
-  revalidateOnFocus: false,
-  revalidateOnReconnect: false,
-} as const
-
 /**
- * How many items a section's list holds, under the key the section loads,
- * so the two share a cache. `load: false` only reads what the section has
- * already loaded and never starts the request itself.
+ * How many items a section's list holds, read from the cache under the key
+ * the section loads. With no fetcher SWR never starts a request, so a count
+ * appears once its section has loaded and the tab row costs nothing: both
+ * lists are heavy routes.
  */
-function useSectionCount(url: string, load: boolean): number | undefined {
-  const { data } = useSWR(url, countFetcher, load ? undefined : CACHE_ONLY)
+function useSectionCount(url: string): number | undefined {
+  const { data } = useSWR<unknown>(url, null)
   return Array.isArray(data) ? data.length : undefined
 }
 
@@ -44,9 +32,8 @@ const VIEW_LABELS: Record<AutomationsView, string> = {
 /**
  * Automations sections behind one URL-synced tab row (`?view=`). The page
  * head and its tab row stay mounted across every section so keyboard focus
- * survives a switch; only the selected section's content mounts. The tab
- * counts share the sections' cache: Triggers loads its light list for its
- * count, and Flows shows its count once the flows list has loaded.
+ * survives a switch; only the selected section's content mounts. A tab's
+ * count shows once its section has loaded its list.
  */
 export function AutomationsViews() {
   const router = useRouter()
@@ -57,9 +44,8 @@ export function AutomationsViews() {
   const [shownView, setShownView] = useOptimistic(view)
   const [, startTransition] = useTransition()
   const counts: Partial<Record<AutomationsView, number>> = {
-    // The flows list is the heavy one; it waits for the Flows tab.
-    flows: useSectionCount("/api/flows", false),
-    triggers: useSectionCount("/api/triggers", true),
+    flows: useSectionCount("/api/flows"),
+    triggers: useSectionCount("/api/triggers"),
   }
 
   // Keep the rest of the query (`?installation=`) across sections.

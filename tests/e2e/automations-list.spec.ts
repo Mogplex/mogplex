@@ -388,14 +388,35 @@ test.describe("Automations list", () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
-    await page.route("**/api/triggers", (route) =>
-      fulfillJson(route, [{ id: "t1" }, { id: "t2" }, { id: "t3" }])
-    );
+    let triggerRequests = 0;
+    await page.route("**/api/triggers", (route) => {
+      triggerRequests += 1;
+      return fulfillJson(
+        route,
+        ["t1", "t2", "t3"].map((id) => ({
+          id,
+          installation_id: 101,
+          event: "push",
+          enabled: true,
+          is_default: false,
+          agents: null,
+          last_run_status: null,
+          last_run_started_at: null,
+        }))
+      );
+    });
     await page.goto("/alex/automations");
     await expect(page.getByRole("tab", { name: "Flows" })).toHaveText("Flows4");
+    // The tab row never loads a list itself: Triggers counts once its tab has.
+    await expect(page.getByRole("tab", { name: "Triggers" })).toHaveText(
+      "Triggers"
+    );
+    expect(triggerRequests).toBe(0);
+    await page.getByRole("tab", { name: "Triggers" }).click();
     await expect(page.getByRole("tab", { name: "Triggers" })).toHaveText(
       "Triggers3"
     );
+    await expect(page.getByRole("tab", { name: "Flows" })).toHaveText("Flows4");
     await expect(page.getByRole("tab", { name: "Assignments" })).toHaveText(
       "Assignments"
     );

@@ -366,6 +366,13 @@ describe("automationRowIcon", () => {
     expect(automationRowIcon(live)).toBe("queued");
   });
 
+  it("should keep a failure older than the attention window in Live with a fail glyph", () => {
+    const eightDaysAgo = new Date(Date.now() - 8 * 86_400_000).toISOString();
+    const stale = { ...failing, last_run_started_at: eightDaysAgo };
+    expect(automationNeedsAttention(stale)).toBe(false);
+    expect(automationRowIcon(stale)).toBe("fail");
+  });
+
   it("should show paused and draft otherwise", () => {
     expect(automationRowIcon(paused)).toBe("paused");
     expect(automationRowIcon(draft)).toBe("draft");

@@ -112,6 +112,8 @@ export function automationRowIcon(
   }
   const lifecycle = automationLifecycle(flow);
   if (lifecycle !== "live") return lifecycle;
+  // Deliberate: a failure older than the attention window keeps the row in
+  // Live, but its glyph still reports that the latest run failed.
   switch (flow.last_run_status) {
     case "success":
       return "done";
