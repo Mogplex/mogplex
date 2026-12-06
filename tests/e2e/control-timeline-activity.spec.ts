@@ -144,6 +144,18 @@ test("finished tool work renders as one collapsed activity line that expands int
   await expect(command).toBeHidden();
   await expect(pinned.getByTestId("command-block")).toBeVisible();
 
+  // The run's changed files sit inline in the timeline with Review.
+  const changes = conversation.getByRole("region", { name: "Changed files" });
+  await expect(changes).toContainText("1 file changed");
+  await expect(changes.getByRole("listitem")).toHaveCount(1);
+  await expect(changes.getByRole("listitem")).toContainText("app/page.tsx");
+  await expect(changes.getByRole("listitem")).toContainText("+1 −1");
+  await expect(changes.getByLabel("Modified")).toHaveText("M");
+  await changes.getByRole("button", { name: "Review", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Open changes", exact: true })
+  ).toHaveAttribute("aria-pressed", "true");
+
   const report = conversation.getByTestId("assistant-report");
   const showFull = report.getByRole("button", { name: "Show full report" });
   await expect(showFull).toHaveAttribute("aria-expanded", "false");
