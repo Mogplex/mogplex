@@ -21,7 +21,7 @@ import { timeAgo } from "@/lib/observability/formatters"
 import { cn } from "@/lib/utils"
 import { PaginationControls } from "./pagination-controls"
 import { RunsControls } from "./runs-controls"
-import { RunInspector } from "./run-inspector"
+import { RunInspector, type RunActionReceipt } from "./run-inspector"
 import type { WorkAction } from "./work-actions"
 
 const STATUS_TONE: Record<string, StatusTone> = {
@@ -34,10 +34,10 @@ const STATUS_TONE: Record<string, StatusTone> = {
 /** Dot, work, repository, state, started, cost, inspect. The docked inspector leaves every column in place. */
 const COLUMNS = "14px minmax(0,1fr) 128px 104px 72px 64px 28px"
 
-export function RunsSection({ jobs, jobsLoading, jobsTotal, jobsPages, jobFilters, isCurrentPendingView, connection, phoneRange, jobActionId, jobActionError, loadError, onRefresh, onUpdateJobFilter, onRunJobAction }: {
+export function RunsSection({ jobs, jobsLoading, jobsTotal, jobsPages, jobFilters, isCurrentPendingView, connection, phoneRange, jobActionId, jobActionError, jobActionReceipt, loadError, onRefresh, onUpdateJobFilter, onRunJobAction }: {
   jobs: ObservabilityJob[]; jobsLoading: boolean; jobsTotal: number; jobsPages: number;
   jobFilters: JobsFilters; isCurrentPendingView: boolean; connection: RealtimeConnection; phoneRange?: ReactNode; jobActionId: string | null;
-  jobActionError: string | null; loadError?: unknown; onRefresh?: () => void;
+  jobActionError: string | null; jobActionReceipt?: RunActionReceipt | null; loadError?: unknown; onRefresh?: () => void;
   onUpdateJobFilter: (key: keyof JobsFilters, value: JobsFilters[keyof JobsFilters]) => void;
   onRunJobAction: (jobId: string, action: WorkAction) => Promise<void>;
 }) {
@@ -100,7 +100,7 @@ export function RunsSection({ jobs, jobsLoading, jobsTotal, jobsPages, jobFilter
         </DataTable>
         <PaginationControls page={jobFilters.page} totalPages={jobsPages} total={jobsTotal} limit={jobFilters.limit} onChange={(page) => onUpdateJobFilter("page", page)} />
       </div>
-      {selected && <RunInspector key={`${source}:${selected}`} id={selected} source={source} busy={jobActionId !== null} error={jobActionError} onAction={onRunJobAction} onClose={() => select()} />}
+      {selected && <RunInspector key={`${source}:${selected}`} id={selected} source={source} busy={jobActionId !== null} error={jobActionError} receipt={jobActionReceipt} onAction={onRunJobAction} onClose={() => select()} />}
     </div>
   </section>
 }

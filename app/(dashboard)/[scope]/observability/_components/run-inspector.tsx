@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import Link from "next/link"
 import { createPortal } from "react-dom"
 import { useParams } from "next/navigation"
 import { ArrowLeft, OpenNewWindow, Xmark } from "iconoir-react"
@@ -26,8 +27,22 @@ const TAB_CLASS = "app-tab data-[state=active]:bg-[var(--wash)]"
  * panel itself takes focus when a run opens, and Escape inside it (or
  * anywhere, on a phone) closes it.
  */
-export function RunInspector({ id, source, busy, error: actionError, onAction, onClose }: {
-  id: string; source: string; busy: boolean; error: string | null;
+export type RunActionReceipt = { message: string; runId?: string }
+
+const COVERS_PANE = "(width < 1400px)"
+const subscribeCoversPane = (onChange: () => void) => {
+  const query = window.matchMedia(COVERS_PANE)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+
+/** Below 1400 the sheet covers the pane (below 1024, the screen), so it acts as a modal there. */
+function useCoversPane() {
+  return useSyncExternalStore(subscribeCoversPane, () => window.matchMedia(COVERS_PANE).matches, () => false)
+}
+
+export function RunInspector({ id, source, busy, error: actionError, receipt, onAction, onClose }: {
+  id: string; source: string; busy: boolean; error: string | null; receipt?: RunActionReceipt | null;
   onAction: (id: string, action: WorkAction) => Promise<void>; onClose: () => void;
 }) {
   const { scope } = useParams<{ scope: string }>()
@@ -36,23 +51,28 @@ export function RunInspector({ id, source, busy, error: actionError, onAction, o
   const [host, setHost] = useState<HTMLElement | null>(null)
   useEffect(() => setHost(document.body), [])
   const fullScreen = useIsCompactShell()
+  const coversPane = useCoversPane()
   useEffect(() => { panel.current?.focus({ preventScroll: true }) }, [id, host])
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return
-      // The desktop dock is not modal: Escape in the page behind it is the page's.
+      // The dock from 1400 is not modal: Escape in the page beside it is the page's.
       const target = event.target
       const fromPage = target instanceof Node && target !== document.body && !panel.current?.contains(target)
-      if (fromPage && !fullScreen) return
+      if (fromPage && !coversPane) return
       onClose()
     }
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)
-  }, [onClose, fullScreen])
+  }, [onClose, coversPane])
   useEffect(() => {
-    if (!fullScreen || !host) return
-    return makeBackgroundInert(host, panel.current)
-  }, [fullScreen, host])
+    if (!coversPane || !host) return
+    // A phone sheet covers everything; from 1024 it covers the page but leaves the sidebar usable.
+    const covered = fullScreen
+      ? Array.from(host.children).filter((child) => child !== panel.current)
+      : Array.from(document.querySelectorAll(".observability-work"))
+    return makeInert(covered)
+  }, [coversPane, fullScreen, host])
   const run = error ? undefined : data?.run
   const work = run ? presentWork(run, scope) : null
   const report = run ? recordedAgentReport(run.ai_calls) : null
@@ -80,6 +100,12 @@ export function RunInspector({ id, source, busy, error: actionError, onAction, o
           </div>
           <WorkActions job={run} scope={scope} busy={busy || Boolean(error) || isValidating} onAction={async (runId, action) => { await onAction(runId, action); await refresh() }} />
           {actionError && <p role="alert" className="m-0 text-sm text-destructive">{actionError}</p>}
+          {receipt && (
+            <div role="status" data-testid="observe-run-receipt" className="flex flex-wrap items-center gap-3 rounded-lg bg-[var(--wash)] px-3 py-2 text-sm">
+              <p className="m-0 flex-1">{receipt.message}</p>
+              {receipt.runId && <Button asChild variant="secondary" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(receipt.runId)}`}>Inspect retry run</Link></Button>}
+            </div>
+          )}
           <RunProperties run={run} branch={work.branch} receivedAt={data.receivedAt} />
           <Tabs defaultValue="summary" className="gap-0">
             <TabsList className="app-subnav h-auto w-auto !pb-0"><TabsTrigger value="summary" className={TAB_CLASS}>Summary</TabsTrigger><TabsTrigger value="timeline" className={TAB_CLASS}>Timeline</TabsTrigger><TabsTrigger value="usage" className={TAB_CLASS}>AI usage</TabsTrigger><TabsTrigger value="diagnostics" className={TAB_CLASS}>Diagnostics</TabsTrigger></TabsList>
@@ -104,9 +130,9 @@ export function RunInspector({ id, source, busy, error: actionError, onAction, o
   )
 }
 
-/** Marks every other child of `host` inert while the full-screen panel covers them; returns the undo. */
-function makeBackgroundInert(host: HTMLElement, panel: HTMLElement | null) {
-  const covered = Array.from(host.children).filter((child) => child !== panel && !child.hasAttribute("inert"))
-  for (const child of covered) child.setAttribute("inert", "")
-  return () => { for (const child of covered) child.removeAttribute("inert") }
+/** Marks the elements the sheet covers inert (skipping ones already inert); returns the undo. */
+function makeInert(elements: Element[]) {
+  const covered = elements.filter((element) => !element.hasAttribute("inert"))
+  for (const element of covered) element.setAttribute("inert", "")
+  return () => { for (const element of covered) element.removeAttribute("inert") }
 }

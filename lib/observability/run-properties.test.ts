@@ -29,6 +29,7 @@ describe("run inspector properties", () => {
   it("should name known harnesses and pass others through", () => {
     expect(runHarnessLabel({ harness: "codex" })).toBe("Codex");
     expect(runHarnessLabel({ harness: "claude-code" })).toBe("Claude Code");
+    expect(runHarnessLabel({ harness: "constructor" })).toBe("constructor");
     expect(runHarnessLabel({ harness: "opencode" })).toBe("opencode");
     expect(runHarnessLabel({})).toBeNull();
     expect(runHarnessLabel(null)).toBeNull();

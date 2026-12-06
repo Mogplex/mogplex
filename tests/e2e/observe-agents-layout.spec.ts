@@ -170,6 +170,16 @@ test.describe("Observe on the kit", () => {
     });
     await expect(row).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(1100);
+    // Covering the page, the sheet takes it out of the tab order (the sidebar
+    // stays usable), and Escape from anywhere closes it.
+    const work = page.locator(".observability-work");
+    await expect(work).toHaveAttribute("inert", "");
+    const nav = page.getByTestId("app-nav-observe");
+    await expect(nav).not.toHaveAttribute("inert", "");
+    await nav.focus();
+    await page.keyboard.press("Escape");
+    await expect(inspector).toHaveCount(0);
+    await expect(work).not.toHaveAttribute("inert", "");
   });
 
   test("phone: tiles go two-up, rows become cards, the inspector takes the screen", async ({

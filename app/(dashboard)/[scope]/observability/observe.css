@@ -144,6 +144,7 @@
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
     letter-spacing: -0.01em;
+    font-feature-settings: "cv01", "ss03";
     outline: none;
   }
 

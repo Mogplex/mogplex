@@ -369,6 +369,10 @@ test("failed run confirms new-attempt consequences and never invents recovery", 
     inspector.getByRole("group", { name: "Retry as new run" })
   ).toHaveCount(0);
   expect(attempts).toBe(1);
+  // The sheet carries the receipt, so it is never hidden behind the sheet.
+  await expect(inspector.getByTestId("observe-run-receipt")).toContainText(
+    "Request accepted"
+  );
 });
 
 test("inaccessible run has a recoverable error without unrelated details", async ({

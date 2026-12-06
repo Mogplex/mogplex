@@ -41,5 +41,9 @@ export function runHarnessLabel(
 ) {
   const harness = metadata?.harness;
   if (typeof harness !== "string" || !harness.trim()) return null;
-  return HARNESS_LABELS[harness.trim().toLowerCase()] ?? harness.trim();
+  // Own keys only: a stored "constructor" must not resolve through the prototype.
+  const key = harness.trim().toLowerCase();
+  return Object.hasOwn(HARNESS_LABELS, key)
+    ? HARNESS_LABELS[key]
+    : harness.trim();
 }
