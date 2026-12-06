@@ -384,6 +384,16 @@ test("failed run confirms new-attempt consequences and never invents recovery", 
   await expect(
     receipt.getByRole("link", { name: "Inspect retry run" })
   ).toHaveCount(0);
+  // With the sheet closed the page carries the receipt, once.
+  await inspector.getByRole("button", { name: "Close" }).click();
+  await expect(inspector).toHaveCount(0);
+  const banner = page
+    .getByRole("status")
+    .filter({ hasText: "Request accepted" });
+  await expect(banner).toHaveCount(1);
+  await expect(
+    banner.getByRole("link", { name: "Inspect retry run" })
+  ).toBeVisible();
 });
 
 test("inaccessible run has a recoverable error without unrelated details", async ({
