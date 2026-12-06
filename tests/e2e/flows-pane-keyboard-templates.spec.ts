@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { selectAppOption } from "./helpers/app-select";
 import {
   stubFlowsPage,
   fulfillJson,
@@ -23,6 +22,49 @@ test("new automation picker creates a selected starter template", async ({
   await expect(picker).toBeVisible();
   await expect(picker).toContainText("Nothing runs until you publish it.");
   await expect(picker.getByRole("button")).toHaveCount(5);
+  // The picker names the starters as the list's template row does, in the
+  // same order, with sentence-case labels.
+  const starterIds = [
+    "pr-review",
+    "dependabot-autopilot",
+    "issue-triage",
+    "blank",
+  ];
+  const rowNames: string[] = [];
+  const pickerNames: string[] = [];
+  for (const id of starterIds) {
+    rowNames.push(
+      (
+        await page
+          .getByTestId(`automations-template-${id}`)
+          .locator("span")
+          .nth(0)
+          .textContent()
+      )?.trim() ?? ""
+    );
+    pickerNames.push(
+      (
+        await picker
+          .getByTestId(`flow-template-${id}`)
+          .locator("span span span")
+          .first()
+          .textContent()
+      )?.trim() ?? ""
+    );
+  }
+  expect(pickerNames).toEqual([
+    "PR review",
+    "Dependabot triage",
+    "Issue triage",
+    "Blank canvas",
+  ]);
+  expect(rowNames).toEqual(pickerNames);
+  await expect
+    .soft(picker.getByText("Starters", { exact: true }))
+    .toBeVisible();
+  await expect
+    .soft(picker.getByText(/QUICK START|BUILT-IN STARTERS/))
+    .toHaveCount(0);
 
   await page.getByTestId("flow-template-dependabot-autopilot").click();
 
@@ -32,7 +74,7 @@ test("new automation picker creates a selected starter template", async ({
   expect(createPayloads[0]?.installation_id).toBe(101);
   await expect(picker).toBeHidden();
   await expect(
-    page.getByText("Started from Dependabot autopilot.", { exact: true })
+    page.getByText("Started from Dependabot triage.", { exact: true })
   ).toBeVisible();
 });
 
@@ -78,10 +120,10 @@ test("personal templates bind a target repository and can be saved from the edit
   await expect(personalTemplate).toBeDisabled();
   await expect(personalTemplate).toContainText("Reconnect webhook");
 
-  await selectAppOption(
-    page.getByRole("combobox", { name: "New workflow repository" }),
-    "webrenew/blackbox"
-  );
+  // A native 28px select, labelled by its visible label.
+  await page
+    .getByRole("combobox", { name: "Target repository" })
+    .selectOption("webrenew/blackbox");
   await expect(personalTemplate).toBeEnabled();
   await personalTemplate.click();
 

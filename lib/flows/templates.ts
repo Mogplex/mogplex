@@ -22,30 +22,35 @@ export type FlowStarterTemplate = {
   trigger: string;
 };
 
+/**
+ * The starters, in the order every picker shows them: a working graph first,
+ * Blank canvas last. The list's template row and the New automation picker
+ * both read this, so the names match everywhere; a new draft takes the name.
+ */
 export const FLOW_STARTER_TEMPLATES: readonly FlowStarterTemplate[] = [
   {
-    id: "blank",
-    name: "Blank workflow",
-    description: "A simple trigger, agent, and completion path.",
-    trigger: "@mention",
-  },
-  {
     id: "pr-review",
-    name: "Pull request review",
-    description: "Review every newly opened pull request.",
+    name: "PR review",
+    description: "Review every new pull request and post the findings.",
     trigger: "PR opened",
   },
   {
     id: "dependabot-autopilot",
-    name: "Dependabot autopilot",
-    description: "Remediate newly created Dependabot vulnerability alerts.",
-    trigger: "Dependabot alert created",
+    name: "Dependabot triage",
+    description: "Pick up new Dependabot alerts and work out the fix.",
+    trigger: "Dependabot alert",
   },
   {
     id: "issue-triage",
     name: "Issue triage",
-    description: "Analyze each new issue and recommend next steps.",
+    description: "Read each new issue and recommend the next step.",
     trigger: "Issue opened",
+  },
+  {
+    id: "blank",
+    name: "Blank canvas",
+    description: "A trigger and one agent to build on.",
+    trigger: "@mention",
   },
 ] as const;
 

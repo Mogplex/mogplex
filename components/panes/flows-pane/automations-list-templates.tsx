@@ -3,25 +3,7 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import { SectionLabel } from "@/components/kit/controls"
-import type { FlowStarterTemplateId } from "@/lib/flows/templates"
-
-/**
- * The starters the list offers in one click, in the order a new user most
- * likely wants them. Blank stays last so a working graph is the default.
- */
-const LIST_TEMPLATES: ReadonlyArray<{
-  id: Exclude<FlowStarterTemplateId, "blank">
-  title: string
-  description: string
-}> = [
-  { id: "pr-review", title: "PR review", description: "Review every new pull request and post the findings." },
-  {
-    id: "dependabot-autopilot",
-    title: "Dependabot triage",
-    description: "Pick up new Dependabot alerts and work out the fix.",
-  },
-  { id: "issue-triage", title: "Issue triage", description: "Read each new issue and recommend the next step." },
-]
+import { FLOW_STARTER_TEMPLATES, type FlowStarterTemplateId } from "@/lib/flows/templates"
 
 /** Trigger, agent, finish: the shape every starter begins with. */
 function MiniGraph({ nodes = 3 }: { nodes?: 2 | 3 }) {
@@ -72,38 +54,29 @@ export function AutomationsTemplateRow({
         data-testid="automations-templates"
         className="grid grid-cols-2 gap-2 lg:grid-cols-4"
       >
-        {LIST_TEMPLATES.map((template) => (
-          <button
-            key={template.id}
-            type="button"
-            data-testid={`automations-template-${template.id}`}
-            disabled={disabled || creatingTemplateId !== null}
-            onClick={() => onCreate(template.id)}
-            className={CARD_CLASS}
-          >
-            <MiniGraph />
-            <span className="font-medium text-[var(--text-1)]">{template.title}</span>
-            <span className="text-xs text-[var(--text-3)]">
-              {creatingTemplateId === template.id ? "Creating draft…" : template.description}
-            </span>
-          </button>
-        ))}
-        <button
-          type="button"
-          data-testid="automations-template-blank"
-          disabled={disabled || creatingTemplateId !== null}
-          onClick={() => onCreate("blank")}
-          className={cn(
-            CARD_CLASS,
-            "bg-transparent shadow-none outline-1 outline-dashed -outline-offset-1 outline-[var(--line)] focus-visible:outline-solid"
-          )}
-        >
-          <MiniGraph nodes={2} />
-          <span className="font-medium text-[var(--text-1)]">Blank canvas</span>
-          <span className="text-xs text-[var(--text-3)]">
-            {creatingTemplateId === "blank" ? "Creating draft…" : "A trigger and one agent to build on."}
-          </span>
-        </button>
+        {FLOW_STARTER_TEMPLATES.map((template) => {
+          const blank = template.id === "blank"
+          return (
+            <button
+              key={template.id}
+              type="button"
+              data-testid={`automations-template-${template.id}`}
+              disabled={disabled || creatingTemplateId !== null}
+              onClick={() => onCreate(template.id)}
+              className={cn(
+                CARD_CLASS,
+                blank &&
+                  "bg-transparent shadow-none outline-1 outline-dashed -outline-offset-1 outline-[var(--line)] focus-visible:outline-solid"
+              )}
+            >
+              <MiniGraph nodes={blank ? 2 : 3} />
+              <span className="font-medium text-[var(--text-1)]">{template.name}</span>
+              <span className="text-xs text-[var(--text-3)]">
+                {creatingTemplateId === template.id ? "Creating draft…" : template.description}
+              </span>
+            </button>
+          )
+        })}
       </div>
     </section>
   )

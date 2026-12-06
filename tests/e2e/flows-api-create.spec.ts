@@ -111,9 +111,9 @@ test("POST /api/flows creates a validated workflow starter template", async ({
   const agentNode = payload.draft_graph.nodes.find(
     (node: { type: string }) => node.type === "agent"
   );
-  expect(payload.name).toBe("Dependabot autopilot");
+  expect(payload.name).toBe("Dependabot triage");
   expect(payload.description).toBe(
-    "Remediate newly created Dependabot vulnerability alerts."
+    "Pick up new Dependabot alerts and work out the fix."
   );
   expect(startNode.data.event).toBe("dependabot_alert");
   expect(startNode.data.dependabotAlertActions).toEqual(["created"]);

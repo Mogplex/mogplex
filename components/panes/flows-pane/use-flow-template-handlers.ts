@@ -122,7 +122,7 @@ export function useFlowTemplateHandlers(
             : "Connection-specific settings were removed and will be requested when reused."
           : savingToTeam
             ? "This workflow is now available to your active team."
-            : "This workflow can now be reused from Quick start.",
+            : "This workflow can now be reused from New automation.",
       });
     } catch (error) {
       toast({
