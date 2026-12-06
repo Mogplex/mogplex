@@ -215,7 +215,7 @@ export function SkillsSection({ compact }: Props) {
             {installedLabel}
           </button>
         </div>
-        {tab === "browse" && <BrowseTab compact search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} />}
+        {tab === "browse" && <BrowseTab compact search={search} setSearch={setSearch} fetchRegistry={fetchRegistry} loading={loading} registry={registry} registryError={registryError} setRegistryError={setRegistryError} installingRegistryId={installingRegistryId} installFromRegistry={installFromRegistry} installedNames={installedNames} />}
         {tab === "vercel" && <VercelTab compact search={search} setSearch={setSearch} fetchVercelDocs={fetchVercelDocs} loading={loading} vercelDocs={vercelDocs} vercelPreview={vercelPreview} vercelMarkdown={vercelMarkdown} previewVercelDoc={previewVercelDoc} installingVercelPath={installingVercelPath} installVercelDoc={installVercelDoc} />}
         {tab === "installed" && <InstalledTab compact search={search} setSearch={setSearch} setCreating={setCreating} skills={skills} loading={skillsLoading} setEditing={setEditing} deleteSkill={deleteSkill} />}
       </div>

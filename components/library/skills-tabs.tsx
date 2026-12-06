@@ -65,9 +65,13 @@ export function BrowseTab({
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-[11px] text-muted-foreground">{formatInstalls(rs.installs)}</span>
-                  <button onClick={() => installFromRegistry(rs)} disabled={installingRegistryId === rs.id} className="text-[11px] px-2 py-1 bg-primary text-primary-foreground rounded hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60">
-                    {installingRegistryId === rs.id ? "Adding..." : "Add"}
-                  </button>
+                  {isRegistrySkillInstalled(installedNames, rs) ? (
+                    <span className="text-[11px] text-muted-foreground">Installed</span>
+                  ) : (
+                    <button onClick={() => installFromRegistry(rs)} disabled={installingRegistryId === rs.id} className="text-[11px] px-2 py-1 bg-primary text-primary-foreground rounded hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60">
+                      {installingRegistryId === rs.id ? "Adding..." : "Add"}
+                    </button>
+                  )}
                 </div>
               </div>
               {rs.description && <div className="text-[11px] text-muted-foreground mt-1 line-clamp-2">{rs.description}</div>}
