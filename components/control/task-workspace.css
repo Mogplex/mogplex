@@ -25,8 +25,8 @@
 .task-changes > div:first-child > span.ml-auto > button { height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; }
 .task-changes > div:first-child > span.ml-auto > button:last-child { margin-left: auto; }
 .task-changes [data-testid="changed-files-commit"] { background: var(--raised); color: var(--text-1); }
-.task-changes [data-testid^="changed-file-"] { min-height: 36px; padding: 0 12px; font-size: 12px; }
-.task-changes [data-testid^="changed-file-"][data-selected] { background: var(--wash); }
+.task-changes .changed-file-row { min-height: 36px; padding: 0 12px; font-size: 12px; }
+.task-changes .changed-file-row[data-selected] { background: var(--wash); }
 /* Below 1024 the shell is in its phone layout: an open tool or drawer takes
    the whole column and the conversation steps aside. Unlayered on purpose so
    these beat the utilities on the panes. */

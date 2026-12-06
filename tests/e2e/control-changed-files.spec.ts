@@ -81,12 +81,14 @@ test("control shows the sandbox working tree with diff, revert, and commit", asy
     ],
   };
   const posts: Array<Record<string, unknown>> = [];
+  const diffReads: string[] = [];
   await page.route(
     /\/api\/sandbox\/rec-live\/changes(?:\?.*)?$/,
     async (route) => {
       const request = route.request();
       const url = new URL(request.url());
       if (request.method() === "GET" && url.searchParams.has("path")) {
+        diffReads.push(url.searchParams.get("path") ?? "");
         await route.fulfill({
           json: {
             path: url.searchParams.get("path"),
@@ -159,23 +161,36 @@ test("control shows the sandbox working tree with diff, revert, and commit", asy
   // The panel opens on the first file's diff, its row marked as shown;
   // picking another file shows that one instead.
   const tools = page.getByRole("complementary", { name: "Task tools" });
-  const firstPath = await bar
-    .locator('[data-testid^="changed-file-"] button[aria-current="true"]')
-    .textContent();
-  expect(["src/app.ts", "docs/new.md"]).toContain(firstPath);
-  await page
-    .getByTestId("changed-file-src/app.ts")
-    .getByText("src/app.ts")
-    .click();
+  const rowButton = (path: string) =>
+    page
+      .getByTestId(`changed-file-${path}`)
+      .getByRole("button", { name: path });
   await expect(
     tools.getByRole("region", { name: "Diff for src/app.ts" })
   ).toContainText("const fresh = 2;");
+  await expect(rowButton("src/app.ts")).toHaveAttribute("aria-current", "true");
+  await rowButton("docs/new.md").click();
   await expect(
-    page.getByTestId("changed-file-src/app.ts").getByRole("button", {
-      name: "src/app.ts",
-    })
-  ).toHaveAttribute("aria-current", "true");
+    tools.getByRole("region", { name: "Diff for docs/new.md" })
+  ).toBeVisible();
+  await expect(rowButton("docs/new.md")).toHaveAttribute(
+    "aria-current",
+    "true"
+  );
 
+  // Each read of the changes reloads the shown diff, so it never lags the
+  // totals beside it.
+  const readsBefore = diffReads.filter((path) => path === "docs/new.md").length;
+  await bar.getByRole("button", { name: "Refresh changes" }).click();
+  await expect
+    .poll(() => diffReads.filter((path) => path === "docs/new.md").length)
+    .toBeGreaterThan(readsBefore);
+  await expect(rowButton("docs/new.md")).toHaveAttribute(
+    "aria-current",
+    "true"
+  );
+
+  // Reverting the shown file moves the panel to the first remaining one.
   await page
     .getByTestId("changed-file-docs/new.md")
     .getByTestId("changed-file-revert")
@@ -186,6 +201,10 @@ test("control shows the sandbox working tree with diff, revert, and commit", asy
     .click();
   await expect(bar).toContainText("1 file changed");
   expect(posts[0]).toEqual({ action: "revert", paths: ["docs/new.md"] });
+  await expect(
+    tools.getByRole("region", { name: "Diff for src/app.ts" })
+  ).toBeVisible();
+  await expect(rowButton("src/app.ts")).toHaveAttribute("aria-current", "true");
 
   await page.getByTestId("changed-files-commit").click();
   await expect(page.getByTestId("changed-files-commit-message")).toHaveValue(

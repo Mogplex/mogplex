@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PatchViewer } from "@/components/diffs/patch-viewer";
 import type {
@@ -50,7 +50,7 @@ function FileRow({
     <div
       data-testid={`changed-file-${file.path}`}
       data-selected={selected || undefined}
-      className="flex items-center gap-2 px-2 py-1 text-[11px] hover:bg-muted/40"
+      className="changed-file-row flex items-center gap-2 px-2 py-1 text-[11px] hover:bg-muted/40"
     >
       <span
         className="w-3 shrink-0 font-mono text-muted-foreground"
@@ -194,24 +194,39 @@ function SandboxChangedFilesBar({
   const [diff, setDiff] = useState<{ path: string; patch: string } | null>(null);
   const [delivery, setDelivery] = useState<SandboxCommitResult | null>(null);
 
+  // The latest pick wins: an older response (an auto-open overtaken by a
+  // click, or the other way round) is dropped. `wanted` is the file the
+  // panel should show, so a dropped or stale load is re-issued on the next
+  // read of the changes.
+  const ticket = useRef(0);
+  const wanted = useRef<string | null>(null);
   const showDiff = useCallback(
     async (path: string) => {
+      const mine = ++ticket.current;
+      wanted.current = path;
       const patch = await loadDiff(path);
-      if (patch !== null) setDiff({ path, patch });
+      if (mine !== ticket.current || patch === null) return;
+      setDiff({ path, patch });
     },
     [loadDiff]
   );
 
   // The panel shows a diff, as the board does: the first file's until the
-  // operator picks another, and a new pick once the shown file is gone.
-  const firstPath = changes?.files[0]?.path ?? null;
-  const shownPath = diff?.path ?? null;
-  const shownStillChanged = shownPath !== null && (changes?.files.some((file) => file.path === shownPath) ?? false);
+  // operator picks another, and the first again once the shown one is gone.
+  // Each read of the changes (a turn ending, a refresh, a revert) reloads
+  // it, so the diff never lags the totals beside it.
   useEffect(() => {
-    if (presentation !== "panel" || shownStillChanged) return;
-    if (firstPath) void showDiff(firstPath);
-    else if (shownPath) setDiff(null);
-  }, [presentation, firstPath, shownPath, shownStillChanged, showDiff]);
+    if (presentation !== "panel" || !changedFiles) return;
+    const keep = changedFiles.some((file) => file.path === wanted.current);
+    const path = keep ? wanted.current : (changedFiles[0]?.path ?? null);
+    if (path) {
+      void showDiff(path);
+      return;
+    }
+    ticket.current += 1;
+    wanted.current = null;
+    setDiff(null);
+  }, [presentation, changedFiles, showDiff]);
 
   const handleCommit = useCallback(
     async (message: string, openPullRequest: boolean) => {
