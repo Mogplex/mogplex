@@ -372,28 +372,6 @@
     gap: 8px;
   }
 
-  .control-phone-bar {
-    display: none;
-    flex: none;
-    align-items: center;
-    gap: 4px;
-    height: 44px;
-    padding: 0 8px 0 4px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .control-phone-title {
-    min-width: 0;
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding-left: 4px;
-    font-size: var(--text-base);
-    font-weight: 500;
-    color: var(--text-1);
-  }
-
   /* ───────────── new session ───────────── */
   .control-new {
     display: flex;
@@ -1209,10 +1187,6 @@
 
     .control-head {
       display: none;
-    }
-
-    .control-phone-bar {
-      display: flex;
     }
 
     /* The 56px phone chrome names the session and carries New; the head

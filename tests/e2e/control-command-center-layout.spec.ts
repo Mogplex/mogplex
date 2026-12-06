@@ -19,7 +19,9 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
   // No drag handle on the rail any more: the width comes from the breakpoint.
   await expect(rail.getByRole("separator")).toHaveCount(0);
 
-  await expect(rail.getByRole("button", { name: "Search" })).toBeVisible();
+  await expect(
+    rail.getByRole("button", { name: "Search sessions" })
+  ).toBeVisible();
   // The sheet trigger belongs to the phone bar only.
   await expect(
     page.getByRole("button", { name: "Open sessions", exact: true })

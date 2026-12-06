@@ -1,16 +1,5 @@
 "use client";
 
-import type { ComponentType, SVGProps } from "react";
-import {
-  ChatBubbleQuestion,
-  CheckCircle,
-  Clock,
-  Eye,
-  GitMerge,
-  GitPullRequest,
-  SystemRestart,
-  XmarkCircle,
-} from "iconoir-react";
 import {
   UNLINKED_GROUP_NAME,
   UNLINKED_SESSION_DESCRIPTION,
@@ -19,57 +8,19 @@ import {
   sessionDisplayTitle,
   sessionMetaParts,
   type SessionStatePresentation,
-  type SessionStateTone,
 } from "@/lib/control/session-presentation";
-import type {
-  ControlSessionSummary,
-  SessionQueueStatus,
-} from "@/lib/control/session-types";
+import type { ControlSessionSummary } from "@/lib/control/session-types";
 import { SessionRowActions } from "./session-list-actions";
+import { SessionStateMark } from "./session-state-mark";
 
-const GLYPHS: Record<
-  SessionQueueStatus,
-  ComponentType<SVGProps<SVGSVGElement>>
-> = {
-  queued: Clock,
-  running: SystemRestart,
-  needs_input: ChatBubbleQuestion,
-  ready_for_review: Eye,
-  pr_open: GitPullRequest,
-  merged: GitMerge,
-  failed: XmarkCircle,
-  done: CheckCircle,
-};
-
-/* Semantic color sits on the glyph only; the label beside it stays neutral. */
-const TONE_CLASS: Record<SessionStateTone, string> = {
-  attention: "text-[var(--warn)]",
-  active: "text-[var(--info)]",
-  success: "text-[var(--ok)]",
-  danger: "text-[var(--bad)]",
-  neutral: "text-[var(--text-4)]",
-};
-
-/** Icon shape and text carry the state; color only reinforces it. */
+/** Shape carries the state; colour only reinforces it. */
 export function SessionStateGlyph({
   state,
 }: {
   state: SessionStatePresentation | null;
 }) {
   if (!state) return <span aria-hidden="true" className="size-3.5 shrink-0" />;
-  const Glyph = GLYPHS[state.status];
-  return (
-    <Glyph
-      aria-hidden="true"
-      data-session-state={state.status}
-      strokeWidth={1.8}
-      className={`size-3.5 shrink-0 ${TONE_CLASS[state.tone]} ${
-        state.status === "running"
-          ? "motion-safe:animate-spin motion-safe:[animation-duration:2s]"
-          : ""
-      }`}
-    />
-  );
+  return <SessionStateMark status={state.status} />;
 }
 
 export function SessionRow({
