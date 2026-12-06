@@ -42,8 +42,8 @@ function subscribeDesktop(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-/** Server render and hydration assume the phone layout, so no panel flashes open there. */
-function useDesktopLayout() {
+/** From 1024 up. Server render and hydration assume the phone layout, so no panel flashes open there. */
+export function useDesktopLayout() {
   return useSyncExternalStore(
     subscribeDesktop,
     () => window.matchMedia(DESKTOP_QUERY).matches,

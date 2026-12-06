@@ -32,7 +32,7 @@ export function TaskToolTabs({ tools, counts }: { tools: Tools; counts: Partial<
     {TOOL_TABS.map(({ id, label }) => <button key={id} type="button" data-task-tool={id} aria-label={`Open ${label.toLowerCase()}`} aria-pressed={tools.tool === id} onClick={() => tools.openTool(id)} className="control-tool-tab">
       {label}{counts[id] ? <span className="app-count">{counts[id]}</span> : null}
     </button>)}
-    {environment ? <button type="button" data-task-tool={environment} aria-pressed="true" className="control-tool-tab">{TOOL_TITLES[environment]}</button> : null}
+    {environment ? <span data-task-tool={environment} aria-current="true" className="control-tool-tab task-tool-current">{TOOL_TITLES[environment]}</span> : null}
   </div>;
 }
 

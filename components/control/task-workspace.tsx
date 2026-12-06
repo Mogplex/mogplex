@@ -20,7 +20,7 @@ import { ChangedFilesCard } from "./changed-files-card";
 import { ReviewPanel } from "./review/review-panel";
 import { ArtifactSidePanel } from "./artifact-side-panel";
 import { collectControlArtifacts } from "./artifact-side-panel-model";
-import type { TaskTool, useTaskTools } from "./use-task-tools";
+import { useDesktopLayout, type TaskTool, type useTaskTools } from "./use-task-tools";
 import { TaskPhoneStrip, TaskToolTabs, TOOL_TITLES } from "./task-tool-tabs";
 import { useWorkspaceTransition } from "./workspace-motion";
 import { Button } from "@/components/ui/button";
@@ -78,6 +78,7 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
     seenArtifacts.current[sessionId] = artifactKey;
     if (!tools.chosen || !selectedTool) openTool("artifacts");
   }, [artifactKey, sessionId, selectedTool, openTool, tools.chosen]);
+  const desktop = useDesktopLayout();
   const running = sandbox?.runtime_summary.status === "running";
   const changedCount = running && liveChanges?.sandboxId === sandbox?.id ? liveChanges.count : changed.length;
   // Changes stays mounted so the Changes tab and the phone strip can show its count.
@@ -126,14 +127,14 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
           <button type="button" aria-label={tools.expanded === "tools" ? "Restore task tools size" : "Expand task tools"} title={tools.expanded === "tools" ? "Restore split view" : "Expand panel"} onClick={() => tools.toggleExpanded("tools")} className="control-icon-btn task-expand">{tools.expanded === "tools" ? <Collapse className="size-4" aria-hidden="true" /> : <Expand className="size-4" aria-hidden="true" />}</button>
           <button type="button" aria-label="Close task tools" title="Close panel" onClick={closeTool} className="control-icon-btn task-tools-close"><Xmark className="size-4" aria-hidden="true" /></button>
         </div>
-        {tools.tool === "sandboxes" || tools.tool === "worktrees" ? <div className="task-tools-env">{contextBar}</div> : null}
+        {!desktop && (tools.tool === "sandboxes" || tools.tool === "worktrees") ? <div className="task-tools-env">{contextBar}</div> : null}
         {mountedTools.map(tool => <div key={`${sessionId}:${tool}`} className="min-h-0 flex-1 flex-col overflow-auto" style={{ display: tools.tool === tool ? "flex" : "none" }}>
           <PaneErrorBoundary paneName={TOOL_TITLES[tool]}>{panel(tool)}</PaneErrorBoundary>
         </div>)}
         </motion.div>
       </motion.aside>
     </div>
-    <TaskTerminal sessionId={sessionId} sandbox={sandbox} messages={terminalMessages} tools={tools} environment={contextBar} onClose={closeDrawer} />
+    <TaskTerminal sessionId={sessionId} sandbox={sandbox} messages={terminalMessages} tools={tools} environment={desktop ? contextBar : null} onClose={closeDrawer} />
     </div>
   </div>;
 }

@@ -79,10 +79,18 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
   ).toBeVisible();
   const strip = page.locator(".task-terminal-strip");
   await px(strip, "height", 36);
-  await expect(strip.getByRole("tab", { name: /^Commands/ })).toBeVisible();
+  // Closed, the views are plain buttons; one opens the drawer and takes focus there.
+  await expect(strip.getByRole("button", { name: /^Commands/ })).toBeVisible();
   await expect(strip.locator(".task-terminal-summary")).toHaveText(
     /^pnpm test/
   );
+  await strip.getByRole("button", { name: "Logs", exact: true }).click();
+  const terminal = page.getByRole("region", { name: "Task terminal" });
+  await expect(
+    terminal.getByRole("tab", { name: "Logs", exact: true })
+  ).toBeFocused();
+  await terminal.getByRole("button", { name: "Close terminal" }).click();
+  await expect(strip).toBeVisible();
   await panel.getByRole("button", { name: "Close task tools" }).click();
   await expect(panel).toBeHidden();
   await head.getByRole("button", { name: "Show task tools" }).click();
