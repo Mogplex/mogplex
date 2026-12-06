@@ -83,6 +83,12 @@ test("Set variables opens project settings with the requested names ready to fil
   await expect(drawer.locator(".env-footer")).toContainText(
     "3 variables · 2 empty"
   );
+  // The pane stays mounted for its draft but hides on another tab.
+  await drawer.getByRole("tab", { name: "General" }).click();
+  await expect(stripe).toBeHidden();
+  await expect(drawer.locator(".env-footer")).toBeHidden();
+  await drawer.getByRole("tab", { name: "Environment variables" }).click();
+  await expect(stripe).toBeVisible();
 
   // Fill one; the one left empty is not saved as an empty value.
   await stripe.fill("test-stripe-value");

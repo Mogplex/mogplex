@@ -2,8 +2,9 @@
    with 44px rows and hairlines (48px bordered cards on a phone), a notice
    for what Control asked for, and a footer pinned to the sheet's foot with
    the draft's status, Cancel and Save. Unlayered so it beats the inputs'
-   utilities. */
-[data-slot="tabs-content"]:has(> .env-panel) {
+   utilities. The pane is force-mounted; only the active one gets the flex
+   column, so the inactive pane keeps the utility that hides it. */
+[data-slot="tabs-content"][data-state="active"]:has(> .env-panel) {
   min-height: 100%;
   display: flex;
   flex-direction: column;
