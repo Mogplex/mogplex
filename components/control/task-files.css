@@ -19,7 +19,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
+  font-family: var(--font-mono, var(--font-geist-mono, ui-monospace)), monospace;
   font-size: var(--text-xs);
   color: var(--text-1);
 }
