@@ -13,6 +13,7 @@ export type BrandLogoId =
   | "slack"
   | "linear"
   | "vercel"
+  | "mcp"
   | "neon";
 
 const BRAND_LOGO_PATHS: Record<BrandLogoId, string> = {
@@ -31,9 +32,11 @@ const BRAND_LOGO_PATHS: Record<BrandLogoId, string> = {
   /* Linear: simple-icons 16.40.0 linear.svg, source linear.app */
   linear:
     "M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z",
-  /* Vercel triangle: simple-icons 16.40.0 vercel.svg, source vercel.com/geist/brands.
-     Also stands in for AI Gateway, which has no mark of its own. */
+  /* Vercel triangle: simple-icons 16.40.0 vercel.svg, source vercel.com/geist/brands */
   vercel: "m12 1.608 12 20.784H0Z",
+  /* Model Context Protocol: simple-icons 16.40.0 modelcontextprotocol.svg,
+     source github.com/modelcontextprotocol/docs (logo/light.svg) */
+  mcp: "M13.85 0a4.16 4.16 0 0 0-2.95 1.217L1.456 10.66a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l9.442-9.442a2.49 2.49 0 0 1 3.541 0 2.49 2.49 0 0 1 0 3.541L8.59 12.97l-.1.1a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l.1-.098 7.03-7.034a2.49 2.49 0 0 1 3.542 0l.049.05a2.49 2.49 0 0 1 0 3.54l-8.54 8.54a1.96 1.96 0 0 0 0 2.755l1.753 1.753a.835.835 0 0 0 1.18 0 .835.835 0 0 0 0-1.18l-1.753-1.753a.266.266 0 0 1 0-.394l8.54-8.54a4.185 4.185 0 0 0 0-5.9l-.05-.05a4.16 4.16 0 0 0-2.95-1.218c-.2 0-.401.02-.6.048a4.17 4.17 0 0 0-1.17-3.552A4.16 4.16 0 0 0 13.85 0m0 3.333a.84.84 0 0 0-.59.245L6.275 10.56a4.186 4.186 0 0 0 0 5.902 4.186 4.186 0 0 0 5.902 0L19.16 9.48a.835.835 0 0 0 0-1.18.835.835 0 0 0-1.18 0l-6.985 6.984a2.49 2.49 0 0 1-3.54 0 2.49 2.49 0 0 1 0-3.54l6.983-6.985a.835.835 0 0 0 0-1.18.84.84 0 0 0-.59-.245",
   /* Neon: simple-icons 16.40.0 neon.svg, source neon.com/brand */
   neon: "M24 0V24l-9.365-8.045V24H0V0ZM2.942 21.087h8.751V9.563l9.365 8.204V2.919L2.942 2.914Z",
 };

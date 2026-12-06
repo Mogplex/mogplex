@@ -10,7 +10,7 @@ const EXPECTED = [
   ["Slack", "slack"],
   ["Linear", "linear"],
   ["Vercel", "vercel"],
-  ["AI Gateway", "vercel"],
+  ["MCP servers", "mcp"],
   ["Neon", "neon"],
 ] as const;
 

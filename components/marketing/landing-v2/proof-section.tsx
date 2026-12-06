@@ -9,7 +9,7 @@ const TOOLS: { name: string; logo: BrandLogoId }[] = [
   { name: "Slack", logo: "slack" },
   { name: "Linear", logo: "linear" },
   { name: "Vercel", logo: "vercel" },
-  { name: "AI Gateway", logo: "vercel" },
+  { name: "MCP servers", logo: "mcp" },
   { name: "Neon", logo: "neon" },
 ];
 

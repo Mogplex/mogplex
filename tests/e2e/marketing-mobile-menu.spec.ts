@@ -3,7 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 // The phone menu is a fixed overlay under the sticky header: opening it
 // moves nothing on the page, it covers the viewport, it locks scroll, traps
 // focus, closes on Escape (focus back on the toggle) and on a link tap, and
-// under reduced motion it only fades.
+// under reduced motion it only fades. Its text never sits on the page's text:
+// the ground is opaque before a link shows, and links leave before it fades.
 
 const PHONE = { width: 390, height: 844 };
 
@@ -20,6 +21,38 @@ async function openMenu(page: Page) {
     );
   });
   return menu;
+}
+
+type Frame = { ground: number; links: number };
+
+/**
+ * Pauses the menu's running transitions and steps them through time,
+ * recording the overlay's opacity and the most opaque link at each step.
+ */
+async function sampleTransitions(page: Page) {
+  return page.evaluate(() => {
+    const menu = document.querySelector("#mobile-nav");
+    if (!menu) return [];
+    const items = Array.from(
+      menu.querySelectorAll<HTMLElement>(
+        ".mkt-menu-links > a, .mkt-menu-actions"
+      )
+    );
+    const animations = menu.getAnimations({ subtree: true });
+    for (const animation of animations) animation.pause();
+    const frames: Frame[] = [];
+    for (let time = 0; time <= 700; time += 5) {
+      for (const animation of animations) animation.currentTime = time;
+      frames.push({
+        ground: Number(getComputedStyle(menu).opacity),
+        links: Math.max(
+          ...items.map((item) => Number(getComputedStyle(item).opacity))
+        ),
+      });
+    }
+    for (const animation of animations) animation.finish();
+    return frames;
+  });
 }
 
 for (const theme of ["light", "dark"] as const) {
@@ -88,6 +121,60 @@ for (const theme of ["light", "dark"] as const) {
       await expect
         .poll(() => page.evaluate(() => window.scrollY))
         .toBeGreaterThan(0);
+    });
+
+    test("should cover the page before any link shows, and clear links before the ground", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await page.getByRole("button", { name: "Open menu" }).click();
+      const opening = await sampleTransitions(page);
+      expect(opening.some((frame) => frame.links > 0.5)).toBe(true);
+      for (const frame of opening) {
+        if (frame.links > 0.01) expect(frame.ground).toBeGreaterThan(0.99);
+      }
+
+      await page.getByRole("button", { name: "Close menu" }).click();
+      const closing = await sampleTransitions(page);
+      expect(closing.some((frame) => frame.ground < 0.5)).toBe(true);
+      for (const frame of closing) {
+        if (frame.ground < 0.99) expect(frame.links).toBeLessThan(0.01);
+      }
+    });
+
+    test("should hide the header's Sign up while the menu shows its own", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      const headerSignUp = page
+        .getByRole("banner")
+        .getByRole("link", { name: "Sign up" });
+      await expect(headerSignUp).toBeVisible();
+      const menu = await openMenu(page);
+      await expect(headerSignUp).toBeHidden();
+      await expect(menu.getByRole("link", { name: "Sign up" })).toBeVisible();
+      await page.getByRole("button", { name: "Close menu" }).click();
+      await expect(headerSignUp).toBeVisible();
+    });
+
+    test("should ring the toggle after a keyboard close but not after a tap", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await openMenu(page);
+      await page.getByRole("button", { name: "Close menu" }).click();
+      const toggle = page.getByRole("button", { name: "Open menu" });
+      await expect(toggle).toBeFocused();
+      expect(await toggle.evaluate((el) => el.matches(":focus-visible"))).toBe(
+        false
+      );
+
+      await openMenu(page);
+      await page.keyboard.press("Escape");
+      await expect(toggle).toBeFocused();
+      expect(await toggle.evaluate((el) => el.matches(":focus-visible"))).toBe(
+        true
+      );
     });
 
     test("should close before a tapped link navigates", async ({ page }) => {
