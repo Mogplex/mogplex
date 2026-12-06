@@ -336,6 +336,49 @@ test.describe("Automation assistant composer", () => {
     await expect(page.getByTestId("flow-assistant-input")).toBeFocused();
   });
 
+  test("should not pull focus into the phone chat later after the shortcut found it busy", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "dark");
+    // Hold the chat's reply so the input stays busy until released.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/flows/flow-1/chat", async (route) => {
+      await held;
+      await route.fulfill({ status: 500, body: "{}" });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/alex/automations/flow-1");
+    await expect(page.locator(".react-flow__node").first()).toBeVisible();
+
+    const sheet = page.getByTestId("flows-right-sheet");
+    const input = page.getByTestId("flow-assistant-input");
+    await page.keyboard.press("ControlOrMeta+i");
+    await expect(input).toBeFocused();
+    await input.fill("Post to #ops when the review fails.");
+    await input.press("Enter");
+    await expect(input).toBeDisabled();
+    await sheet.getByRole("button", { name: "Close inspector" }).click();
+    await expect(sheet).toHaveAttribute("data-state", "closed");
+
+    // The shortcut opens the sheet, but there is nothing to focus yet.
+    await page.keyboard.press("ControlOrMeta+i");
+    await expect(sheet).toHaveAttribute("data-state", "open");
+    await expect(input).not.toBeFocused();
+    await sheet.getByRole("button", { name: "Close inspector" }).click();
+    await expect(sheet).toHaveAttribute("data-state", "closed");
+    release();
+    await expect(input).toBeEnabled();
+
+    // Opening the sheet from a node later leaves focus alone.
+    await page.locator(".react-flow__node").first().click();
+    await expect(sheet).toHaveAttribute("data-state", "open");
+    await expect(page.getByTestId("flows-inspector-title")).toBeVisible();
+    await expect(input).not.toBeFocused();
+  });
+
   test("should clear pending files with Escape before leaving the pinned chat", async ({
     page,
   }) => {

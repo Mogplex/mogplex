@@ -388,8 +388,11 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   // On a phone the sheet opens first and stays inert until it has animated
   // in, so the focus waits for it.
   const assistantFocusPending = useRef(false)
+  // True once there is nothing left to wait for: the input took focus, or
+  // it is busy with a turn, in which case a later sheet must not steal focus.
   const focusAssistantInput = () => {
     const input = document.querySelector<HTMLTextAreaElement>('[data-testid="flow-assistant-input"], [data-testid="flow-assistant-refine"]')
+    if (input?.disabled) return true
     input?.focus()
     return input !== null && document.activeElement === input
   }
@@ -400,7 +403,9 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     requestAnimationFrame(() => { if (focusAssistantInput()) assistantFocusPending.current = false })
   }
   useEffect(() => {
-    if (rightSheetAnimateOpen && assistantFocusPending.current && focusAssistantInput()) assistantFocusPending.current = false
+    // A sheet closed before it finished opening drops the pending focus.
+    if (!rightSheetAnimateOpen) assistantFocusPending.current = false
+    else if (assistantFocusPending.current && focusAssistantInput()) assistantFocusPending.current = false
   }, [rightSheetAnimateOpen])
   useAssistantShortcut(focusAssistant, Boolean(selectedFlow && draft) && !editsLocked)
 

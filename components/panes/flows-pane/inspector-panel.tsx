@@ -188,8 +188,20 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
               <Xmark className="size-4" />
             </button>
           </div>
-        ) : props.sheet ? null : (
-          // A sheet closes with the canvas; only the docked inspector minimizes.
+        ) : props.sheet ? (
+          // The automation sheet (opened by the Assistant or ⌘I) closes
+          // like a node's; only the docked inspector minimizes.
+          <button
+            type="button"
+            data-testid="flows-inspector-close"
+            onClick={props.onCollapse}
+            aria-label="Close inspector"
+            title="Close"
+            className={HEAD_ICON_BUTTON_CLASS}
+          >
+            <Xmark className="size-4" />
+          </button>
+        ) : (
           <button
             type="button"
             onClick={props.onCollapse}

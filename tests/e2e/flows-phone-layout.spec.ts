@@ -55,13 +55,24 @@ for (const width of COMPACT_WIDTHS) {
       await expect(page.getByTestId("flow-version-menu")).toBeVisible();
       await expect(page.getByTestId("flows-runs-tab")).toBeVisible();
 
-      // Publish sits in the top bar, inside the screen.
-      const publish = page
-        .locator(".app-chrome")
+      // The top bar names the automation and carries Publish in the
+      // avatar's place, inside the screen.
+      const chrome = page.locator(".app-chrome");
+      await expect
+        .soft(chrome.locator(".app-chrome-title"))
+        .toHaveText("Review Flow");
+      await expect.soft(chrome.locator(".app-avatar")).toBeHidden();
+      const publish = chrome
+        .locator(".app-chrome-action")
         .getByTestId("flow-publish-button");
       await expect(publish).toBeVisible();
       const publishBox = await publish.boundingBox();
       expect(publishBox!.x + publishBox!.width).toBeLessThanOrEqual(width);
+
+      // No status bar under the editor: the pane runs to the screen's foot.
+      await expect.soft(page.locator(".app-statusbar")).toHaveCount(0);
+      const pane = await page.locator(".flows-pane").boundingBox();
+      expect.soft(pane!.y + pane!.height).toBeGreaterThanOrEqual(844 - 1);
 
       await expect(page.getByTestId("flow-phone-read-only")).toHaveText(
         "Read-only on a phone"
@@ -75,6 +86,22 @@ for (const width of COMPACT_WIDTHS) {
       await expect(page.locator(".react-flow__minimap")).toHaveCount(0);
       // Nodes cannot be dragged or wired on a phone.
       await expect(canvasNode(page, "agent-a")).not.toHaveClass(/draggable/);
+    });
+
+    test("leaving the editor gives the top bar and status bar back to the list", async ({
+      page,
+    }) => {
+      await openOnPhone(page, "/alex/automations/flow-1", width);
+      await expect(page.locator(".app-chrome-title")).toHaveText("Review Flow");
+      await page.goto("/alex/automations");
+      await expect(page.getByTestId("automations-list")).toBeVisible();
+      await expect
+        .soft(page.locator(".app-chrome-title"))
+        .toHaveText("Automations");
+      await expect
+        .soft(page.locator(".app-chrome").getByTestId("flow-publish-button"))
+        .toHaveCount(0);
+      await expect.soft(page.locator(".app-statusbar")).toHaveCount(1);
     });
 
     test("a node opens a 420px bottom sheet whose X closes it", async ({
