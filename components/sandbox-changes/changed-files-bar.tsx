@@ -33,11 +33,14 @@ export function Counts({ additions, deletions }: { additions: number; deletions:
 
 function FileRow({
   file,
+  selected = false,
   disabled,
   onDiff,
   onRevert,
 }: {
   file: SandboxChangedFile;
+  /** The file whose diff the panel is showing. */
+  selected?: boolean;
   disabled: boolean;
   onDiff: (path: string) => void;
   onRevert: (path: string) => void;
@@ -46,6 +49,7 @@ function FileRow({
   return (
     <div
       data-testid={`changed-file-${file.path}`}
+      data-selected={selected || undefined}
       className="flex items-center gap-2 px-2 py-1 text-[11px] hover:bg-muted/40"
     >
       <span
@@ -58,6 +62,7 @@ function FileRow({
         type="button"
         className="min-w-0 flex-1 truncate text-left font-mono hover:underline"
         title={file.previousPath ? `${file.previousPath} → ${file.path}` : file.path}
+        aria-current={selected || undefined}
         onClick={() => onDiff(file.path)}
       >
         {file.path}
@@ -196,6 +201,17 @@ function SandboxChangedFilesBar({
     },
     [loadDiff]
   );
+
+  // The panel shows a diff, as the board does: the first file's until the
+  // operator picks another, and a new pick once the shown file is gone.
+  const firstPath = changes?.files[0]?.path ?? null;
+  const shownPath = diff?.path ?? null;
+  const shownStillChanged = shownPath !== null && (changes?.files.some((file) => file.path === shownPath) ?? false);
+  useEffect(() => {
+    if (presentation !== "panel" || shownStillChanged) return;
+    if (firstPath) void showDiff(firstPath);
+    else if (shownPath) setDiff(null);
+  }, [presentation, firstPath, shownPath, shownStillChanged, showDiff]);
 
   const handleCommit = useCallback(
     async (message: string, openPullRequest: boolean) => {
@@ -351,6 +367,7 @@ function SandboxChangedFilesBar({
             <FileRow
               key={file.path}
               file={file}
+              selected={presentation === "panel" && diff?.path === file.path}
               disabled={actionsDisabled}
               onDiff={(path) => void showDiff(path)}
               onRevert={(path) => void revert([path])}
@@ -370,7 +387,7 @@ function SandboxChangedFilesBar({
       ) : null}
       {presentation === "panel" && files.length === 0 && <p className="p-4 text-sm text-muted-foreground">No uncommitted changes.</p>}
       {presentation === "panel" ? diff && <section aria-label={`Diff for ${diff.path}`} className="border-t border-border p-3">
-        <div className="mb-3 flex items-center gap-2"><h3 className="min-w-0 flex-1 break-all font-mono text-xs">{diff.path}</h3><button type="button" aria-label="Close diff" onClick={() => setDiff(null)} className="rounded px-2 py-1 text-xs hover:bg-muted">Close</button></div>
+        <h3 className="mb-3 break-all font-mono text-xs">{diff.path}</h3>
         {diff.patch ? <PatchViewer patch={diff.patch} /> : <p className="text-muted-foreground">No textual diff for this file.</p>}
       </section> : <Dialog open={diff !== null} onOpenChange={(open) => !open && setDiff(null)}>
         <DialogContent className="max-h-[80vh] max-w-3xl overflow-y-auto">

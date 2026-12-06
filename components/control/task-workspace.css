@@ -13,8 +13,20 @@
 .task-workspace[data-expanded-pane="terminal"] .task-terminal { height: 100% !important; max-height: none; min-height: 0; }
 .task-workspace[data-expanded-pane="tools"] .task-tools-resizer,
 .task-workspace[data-expanded-pane="terminal"] .task-terminal [role="separator"] { display: none; }
-.task-changes > div:first-child { flex-wrap: wrap; padding: 12px; gap: 12px; }
-.task-changes [data-testid^="changed-file-"] { min-height: 36px; font-size: 12px; }
+/* Changes panel on the board: a summary row (count and totals, branch on the
+   right), an action row (Review, Revert all, Commit..., refresh), file rows
+   with the shown file washed, then that file's diff. */
+.task-changes > div:first-child { flex-wrap: wrap; padding: 12px; gap: 10px 12px; }
+.task-changes [data-testid="changed-files-toggle"] { font-size: 13px; font-weight: 500; color: var(--text-1); }
+.task-changes [data-testid="changed-files-toggle"] > span:first-child { display: none; }
+.task-changes [data-testid="changed-files-toggle"] .font-mono { font-size: 12px; font-weight: 400; }
+.task-changes > div:first-child > span.font-mono { margin-left: auto; font-size: 12px; }
+.task-changes > div:first-child > span.ml-auto { flex-basis: 100%; margin-left: 0; gap: 4px; }
+.task-changes > div:first-child > span.ml-auto > button { height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; }
+.task-changes > div:first-child > span.ml-auto > button:last-child { margin-left: auto; }
+.task-changes [data-testid="changed-files-commit"] { background: var(--raised); color: var(--text-1); }
+.task-changes [data-testid^="changed-file-"] { min-height: 36px; padding: 0 12px; font-size: 12px; }
+.task-changes [data-testid^="changed-file-"][data-selected] { background: var(--wash); }
 /* Below 1024 the shell is in its phone layout: an open tool or drawer takes
    the whole column and the conversation steps aside. Unlayered on purpose so
    these beat the utilities on the panes. */

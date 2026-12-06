@@ -156,14 +156,25 @@ test("control shows the sandbox working tree with diff, revert, and commit", asy
   await expect(bar).toContainText("2 files changed");
   await expect(bar).toContainText("mogplex/agent-live");
 
+  // The panel opens on the first file's diff, its row marked as shown;
+  // picking another file shows that one instead.
+  const tools = page.getByRole("complementary", { name: "Task tools" });
+  const firstPath = await bar
+    .locator('[data-testid^="changed-file-"] button[aria-current="true"]')
+    .textContent();
+  expect(["src/app.ts", "docs/new.md"]).toContain(firstPath);
   await page
     .getByTestId("changed-file-src/app.ts")
     .getByText("src/app.ts")
     .click();
   await expect(
-    page.getByRole("complementary", { name: "Task tools" })
+    tools.getByRole("region", { name: "Diff for src/app.ts" })
   ).toContainText("const fresh = 2;");
-  await page.getByRole("button", { name: "Close diff" }).click();
+  await expect(
+    page.getByTestId("changed-file-src/app.ts").getByRole("button", {
+      name: "src/app.ts",
+    })
+  ).toHaveAttribute("aria-current", "true");
 
   await page
     .getByTestId("changed-file-docs/new.md")
