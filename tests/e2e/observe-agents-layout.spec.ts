@@ -143,8 +143,20 @@ test.describe("Observe on the kit", () => {
     await expect(inspector).toHaveCount(0);
     await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
     await expect(inspector).toBeVisible();
+    // Escape in the page behind the dock belongs to the page.
+    await page.getByLabel("Date range").focus();
+    await page.keyboard.press("Escape");
+    await expect(inspector).toBeVisible();
+    await inspector.focus();
     await page.keyboard.press("Escape");
     await expect(inspector).toHaveCount(0);
+
+    // Below 1280 the dock would squeeze the columns, so the run takes the pane.
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
+    await px(inspector, "width", 400);
+    await expect(row).toBeHidden();
+    expect(await pageWidth(page)).toBeLessThanOrEqual(1100);
   });
 
   test("phone: tiles go two-up, rows become cards, the inspector takes the screen", async ({
@@ -188,9 +200,16 @@ test.describe("Observe on the kit", () => {
       inspector.getByRole("button", { name: "Close", exact: true })
     ).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+    // Out of the page's tree, it keeps the phone's 44px touch targets, and
+    // the covered page leaves the tab order until the panel closes.
+    await px(inspector.getByRole("tab", { name: "Summary" }), "height", 44);
+    expect(await page.locator("body > [inert]").count()).toBeGreaterThan(0);
     await inspector.getByRole("button", { name: "Back to runs" }).click();
     await expect(inspector).toHaveCount(0);
     await expect(row).toBeVisible();
+    await expect(page.locator("body > [inert]")).toHaveCount(0);
+    // Focus comes back to the run's title in the list.
+    await expect(row.locator(`#work-${run.id}`)).toBeFocused();
   });
 });
 

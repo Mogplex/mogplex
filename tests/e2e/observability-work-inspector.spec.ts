@@ -353,6 +353,15 @@ test("failed run confirms new-attempt consequences and never invents recovery", 
   await expect(
     inspector.getByText(/may repeat work and incur additional cost/)
   ).toBeVisible();
+  // Escape backs out of the confirm and leaves the inspector open.
+  await page.keyboard.press("Escape");
+  await expect(
+    inspector.getByRole("group", { name: "Retry as new run" })
+  ).toHaveCount(0);
+  await expect(inspector).toBeVisible();
+  await inspector
+    .getByRole("button", { name: "Retry as new run", exact: true })
+    .click();
   await inspector
     .getByRole("button", { name: "Confirm retry as new run" })
     .click();

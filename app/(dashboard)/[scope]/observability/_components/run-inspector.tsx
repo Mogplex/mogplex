@@ -7,6 +7,7 @@ import { ArrowLeft, OpenNewWindow, Xmark } from "iconoir-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { StatusIcon } from "@/components/kit/status-icon"
+import { useIsCompactShell } from "@/hooks/use-mobile"
 import { useObservabilityRunDetail } from "@/hooks/use-observability-run-detail"
 import { presentWork, recordedAgentReport } from "@/lib/observability/work-presentation"
 import { runStatusIcon } from "@/lib/observability/run-status-icon"
@@ -21,8 +22,9 @@ const TAB_CLASS = "app-tab data-[state=active]:bg-[var(--wash)]"
  * The run detail sheet. On desktop it docks as a 400px panel at the right of
  * the pane, beside the list; below 1024 it covers the screen, with a back
  * arrow in place of the close button. It renders into the body so it sits
- * above the shell chrome on a phone. The panel itself takes focus when a run
- * opens, and Escape closes it.
+ * above the shell chrome on a phone, where the covered page goes inert. The
+ * panel itself takes focus when a run opens, and Escape inside it (or
+ * anywhere, on a phone) closes it.
  */
 export function RunInspector({ id, source, busy, error: actionError, onAction, onClose }: {
   id: string; source: string; busy: boolean; error: string | null;
@@ -33,15 +35,24 @@ export function RunInspector({ id, source, busy, error: actionError, onAction, o
   const panel = useRef<HTMLElement>(null)
   const [host, setHost] = useState<HTMLElement | null>(null)
   useEffect(() => setHost(document.body), [])
+  const fullScreen = useIsCompactShell()
   useEffect(() => { panel.current?.focus({ preventScroll: true }) }, [id, host])
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return
+      // The desktop dock is not modal: Escape in the page behind it is the page's.
+      const target = event.target
+      const fromPage = target instanceof Node && target !== document.body && !panel.current?.contains(target)
+      if (fromPage && !fullScreen) return
       onClose()
     }
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)
-  }, [onClose])
+  }, [onClose, fullScreen])
+  useEffect(() => {
+    if (!fullScreen || !host) return
+    return makeBackgroundInert(host, panel.current)
+  }, [fullScreen, host])
   const run = error ? undefined : data?.run
   const work = run ? presentWork(run, scope) : null
   const report = run ? recordedAgentReport(run.ai_calls) : null
@@ -55,7 +66,7 @@ export function RunInspector({ id, source, busy, error: actionError, onAction, o
       <div className="observe-ins-head">
         <Button variant="ghost" size="icon-sm" className="size-11 rounded-full lg:hidden" aria-label="Back to runs" onClick={onClose}><ArrowLeft aria-hidden="true" /></Button>
         <h2 className="observe-ins-title">{work?.title ?? "Run details"}</h2>
-        {work?.github && <Button asChild variant="ghost" size="icon-sm" className="rounded-full"><a href={work.github.href} target="_blank" rel="noopener noreferrer" aria-label={work.github.kind === "pr" ? "Open PR on GitHub" : "Open in GitHub"}><OpenNewWindow aria-hidden="true" /></a></Button>}
+        {work?.github && <Button asChild variant="ghost" size="icon-sm" className="size-11 rounded-full lg:size-7"><a href={work.github.href} target="_blank" rel="noopener noreferrer" aria-label={work.github.kind === "pr" ? "Open PR on GitHub" : "Open in GitHub"}><OpenNewWindow aria-hidden="true" /></a></Button>}
         <Button variant="ghost" size="icon-sm" className="hidden rounded-full lg:inline-flex" aria-label="Close" onClick={onClose}><Xmark aria-hidden="true" /></Button>
       </div>
       <div className="observe-ins-body" data-testid="observe-run-inspector-body">
@@ -91,4 +102,11 @@ export function RunInspector({ id, source, busy, error: actionError, onAction, o
     </section>,
     host
   )
+}
+
+/** Marks every other child of `host` inert while the full-screen panel covers them; returns the undo. */
+function makeBackgroundInert(host: HTMLElement, panel: HTMLElement | null) {
+  const covered = Array.from(host.children).filter((child) => child !== panel && !child.hasAttribute("inert"))
+  for (const child of covered) child.setAttribute("inert", "")
+  return () => { for (const child of covered) child.removeAttribute("inert") }
 }

@@ -286,6 +286,11 @@
       display: none;
     }
 
+    /* Out of the page's tree, so restate its phone touch targets here. */
+    .observe-ins-body :is([data-slot="button"], [role="tab"], select) {
+      min-height: 44px;
+    }
+
     .observe-ins-foot {
       padding-bottom: calc(12px + env(safe-area-inset-bottom));
     }
