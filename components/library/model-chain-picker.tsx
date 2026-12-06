@@ -16,12 +16,13 @@ export type ChainCatalogModel = {
 };
 
 /**
- * 28px model picker on the wash: the chosen model's name with a chevron, or
- * a plus and the label when nothing is chosen yet. Opens a searchable list.
+ * 28px model picker on the wash: the chosen model's name (and its provider,
+ * from 1024, right-aligned before the chevron), or a plus and the label when
+ * nothing is chosen yet. Opens a searchable list.
  */
 export function ModelChainPicker({ label, model, options, disabled, onSelect, className }: {
   label: string;
-  model?: { id: string; name: string };
+  model?: { id: string; name: string; provider?: string };
   options: ChainCatalogModel[];
   disabled?: boolean;
   onSelect: (id: string) => void;
@@ -33,13 +34,14 @@ export function ModelChainPicker({ label, model, options, disabled, onSelect, cl
     <PopoverTrigger asChild>
       <button type="button" aria-label={label} aria-describedby={nameId} disabled={disabled}
         className={cn(
-          "inline-flex h-7 max-w-full min-w-0 items-center gap-2 rounded-lg px-2.5 text-left text-sm transition-[background-color,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] disabled:opacity-50",
-          model ? "bg-[var(--wash)] text-[var(--text-1)] hover:shadow-[inset_0_0_0_1px_var(--line)]" : "text-[var(--text-3)] hover:bg-[var(--wash)] hover:text-[var(--text-1)]",
+          "inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-lg bg-[var(--wash)] px-2.5 text-left text-sm transition-[color,box-shadow] hover:shadow-[inset_0_0_0_1px_var(--line)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] disabled:opacity-50",
+          model ? "text-[var(--text-1)]" : "text-[var(--text-3)] hover:text-[var(--text-1)]",
           className,
         )}>
         {!model && <Plus aria-hidden className="size-3.5 shrink-0" />}
-        <span id={nameId} className="min-w-0 truncate font-medium">{model?.name ?? label}</span>
-        {model && <NavArrowDown aria-hidden className="size-3 shrink-0 text-[var(--text-3)]" />}
+        <span id={nameId} className={cn("min-w-0 truncate font-medium", model && "flex-1")}>{model?.name ?? label}</span>
+        {model?.provider ? <span className="shrink-0 text-xs text-[var(--text-3)] max-lg:hidden">{model.provider}</span> : null}
+        {model && <NavArrowDown aria-hidden className="size-3.5 shrink-0 text-[var(--text-3)]" />}
       </button>
     </PopoverTrigger>
     <PopoverContent aria-label={`${label} options`} align="start" collisionPadding={16} className="w-[min(420px,calc(100vw-32px))] p-0">

@@ -87,7 +87,7 @@ test("settings quick-add saves the Trigger.dev stdio preset with a personal acce
   await page.waitForLoadState("networkidle");
 
   const presetCard = page.getByTestId("settings-preset-trigger");
-  await presetCard.getByRole("button", { name: "+ Add" }).click();
+  await presetCard.getByRole("button", { name: "Add Trigger.dev" }).click();
   await expect(presetCard).toContainText(
     "Agents call these tools straight from Mogplex, no sandbox needed"
   );

@@ -44,7 +44,7 @@ export function ModelConfiguration() {
   const visibleCount = catalog.filter((model) => model.is_hidden !== true).length;
 
   return (
-    <div data-testid="models-configuration" className="mt-4 grid w-full min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,760px)_340px]">
+    <div data-testid="models-configuration" className="mt-4 grid w-full min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-4">
         <ModelChainEditor {...chain} catalog={catalog} />
         <SurfaceModelDefaults catalog={catalog} />

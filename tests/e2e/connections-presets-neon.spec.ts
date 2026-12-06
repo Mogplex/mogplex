@@ -80,7 +80,7 @@ for (const surface of ["settings", "workspace"] as const) {
     await expect(card).toBeVisible();
     await card
       .getByRole("button", {
-        name: surface === "settings" ? "+ Add" : "+ Neon",
+        name: surface === "settings" ? "Add Neon" : "+ Neon",
       })
       .click();
     const key = container.getByPlaceholder("Neon API key");

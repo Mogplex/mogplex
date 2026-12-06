@@ -72,7 +72,6 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
   await expect(
     section.getByRole("button", { name: "Save chain" })
   ).toBeDisabled();
-  expect((await section.boundingBox())!.width).toBeLessThanOrEqual(760);
   await expectFullRouteWidth(page, page.getByTestId("models-configuration"));
   await expect(page.getByTestId("models-routing-preview")).toContainText(
     "Fallback 2"
@@ -81,11 +80,13 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
     name: "Fallback 1",
     exact: true,
   });
-  const move = section.getByRole("button", { name: "Move fallback 1 down" });
-  expect(
-    (await move.boundingBox())!.x -
-      ((await first.boundingBox())!.x + (await first.boundingBox())!.width)
-  ).toBeLessThan(50);
+  // Board row: grip, label, picker (with the provider), state, remove.
+  await expect(
+    section.getByRole("button", { name: "Reorder fallback 1" })
+  ).toBeVisible();
+  await expect(
+    section.getByRole("button", { name: /Move fallback/ })
+  ).toHaveCount(0);
   await page.screenshot({
     path: testInfo.outputPath("model-chain-desktop.png"),
   });
@@ -140,13 +141,18 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
     .getByRole("button", { name: "Add a fallback", exact: true })
     .click();
   await page.getByRole("option", { name: "Four", exact: true }).click();
-  await expect(section.getByText("4/4", { exact: true })).toBeVisible();
+  await expect(section.getByText("4 / 4", { exact: true })).toBeVisible();
+  await expect(section.getByText("Unsaved", { exact: true })).toHaveCount(3);
   await expect(
     section.getByRole("button", { name: "Add a fallback", exact: true })
   ).toBeDisabled();
-  await section.getByRole("button", { name: "Move fallback 1 down" }).click();
+  await section.getByRole("button", { name: "Reorder fallback 1" }).focus();
+  await page.keyboard.press("ArrowDown");
   await expect(first).toContainText("Two");
-  await section.getByRole("button", { name: "Move fallback 2 up" }).click();
+  await expect(
+    section.getByRole("button", { name: "Reorder fallback 2" })
+  ).toBeFocused();
+  await page.keyboard.press("ArrowUp");
   await expect(first).toContainText("One");
   await first.click();
   await page
