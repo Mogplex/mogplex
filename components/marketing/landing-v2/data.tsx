@@ -236,7 +236,7 @@ export const traceRows = [
     time: "18.0s",
     offset: "21%",
     width: "51%",
-    tone: "is-accent",
+    tone: "is-selected",
   },
   {
     label: "security",
@@ -269,7 +269,7 @@ export const harnesses = [
     kicker: "HARNESS READY",
     name: "Mogplex Native",
     icon: MogplexMark,
-    chipTone: "is-orange",
+    chipTone: "is-ink",
     description:
       "The house agent, built into the platform. No CLI to install and no keys to bring — a pipeline runs on hosted models the moment you wire it.",
     bullets: [

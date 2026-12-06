@@ -82,8 +82,10 @@ action consequences visible where they matter.
 **Scope matters.** This is product UI guidance, not a universal marketing style.
 Landing pages and public marketing surfaces have their own scoped styles in
 [components/marketing](./components/marketing), including `landing-v2.css` and
-`subpage.css`. Preserve their established typography and visual direction when
-working there; do not apply this document as a marketing redesign. The auth and
+`subpage.css`. They follow the landing design board, not this document: the
+same neutral palette (three surfaces, four text steps, one line and one wash
+alpha), Inter at weight 500 for headings, Geist Mono for mono, and the
+inverted pill for primary actions. Marketing has no accent colour either. The auth and
 notice routes are the exception: they sit on the app palette through the
 [auth shell](./components/auth/auth-shell.tsx) described below.
 

@@ -8,30 +8,20 @@
 
 import Link from "next/link";
 import {
-  BlueprintOverlay,
   MpxFooter,
   MpxHeader,
 } from "@/components/marketing/mpx-chrome";
-import { interTight, plexMono } from "@/components/marketing/mpx-fonts";
 
 import "./landing-v2.css";
 import "./subpage.css";
 
 export function MarketingNotFound({ pathname }: { pathname: string }) {
   return (
-    <div
-      className={`mpx-landing mpx-sub ${interTight.variable} ${plexMono.variable}`}
-    >
-      <BlueprintOverlay />
+    <div className="mpx-landing mpx-sub">
       <MpxHeader />
 
       <main>
         <section className="sub-hero min-h-[70vh]">
-          <div className="hero-annot mono" aria-hidden>
-            <span>MOGPLEX</span>
-            <span className="annot-rule" />
-            <span>404 · PATH NOT FOUND</span>
-          </div>
           <h1 className="sub-title">This path is not in the foundry.</h1>
           <p className="sub-lede">
             No page exists at this path. Return to Mogplex, or sign in again if
