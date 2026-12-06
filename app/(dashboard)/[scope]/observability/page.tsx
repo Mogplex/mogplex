@@ -31,6 +31,7 @@ import { navigateToSandboxHealth } from "@/hooks/sandbox-navigation"
 import { useLegacyWorkspaceEnabled } from "@/components/legacy-workspace-provider"
 import { useIsCompactShell } from "@/hooks/use-mobile"
 import { formatCount } from "@/lib/observability/observe-format"
+import { formatQueueCount } from "@/lib/observability/attention"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Page, PageHead } from "@/components/kit/page-head"
 import type { AiCall } from "@/lib/types"
@@ -42,8 +43,8 @@ import {
   type PressureOutcome,
   type RunDrilldown,
 } from "./_components/observability-summary"
-import { PendingApprovalsSection } from "./_components/pending-approvals-section"
-import { AttentionRuns } from "./_components/attention-runs"
+import { NeedsAttentionPanel, useNeedsAttention } from "./_components/needs-attention-panel"
+import { FailureHistoryDisclosure, FailureHistoryLink } from "./_components/failure-history"
 import { LoadError } from "./_components/load-error"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
@@ -64,9 +65,9 @@ const INITIAL_FILTERS: ActivityFilters = {
 type TableTab = "runs" | "failures" | "pressure" | "activity"
 
 /** A tab's count, grouped by thousands; `deskOnly` drops it below 1024 so the four phone tabs fit. */
-function TabCount({ value, deskOnly = false }: { value: number | undefined; deskOnly?: boolean }) {
+function TabCount({ value, deskOnly = false }: { value: number | string | undefined; deskOnly?: boolean }) {
   if (value === undefined) return null
-  return <span className={deskOnly ? "app-count hidden lg:inline" : "app-count"}>{formatCount(value)}</span>
+  return <span className={deskOnly ? "app-count hidden lg:inline" : "app-count"}>{typeof value === "number" ? formatCount(value) : value}</span>
 }
 
 /** Full label on desktop, the board's short one below 1024. */
@@ -85,6 +86,10 @@ function ObservabilityContent() {
   const openWorkspaceSession = useSessionsStore((s) => s.openWorkspaceSession)
   const legacyWorkspace = useLegacyWorkspaceEnabled()
   const compactShell = useIsCompactShell()
+  const attention = useNeedsAttention()
+  const [failuresOpen, setFailuresOpen] = useState(false)
+  // Set when the Usage column sends the reader to the history, so it takes focus once it mounts.
+  const [failuresFocusPending, setFailuresFocusPending] = useState(false)
 
   const dateRangeSelection = useMemo<ActivityDateRangeSelection>(
     () => readActivityDateRangeSelection(searchParams),
@@ -360,7 +365,7 @@ function ObservabilityContent() {
             Runs <TabCount value={jobsData?.total} deskOnly />
           </TabsTrigger>
           <TabsTrigger value="failures" className={TAB_CLASS}>
-            <TabLabel full="Needs attention" short="Attention" />
+            <TabLabel full="Needs attention" short="Attention" /> <TabCount value={attention.open && formatQueueCount(attention.open)} />
           </TabsTrigger>
           <TabsTrigger value="pressure" className={TAB_CLASS}>
             <TabLabel full="Automation events" short="Events" /> <TabCount value={pressureData?.total} />
@@ -400,24 +405,17 @@ function ObservabilityContent() {
         </TabsContent>
 
         <TabsContent value="failures" className="pt-3">
-          <div className="space-y-3">
-          <PendingApprovalsSection showEmpty />
-          <AttentionRuns status="awaiting_input" />
-          <AttentionRuns />
-          <details className="app-panel !p-0">
-          <summary className="flex h-10 cursor-pointer items-center px-4 text-sm font-medium text-[var(--text-1)]">Failure history in selected dates{failuresData ? ` (${failuresData.total})` : ""}</summary>
-          <div className="border-t border-[var(--line)] p-4">
-          <p className="app-meta mb-3 mt-0">Past failures and recovery attempts are history, not a count of unresolved problems.</p>
-          {failuresError ? <LoadError subject="Failure history" onRetry={() => void refreshFailures()} /> : <AutomationFailuresSection
-            data={failuresData}
-            isLoading={failuresLoading}
-            filters={automationFailureFilters}
-            pages={failuresPages}
-            onUpdateFilter={updateAutomationFailureFilter}
-          />}
-          </div>
-          </details>
-          </div>
+          <NeedsAttentionPanel state={attention} failureHistory={
+            <FailureHistoryDisclosure total={failuresData?.total} open={failuresOpen} onOpenChange={setFailuresOpen} focusOnMount={failuresFocusPending} onFocused={() => setFailuresFocusPending(false)}>
+              {failuresError ? <LoadError subject="Failure history" onRetry={() => void refreshFailures()} /> : <AutomationFailuresSection
+                data={failuresData}
+                isLoading={failuresLoading}
+                filters={automationFailureFilters}
+                pages={failuresPages}
+                onUpdateFilter={updateAutomationFailureFilter}
+              />}
+            </FailureHistoryDisclosure>
+          } />
         </TabsContent>
 
         <TabsContent value="pressure">
@@ -431,8 +429,8 @@ function ObservabilityContent() {
           />}
         </TabsContent>
 
-        <TabsContent value="activity" className="pt-3">
-          <div className="space-y-4">
+        <TabsContent value="activity" className="observe-usage pt-3">
+          <div className="min-w-0 space-y-4">
           {stats?.summary && <div><UsageAndCost summary={stats.summary} rangeLabel={rangeLabel} rangeControl={compactShell ? dateRangeFilter : undefined} /><ReconciliationNotice pending={stats.summary.reconciliation_pending} /></div>}
           {activityError ? <LoadError subject="AI activity" onRetry={() => void refreshActivity()} /> : <ActivitySection
             calls={calls}
@@ -448,6 +446,10 @@ function ObservabilityContent() {
             canOpenSandboxHealth={canOpenSandboxHealth}
           />}
           </div>
+          {/* Needs attention rides beside the calls from 1280; below that it is the Attention tab's alone. */}
+          <NeedsAttentionPanel state={attention} className="observe-usage-side" failureHistory={
+            <FailureHistoryLink total={failuresData?.total} onOpen={() => { setFailuresOpen(true); setFailuresFocusPending(true); setActiveTable("failures") }} />
+          } />
         </TabsContent>
       </Tabs>
     </Page>
