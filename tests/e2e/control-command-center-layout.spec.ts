@@ -135,6 +135,28 @@ test("expanded Files: tree 220px, read-only editor with its change summary, prev
   await expect(tree).toBeVisible();
 });
 
+test("expanded Files keeps the tree first and Preview docked last when Preview was opened first; 200 | 320 below 1280", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await mockControlWorkspace(page);
+  const panel = page.getByRole("complementary", { name: "Task tools" });
+  await panel
+    .getByRole("button", { name: "Open preview", exact: true })
+    .click();
+  await panel.getByRole("button", { name: "Open files", exact: true }).click();
+  await panel.getByRole("button", { name: "Expand task tools" }).click();
+  const tree = panel.locator(".task-files-tree");
+  const preview = panel.locator('[data-task-pane="preview"]');
+  await px(tree, "width", 200);
+  await px(preview, "width", 320);
+  const [treeBox, previewBox] = await Promise.all([
+    tree.boundingBox(),
+    preview.boundingBox(),
+  ]);
+  expect(treeBox!.x).toBeLessThan(previewBox!.x);
+});
+
 test("1200px: the session rail narrows to 240px beside the icon rail", async ({
   page,
 }) => {

@@ -35,7 +35,8 @@
 .task-tools-body { display: flex; min-height: 0; flex: 1; flex-direction: column; }
 @media (width >= 1024px) {
   .task-tools-body[data-split] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
-  .task-tools-body[data-split] > [data-task-pane="preview"] { display: flex !important; border-left: 1px solid var(--line); }
+  .task-tools-body[data-split] > [data-task-pane] { grid-row: 1; grid-column: 1; }
+  .task-tools-body[data-split] > [data-task-pane="preview"] { display: flex !important; grid-column: 2; border-left: 1px solid var(--line); }
 }
 @media (width >= 1024px) and (width <= 1279px) {
   .task-tools-body[data-split] { grid-template-columns: minmax(0, 1fr) 320px; }

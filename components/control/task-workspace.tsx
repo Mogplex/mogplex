@@ -95,7 +95,8 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   const liveFiles = running && liveChanges?.sandboxId === sandbox?.id ? liveChanges.files : null;
   const changedCount = liveFiles ? liveFiles.length : changed.length;
   // Expanded on Files, the panel is the board's three columns: tree, editor, preview.
-  const split = tools.expanded === "tools" && tools.tool === "files";
+  // The three-column layout is desktop only, as is the grid that draws it.
+  const split = desktop && tools.expanded === "tools" && tools.tool === "files";
   // Changes stays mounted so the Changes tab and the phone strip can show its count.
   const mountedTools: TaskTool[] = running && !tools.openedTools.includes("changes") ? [...tools.openedTools, "changes"] : tools.openedTools;
   const sandboxRecordId = sandbox?.id;
