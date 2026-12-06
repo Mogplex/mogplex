@@ -7,7 +7,7 @@
    links are root-relative (/#run) so they work from any route. */
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { MogplexLockup } from "@/components/brand/mogplex-lockup";
 import { MogplexMark } from "@/components/brand/mogplex-mark";
@@ -16,6 +16,7 @@ import "./landing-v2.css";
 import "./marketing-chrome.css";
 
 import { GITHUB_URL } from "./mpx-chrome-constants";
+import { MpxMobileMenu } from "./mpx-mobile-menu";
 
 export { Eyebrow } from "./mpx-static";
 export { ArrowRight } from "./mpx-chrome-icons";
@@ -32,97 +33,65 @@ const NAV_LINKS = [
   { label: "GitHub", href: GITHUB_URL },
 ] as const;
 
-function NavLink({
-  link,
-  onNavigate,
-}: {
-  link: (typeof NAV_LINKS)[number];
-  onNavigate?: () => void;
-}) {
-  if (link.href.startsWith("http"))
-    return (
-      <a href={link.href} onClick={onNavigate}>
-        {link.label}
-      </a>
-    );
-  return (
-    <Link href={link.href} onClick={onNavigate}>
-      {link.label}
-    </Link>
-  );
+function NavLink({ link }: { link: (typeof NAV_LINKS)[number] }) {
+  if (link.href.startsWith("http")) return <a href={link.href}>{link.label}</a>;
+  return <Link href={link.href}>{link.label}</Link>;
 }
 
 /* ── header ───────────────────────────────────────────────────── */
 
 export function MpxHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const closeMobile = () => setMobileOpen(false);
-
-  useEffect(() => {
-    document.body.classList.toggle("mpx-menu-open", mobileOpen);
-    if (!mobileOpen)
-      return () => document.body.classList.remove("mpx-menu-open");
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileOpen(false);
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("keydown", closeOnEscape);
-      document.body.classList.remove("mpx-menu-open");
-    };
-  }, [mobileOpen]);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   return (
-    <header className="mkt-header">
-      <nav className="mkt-nav" aria-label="Primary navigation">
-        <Link href="/" className="mkt-brand" aria-label="Mogplex home">
-          <MogplexLockup aria-hidden className="mkt-brand-lockup" />
-          <MogplexMark tight className="mkt-brand-mark" />
-        </Link>
+    <>
+      <header className="mkt-header">
+        <nav className="mkt-nav" aria-label="Primary navigation">
+          <Link href="/" className="mkt-brand" aria-label="Mogplex home">
+            <MogplexLockup aria-hidden className="mkt-brand-lockup" />
+            <MogplexMark tight className="mkt-brand-mark" />
+          </Link>
 
-        <div className="mkt-links">
-          {NAV_LINKS.map((link) => (
-            <NavLink key={link.label} link={link} />
-          ))}
-        </div>
+          <div className="mkt-links">
+            {NAV_LINKS.map((link) => (
+              <NavLink key={link.label} link={link} />
+            ))}
+          </div>
 
-        <Link
-          className="mpx-button is-ghost is-small mkt-signin"
-          href="/login"
-        >
-          Log in
-        </Link>
-        <Link
-          className="mpx-button is-primary is-small mkt-start"
-          href="/signup"
-        >
-          Sign up
-        </Link>
-        <button
-          type="button"
-          className="mkt-toggle"
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-nav"
-          onClick={() => setMobileOpen((open) => !open)}
-        >
-          <span />
-          <span />
-        </button>
-      </nav>
-      <nav
-        id="mobile-nav"
-        className="mkt-mobile-nav"
-        hidden={!mobileOpen}
-        aria-label="Mobile navigation"
-      >
-        {NAV_LINKS.map((link) => (
-          <NavLink key={link.label} link={link} onNavigate={closeMobile} />
-        ))}
-        <Link href="/login" onClick={closeMobile}>
-          Log in
-        </Link>
-      </nav>
-    </header>
+          <Link
+            className="mpx-button is-ghost is-small mkt-signin"
+            href="/login"
+          >
+            Log in
+          </Link>
+          <Link
+            className="mpx-button is-primary is-small mkt-start"
+            href="/signup"
+          >
+            Sign up
+          </Link>
+          <button
+            ref={toggleRef}
+            type="button"
+            className="mkt-toggle"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav"
+            onClick={() => setMobileOpen((open) => !open)}
+          >
+            <span />
+            <span />
+          </button>
+        </nav>
+      </header>
+      <MpxMobileMenu
+        links={NAV_LINKS}
+        open={mobileOpen}
+        onClose={closeMobile}
+        toggleRef={toggleRef}
+      />
+    </>
   );
 }

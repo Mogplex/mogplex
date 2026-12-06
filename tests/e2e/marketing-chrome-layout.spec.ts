@@ -104,11 +104,11 @@ test("should open and close the menu on a phone", async ({ page }) => {
   for (const name of [...NAV_LINKS, "Log in"]) {
     await expect(menu.getByRole("link", { name, exact: true })).toBeVisible();
   }
-  await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+  await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
 
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
-  await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+  await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
 
   await page.getByRole("button", { name: "Open menu" }).click();
   await menu.getByRole("link", { name: "Pricing", exact: true }).click();

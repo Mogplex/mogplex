@@ -202,9 +202,12 @@
 
 /* ══ narrow screens: links fold into the menu (board hides them at 1024) ══ */
 @media (width <= 1024px) {
-  /* An open menu holds the page still under it. */
-  body.mpx-menu-open {
+  /* An open menu holds the page still under it. Padding the width of the
+     scrollbar it hides (measured in mpx-mobile-menu.tsx) keeps the layout
+     from shifting. */
+  html.mpx-menu-open {
     overflow: hidden;
+    padding-right: var(--mpx-scrollbar-gap, 0);
   }
 
   .mkt-brand-lockup {
@@ -251,12 +254,13 @@
     gap: 5px;
   }
 
+  /* The two lines turn into the close cross. */
   .mkt-toggle span {
     width: 14px;
     height: 1.5px;
     border-radius: 1px;
     background: var(--text-1);
-    transition: transform 160ms ease;
+    transition: transform 240ms var(--ease-out);
   }
 
   .mkt-toggle[aria-expanded="true"] span:first-child {
@@ -267,26 +271,91 @@
     transform: translateY(-3.25px) rotate(-45deg);
   }
 
+  /* The menu is a fixed, full-viewport overlay under the sticky header, so
+     opening it moves nothing on the page. It fades in over 240ms, the links
+     rise 8px into place 35ms apart, and the actions settle last; closing is
+     a 150ms fade. `display` transitions discretely so the fade out plays
+     before the overlay leaves the layout. */
   .mkt-mobile-nav {
-    display: grid;
-    width: min(1280px, 100% - 48px);
-    padding: 8px 0 24px;
-    margin: 0 auto;
+    position: fixed;
+    z-index: 29;
+    inset: 0;
+    display: flex;
+    height: 100vh;
+    height: 100dvh;
+    flex-direction: column;
+    padding: calc(64px + env(safe-area-inset-top))
+      max(24px, env(safe-area-inset-right))
+      calc(24px + env(safe-area-inset-bottom))
+      max(24px, env(safe-area-inset-left));
+    background: var(--ground);
+    opacity: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transition:
+      opacity 240ms var(--ease-out),
+      display 240ms allow-discrete;
   }
 
   .mkt-mobile-nav[hidden] {
     display: none;
+    opacity: 0;
+    transition-duration: 150ms;
+    transition-timing-function: ease-in;
   }
 
-  .mkt-mobile-nav > a {
+  .mkt-menu-links {
+    display: grid;
+    padding-top: 8px;
+  }
+
+  .mkt-menu-links > a {
     display: flex;
-    min-height: 44px;
+    min-height: 56px;
     align-items: center;
     border-bottom: 1px solid var(--line);
     color: var(--text-1);
-    font-size: 15px;
+    font-size: 20px;
     font-weight: 500;
+    letter-spacing: -0.012em;
     text-decoration: none;
+  }
+
+  .mkt-menu-actions {
+    display: grid;
+    padding-top: 32px;
+    margin-top: auto;
+    gap: 12px;
+  }
+
+  .mkt-menu-actions .mpx-button {
+    height: 48px;
+    font-size: 16px;
+  }
+
+  .mkt-menu-links > a,
+  .mkt-menu-actions {
+    transition:
+      opacity 220ms var(--ease-out) calc(40ms + var(--i) * 35ms),
+      transform 260ms var(--ease-out) calc(40ms + var(--i) * 35ms);
+  }
+
+  .mkt-mobile-nav[hidden] .mkt-menu-links > a,
+  .mkt-mobile-nav[hidden] .mkt-menu-actions {
+    transition-delay: 0ms;
+    transition-duration: 150ms;
+  }
+
+  @starting-style {
+    .mkt-mobile-nav:not([hidden]) {
+      opacity: 0;
+    }
+
+    .mkt-mobile-nav:not([hidden]) .mkt-menu-links > a,
+    .mkt-mobile-nav:not([hidden]) .mkt-menu-actions {
+      opacity: 0;
+      transform: translateY(8px);
+    }
   }
 
   .mkt-footer-grid {
@@ -302,5 +371,34 @@
   .mkt-footer-bottom {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* Reduced motion: a plain fade, no movement. The landing's global
+   reduced-motion rule would cut the fade to nothing, so the menu sets its
+   own. */
+@media (width <= 1024px) and (prefers-reduced-motion: reduce) {
+  .mpx-landing .mkt-mobile-nav,
+  .mkt-mobile-nav {
+    transition-duration: 160ms !important;
+  }
+
+  .mpx-landing .mkt-menu-links > a,
+  .mpx-landing .mkt-menu-actions,
+  .mkt-menu-links > a,
+  .mkt-menu-actions {
+    transform: none;
+    transition: opacity 160ms linear !important;
+  }
+
+  @starting-style {
+    .mkt-mobile-nav:not([hidden]) .mkt-menu-links > a,
+    .mkt-mobile-nav:not([hidden]) .mkt-menu-actions {
+      transform: none;
+    }
+  }
+
+  .mkt-toggle span {
+    transition: none !important;
   }
 }
