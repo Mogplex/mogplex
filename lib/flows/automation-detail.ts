@@ -107,8 +107,10 @@ function runSourceWords(
 ): string {
   if (run.source_kind === "manual_retry") return "Manual";
   const sourceType = run.source_type.trim().toLowerCase();
-  const known = RUN_SOURCE_WORDS[sourceType];
-  if (known) return known;
+  // Own keys only, so a value like "constructor" falls back to the words.
+  if (Object.hasOwn(RUN_SOURCE_WORDS, sourceType)) {
+    return RUN_SOURCE_WORDS[sourceType];
+  }
   const words = sourceType.replaceAll(/[._]/g, " ");
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Run";
 }

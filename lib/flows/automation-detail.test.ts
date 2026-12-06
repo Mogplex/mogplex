@@ -150,5 +150,8 @@ describe("automationRunLabel", () => {
     expect(automationRunLabel(run({}, { source_type: "slack.mention" }))).toBe(
       "Slack mention · 9f3a21c"
     );
+    expect(automationRunLabel(run({}, { source_type: "constructor" }))).toBe(
+      "Constructor · 9f3a21c"
+    );
   });
 });
