@@ -53,12 +53,30 @@ describe("summarizeSessionList", () => {
       new Set()
     );
     expect(summary.attention).toBe(2);
+    expect(summary.attentionLabel).toBe("2 need attention");
+  });
+
+  it("should use the singular for one session that needs attention", () => {
+    expect(
+      summarizeSessionList([session("a", "widgets", "failed")], new Set())
+        .attentionLabel
+    ).toBe("1 needs attention");
+  });
+
+  it("should not claim there are no sessions while the list loads or failed", () => {
+    expect(
+      summarizeSessionList([], new Set(), { loaded: false, error: null }).label
+    ).toBe("Loading sessions");
+    expect(
+      summarizeSessionList([], new Set(), { loaded: true, error: "boom" }).label
+    ).toBe("Sessions did not load");
   });
 
   it("should say there are no sessions yet when the list is empty", () => {
     expect(summarizeSessionList([], new Set())).toEqual({
       label: "No sessions yet",
       attention: 0,
+      attentionLabel: null,
     });
   });
 });

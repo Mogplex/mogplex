@@ -32,22 +32,20 @@ const NO_IDS: ReadonlySet<string> = new Set();
  * many sessions there are and how many need attention.
  */
 function SessionsSummaryRow({ sessions, workingIds, loadState, ...trigger }: Pick<SessionListProps, "sessions" | "workingIds" | "loadState"> & ComponentProps<"button">) {
-  const summary = useMemo(() => summarizeSessionList(sessions, workingIds ?? NO_IDS), [sessions, workingIds]);
-  // An empty list only means "no sessions" once it has loaded without error.
-  const label = sessions.length > 0 ? summary.label
-    : loadState?.error ? "Sessions did not load"
-      : loadState && !loadState.loaded ? "Loading sessions"
-        : summary.label;
+  const loaded = loadState?.loaded ?? true;
+  const loadError = loadState?.error ?? null;
+  const summary = useMemo(() => summarizeSessionList(sessions, workingIds ?? NO_IDS, { loaded, error: loadError }), [sessions, workingIds, loaded, loadError]);
   const id = useId();
   // Spread first: the sheet trigger passes its handlers, ref and state attributes.
   return <button {...trigger} type="button" aria-label="Open sessions" aria-describedby={`${id}-sub ${id}-meta`} className="control-sessions-row control-phone-only">
     <SidebarExpand className="size-4 shrink-0" aria-hidden="true" />
     <span className="control-sessions-row-main">
       <span className="control-sessions-row-title">Sessions</span>
-      <span id={`${id}-sub`} className="control-sessions-row-sub">{label}</span>
+      <span id={`${id}-sub`} className="control-sessions-row-sub">{summary.label}</span>
     </span>
     <span id={`${id}-meta`} className="control-sessions-row-meta">
-      {summary.attention > 0 ? <><SessionStateMark status="needs_input" />{summary.attention} need attention</> : null}
+      {/* The board marks the attention count (needs input or failed) with the "!" mark. */}
+      {summary.attentionLabel ? <><SessionStateMark status="needs_input" />{summary.attentionLabel}</> : null}
       <NavArrowRight className="size-3.5" aria-hidden="true" />
     </span>
   </button>;

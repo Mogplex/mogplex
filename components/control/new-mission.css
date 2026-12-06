@@ -69,7 +69,6 @@
       padding: 4px 4px 0;
     }
 
-    .control-new-sessions + * .control-new,
     .control-new-sessions ~ .control-new {
       padding-top: 8px;
     }
