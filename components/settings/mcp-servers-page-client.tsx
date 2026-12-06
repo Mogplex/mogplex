@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { Plus, Server } from "iconoir-react";
 import { Chip, ChipRow } from "@/components/kit/controls";
 import { EmptyState } from "@/components/kit/empty-state";
 import { Panel } from "@/components/kit/panel";
 import { Button } from "@/components/ui/button";
+import { useShellChromeOverride } from "@/hooks/use-shell-chrome";
 import { fetchJsonObject } from "@/lib/client-fetch";
 import type { McpDiagnosticResult } from "@/lib/mcp-servers/diagnostic-result";
 
@@ -63,6 +64,23 @@ export function McpServersPageClient() {
     setFormError(null);
     setDialogOpen(true);
   };
+
+  // Below 1024px "Add server" moves into the phone chrome (the board's
+  // `[[chrome:Connections|Add server]]`); the in-page button is desktop only.
+  const openCreateRef = useRef(openCreateDialog);
+  useEffect(() => {
+    openCreateRef.current = openCreateDialog;
+  });
+  const phoneAddServer = useMemo(
+    () => (
+      <Button type="button" size="sm" onClick={() => openCreateRef.current()}>
+        <Plus aria-hidden="true" />
+        Add server
+      </Button>
+    ),
+    []
+  );
+  useShellChromeOverride(null, phoneAddServer);
 
   const openEditDialog = (server: McpServer) => {
     setEditingServer(server);
@@ -169,12 +187,14 @@ export function McpServersPageClient() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <ChipRow className="flex-nowrap p-0">
+          {/* py-0 only: below 1024 the row bleeds to the screen edge and its own
+              16px inline padding keeps the chips on the page gutter. */}
+          <ChipRow className="flex-nowrap py-0">
             <Chip>{stats.enabled} enabled</Chip>
             <Chip>{stats.stdio} stdio</Chip>
             <Chip>{stats.http} http</Chip>
           </ChipRow>
-          <Button size="sm" onClick={openCreateDialog} className="ml-auto">
+          <Button size="sm" onClick={openCreateDialog} className="ml-auto max-lg:hidden">
             <Plus aria-hidden="true" />
             Add server
           </Button>

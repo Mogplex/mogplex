@@ -115,7 +115,10 @@ test("an old page keeps its API release and unsaved form after schema drift", as
   await expect(page.getByRole("dialog")).not.toBeVisible();
   expect(writes).toHaveLength(2);
   expect(writes[1]).toEqual(writes[0]);
-  // A modal opened while the notice is showing must not aria-hide it.
+  // A modal opened while the notice is showing must not aria-hide it. On a
+  // phone "Add server" is the chrome action, which the notice covers, so
+  // open the dialog from the desktop page head.
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole("button", { name: "Add server" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(

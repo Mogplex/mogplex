@@ -416,12 +416,35 @@ test.describe("Connections on the kit", () => {
     const first = await cards.first().boundingBox();
     expect(last!.width).toBeGreaterThan(first!.width * 1.9);
 
+    // Integrations has no page action, so the phone chrome carries none.
+    await expect(
+      page.locator(".app-chrome").getByRole("button", { name: "Add server" })
+    ).toHaveCount(0);
+
     await page.getByRole("tab", { name: "MCP servers", exact: true }).click();
     await expect(page.getByTestId(`mcp-server-${server.id}`)).toBeVisible();
     await expect(
       page.getByTestId(`mcp-server-${server.id}`).getByText(/^Updated /)
     ).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+
+    // MCP servers: "Add server" is the chrome's pill, not a page button.
+    const addServer = page
+      .locator(".app-chrome")
+      .getByRole("button", { name: "Add server" });
+    await px(addServer, "height", 28);
+    const pill = await addServer.boundingBox();
+    expect(pill!.x + pill!.width).toBeGreaterThan(390 - 24);
+    await expect(
+      page
+        .getByTestId("mcp-servers")
+        .getByRole("button", { name: "Add server" })
+    ).toBeHidden();
+    // The count chips scroll edge to edge but start on the 16px gutter.
+    const chip = page.getByTestId("mcp-servers").getByText("1 enabled");
+    expect((await chip.boundingBox())!.x).toBeGreaterThanOrEqual(16);
+    await addServer.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
   });
 
   test("the enable switch sends a partial PATCH and holds the stored value on failure", async ({
