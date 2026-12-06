@@ -233,11 +233,17 @@ test.describe("Version diffs and proposals on a phone", () => {
       sheet(page).getByTestId("flow-assistant-composer")
     ).toHaveAttribute("data-state", "pending");
 
+    const reply = sheet(page).getByTestId("flow-assistant-reply").first();
+    await expect(reply).toHaveText("Notify #ops on failure.");
+
+    // X shows the review; the conversation stays, because the composer is
+    // never remounted between the sheet's views.
     await sheet(page).getByRole("button", { name: "Close inspector" }).click();
     await expect(sheet(page)).toHaveAttribute("data-state", "open");
     await expect(sheet(page).getByTestId("flow-patch-review")).toContainText(
       "Patch · 2 changes"
     );
+    await expect(reply).toHaveText("Notify #ops on failure.");
     await sheet(page).getByTestId("flow-assistant-accept").click();
 
     await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
@@ -245,5 +251,12 @@ test.describe("Version diffs and proposals on a phone", () => {
     await expect(
       page.locator('.react-flow__node[data-id="notify-ops"]')
     ).toHaveCount(1);
+
+    // Reopened, the sheet still holds the exchange and its outcome.
+    await canvasNode(page, "agent-1").click();
+    await expect(reply).toHaveText("Notify #ops on failure.");
+    await expect(
+      sheet(page).getByText("Applied to draft.", { exact: true })
+    ).toBeVisible();
   });
 });

@@ -75,12 +75,15 @@ export function ReplayNodeList({
   onSelectNode: (nodeId: string) => void
 }) {
   const ran = rows.filter((row) => row.ran).length
+  const skipped = rows.filter((row) => row.status === "skipped").length
+  const notReached = rows.length - ran - skipped
+  const counts = [`${ran} ran`, skipped > 0 ? `${skipped} skipped` : null, notReached > 0 ? `${notReached} not reached` : null]
   return (
     <section aria-label="Nodes" data-testid="flow-replay-node-list" className="flows-replay-nodes">
       <div className="app-section-label px-2">
         Nodes
         <span className="app-meta">
-          {ran} ran · {rows.length - ran} skipped
+          {counts.filter(Boolean).join(" · ")}
         </span>
       </div>
       <ul className="flex flex-col">

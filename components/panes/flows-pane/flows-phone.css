@@ -166,6 +166,12 @@
   background: transparent;
 }
 
+/* The sheet's views fill the space above the pinned composer. */
+.flows-pane-phone .flows-phone-body > .flows-panel-shell {
+  flex: 1;
+  height: auto;
+}
+
 .flows-sheet-grab {
   display: none;
 }
