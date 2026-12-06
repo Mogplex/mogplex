@@ -152,9 +152,18 @@ test("roster shows sharing and usage, attaches skills in the editor, and starts 
   );
   await page.getByLabel("Search skills").fill("RSC");
   await page.getByRole("option", { name: /RSC audit/ }).click();
-  await expect(
-    dialog.getByRole("button", { name: /RSC audit/ })
-  ).toHaveAttribute("aria-pressed", "true");
+  const rscChip = dialog.getByRole("button", { name: /RSC audit/ });
+  await expect(rscChip).toHaveAttribute("aria-pressed", "true");
+  // With every skill attached the list says so; pressing a chip detaches it
+  // and puts it back in the list.
+  await dialog.getByRole("button", { name: "Add skill" }).click();
+  await expect(page.getByText("Every skill is attached.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await rscChip.click();
+  await expect(rscChip).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Add skill" }).click();
+  await expect(page.getByRole("option", { name: /RSC audit/ })).toBeVisible();
+  await page.keyboard.press("Escape");
   await dialog.getByRole("button", { name: "Add rule" }).click();
   await expect(page.getByRole("option", { name: /no-any\.md/ })).toBeVisible();
   await page.keyboard.press("Escape");

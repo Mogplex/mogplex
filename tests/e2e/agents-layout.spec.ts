@@ -219,6 +219,15 @@ test.describe("Agents on the kit", () => {
     expect(Math.round((box?.x ?? 0) + (box?.width ?? 0) / 2)).toBe(
       244 + (1440 - 244) / 2
     );
+    // From 1024 to 1279 the sidebar is a forced 64px rail; centre over that.
+    const centre = async () => {
+      const b = await dialog.boundingBox();
+      return Math.round((b?.x ?? 0) + (b?.width ?? 0) / 2);
+    };
+    await page.setViewportSize({ width: 1152, height: 900 });
+    await expect.poll(centre).toBe(64 + (1152 - 64) / 2);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(centre).toBe(244 + (1440 - 244) / 2);
     // Name takes focus, not the AI request (no accent ring on open).
     await expect(page.locator("#agent-name-input")).toBeFocused();
     await px(page.locator("#agent-name-input"), "height", 32);
@@ -237,7 +246,9 @@ test.describe("Agents on the kit", () => {
       "24 / 50,000"
     );
     // Customize with AI is one row: request, model, action.
-    const request = await page.getByLabel("AI request").boundingBox();
+    const request = await page
+      .getByLabel(/^(Customize|Draft) with AI$/)
+      .boundingBox();
     const update = await dialog
       .getByRole("button", { name: "Update with AI" })
       .boundingBox();

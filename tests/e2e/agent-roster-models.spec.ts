@@ -280,7 +280,7 @@ test("new agents can draft the panel fields with AI assistance", async ({
   await page.goto(scopedPath("agents/roster"));
   await page.getByRole("button", { name: "New Agent" }).click();
   await page
-    .getByLabel("AI request")
+    .getByLabel(/^(Customize|Draft) with AI$/)
     .fill(
       "Create a PR review agent that flags risky migrations and weak test coverage."
     );
@@ -296,7 +296,7 @@ test("new agents can draft the panel fields with AI assistance", async ({
   );
 
   await page
-    .getByLabel("AI request")
+    .getByLabel(/^(Customize|Draft) with AI$/)
     .fill("Actually make this focus on deployment safety instead.");
   await page.getByRole("button", { name: "Draft with AI" }).click();
 
@@ -334,7 +334,9 @@ test("AI assistance surfaces invalid draft output without breaking the dialog", 
 
   await page.goto(scopedPath("agents/roster"));
   await page.getByRole("button", { name: "New Agent" }).click();
-  await page.getByLabel("AI request").fill("Create a PR review agent.");
+  await page
+    .getByLabel(/^(Customize|Draft) with AI$/)
+    .fill("Create a PR review agent.");
   await page.getByRole("button", { name: "Draft with AI" }).click();
 
   await expect(
@@ -410,7 +412,7 @@ test("editing agents can customize the draft with AI context", async ({
   await page.getByLabel("Agent actions").first().click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
   await page
-    .getByLabel("AI request")
+    .getByLabel(/^(Customize|Draft) with AI$/)
     .fill(
       "Make this stricter on rollout safety and Next.js caching regressions."
     );

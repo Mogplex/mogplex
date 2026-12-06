@@ -232,7 +232,6 @@ export function AgentDraftAssist({
       <div className="flex items-center gap-2 max-lg:flex-wrap">
         <Input
           id="agent-ai-request"
-          aria-label="AI request"
           aria-describedby="agent-ai-hint"
           value={request}
           onChange={(event) => setRequest(event.target.value)}
