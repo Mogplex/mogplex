@@ -9,23 +9,12 @@ import {
   useActiveTeamId,
 } from "@/components/active-scope-provider";
 import { useMemberships } from "@/hooks/use-memberships";
-import {
-  Activity,
-  Cpu,
-  GitPullRequest,
-  Group,
-  Link as LinkIcon,
-  Repeat,
-  Server,
-  Settings,
-  SidebarCollapse,
-  Terminal,
-} from "iconoir-react";
+import { SidebarCollapse } from "iconoir-react";
+import { NavIcon } from "@/components/nav-icons";
 import {
   buildAppNavItems,
   isAppNavItemActive,
   type AppNavItem,
-  type AppNavItemId,
 } from "@/lib/app-navigation";
 import { formatUsd } from "@/lib/billing/catalog";
 import type { CapacityBillingSummaryV2 } from "@/lib/billing/capacity-summary-types";
@@ -37,18 +26,6 @@ import { useAppSidebarToggle } from "@/hooks/use-app-shortcuts";
 import { isAutomationEditorPath } from "@/lib/automations-route";
 
 const SIDEBAR_COLLAPSED_KEY = "mogplex.appSidebar.collapsed";
-
-const NAV_ICONS = {
-  control: Terminal,
-  automations: Repeat,
-  sandboxes: Server,
-  delivery: GitPullRequest,
-  observe: Activity,
-  agents: Group,
-  models: Cpu,
-  connections: LinkIcon,
-  settings: Settings,
-} satisfies Record<AppNavItemId, typeof Terminal>;
 
 function formatHostedUsageSummary(
   summary: CapacityBillingSummaryV2 | undefined
@@ -73,7 +50,6 @@ function SidebarNavLink({
   onClick?: () => void;
   linkRef?: React.Ref<HTMLAnchorElement>;
 }) {
-  const Icon = NAV_ICONS[item.id];
   const active = isAppNavItemActive(pathname, item.match);
   return (
     <Link
@@ -86,7 +62,7 @@ function SidebarNavLink({
       data-testid={`app-nav-${item.id}`}
       className="app-sidebar-link focus-visible:outline-ring outline-none focus-visible:outline-1"
     >
-      <Icon strokeWidth={1.5} aria-hidden="true" />
+      <NavIcon id={item.id} />
       {compact ? null : (
         <span className="app-sidebar-link-label truncate">{item.label}</span>
       )}

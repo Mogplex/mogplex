@@ -13,6 +13,16 @@ import { formatTeamRole } from "@/lib/team-role-label"
 import { scopedHref } from "@/lib/scoped-href"
 import { SkeletonList } from "@/components/skeleton-list"
 
+/** Hoisted so the phone chrome store keeps one element (hooks/use-shell-chrome.ts). */
+const createTeam = (
+  <Button asChild size="sm">
+    <Link href="/new/team">
+      <Plus aria-hidden="true" />
+      Create team
+    </Link>
+  </Button>
+)
+
 /**
  * Personal Settings → Teams: one row per team. Members, keys, models, and
  * billing are managed on the team's own Settings pages, so this list only
@@ -27,15 +37,8 @@ export function TeamsListSection() {
       <PageHead
         title="Teams"
         description="Open a team to manage its members, keys, models, and billing."
-        keepActions
-        actions={
-          <Button asChild size="sm">
-            <Link href="/new/team">
-              <Plus aria-hidden="true" />
-              Create team
-            </Link>
-          </Button>
-        }
+        actions={createTeam}
+        phoneAction={createTeam}
       />
       <SettingsSection title="Your teams" count={teams.length > 0 ? teams.length : undefined}>
         {error && (

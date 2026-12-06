@@ -97,7 +97,8 @@ test("user menu filters projects and switches the selected scope by keyboard", a
     name: /Alex Morgan/i,
   });
   await expect(personalProject).toHaveAttribute("aria-current", "true");
-  await expect(personalProject.getByText("AM")).toBeVisible();
+  // One initial, as the board's scope tiles draw it.
+  await expect(personalProject.getByText("A", { exact: true })).toBeVisible();
 
   await search.fill("gamma");
   await expect(

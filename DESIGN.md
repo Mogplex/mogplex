@@ -271,8 +271,9 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   pages at 928px. `PageHead` is the 15px medium title with an optional 13px
   `--text-3` description and the actions on the right; it is a plain div, not
   a landmark. Below 1024 the h1 stays in the accessibility tree but is
-  visually hidden because the chrome names the section, and the actions hide,
-  so keep the primary action reachable in a toolbar or footer there. `SubNav` renders 28px tabs
+  visually hidden because the chrome names the section, and the actions hide;
+  pass the primary action as `phoneAction` too and it moves into the phone
+  chrome. `SubNav` renders 28px tabs
   under the head, the current one on the wash with a hairline ring; it scrolls
   sideways on phones. `Toolbar` (44px min, wraps), `ChipRow`/`Chip` (24px
   pill filters, `aria-pressed` on the wash), `SectionLabel` (36px, 12px
@@ -447,9 +448,19 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   and the content pane. The pane is inset on the sidebar surface with 8px
   margins, 8px corners and a hairline ring; the status bar is its foot. Between
   1024px and 1279px the sidebar is the 64px icon rail. Below 1024px the chrome
-  grows to 56px with a 44px menu button, the page title and the avatar, the
-  sidebar moves into a 288px sheet opened from that menu, and the pane fills
-  the screen. Only safe-area insets are kept outside the grid.
+  grows to 56px with a 44px menu button, the page title and, when the page
+  sets one, its primary action as a 28px pill at the right edge; the avatar
+  hides (Settings, the nav sheet and the command palette carry its entries).
+  The sidebar moves into a 288px sheet opened from that menu, and the pane
+  fills the screen. Only safe-area insets are kept outside the grid. Pages
+  fill the phone chrome through
+  [hooks/use-shell-chrome.ts](./hooks/use-shell-chrome.ts):
+  `useShellChromeOverride(title, action)` names the object the page shows and
+  adds its primary action, and `PageHead`'s `phoneAction` adds an action under
+  the route's own title. The primary
+  navigation uses the board's 16px glyphs from
+  [components/nav-icons.tsx](./components/nav-icons.tsx), and Settings follows
+  the list under a hairline while only the billing foot sits at the bottom.
 - **[Status bar](./components/status-bar.tsx):** operational state only, built
   by `buildStatusSegments` in [lib/status-bar.ts](./lib/status-bar.ts). In
   Command Center and the repository workspace it shows the selected session's
