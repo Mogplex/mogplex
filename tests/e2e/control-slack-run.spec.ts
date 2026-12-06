@@ -110,10 +110,10 @@ for (const withGuidance of [false, true]) {
       );
     }
     await expect(
-      transcript.getByText("YOU", { exact: true }).first()
+      transcript.getByText("You", { exact: true }).first()
     ).toBeVisible();
     await expect(
-      transcript.getByText("MOGPLEX", { exact: true })
+      transcript.getByText("Mogplex", { exact: true })
     ).toBeVisible();
     const activity = transcript.getByTestId("tool-activity");
     await expect(activity).toContainText("Reading file");

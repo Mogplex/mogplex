@@ -2,13 +2,10 @@
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-const RADIUS = 15.5;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
 /**
- * Circular context gauge: percent of the model's context window the latest
+ * Context gauge, "38% context": percent of the model's context window the latest
  * model step used. It opens nothing, so it is an image with a hover tooltip,
- * not a button. Until a step reports usage it shows an empty ring.
+ * not a button. Until a step reports usage it shows a dash.
  */
 export function ContextRing({
   usageTokens,
@@ -31,44 +28,18 @@ export function ContextRing({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div
+        <span
           role="img"
           aria-label={label}
           data-testid="control-context-meter"
-          className="relative size-7 shrink-0"
+          data-full={percent !== null && percent >= 90 ? "true" : undefined}
+          className="control-context"
         >
-          <svg viewBox="0 0 36 36" className="size-7 -rotate-90" aria-hidden="true">
-            <circle
-              cx="18"
-              cy="18"
-              r={RADIUS}
-              fill="none"
-              stroke="var(--ink-700)"
-              strokeWidth="3"
-            />
-            {percent === null ? null : (
-              <circle
-                cx="18"
-                cy="18"
-                r={RADIUS}
-                fill="none"
-                stroke={percent >= 90 ? "var(--delr)" : "var(--ink-400)"}
-                strokeWidth="3"
-                strokeDasharray={CIRCUMFERENCE}
-                strokeDashoffset={CIRCUMFERENCE * (1 - Math.max(percent, 2) / 100)}
-                strokeLinecap="round"
-              />
-            )}
-          </svg>
-          {percent === null ? null : (
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold text-ink-300"
-            >
-              {percent}
-            </span>
-          )}
-        </div>
+          <span aria-hidden="true">{percent === null ? "–" : `${percent}%`}</span>
+          <span aria-hidden="true" className="control-context-word">
+            {" context"}
+          </span>
+        </span>
       </TooltipTrigger>
       <TooltipContent side="top" align="end" sideOffset={6} className="max-w-64">
         <p className="font-medium">{label}</p>

@@ -18,6 +18,7 @@ import {
   Check,
   RefreshDouble,
   Key,
+  WarningCircle,
 } from "iconoir-react"
 import type { TimelineEvent, Worktree, PlanEvent, DelegateEvent, DiffEvent, FailEvent, CompareEvent, ApprovalEvent } from "@/lib/control/types"
 import { EnvRequestCard } from "./env-request-card"
@@ -26,6 +27,8 @@ import { ClampedReport } from "./clamped-report"
 import { CommandBlock } from "./command-block"
 import { commandOutput } from "./command-evidence"
 import { TimelinePatch } from "./timeline-patch"
+import { displayLabel, displayTime, MessageAvatar, planMeta, PlanStepState } from "./timeline-card-parts"
+import "./timeline-card.css"
 
 export type ToolApprovalResponse = {
   approvalId: string
@@ -56,20 +59,12 @@ const KIND_STYLES: Record<string, { icon: typeof User; fg: string }> = {
   fail: { icon: XmarkCircle, fg: "text-[var(--bad)]" },
   conflict: { icon: WarningTriangle, fg: "text-[var(--bad)]" },
   compare: { icon: ArrowSeparateVertical, fg: "" },
-  approval: { icon: CheckCircle, fg: "text-[var(--warn)]" },
+  approval: { icon: WarningCircle, fg: "text-[var(--warn)]" },
   git: { icon: GitBranch, fg: "" },
   deploy: { icon: Rocket, fg: "" },
   question: { icon: HelpCircle, fg: "text-[var(--warn)]" },
   done: { icon: Check, fg: "" },
   env_request: { icon: Key, fg: "text-[var(--warn)]" },
-}
-
-const STATE_COLORS: Record<string, string> = {
-  RUNNING: "text-[var(--info)]",
-  READY: "text-[var(--warn)]",
-  FAILED: "text-[var(--bad)]",
-  BLOCKED: "text-[var(--bad)]",
-  HELD: "text-[var(--text-3)]",
 }
 
 const WORKTREE_STATE_DOT: Record<string, string> = {
@@ -123,6 +118,12 @@ function ToolApprovalCard({
         {event.approvalText && (
           <p className="text-sm text-[var(--text-3)]">{event.approvalText}</p>
         )}
+        {event.toolName && event.inputSummary ? (
+          <div className="control-code">
+            <span className="app-chip">{event.toolName}</span>
+            <code className="control-code-text">{event.inputSummary}</code>
+          </div>
+        ) : null}
         <div className={`inline-flex items-center gap-2 text-xs font-medium ${isDenied ? "text-[var(--bad)]" : "text-[var(--ok)]"}`}>
           {isDenied ? <XmarkCircle className="size-3.5" strokeWidth={1.8} aria-hidden="true" /> : <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />}
           {event.resolved}
@@ -141,6 +142,7 @@ function ToolApprovalCard({
         {event.toolName && (
           <div className="control-code">
             <span className="app-chip">{event.toolName}</span>
+            {event.inputSummary ? <code className="control-code-text">{event.inputSummary}</code> : null}
           </div>
         )}
         <div className="control-approve-row">
@@ -195,20 +197,19 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
   const isSubdued = event.kind === "tool" || event.kind === "delegate"
   const isUser = event.kind === "user"
   const isMessage = isUser || event.kind === "assistant"
+  const time = displayTime(event)
 
   return (
     <div className={`${isMessage ? "" : "app-panel app-panel--flush"} ${isSubdued ? "opacity-80" : ""}`}>
       {/* Header */}
       <div className={isMessage ? "control-msg-head" : "app-panel-head"}>
         {isMessage ? (
-          <span className="control-avatar">
-            <Icon aria-hidden="true" strokeWidth={1.8} />
-          </span>
+          <MessageAvatar kind={isUser ? "user" : "assistant"} />
         ) : (
           <Icon aria-hidden="true" className={`size-3.5 shrink-0 ${style.fg || "text-[var(--text-3)]"} ${inProgress ? "motion-safe:animate-spin" : ""}`} strokeWidth={1.8} />
         )}
-        <span className="control-msg-name">{event.label}</span>
-        {event.time !== "now" && <span className="control-msg-time">{event.time}</span>}
+        <span className="control-msg-name">{displayLabel(event)}</span>
+        {time ? <span className="control-msg-time">{time}</span> : null}
       </div>
 
       {/* Body */}
@@ -229,16 +230,14 @@ export function TimelineCard({ event, eventIndex, getWorktree, onApprove, onTool
             <div className="app-panel-head">
               Execution Plan
               <span className="app-meta">
-                {(event as PlanEvent).steps.length} steps
+                {planMeta((event as PlanEvent).steps)}
               </span>
             </div>
             {(event as PlanEvent).steps.map((step) => (
               <div key={step.n} className="control-plan-step">
                 <span className="control-plan-n">{step.n}</span>
                 <span className="min-w-0 flex-1">{step.text}</span>
-                <span className={`control-plan-state ${STATE_COLORS[step.state] || "text-[var(--text-3)]"}`}>
-                  {step.state}
-                </span>
+                <PlanStepState state={step.state} />
               </div>
             ))}
             {(event as PlanEvent).approvable && (

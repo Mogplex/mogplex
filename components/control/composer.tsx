@@ -274,6 +274,7 @@ export function Composer({
             type="button"
             onClick={cyclePermissions}
             title="Tool permissions"
+            data-compact="icon"
             aria-describedby={skipPermissions ? undefined : "control-permissions-note"}
             className={`control-chip ${skipPermissions ? "text-accent-amber" : "text-accent-blue"}`}
           >
@@ -282,7 +283,9 @@ export function Composer({
             ) : (
               <ShieldCheck strokeWidth={1.6} aria-hidden="true" />
             )}
-            {MISSION_PERMISSION_OPTIONS[permissionsIdx]}
+            <span className="control-chip-text">
+              {MISSION_PERMISSION_OPTIONS[permissionsIdx]}
+            </span>
           </button>
           <ModelChip
             loading={modelsLoading}
@@ -301,7 +304,9 @@ export function Composer({
               onChange={(next) => void plan.setMode(next)}
             />
           ) : null}
-          <McpStatusButton />
+          <span className="control-opts-tools" data-compact="icon">
+            <McpStatusButton />
+          </span>
           <div className={`control-composer-end ${pending ? "[@media(max-height:360px)]:fixed [@media(max-height:360px)]:right-[calc(env(safe-area-inset-right)+1.5rem)] [@media(max-height:360px)]:bottom-[calc(env(safe-area-inset-bottom)+3rem)] [@media(max-height:360px)]:z-50" : ""}`}>
             <ContextRing
               usageTokens={contextUsage?.model === modelId ? contextUsage.inputTokens + contextUsage.outputTokens : null}

@@ -68,6 +68,13 @@ test("operator switches to Plan, edits the plan, and approves it to build", asyn
 
   // In Plan mode the plan card in the conversation offers approval.
   const conversation = page.getByRole("log", { name: "Conversation" });
+  // The plan card counts its steps and marks each one's state.
+  await expect(
+    conversation.getByText("2 steps", { exact: true })
+  ).toBeVisible();
+  await expect(conversation.locator('[data-step-state="pending"]')).toHaveCount(
+    2
+  );
   await expect(
     conversation.getByRole("button", { name: "Approve plan and build" })
   ).toBeVisible();

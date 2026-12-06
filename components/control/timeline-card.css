@@ -1,0 +1,155 @@
+/* Timeline cards on the board: initials or the brand mark in the avatar,
+   round plan-step marks with a word, and the approval's command beside the
+   tool chip. */
+@layer components {
+  .control-avatar {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .control-avatar--brand {
+    background: var(--text-1);
+    color: var(--app-main);
+  }
+
+  .control-avatar--brand > svg {
+    width: 14px;
+    height: 13px;
+  }
+
+  .control-plan-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-3);
+  }
+
+  .control-plan-state[data-step-state="done"] > svg {
+    color: var(--ok);
+  }
+
+  .control-plan-state[data-step-state="run"] > svg {
+    color: var(--info);
+  }
+
+  .control-plan-state[data-step-state="pending"] > svg,
+  .control-plan-state[data-step-state="skip"] > svg {
+    color: var(--text-4);
+  }
+
+  /* The command wraps rather than hiding its tail: what is approved must be
+     readable in full. */
+  .control-code:has(> .control-code-text) {
+    align-items: flex-start;
+    white-space: normal;
+  }
+
+  .control-code:has(> .control-code-text) > .app-chip {
+    flex: none;
+  }
+
+  .control-code-text {
+    min-width: 0;
+    flex: 1;
+    padding-top: 2px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    color: var(--text-1);
+  }
+}
+
+/* A finished, collapsed activity group keeps its last command in view. */
+@layer components {
+  .control-activity-pinned {
+    margin: 4px 0 0;
+  }
+}
+
+/* The run's changed files inline in the timeline: a 40px head and 36px rows. */
+@layer components {
+  .control-changes-card {
+    overflow: hidden;
+  }
+
+  .control-changes-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 8px 0 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .control-changes-card-title {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  .control-changes-card-stat {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+  }
+
+  .control-changes-card-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .control-changes-card-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 12px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0;
+  }
+
+  .control-changes-card-row + .control-changes-card-row {
+    border-top: 1px solid var(--line);
+  }
+
+  .control-changes-card-letter {
+    width: 12px;
+    flex: none;
+    color: var(--text-3);
+  }
+
+  .control-changes-card-letter[data-letter="A"] {
+    color: var(--ok);
+  }
+
+  .control-changes-card-letter[data-letter="D"] {
+    color: var(--bad);
+  }
+
+  .control-changes-card-path {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-1);
+  }
+
+  .control-changes-card-more {
+    display: block;
+    width: 100%;
+    height: 32px;
+    padding: 0 12px;
+    border-top: 1px solid var(--line);
+    font-size: var(--text-xs);
+    text-align: left;
+    color: var(--text-3);
+  }
+
+  .control-changes-card-more:hover {
+    color: var(--text-1);
+  }
+}

@@ -110,11 +110,18 @@ test("finished tool work renders as one collapsed activity line that expands int
   await expect(toggle).toContainText("Complete");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(conversation.getByTestId("tool-activity").first()).toBeHidden();
+  // Collapsed, the group still shows its last command's card under the row.
+  const pinned = groups.locator(".control-activity-pinned");
+  await expect(pinned.getByTestId("command-block")).toContainText("pnpm test");
+  await expect(pinned.getByTestId("command-block")).toContainText("exit 0");
 
   await toggle.focus();
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  const command = groups.getByTestId("command-block");
+  await expect(pinned).toHaveCount(0);
+  const command = groups
+    .locator(".control-activity-list")
+    .getByTestId("command-block");
   await expect(command).toBeVisible();
   await expect(command).toContainText("pnpm test");
   await expect(command).toContainText("exit 0");
@@ -135,6 +142,19 @@ test("finished tool work renders as one collapsed activity line that expands int
   await page.keyboard.press("Space");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(command).toBeHidden();
+  await expect(pinned.getByTestId("command-block")).toBeVisible();
+
+  // The run's changed files sit inline in the timeline with Review.
+  const changes = conversation.getByRole("region", { name: "Changed files" });
+  await expect(changes).toContainText("1 file changed");
+  await expect(changes.getByRole("listitem")).toHaveCount(1);
+  await expect(changes.getByRole("listitem")).toContainText("app/page.tsx");
+  await expect(changes.getByRole("listitem")).toContainText("+1 −1");
+  await expect(changes.getByLabel("Modified")).toHaveText("M");
+  await changes.getByRole("button", { name: "Review", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Open changes", exact: true })
+  ).toHaveAttribute("aria-pressed", "true");
 
   const report = conversation.getByTestId("assistant-report");
   const showFull = report.getByRole("button", { name: "Show full report" });

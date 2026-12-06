@@ -45,7 +45,8 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
     "Add action"
   );
 
-  // The follow-up composer is flush with the conversation column.
+  // The follow-up composer floats 24px in from the conversation column's
+  // sides and 16px above its foot, as a 10px-radius card.
   const column = page.locator(".task-conversation");
   const composer = page.getByTestId("control-composer-dropzone");
   await expect
@@ -54,10 +55,19 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
         column.boundingBox(),
         composer.boundingBox(),
       ]);
-      return c && m ? [m.x - c.x, c.width - m.width] : null;
+      return c && m
+        ? [
+            Math.round(m.x - c.x),
+            Math.round(c.x + c.width - (m.x + m.width)),
+            Math.round(c.y + c.height - (m.y + m.height)),
+          ]
+        : null;
     })
-    .toEqual([0, 0]);
-  await expect(composer).toHaveCSS("border-radius", "0px");
+    .toEqual([24, 24, 16]);
+  await expect(composer).toHaveCSS("border-radius", "10px");
+  await expect(page.getByTestId("control-context-meter")).toHaveText(
+    /context$/
+  );
 
   // The tool panel opens on Changes beside the conversation; its tabs live
   // in the panel's 40px head and the closed terminal is a 36px strip.
@@ -314,6 +324,31 @@ test("phone Command Center: one 56px chrome bar with the title and New, a Chat /
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);
+  // The follow-up composer's options stay one row: permission, tools and
+  // context collapse to icons, the model name truncates.
+  const opts = page.locator(".control-composer--follow .control-composer-opts");
+  // Every option fits inside the row (the composer clips, so an overflowing
+  // option would hide Send rather than widen the page), and the permission
+  // chip is down to its icon.
+  await expect
+    .poll(() =>
+      opts.evaluate((node) => {
+        const row = node.getBoundingClientRect();
+        return [...node.children]
+          .filter((child) => (child as HTMLElement).offsetParent)
+          .every((child) => {
+            const box = child.getBoundingClientRect();
+            return box.left >= row.left - 0.5 && box.right <= row.right + 0.5;
+          });
+      })
+    )
+    .toBe(true);
+  await expect
+    .poll(
+      async () =>
+        (await opts.getByTitle("Tool permissions").boundingBox())?.width ?? 0
+    )
+    .toBeLessThanOrEqual(36);
 
   // Changes is a full-screen view with a back control and every tool as a tab.
   await views.getByRole("button", { name: /^Changes/ }).click();

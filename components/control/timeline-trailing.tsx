@@ -9,6 +9,7 @@ import { MissionExecutionStatus } from "./coordinator-followup";
 import type { useControlWorkers } from "./use-control-workers";
 import type { useControlMessageQueue } from "./use-control-message-queue";
 import { QueuedMessages } from "./queued-messages";
+import { TimelineChangesCard } from "./timeline-changes-card";
 
 /** Results lead into the task's persistent tools without duplicating their UI. */
 export function TimelineTrailing({ messages, chatPending, sandboxId, sessionId, workers, queue, onOpenChanges, onOpenCommands }: {
@@ -27,8 +28,9 @@ export function TimelineTrailing({ messages, chatPending, sandboxId, sessionId, 
   const commands = useMemo(() => buildTerminalActivityEntries([...messages, ...workers.messages]), [messages, workers.messages]);
   return <>
     {snapshotWarning && <p role="status" className="app-meta mt-3">{snapshotWarning}</p>}
-    {(sandboxId || changed.length > 0 || commands.length > 0) && <div className="control-results" role="group" aria-label="Task results">
-      {(sandboxId || changed.length > 0) && <button type="button" onClick={onOpenChanges} className="control-chip control-chip--quiet control-chip--on"><GitCompare aria-hidden="true" />Review changes{changed.length > 0 ? ` (${changed.length})` : ""}</button>}
+    {changed.length > 0 && <TimelineChangesCard files={changed} onReview={onOpenChanges} />}
+    {((sandboxId && changed.length === 0) || commands.length > 0) && <div className="control-results" role="group" aria-label="Task results">
+      {sandboxId && changed.length === 0 && <button type="button" onClick={onOpenChanges} className="control-chip control-chip--quiet control-chip--on"><GitCompare aria-hidden="true" />Review changes</button>}
       {commands.length > 0 && <button type="button" onClick={onOpenCommands} className="control-chip control-chip--quiet control-chip--on"><Terminal aria-hidden="true" />Agent commands ({commands.length})</button>}
     </div>}
     <MissionExecutionStatus compact={chatPending} sessionId={sessionId} workers={workers.workers} error={workers.error} loading={workers.loading} onRefresh={workers.refresh} />

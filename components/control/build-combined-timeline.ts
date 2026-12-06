@@ -20,6 +20,7 @@ import { commandFields } from "./command-evidence";
 import { envRequestEvent } from "./env-request-event";
 import { operatorCheckEvents, verificationEvent } from "./verification-event";
 import { planTimelineEvent } from "./plan/plan-timeline";
+import { summarizeApprovalInput } from "@/lib/control/approval-input";
 import {
   controlToolOutcome,
   controlToolFailureDetail,
@@ -336,6 +337,10 @@ export function buildCombinedTimeline(
           const approvalInfo = getApprovalInfo(part);
           const toolCallId =
             "toolCallId" in part ? String(part.toolCallId) : "";
+          // Resolved cards keep it too: a denied call has no other record.
+          const inputSummary =
+            summarizeApprovalInput("input" in part ? part.input : undefined) ??
+            undefined;
 
           if (state === "approval-requested") {
             append({
@@ -348,6 +353,7 @@ export function buildCombinedTimeline(
               approvalId: approvalInfo?.id,
               toolCallId,
               toolName,
+              inputSummary,
             });
           } else if (
             state === "approval-responded" ||
@@ -364,6 +370,7 @@ export function buildCombinedTimeline(
               approvalId: approvalInfo?.id,
               toolCallId,
               toolName,
+              inputSummary,
             });
           }
           continue;

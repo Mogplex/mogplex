@@ -143,6 +143,13 @@ for (const decision of ["Approve", "Deny"] as const) {
     await expect(
       page.getByRole("button", { name: "Approve", exact: true })
     ).toBeVisible();
+    // The card says what is waiting and shows what the tool would do.
+    await expect(
+      page.getByText("Approval needed", { exact: true })
+    ).toBeVisible();
+    await expect(page.locator(".control-code")).toContainText(
+      'open_pr{"title":"Fix regression"}'
+    );
     expect(createdPrs).toBe(0);
     expect(approvals).toEqual(["open-pr-call"]);
     await saved;
@@ -162,6 +169,15 @@ for (const decision of ["Approve", "Deny"] as const) {
         { exact: true }
       )
     ).toBeVisible();
+    // A denied call leaves no tool card: the approval card keeps the input.
+    if (decision === "Deny") {
+      await expect(
+        page.getByText("Denied by you", { exact: true })
+      ).toBeVisible();
+      await expect(page.locator(".control-code").first()).toContainText(
+        'open_pr{"title":"Fix regression"}'
+      );
+    }
     expect(createdPrs).toBe(decision === "Approve" ? 1 : 0);
     expect(resolved).toEqual(decision === "Approve" ? ["open-pr-call"] : []);
   });

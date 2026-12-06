@@ -68,7 +68,7 @@ test("a message typed during a running turn is queued, cancellable, and sent whe
     "aria-label",
     "Context usage not reported yet"
   );
-  await expect(meter).toHaveText("");
+  await expect(meter).toHaveText("– context");
   await meter.hover();
   await expect(page.getByRole("tooltip")).toContainText(
     "Context usage not reported yet"
@@ -114,5 +114,6 @@ test("a message typed during a running turn is queued, cancellable, and sent whe
 
   await meter.hover();
   await expect(meter).toHaveAttribute("aria-label", "Context used: 8%");
+  await expect(meter).toHaveText("8% context");
   await expect(page.getByRole("tooltip")).toContainText("Context used: 8%");
 });
