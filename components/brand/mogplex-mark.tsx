@@ -1,28 +1,31 @@
 import type { SVGProps } from "react"
 
 /**
- * The pixel-cat mark on its 11 x 10 cell grid (one unit per cell), eyes cut
- * out with the even-odd rule. The app icons, favicon and manifest images are
- * rendered from this same path on a #151515 square.
+ * The pixel cat's outer silhouette on its 11 x 10 cell grid (one unit per
+ * cell): two one-cell ears stepping down to the head, a flat base.
  */
-export const MOGPLEX_MARK_PATH =
-  "M1 0H2V1H3V2H4V3H7V2H8V1H9V0H10V1H11V9H10V10H1V9H0V1H1ZM3 4H2V7H3V6H4V5H3ZM9 4H8V5H7V6H8V7H9Z"
+export const MOGPLEX_MARK_BODY_PATH =
+  "M1 0H2V1H3V2H4V3H7V2H8V1H9V0H10V1H11V9H10V10H1V9H0V1H1Z"
+
+/**
+ * The eyes (left, right) on the same grid: a three-cell bar with a one-cell
+ * point towards the nose, so the pair reads as two arrows looking inward.
+ * MogplexFace animates these on top of the body.
+ */
+export const MOGPLEX_MARK_EYE_PATHS = [
+  "M3 4H2V7H3V6H4V5H3Z",
+  "M9 4H8V5H7V6H8V7H9Z",
+] as const
+
+/**
+ * The mark: the body with the eyes cut out by the even-odd rule. The app
+ * icons, favicon and manifest images are rendered from this same path on a
+ * #151515 square.
+ */
+export const MOGPLEX_MARK_PATH = `${MOGPLEX_MARK_BODY_PATH}${MOGPLEX_MARK_EYE_PATHS.join("")}`
 
 /** An 18-cell box keeps the glyph's footprint where the previous mark sat. */
 export const MOGPLEX_MARK_VIEWBOX = "-3.5 -4 18 18"
-
-/**
- * The previous mark's outer silhouette without the eye cutouts, on a 32-unit
- * box. MogplexFace still animates this geometry.
- */
-export const MOGPLEX_MARK_BODY_PATH =
-  "M9.5051 7L16 12.2381L22.4949 7L25.5 9.38095V22.7143L23.1735 25H8.82653L6.5 22.7143V9.38095L9.5051 7Z"
-
-/** The previous mark's eye cutouts as standalone shapes (left, right). */
-export const MOGPLEX_MARK_EYE_PATHS = [
-  "M10.8622 14.4286V19.7619L14.5459 17.0952Z",
-  "M21.1378 14.4286V19.7619L17.4541 17.0952Z",
-] as const
 
 export function MogplexMark({
   className,
