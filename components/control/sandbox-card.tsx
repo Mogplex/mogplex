@@ -295,7 +295,7 @@ export function SandboxCard({
       aria-describedby={descriptionId}
       className={`bg-ink-900 flex min-w-0 flex-col overflow-hidden rounded-xl border transition-colors ${
         selected
-          ? "border-brand-accent/70 ring-brand-accent/60 ring-1"
+          ? "border-ink-300 ring-ink-300/60 ring-1"
           : focused
             ? "border-ink-600 ring-ink-500 ring-1"
             : "border-ink-800"
@@ -325,7 +325,7 @@ export function SandboxCard({
               {badge.label}
             </span>
             {selected ? (
-              <span className="border-brand-accent/30 bg-brand-accent/10 text-brand-accent rounded-full border px-2 py-0.5 text-[10.5px]">
+              <span className="border-ink-700 bg-ink-850 text-ink-200 rounded-full border px-2 py-0.5 text-[10.5px]">
                 Selected context
               </span>
             ) : null}

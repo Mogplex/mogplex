@@ -85,15 +85,54 @@ test("highlight.js built-ins retain their distinct fuchsia token", async () => {
   );
 });
 
-test("application theme tokens carry the Mogplex paper and orange brand roles", async () => {
+test("application theme tokens carry the Mogplex paper and neutral primary roles", async () => {
   const globals = await readFile(globalsUrl, "utf8");
 
-  assert.match(globals, /--brand-accent: oklch\(66\.57% 0\.225 36\.57\);/);
   assert.match(globals, /--neutral-1: oklch\(96\.88% 0\.007 96\);/);
   assert.match(globals, /--background: var\(--neutral-1\);/);
-  assert.match(globals, /--primary: var\(--brand-accent\);/);
-  assert.match(globals, /--ring: var\(--brand-accent\);/);
-  assert.match(globals, /::selection \{\s*background: var\(--brand-accent\);/);
+  assert.match(globals, /--primary: #121826;\s*--primary-foreground: #fff;/);
+  assert.match(globals, /--primary: #e5e5e6;\s*--primary-foreground: #08090a;/);
+  assert.match(globals, /--ring: var\(--foreground\);/);
+  assert.match(
+    globals,
+    /::selection \{\s*background: color-mix\(in lch, var\(--foreground\), transparent 80%\);/
+  );
+});
+
+// D1 (2026-12-05): no orange anywhere in the app. Marketing keeps its own
+// tokens in components/marketing and is checked by its own suite.
+const appTokenFiles = [
+  "../../app/globals.css",
+  "../../app/dashboard.css",
+  "../../app/tailwind-theme.css",
+  "../../app/app-kit.css",
+  "../../components/control/sandbox-card.tsx",
+  "../../components/control/control-top-bar-dialogs.tsx",
+];
+
+// oklch() with real chroma and a hue between red-orange and yellow-orange.
+const orangeOklch =
+  /oklch\(\s*[\d.]+%?\s+0\.(?:0[5-9]|[1-9])\d*\s+[3-5]\d(?:\.\d+)?\s*[/)]/;
+
+test("app theme files carry no orange accent", async () => {
+  for (const relative of appTokenFiles) {
+    const source = await readFile(new URL(relative, import.meta.url), "utf8");
+    assert.doesNotMatch(
+      source,
+      /brand-accent/,
+      `${relative} still reads brand-accent`
+    );
+    assert.doesNotMatch(
+      source,
+      /#ff4b00/i,
+      `${relative} still carries #ff4b00`
+    );
+    assert.doesNotMatch(
+      source,
+      orangeOklch,
+      `${relative} carries an orange oklch()`
+    );
+  }
 });
 
 test("dashboard chrome exposes the branded shell and compact navigation mark", async () => {

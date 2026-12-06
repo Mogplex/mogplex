@@ -2,7 +2,8 @@
 name: Mogplex App
 description: Design guidance for Mogplex's repository workspaces and authenticated product surfaces.
 colors:
-  brand-accent: "#ff4b00"
+  primary-light: "#121826"
+  primary-dark: "#e5e5e6"
   ground-light: "#ffffff"
   panel-light: "#f9fafb"
   raised-light: "#f3f4f6"
@@ -112,8 +113,10 @@ a four-step text ladder (`--text-1` through `--text-4`), one line alpha
 (`--line`) and one wash alpha (`--wash`). Dark is the primary theme; light uses
 the same roles. The palette lives in `app/dashboard.css`, scoped to the document
 while the app shell is mounted so portaled surfaces share it, and the shadcn
-names below are mapped onto it. Nothing in the app is orange: the brand accent
-is reserved for the marketing site and the focus outline.
+names below are mapped onto it. There is no accent hue (decision D1,
+2026-12-05): nothing in the app, marketing site, docs or emails is orange. The
+primary is the inverted pill, the focus ring (`--ring`) is `--text-1`, and text
+selection is `--text-1` at 20%. Do not add a brand-accent token back.
 
 - Use `background`/`foreground` for the page and its text, `card`/`card-foreground`
   for ringed content, and `popover`/`popover-foreground` for floating content
@@ -190,7 +193,7 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   pill with `--shadow-btn`, one per view. Secondary is the wash with a hairline
   ring, outline a transparent pill with the line ring, ghost text only. Hover
   dims the primary to 90% and washes the others; there is no press scale.
-  Focus is a 2px outline in the brand accent. Keep loading labels stable in
+  Focus is a 2px outline in the neutral `--ring` (`--text-1`). Keep loading labels stable in
   width where practical and explain unavailable actions nearby.
   Native bordered app action buttons use 8px corners and the line color.
   Shared primitives marked with `data-slot` retain their own radius variants;
@@ -199,7 +202,7 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
 - **[Input](./components/ui/input.tsx):** 32px height from the `lg` breakpoint
   and 40px below it, 8px corners, horizontal padding of 10px, 13px text. Fields
   sit on the main surface with an inset hairline instead of a border; focus
-  adds the 2px accent outline, `aria-invalid` swaps the hairline for the
+  adds the 2px neutral `--ring` outline, `aria-invalid` swaps the hairline for the
   destructive color.
   Placeholders are `--text-4`. Hand-authored fields and textareas use the same
   treatment. A placeholder is not a label.
