@@ -1,12 +1,8 @@
-/* Team Models: the allowlist toolbar and the phone Save row. */
+/* Team Models: the allowlist toolbar. */
 @layer components {
   .set-allow-toolbar > .app-search {
     flex: none;
     width: 256px;
-  }
-
-  .set-allow-save {
-    padding-block: 10px;
   }
 
   @media (width <= 1023px) {

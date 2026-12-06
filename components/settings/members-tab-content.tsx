@@ -23,6 +23,9 @@ import { formatTeamRole } from "@/lib/team-role-label";
 import type { TeamRole } from "@/lib/team-capabilities";
 import { formatDate, roleOptions } from "./team-settings-helpers";
 
+/** The invite email field; the phone chrome's Invite action jumps here. */
+export const TEAM_INVITE_EMAIL_ID = "team-invite-email";
+
 type MembersTabContentProps = {
   membersData: TeamMembersResponse | undefined;
   membersError: Error | undefined;
@@ -160,6 +163,7 @@ export function MembersTabContent({
             <SettingsForm>
               <Field label="Invite by email">
                 <input
+                  id={TEAM_INVITE_EMAIL_ID}
                   type="email"
                   className="app-input w-full"
                   value={inviteEmail}

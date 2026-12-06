@@ -2,7 +2,7 @@
 // with their unit on the meta line, Manage plan in the page head, the usage
 // table's five columns, one Payment method and invoices card; the allowlist
 // toolbar with a provider select, ghost bulk actions, display-name groups,
-// and Save in the page head (a full-width last row on a phone).
+// and Save in the page head (the phone chrome on a phone).
 import type { Page } from "@playwright/test";
 import { enableScopedE2EAuth, scopedPath } from "./helpers/auth";
 import { capacitySummary } from "./helpers/billing";
@@ -191,21 +191,17 @@ test.describe("desktop", () => {
 test.describe("phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("Models: search has its line, Save is the list's full-width last row", async ({
+  test("Models: search has its line and the list scrolls with the page", async ({
     page,
   }) => {
     await models(page);
     const search = page.getByRole("searchbox", { name: "Search models" });
     expect((await search.locator("..").boundingBox())!.width).toBe(390 - 32);
     await expect(page.getByLabel("Provider", { exact: true })).toBeHidden();
-    const save = page.getByRole("button", { name: "Save model allowlist" });
-    await expect(save).toHaveCount(1);
-    await expect(save).toHaveCSS("height", "40px");
-    // The list does not scroll inside itself on a phone, so Save is reachable
-    // by scrolling the page.
-    await save.scrollIntoViewIfNeeded();
-    await expect(save).toBeInViewport();
-    const list = page.locator(".app-set-card").filter({ has: save });
+    // Save is in the phone chrome (settings-phone-actions.spec.ts).
+    const list = page
+      .locator(".app-set-card")
+      .filter({ has: page.getByRole("switch", { name: /Claude Sonnet 5/ }) });
     await expect(list).toHaveCSS("overflow-y", "visible");
     expect(
       await page.evaluate(
