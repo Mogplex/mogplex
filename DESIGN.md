@@ -478,14 +478,20 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   sandbox id or pending launch branch, and an in-flight or failed launch reads
   as starting or error before a record exists; a pausing sandbox reads as
   paused. Command Center also shows sessions streaming in this tab (labelled
-  as tab-local, not a server count), realtime update state, and a Sandboxes
-  button pinned to the bar's right edge that opens the Sandboxes view. Every
-  route shows pending approvals
-  (linking to Observability's Needs attention view). Unknown values are
-  omitted rather than shown as zero. No clock or version string. A setup hint
-  appears only when no repository is available. The bar is 28px, mono 12px in
-  `--text-3`. Below 1024px outside Command Center it is a 36px summary row
-  that opens a bottom sheet with the same segments.
+  as tab-local, not a server count) and realtime update state. Every route
+  shows the sandbox count (the bar loads the sandbox list where the page does
+  not), pending approvals (linking to Observability's Needs attention view)
+  and a Sandboxes control pinned to the right edge: in Command Center it opens
+  the Sandboxes view in place, elsewhere it links to the Sandboxes page. Each
+  segment carries a 12px `StatusIcon` (`statusGlyphFor`): running work is the
+  run glyph, live updates done, waiting work warn, failures fail, idle state
+  the dashed ring. Unknown values are omitted rather than shown as zero. No
+  clock or version string. A setup hint appears only when no repository is
+  available. The bar is 28px, mono 12px in `--text-3`. Below 1024px, on every
+  route including Command Center, it is one 36px summary row
+  (`summarizeStatus`: what needs a look, such as "2 running · 3 need
+  attention", behind the most severe glyph, with a chevron) that opens a
+  bottom sheet with the same segments.
 - **[App navigation](./components/app-sidebar.tsx):** app links use 28px rows
   (40px in the phone sheet), 8px corners, 16px Iconoir icons, 13px medium
   labels in `--text-3`, the wash and `--text-1` on the `aria-current`
