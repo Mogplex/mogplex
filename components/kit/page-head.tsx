@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 
+import { PagePhoneAction } from "@/components/kit/page-phone-action";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,12 +31,16 @@ export function Page({
  * reachable elsewhere on small screens (a toolbar or a sticky footer).
  * Children render under the title row for a sub-navigation or a toolbar;
  * the head pads its own bottom when there are none.
+ * `phoneAction` puts the page's primary action in the phone chrome in place of
+ * the avatar (board `chrome-action`, hooks/use-shell-chrome.ts); pass the same
+ * 28px primary button as in `actions`, hoisted or memoized.
  */
 export function PageHead({
   title,
   description,
   actions,
   keepActions = false,
+  phoneAction,
   children,
   className,
   ...props
@@ -45,6 +50,8 @@ export function PageHead({
   actions?: ReactNode;
   /** Keep the actions visible below 1024 too, for a page whose one primary action has no other home. */
   keepActions?: boolean;
+  /** The primary action for the phone chrome (below 1024), e.g. `<Button size="sm"><Plus />New</Button>`. */
+  phoneAction?: ReactNode;
 }) {
   return (
     <div
@@ -64,6 +71,7 @@ export function PageHead({
         {actions ? <div className="app-page-actions">{actions}</div> : null}
       </div>
       {children}
+      {phoneAction ? <PagePhoneAction action={phoneAction} /> : null}
     </div>
   );
 }
