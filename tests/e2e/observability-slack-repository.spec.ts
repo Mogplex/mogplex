@@ -113,8 +113,11 @@ for (const width of [390, 1280]) {
       await expect(details).toContainText(expectedRepo);
       await expect(details).not.toContainText("Mogplex/mogplex");
       // No horizontal scroll, hover, raw event JSON, or open workspace needed.
-      // Both surfaces should be within viewport at all tested widths.
-      for (const label of [whereCell, details]) {
+      // A phone card drops the Where column, so there the expanded detail
+      // carries the repository; every visible surface stays in the viewport.
+      const surfaces = width < 1024 ? [details] : [whereCell, details];
+      if (width < 1024) await expect(whereCell).toBeHidden();
+      for (const label of surfaces) {
         await expect(label).toBeVisible();
         const box = await label.boundingBox();
         expect(box).not.toBeNull();

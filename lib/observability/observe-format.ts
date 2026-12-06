@@ -36,3 +36,29 @@ export function formatHoursMinutes(ms: number): string {
   if (minutes < 60) return `${minutes}m`;
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
+
+const TOKEN_FORMAT = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumSignificantDigits: 3,
+});
+
+/** Token counts to three significant digits: 612000 → "612K", 1_240_000 → "1.24M", 4100 → "4.1K". */
+export function formatTokensCompact(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return TOKEN_FORMAT.format(value);
+}
+
+/** Age without the "ago": "now", "2m", "41m", "2h", "3d". */
+export function timeAgoShort(
+  iso: string | null | undefined,
+  now = Date.now()
+): string {
+  if (!iso) return "—";
+  const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
+  if (!Number.isFinite(minutes)) return "—";
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
+}

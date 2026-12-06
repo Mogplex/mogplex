@@ -76,7 +76,10 @@ test("observability surfaces sandbox compute and AI billing details", async ({
   await page.getByRole("tab", { name: /^Usage/ }).click();
 
   const activitySection = page.getByRole("tabpanel");
-  await activitySection.locator("tbody tr").first().click();
+  await activitySection
+    .locator('[role="row"][data-testid^="observe-call-"]')
+    .first()
+    .click();
 
   await expect(activitySection.getByText("Sandbox Billing")).toBeVisible();
   await expect(activitySection.getByText("Compute Billing")).toBeVisible();

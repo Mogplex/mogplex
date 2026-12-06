@@ -55,7 +55,7 @@ import "./observe.css"
 
 const INITIAL_FILTERS: ActivityFilters = {
   page: 1,
-  limit: 50,
+  limit: 25,
   sort: "started_at",
   order: "desc",
 }
