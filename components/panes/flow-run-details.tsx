@@ -1,14 +1,10 @@
 "use client"
 
 import { Dialog, DialogContent } from "@/components/ui/dialog"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import {
-  getRunActionDescriptors,
-  getRunActionEmptyState,
-  type FlowRunAction,
-} from "@/lib/flows/run-presentation"
+import type { FlowRunAction } from "@/lib/flows/run-presentation"
 import type { FlowRunDetail, FlowRunRecord } from "@/lib/types"
 
+import { RunDetailsActions } from "./flow-run-details/actions"
 import { RunDetailsHeader, RunDetailsOverview } from "./flow-run-details/header-overview"
 import {
   RunDetailsSummary,
@@ -21,7 +17,7 @@ import {
   RunDispatchTimelineSection,
   RunExecutionSection,
 } from "./flow-run-details/timeline-sections"
-import { RunActionButtons, type ActiveRunActions } from "./run-action-buttons"
+import type { ActiveRunActions } from "./run-action-buttons"
 
 type FlowRunDetailsDialogProps = {
   open: boolean
@@ -35,6 +31,11 @@ type FlowRunDetailsDialogProps = {
   onRunAction: (jobId: string, action: FlowRunAction) => void | Promise<void>
   onCreateReviewFindingIssue: (findingId: string) => void | Promise<void>
 }
+
+// Desktop: 96vw × 92vh, a 340px column (actions, overview, reason, technical)
+// beside the timeline. Below 1024px: a full-screen sheet whose two columns
+// dissolve into one scroll, in the order each section's `order` gives.
+const COLUMN_CLASS = "flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-2 pb-5 max-lg:contents"
 
 export function FlowRunDetailsDialog({
   open,
@@ -54,8 +55,9 @@ export function FlowRunDetailsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         layout="custom"
-        className="flows-theme flex h-[92vh] max-h-[960px] !w-[96vw] !max-w-[96vw] flex-col gap-0 overflow-hidden p-0 sm:!max-w-[1360px]"
-        showCloseButton
+        data-testid="run-details-dialog"
+        className="flows-theme flex h-[92vh] max-h-[960px] !w-[96vw] !max-w-[96vw] flex-col gap-0 overflow-hidden p-0 font-sans sm:!max-w-[1360px]"
+        showCloseButton={false}
       >
         <RunDetailsHeader runDetail={runDetail} runSummary={runSummary} />
 
@@ -66,44 +68,28 @@ export function FlowRunDetailsDialog({
             {error instanceof Error ? error.message : "Failed to load run details"}
           </div>
         ) : runDetail ? (
-          <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)]">
-            <ScrollArea className="min-h-0 border-b border-border bg-card/30 lg:border-r lg:border-b-0">
-              <aside className="space-y-6 px-6 py-5">
-                <section className="space-y-3">
-                  <div className="text-sm font-medium text-foreground">Actions</div>
-                  {actionRun && getRunActionDescriptors(actionRun).length > 0 ? (
-                    <RunActionButtons
-                      run={actionRun}
-                      activeRunActions={activeRunActions}
-                      onRunAction={onRunAction}
-                      size="default"
-                    />
-                  ) : actionRun ? (
-                    <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-                      {getRunActionEmptyState(actionRun)}
-                    </div>
-                  ) : null}
-                </section>
+          <div
+            data-testid="run-details-body"
+            className="grid min-h-0 flex-1 grid-cols-[340px_minmax(0,1fr)] max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-4 max-lg:pt-2 max-lg:pb-6"
+          >
+            <div className={`${COLUMN_CLASS} border-r border-[var(--line)]`}>
+              <RunDetailsActions runDetail={runDetail} actionRun={actionRun} activeRunActions={activeRunActions} onRunAction={onRunAction} />
+              <RunDetailsOverview runDetail={runDetail} />
+            </div>
 
-                <RunDetailsOverview runDetail={runDetail} />
-              </aside>
-            </ScrollArea>
-
-            <ScrollArea className="min-h-0">
-              <div className="space-y-6 px-6 py-5">
-                <RunDetailsSummary runDetail={runDetail} />
-                <RunWaitsSection runDetail={runDetail} />
-                <RunEditDiffsSection runDetail={runDetail} />
-                <RunReviewFindingsSection
-                  runDetail={runDetail}
-                  reviewFindingIssueActionId={reviewFindingIssueActionId}
-                  onCreateReviewFindingIssue={onCreateReviewFindingIssue}
-                />
-                <RunDispatchTimelineSection runDetail={runDetail} />
-                <RunExecutionSection runDetail={runDetail} />
-                <RunAiCallsSection runDetail={runDetail} />
-              </div>
-            </ScrollArea>
+            <div className={`${COLUMN_CLASS} pl-6`}>
+              <RunDetailsSummary runDetail={runDetail} />
+              <RunExecutionSection runDetail={runDetail} />
+              <RunWaitsSection runDetail={runDetail} />
+              <RunEditDiffsSection runDetail={runDetail} />
+              <RunReviewFindingsSection
+                runDetail={runDetail}
+                reviewFindingIssueActionId={reviewFindingIssueActionId}
+                onCreateReviewFindingIssue={onCreateReviewFindingIssue}
+              />
+              <RunDispatchTimelineSection runDetail={runDetail} />
+              <RunAiCallsSection runDetail={runDetail} />
+            </div>
           </div>
         ) : (
           <div className="p-6 text-sm text-muted-foreground">Run details unavailable.</div>

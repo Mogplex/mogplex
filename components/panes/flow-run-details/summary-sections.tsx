@@ -16,40 +16,33 @@ import {
   reviewFindingSeverityTone,
 } from "@/lib/flows/run-presentation"
 import type { FlowRunDetail } from "@/lib/types"
-import { MetricCard } from "./primitives"
+import { StatTile, StatTiles } from "@/components/kit/stat-tiles"
+import { formatRunClock, formatRunStamp } from "@/lib/flows/run-timestamps"
+import { DetailsSection, SectionLabel } from "./primitives"
 
 export function RunDetailsSummary({ runDetail }: { runDetail: FlowRunDetail }) {
   const statusLabel = flowRunStatusLabel(runDetail)
+  const started = formatRunClock(runDetail.started_at)
+  const completed = formatRunClock(runDetail.completed_at)
+  const attempts = runDetail.start_attempts
   return (
-    <section className="space-y-3">
-      <div className="text-sm font-medium text-foreground">Summary</div>
-      <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-        <MetricCard
-          label="Status"
-          value={statusLabel}
-          detail={formatRunSourceType(runDetail.source_type)}
-        />
-        <MetricCard
+    <DetailsSection order={1} testId="run-details-summary">
+      <SectionLabel>Summary</SectionLabel>
+      <StatTiles>
+        <StatTile label="Status" value={statusLabel} meta={formatRunSourceType(runDetail.source_type)} />
+        <StatTile
           label="Duration"
           value={formatDuration(runDetail.duration_ms)}
-          detail={
-            runDetail.started_at
-              ? `Started ${new Date(runDetail.started_at).toLocaleString()}`
-              : "Not started"
-          }
+          meta={started ? (completed ? `${started} → ${completed}` : `Started ${started}`) : "Not started"}
         />
-        <MetricCard
-          label="Attempts"
-          value={runDetail.start_attempts}
-          detail={runDetail.last_start_source || "unknown source"}
-        />
-        <MetricCard
+        <StatTile label="Attempts" value={attempts} meta={`${attempts} start attempt${attempts === 1 ? "" : "s"}`} />
+        <StatTile
           label="Activity"
-          value={`${runDetail.dispatch_events.length + runDetail.node_runs.length + runDetail.ai_calls.length}`}
-          detail={`${runDetail.dispatch_events.length} dispatch · ${runDetail.node_runs.length} nodes · ${runDetail.ai_calls.length} AI calls`}
+          value={`${runDetail.node_runs.length} node${runDetail.node_runs.length === 1 ? "" : "s"}`}
+          meta={`${runDetail.dispatch_events.length} dispatch · ${runDetail.ai_calls.length} AI call${runDetail.ai_calls.length === 1 ? "" : "s"}`}
         />
-      </div>
-    </section>
+      </StatTiles>
+    </DetailsSection>
   )
 }
 
@@ -58,13 +51,8 @@ export function RunWaitsSection({ runDetail }: { runDetail: FlowRunDetail }) {
   if (waits.length === 0) return null
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-medium text-foreground">Durable waits</div>
-        <div className="text-xs text-muted-foreground">
-          {getActiveFlowWaits(runDetail).length} active
-        </div>
-      </div>
+    <DetailsSection order={6} className="gap-2">
+      <SectionLabel meta={`${getActiveFlowWaits(runDetail).length} active`}>Durable waits</SectionLabel>
       <div className="space-y-3">
         {waits.map((wait) => (
           <div
@@ -88,9 +76,9 @@ export function RunWaitsSection({ runDetail }: { runDetail: FlowRunDetail }) {
               </span>
             </div>
             <div className="mt-2 text-xs text-muted-foreground">
-              Started {new Date(wait.created_at).toLocaleString()}
+              Started {formatRunStamp(wait.created_at)}
               {wait.expires_at
-                ? ` · timeout ${new Date(wait.expires_at).toLocaleString()}`
+                ? ` · timeout ${formatRunStamp(wait.expires_at)}`
                 : " · no timeout"}
             </div>
             {wait.status === "waiting" &&
@@ -102,7 +90,7 @@ export function RunWaitsSection({ runDetail }: { runDetail: FlowRunDetail }) {
           </div>
         ))}
       </div>
-    </section>
+    </DetailsSection>
   )
 }
 
@@ -112,13 +100,8 @@ export function RunEditDiffsSection({ runDetail }: { runDetail: FlowRunDetail })
   if (edits.length === 0) return null
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-medium text-foreground">Edits</div>
-        <div className="text-xs text-muted-foreground">
-          {edits.length} commit diff{edits.length === 1 ? "" : "s"}
-        </div>
-      </div>
+    <DetailsSection order={7} className="gap-2">
+      <SectionLabel meta={`${edits.length} commit diff${edits.length === 1 ? "" : "s"}`}>Edits</SectionLabel>
       <div className="space-y-3">
         {edits.map((edit) => {
           const shortSha = edit.commitSha ? edit.commitSha.slice(0, 7) : null
@@ -158,7 +141,7 @@ export function RunEditDiffsSection({ runDetail }: { runDetail: FlowRunDetail })
           )
         })}
       </div>
-    </section>
+    </DetailsSection>
   )
 }
 
@@ -171,21 +154,13 @@ export function RunReviewFindingsSection({
   reviewFindingIssueActionId: string | null
   onCreateReviewFindingIssue: (findingId: string) => void | Promise<void>
 }) {
+  if (runDetail.review_findings.length === 0) return null
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-medium text-foreground">Review findings</div>
-        <div className="text-xs text-muted-foreground">
-          {runDetail.review_findings.length} finding
-          {runDetail.review_findings.length === 1 ? "" : "s"}
-        </div>
-      </div>
-      {runDetail.review_findings.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-          No structured review findings were captured for this run.
-        </div>
-      ) : (
-        <div className="space-y-3">
+    <DetailsSection order={8} className="gap-2">
+      <SectionLabel meta={`${runDetail.review_findings.length} finding${runDetail.review_findings.length === 1 ? "" : "s"}`}>
+        Review findings
+      </SectionLabel>
+      <div className="space-y-3">
           {runDetail.review_findings.map((finding) => {
             const location = formatReviewFindingLocation(finding)
             const issuePending = reviewFindingIssueActionId === finding.id
@@ -242,8 +217,7 @@ export function RunReviewFindingsSection({
               </div>
             )
           })}
-        </div>
-      )}
-    </section>
+      </div>
+    </DetailsSection>
   )
 }

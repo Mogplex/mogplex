@@ -1,49 +1,68 @@
 "use client"
 
-import type { ReactNode } from "react"
-import type { FlowAgentNodeRole } from "@/lib/types"
+import type { CSSProperties, ReactNode } from "react"
+import { cn } from "@/lib/utils"
 
-export function roleBadgeTone(role: FlowAgentNodeRole) {
-  switch (role) {
-    case "edit":
-      return "border-accent-green/20 bg-accent-green/[0.08] text-accent-green"
-    case "triage":
-      return "border-accent-violet/20 bg-accent-violet/[0.08] text-accent-violet"
-    case "review":
-    default:
-      return "border-accent-blue/20 bg-accent-blue/[0.08] text-accent-blue"
-  }
-}
-
-export function OverviewField({
-  label,
-  children,
-}: {
-  label: string
-  children: ReactNode
-}) {
+/** The board's section label: 12px text-3, with optional meta on the right. */
+export function SectionLabel({ children, meta }: { children: ReactNode; meta?: ReactNode }) {
   return (
-    <div className="space-y-1.5 py-3 first:pt-0 last:pb-0">
-      <div className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{label}</div>
-      <div className="text-sm text-foreground">{children}</div>
+    <div className="app-section-label px-0.5">
+      <span>{children}</span>
+      {meta !== undefined ? <span className="app-meta">{meta}</span> : null}
     </div>
   )
 }
 
-export function MetricCard({
-  label,
-  value,
-  detail,
+/**
+ * One section of the run details. `order` places it in the phone's single
+ * column, where both desktop columns dissolve into one scroll.
+ */
+export function DetailsSection({
+  order,
+  className,
+  children,
+  testId,
 }: {
-  label: string
-  value: ReactNode
-  detail: ReactNode
+  order: number
+  className?: string
+  children: ReactNode
+  testId?: string
 }) {
   return (
-    <div className="rounded-lg border border-border bg-card/50 p-4">
-      <div className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{label}</div>
-      <div className="mt-2 text-lg font-medium text-foreground">{value}</div>
-      <div className="mt-2 text-xs text-muted-foreground">{detail}</div>
-    </div>
+    <section data-testid={testId} style={{ "--run-details-order": order } as CSSProperties} className={cn("flex min-w-0 flex-col max-lg:order-[var(--run-details-order)]", className)}>
+      {children}
+    </section>
+  )
+}
+
+/** A two-column definition list: 132px labels, values beside them. */
+export function PropList({ children }: { children: ReactNode }) {
+  return <dl className="m-0 grid grid-cols-[132px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[13px] leading-5">{children}</dl>
+}
+
+export function Prop({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="text-[var(--text-3)]">{label}</dt>
+      <dd className="m-0 min-w-0 break-words text-[var(--text-1)]">{children}</dd>
+    </>
+  )
+}
+
+export const DETAILS_PRE_CLASS =
+  "m-0 overflow-auto rounded-lg bg-[var(--app-sidebar)] px-3 py-2.5 font-mono text-[12px] leading-[1.6] whitespace-pre-wrap break-words text-[var(--text-2)] shadow-[inset_0_0_0_1px_var(--line)]"
+
+/** A collapsed block: a section-label summary with a chevron, content under it. */
+export function Disclosure({ summary, children, className }: { summary: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <details className={cn("group", className)}>
+      <summary className="app-section-label cursor-pointer list-none gap-1.5 px-0.5 text-[var(--text-2)] [&::-webkit-details-marker]:hidden">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="size-3 text-[var(--text-3)] transition-transform group-open:rotate-90">
+          <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        {summary}
+      </summary>
+      <div className="pt-1 pb-2">{children}</div>
+    </details>
   )
 }
