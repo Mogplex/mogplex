@@ -23,11 +23,12 @@ export const MCP_CONNECTION_AUTH_OPTIONS = [
   { value: "oauth", label: "OAuth (browser sign-in)" },
 ] as const;
 
+/** A new connection starts as an MCP server with browser sign-in, as most services offer it. */
 export const INITIAL_CONNECTION_FORM: ConnectionForm = {
-  type: "rest_api",
+  type: "mcp_server",
   name: "",
   base_url: "",
-  auth_type: "none",
+  auth_type: "oauth",
   auth_header: "Authorization",
   mcp_transport: "http",
   mcp_url: "",

@@ -104,7 +104,7 @@ export function ConnectionsSection() {
 
   const count = connections.length
   return (
-    <div data-testid="connections-integrations" className="mt-2 grid items-start gap-4 xl:mt-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div data-testid="connections-integrations" className="mt-2 grid items-start gap-4 xl:mt-4 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="min-w-0">
         <SectionLabel
           meta={

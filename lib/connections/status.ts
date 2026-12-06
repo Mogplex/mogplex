@@ -166,3 +166,25 @@ export function formatConnectionLastTested(value: string | null) {
   if (!value) return "Not tested";
   return `Last tested ${new Date(value).toLocaleString()}`;
 }
+
+/**
+ * Relative time of the last connection test for the connections table:
+ * `Tested just now`, `Tested 5m ago`, `Tested 2h ago`, `Tested yesterday`,
+ * `Tested 3d ago`, then the date (`Tested Nov 2`). `Not tested` when none.
+ */
+export function formatConnectionTestedAgo(
+  value: string | null,
+  now: Date = new Date()
+) {
+  if (!value) return "Not tested";
+  const tested = new Date(value);
+  const minutes = Math.floor((now.getTime() - tested.getTime()) / 60_000);
+  if (minutes < 1) return "Tested just now";
+  if (minutes < 60) return `Tested ${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Tested ${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Tested yesterday";
+  if (days < 7) return `Tested ${days}d ago`;
+  return `Tested ${tested.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+}

@@ -99,7 +99,11 @@ test("settings quick-add saves the Trigger.dev stdio preset with a personal acce
   await presetCard.getByRole("button", { name: "Add" }).click();
 
   await expect(presetCard).toContainText("Connected · 60 tools");
-  await expect(page.getByText("preset · Trigger.dev")).toBeVisible();
+  await expect(
+    page.locator("[data-connection-id]").filter({ hasText: "Trigger.dev" })
+  ).toBeVisible();
   // The row reports the API tools instead of a bare "test passed".
-  await expect(page.getByText("60 tools detected")).toBeVisible();
+  await expect(
+    page.getByText("60 tools detected", { exact: true })
+  ).toBeVisible();
 });

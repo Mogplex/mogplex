@@ -318,17 +318,37 @@ test.describe("Connections on the kit", () => {
     const row = page.locator(`[data-connection-id="${connection.id}"]`);
     await px(row, "height", 44);
     await expect(row).toContainText("38 tools");
+    // Board row: state icon, name and chips only, relative test time at the end.
+    await expect(row).not.toContainText("preset ·");
+    await expect(row).toContainText(
+      /Tested (\d+[mhd] ago|yesterday|[A-Z][a-z]{2} \d+)/
+    );
+    await expect(row.getByRole("img", { name: "Healthy" })).toBeVisible();
+    // Slack takes a 360px column; tabs carry their counts.
+    await px(page.getByTestId("connections-slack"), "width", 360);
+    await expect(page.getByRole("tab", { name: "Integrations" })).toContainText(
+      "1"
+    );
+    // The add form opens on MCP Server with browser sign-in.
+    await expect(
+      page
+        .getByRole("group", { name: "Connection type" })
+        .getByRole("button", { name: "MCP Server", exact: true })
+    ).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("connections-slack")).toContainText(
       "Install to Slack"
     );
     await px(
-      page.getByRole("button", { name: "Add Connection" }),
+      page.getByRole("button", { name: "Add and sign in" }),
       "height",
       28
     );
 
-    await page.getByRole("tab", { name: "MCP Servers", exact: true }).click();
-    await px(page.getByRole("button", { name: "Add server" }), "height", 32);
+    await page.getByRole("tab", { name: "MCP servers", exact: true }).click();
+    await expect(page.getByRole("tab", { name: "MCP servers" })).toContainText(
+      "1"
+    );
+    await px(page.getByRole("button", { name: "Add server" }), "height", 28);
     const card = page.getByTestId(`mcp-server-${server.id}`);
     await expect(card).toContainText("https://docs.example.com/mcp");
     await expect(card).toContainText("1 saved secret");
@@ -356,6 +376,20 @@ test.describe("Connections on the kit", () => {
     const row = page.locator(`[data-connection-id="${connection.id}"]`);
     await expect(row).toHaveCSS("display", "flex");
     await expect(row).toContainText("Linear");
+    // Two-line card: name, then type and detail; no last-tested line.
+    await expect(row).toContainText("MCP Server · 38 tools detected");
+    await expect(row.getByText(/^Tested /)).toBeHidden();
+    expect((await row.boundingBox())!.height).toBeLessThanOrEqual(70);
+    await px(
+      page.getByRole("button", { name: "Add and sign in" }),
+      "height",
+      40
+    );
+    // The type control spans the form as two equal 24px segments in its
+    // 28px track, as the board draws it.
+    const types = page.getByRole("group", { name: "Connection type" });
+    await px(types, "height", 28);
+    await px(types.getByRole("button").first(), "height", 24);
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
 
     // Preset names never truncate: the add control is a 28px plus.
@@ -382,8 +416,11 @@ test.describe("Connections on the kit", () => {
     const first = await cards.first().boundingBox();
     expect(last!.width).toBeGreaterThan(first!.width * 1.9);
 
-    await page.getByRole("tab", { name: "MCP Servers", exact: true }).click();
+    await page.getByRole("tab", { name: "MCP servers", exact: true }).click();
     await expect(page.getByTestId(`mcp-server-${server.id}`)).toBeVisible();
+    await expect(
+      page.getByTestId(`mcp-server-${server.id}`).getByText(/^Updated /)
+    ).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 
@@ -421,7 +458,8 @@ test.describe("Connections on the kit", () => {
     await expect(toggle).toBeChecked();
     await toggle.click();
     await expect(toggle).not.toBeChecked();
-    await expect(card).toContainText("Disabled");
+    // The switch alone shows the state; no Disabled chip beside it.
+    await expect(card.getByText("Disabled", { exact: true })).toHaveCount(0);
     expect(bodies).toEqual([{ enabled: false }]);
 
     failNext = true;

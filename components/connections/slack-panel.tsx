@@ -20,7 +20,7 @@ export function SlackPanel() {
       <PanelHead>
         <SlackFill size={16} aria-hidden="true" className="shrink-0 text-[var(--text-3)]" />
         <h2 className="m-0 text-sm font-medium">Slack</h2>
-        <Button asChild variant="secondary" size="sm" className="ml-auto">
+        <Button asChild variant="secondary" size="sm" className="ml-auto font-medium">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- OAuth start endpoint, needs full-page navigation */}
           <a href="/api/integrations/slack/install">
             {installations.length === 0 ? "Install to Slack" : "Add workspace"}

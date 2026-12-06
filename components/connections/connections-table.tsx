@@ -10,13 +10,10 @@ import {
   nextApprovalMode,
 } from "@/lib/connections/approval"
 import type { Connection } from "@/lib/types"
-import {
-  getConnectionPreset,
-  needsNativeOAuthMigration,
-} from "@/lib/connections/presets"
+import { needsNativeOAuthMigration } from "@/lib/connections/presets"
 import { getConnectionDisplayState } from "@/lib/connections/presentation"
 import {
-  formatConnectionLastTested,
+  formatConnectionTestedAgo,
   getConnectionStatusDetail,
   getConnectionStatusLabel,
   type ConnectionHealthStatus,
@@ -29,7 +26,7 @@ import {
   DataTableHeadCell,
   DataTableRow,
 } from "@/components/kit/data-table"
-import { StatusDot, type StatusTone } from "@/components/kit/status-dot"
+import { StatusIcon, type StatusIconState } from "@/components/kit/status-icon"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -42,17 +39,17 @@ import { getPresetIcon } from "@/components/settings/preset-icons"
 import { SkeletonList } from "@/components/skeleton-list"
 import { cn } from "@/lib/utils"
 
-/** dot, name, type, status, last tested, menu */
-const COLUMNS = "8px minmax(0, 1.7fr) 88px minmax(0, 1fr) 128px 28px"
+/** state, name, type, status, last tested, menu */
+const COLUMNS = "14px minmax(0, 1fr) 84px minmax(0, 1fr) 104px 28px"
 
-const HEALTH_TONE: Record<ConnectionHealthStatus, StatusTone> = {
-  healthy: "ok",
+const HEALTH_ICON: Record<ConnectionHealthStatus, StatusIconState> = {
+  healthy: "done",
   auth_failed: "warn",
   misconfigured: "warn",
-  unreachable: "bad",
-  error: "bad",
-  testing: "info",
-  unknown: "empty",
+  unreachable: "fail",
+  error: "fail",
+  testing: "run",
+  unknown: "queued",
 }
 
 type ConnectionsTableProps = {
@@ -64,9 +61,11 @@ type ConnectionsTableProps = {
 }
 
 /**
- * Saved connections as 44px rows: health dot, name with its preset, disabled
- * and asks-first chips, type, the last test's detail, when it ran, and a
- * menu with OAuth, test, enable, approval and delete.
+ * Saved connections as 44px rows: health icon, name with its disabled and
+ * asks-first chips, type, the last test's detail, when it ran (relative,
+ * the full time on hover), and a menu with OAuth, test, enable, approval
+ * and delete. Below 1024 a row is a two-line card: name, then
+ * `type · detail`.
  */
 export function ConnectionsTable({
   connections,
@@ -149,17 +148,18 @@ export function ConnectionsTable({
         <DataTableHeadCell>Name</DataTableHeadCell>
         <DataTableHeadCell>Type</DataTableHeadCell>
         <DataTableHeadCell>Status</DataTableHeadCell>
-        <DataTableHeadCell>Last tested</DataTableHeadCell>
+        <DataTableHeadCell align="end">Last tested</DataTableHeadCell>
         <DataTableHeadCell />
       </DataTableHead>
       {connections.map(c => {
-        const preset = getConnectionPreset(c.source_preset)
         const displayState = getConnectionDisplayState({
           ...c,
           needsOAuthMigration: needsNativeOAuthMigration(c),
         })
         const RowIcon = getPresetIcon(c.source_preset)
         const statusLabel = getConnectionStatusLabel(c.health_status)
+        const typeLabel = c.type === "rest_api" ? "REST API" : "MCP Server"
+        const detail = getConnectionStatusDetail(c)
         return (
           <DataTableRow
             key={c.id}
@@ -167,22 +167,24 @@ export function ConnectionsTable({
             className={cn(displayState.rowMuted && "opacity-60")}
           >
             <DataCell variant="lead">
-              <StatusDot tone={HEALTH_TONE[c.health_status] ?? "empty"} label={statusLabel} pulse={c.health_status === "testing"} />
+              <StatusIcon state={c.is_enabled ? (HEALTH_ICON[c.health_status] ?? "queued") : "queued"} label={statusLabel} />
             </DataCell>
             <DataCell variant="main">
               <RowIcon size={16} className="shrink-0 text-[var(--text-3)]" aria-hidden="true" />
               <span className="shrink-0">{c.name}</span>
-              {preset && <Chip className="min-w-0"><span className="truncate">preset · {preset.name}</span></Chip>}
               {!c.is_enabled && <Chip className="flex-none">disabled</Chip>}
               {asksBeforeRunning(c) && <Chip className="flex-none" title={APPROVAL_ASK_HINT}>{APPROVAL_ASK_BADGE}</Chip>}
             </DataCell>
-            <DataCell>{c.type === "rest_api" ? "REST API" : "MCP Server"}</DataCell>
-            <DataCell title={statusLabel}>{getConnectionStatusDetail(c)}</DataCell>
-            <DataCell>{formatConnectionLastTested(c.last_tested_at)}</DataCell>
+            <DataCell cardOnly>{`${typeLabel} · ${detail}`}</DataCell>
+            <DataCell deskOnly>{typeLabel}</DataCell>
+            <DataCell deskOnly title={statusLabel}>{detail}</DataCell>
+            <DataCell deskOnly variant="num" title={c.last_tested_at ? new Date(c.last_tested_at).toLocaleString() : undefined}>
+              {formatConnectionTestedAgo(c.last_tested_at)}
+            </DataCell>
             <DataCell variant="end" className="overflow-visible">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label="Connection actions">
+                  <Button variant="ghost" size="icon-sm" aria-label="Connection actions" className="max-lg:-my-1.5">
                     <MoreHoriz aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>

@@ -51,12 +51,15 @@ export function CatalogRoutingCell({
       </Chip>
     );
   }
-  if (!model.is_available) return <span className="max-lg:hidden">Unavailable</span>;
+  // A phone card keeps two lines; the state stays readable to assistive tech.
+  if (!model.is_available) return <span className="max-lg:sr-only">Unavailable</span>;
   const canSelect = model.is_enabled && model.is_available && !disabled;
   const canFallback = canSelect && !model.id.startsWith("openrouter/") && !fallbacksFull;
   const addAsFallback = () => onChainChange(addFallback(chain, model.id));
   return (
-    <span className="app-reveal -ml-2.5 flex items-center max-lg:ml-auto">
+    // The kit keeps .app-reveal visible on its own data-state; the menu trigger
+    // carries it here, so keep the actions up while the menu is open.
+    <span className="app-reveal -ml-2.5 flex items-center has-[[data-state=open]]:opacity-100 max-lg:ml-auto">
       <Button
         size="sm"
         variant="ghost"

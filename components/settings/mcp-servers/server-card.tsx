@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Terminal } from "iconoir-react";
 import { Chip } from "@/components/kit/controls";
 import { Panel } from "@/components/kit/panel";
 import { Button } from "@/components/ui/button";
@@ -40,9 +41,10 @@ function formatUpdated(value: string) {
 }
 
 /**
- * A saved MCP server: name, transport and state chips with the enable
- * switch, the URL or command, saved secrets, approval and last update, then
- * (for HTTP servers) the connection test, and Test / Edit / Delete.
+ * A saved MCP server: name and transport chips with the enable switch (which
+ * alone shows whether it is on), the URL or command, saved secrets, approval
+ * and last update (the update hides on phones), then the connection test for
+ * HTTP servers or the CLI note for stdio ones, and Edit / Delete.
  */
 export function ServerCard({ server, onEdit, onDelete, onToggle, onTestResult }: ServerCardProps) {
   const [toggling, setToggling] = useState(false);
@@ -60,11 +62,10 @@ export function ServerCard({ server, onEdit, onDelete, onToggle, onTestResult }:
 
   return (
     <Panel flush data-testid={`mcp-server-${server.id}`}>
-      <div className="flex h-11 items-center gap-2 pr-3 pl-4">
+      <div className="flex h-11 items-center gap-2 pr-3 pl-4 max-lg:px-3">
         <span className="min-w-0 truncate text-sm font-medium text-[var(--text-1)]">{server.name}</span>
-        <Chip>{http ? "HTTP" : "stdio"}</Chip>
+        <Chip>{http ? "HTTP" : "STDIO"}</Chip>
         {!http && <Chip>CLI only</Chip>}
-        {!server.enabled && <Chip>Disabled</Chip>}
         <Switch
           className="ml-auto"
           aria-label={`${server.name} enabled`}
@@ -76,22 +77,28 @@ export function ServerCard({ server, onEdit, onDelete, onToggle, onTestResult }:
           }}
         />
       </div>
-      <p className="m-0 truncate px-4 font-mono text-xs text-[var(--text-3)]">
+      <p className="m-0 truncate px-4 font-mono text-xs text-[var(--text-3)] max-lg:px-3">
         {http ? (server.url ?? "No URL") : (server.command ?? "No command")}
         <span className="text-[var(--text-4)]"> · </span>
         {plural(extraCount, http ? "header" : "arg")}
       </p>
-      <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 px-4 pt-1 pb-3 text-xs text-[var(--text-3)]">
+      <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 px-4 pt-1 pb-3 text-xs text-[var(--text-3)] max-lg:px-3 [&>span+span]:before:mr-3 [&>span+span]:before:text-[var(--text-4)] [&>span+span]:before:content-['·']">
         <span>{secrets === 0 ? "No secrets" : plural(secrets, "saved secret")}</span>
         {http && <span>{approvalSummary(server.extra)}</span>}
-        <span>Updated {formatUpdated(server.updatedAt)}</span>
+        <span className="max-lg:hidden">Updated {formatUpdated(server.updatedAt)}</span>
       </p>
       {http ? (
         <ConnectionTest server={server} onResult={onTestResult} actions={actions} />
       ) : (
-        <div className="flex min-h-11 items-center justify-end gap-1 border-t border-[var(--line)] px-2 py-1.5">
-          {actions}
-        </div>
+        <>
+          <p className="mx-4 my-0 flex items-start gap-2 border-t border-[var(--line)] py-3 text-sm text-[var(--text-3)] max-lg:mx-3">
+            <Terminal aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+            Local servers run through the CLI. Test this server from the CLI on your computer.
+          </p>
+          <div className="flex min-h-11 items-center justify-end gap-1 border-t border-[var(--line)] px-2 py-1.5">
+            {actions}
+          </div>
+        </>
       )}
     </Panel>
   );
