@@ -124,8 +124,15 @@ test.describe("Observe usage calls", () => {
     await expect(timeline).not.toContainText("Tool call: read_file");
     await timeline.getByRole("button", { name: "Show all 4" }).click();
     await expect(timeline).toContainText("Tool call: read_file");
+    // Without a gateway-reconciled source the cost is recorded, not reconciled.
+    await expect(detail.getByText("Recorded", { exact: true })).toBeVisible();
+    await expect(detail.getByText("Reconciled", { exact: true })).toHaveCount(
+      0
+    );
     await detail.getByRole("button", { name: "Collapse" }).click();
     await expect(detail).toHaveCount(0);
+    // Focus returns to the row that opened the card.
+    await expect(row.getByRole("button", { expanded: false })).toBeFocused();
     await row.getByRole("button", { expanded: false }).click();
     // Table navigation reaches the detail: it is a row with one cell.
     await expect(page.getByTestId("observe-call-detail")).toHaveAttribute(

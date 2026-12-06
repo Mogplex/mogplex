@@ -6,12 +6,11 @@ import { useAiCallEvents } from "@/hooks/use-observability";
 import {
   formatAutomationTimeoutBudgetLabel,
   getAutomationCostPrimaryLabel,
-  getAutomationCostSecondaryLabel,
   getAutomationCostState,
   getAutomationStatusPresentation,
   readAutomationFailureClass,
 } from "@/lib/observability/automation-run-presentation";
-import { cachedInputLabel, callCostSourceLabel } from "@/lib/observability/call-detail";
+import { cachedInputLabel, callCostSourceLabel, callCostStateLabel } from "@/lib/observability/call-detail";
 import { formatTokens, hasPositiveTokenCount } from "@/lib/observability/formatters";
 import type { AiCall } from "@/lib/types";
 import { CallBillingDetails, Prop } from "./call-billing-details";
@@ -19,10 +18,6 @@ import { CallStatusIcon } from "./call-cells";
 import { CallEventTimeline } from "./call-event-timeline";
 import { CallRawDetails } from "./call-raw-details";
 import { GithubEventLinkPanel } from "./github-event-link-panel";
-
-function sentence(text: string) {
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
-}
 
 /**
  * A call opened in place: a four-column property grid beside a 240px event
@@ -46,14 +41,13 @@ export function CallExpandedRow({
   const status = getAutomationStatusPresentation({ status: call.status, metadata: call.metadata, error: call.error });
   const timeoutBudget = formatAutomationTimeoutBudgetLabel(status.timeoutBudgetMs);
   const costState = getAutomationCostState({ status: call.status, costUsd: call.cost_usd, costSource: call.cost_source });
-  const costSecondary = getAutomationCostSecondaryLabel(costState);
   const costPrimary = getAutomationCostPrimaryLabel({ costState, costUsd: call.cost_usd });
   const failureClass = readAutomationFailureClass(call.metadata);
   const cachedInput = cachedInputLabel(call.cache_read_input_tokens, call.input_tokens);
 
   return (
     <div className="min-w-0 space-y-3 p-3 text-sm lg:pl-[38px]">
-      <div className="grid min-w-0 gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1fr)_240px]">
+      <div className={events.length > 0 ? "grid min-w-0 gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1fr)_240px]" : "grid min-w-0"}>
         <dl className="m-0 grid min-w-0 grid-cols-2 content-start gap-x-4 gap-y-2.5 lg:grid-cols-4">
           <div className="min-w-0" data-testid="run-repository-details">
             <dt className="text-xs text-[var(--text-4)]">Repository</dt>
@@ -63,7 +57,7 @@ export function CallExpandedRow({
             <span className="inline-flex items-center gap-1.5 [&_svg]:size-3"><CallStatusIcon call={call} />{status.label}</span>
           </Prop>
           <Prop label="Cost" num>{costPrimary}</Prop>
-          <Prop label="Cost state">{sentence(costState === "known" || costState === "reconciled" ? "reconciled" : (costSecondary ?? costState))}</Prop>
+          <Prop label="Cost state">{callCostStateLabel(costState)}</Prop>
           <Prop label="Cost source">{callCostSourceLabel(call.cost_source, Boolean(call.gateway_generation_id))}</Prop>
           <Prop label="Timeout budget" num>{timeoutBudget || "—"}</Prop>
           {cachedInput && <Prop label="Cached input" num>{cachedInput}</Prop>}

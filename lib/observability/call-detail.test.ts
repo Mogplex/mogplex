@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cachedInputLabel,
   callCostSourceLabel,
+  callCostStateLabel,
   callEventIcon,
   callEventLabel,
   callEventTime,
@@ -13,6 +14,13 @@ describe("call detail labels", () => {
     expect(callCostSourceLabel("trigger", true)).toBe("Awaiting AI Gateway");
     expect(callCostSourceLabel("trigger", false)).toBe("Runtime estimate");
     expect(callCostSourceLabel(null, false)).toBe("—");
+  });
+
+  it("should claim reconciliation only for a gateway-reconciled cost", () => {
+    expect(callCostStateLabel("reconciled")).toBe("Reconciled");
+    expect(callCostStateLabel("known")).toBe("Recorded");
+    expect(callCostStateLabel("partial")).toBe("Partial");
+    expect(callCostStateLabel("missing")).toBe("Success without cost");
   });
 
   it("should print cached input against all input, or nothing", () => {

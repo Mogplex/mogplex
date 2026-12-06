@@ -1,5 +1,8 @@
 import type { StatusIconState } from "@/components/kit/status-icon";
-import type { AutomationCostSource } from "./automation-run-presentation";
+import type {
+  AutomationCostSource,
+  AutomationCostState,
+} from "./automation-run-presentation";
 import { formatTokensCompact } from "./observe-format";
 import type { AiCallEvent } from "@/lib/types";
 
@@ -13,6 +16,19 @@ export function callCostSourceLabel(
   if (costSource === "trigger") return "Runtime estimate";
   if (costSource === "manual") return "Manual";
   return "—";
+}
+
+const COST_STATE_LABELS: Record<AutomationCostState, string> = {
+  reconciled: "Reconciled",
+  known: "Recorded",
+  partial: "Partial",
+  missing: "Success without cost",
+  unknown: "Unknown",
+};
+
+/** The cost state in words: only a gateway-reconciled cost reads "Reconciled". */
+export function callCostStateLabel(costState: AutomationCostState) {
+  return COST_STATE_LABELS[costState];
 }
 
 /** "986K of 1.24M": cached input against all input, or null when nothing was cached. */
