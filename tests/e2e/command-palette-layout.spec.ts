@@ -99,3 +99,41 @@ test("phone: full-screen sheet with a back arrow and 44px rows to the bottom edg
   await back.click();
   await expect(dialog).toBeHidden();
 });
+
+test("phone: Enter on the back arrow closes without running the selected row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // A session row is highlighted first; selecting it would leave the page.
+  await page.route("**/api/control/sessions**", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "session-1",
+          title: "Rate limit public API",
+          project: "acme/widgets",
+          repo_id: "repo-1",
+          pinned: false,
+          archived: false,
+          created_at: "2026-12-05T00:00:00.000Z",
+          updated_at: "2026-12-05T00:00:00.000Z",
+        },
+      ],
+    })
+  );
+  const dialog = await openPalette(page);
+  await expect(
+    dialog.getByRole("option", { name: "Rate limit public API" })
+  ).toHaveAttribute("aria-selected", "true");
+  const path = new URL(page.url()).pathname;
+
+  await dialog.getByRole("button", { name: "Close command palette" }).focus();
+  await page.keyboard.press("Enter");
+
+  await expect(dialog).toBeHidden();
+  // Selecting the session would route to Command Center; give it time to.
+  await expect(
+    page.waitForURL(/\/control/u, { timeout: 2000 })
+  ).rejects.toThrow();
+  expect(new URL(page.url()).pathname).toBe(path);
+});

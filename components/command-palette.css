@@ -106,7 +106,7 @@
   letter-spacing: -0.01em;
 }
 
-.mogplex-command-palette [data-slot="command-item"] svg {
+.mogplex-command-palette [data-slot="command-item"] svg:not([class*="size-"]) {
   width: 16px;
   height: 16px;
 }
