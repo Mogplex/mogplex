@@ -29,7 +29,6 @@ export function CapacityPricingGrid() {
     <section className="capacity-plans" aria-labelledby="individual-plans">
       <div className="capacity-section-head">
         <div>
-          <p className="meter-kicker mono">INDIVIDUAL PLANS</p>
           <h2 className="meter-title" id="individual-plans">
             Choose the room you need now.
           </h2>
@@ -61,19 +60,16 @@ export function CapacityPricingGrid() {
       </div>
 
       <div className="price-cards">
-        {PLANS.map((plan, index) => {
+        {PLANS.map((plan) => {
           const price = plan.prices[interval];
           return (
             <article className="price-card" key={plan.code}>
-              <p className="price-num mono">
-                PLAN {String(index + 1).padStart(2, "0")} ·{" "}
-                {plan.name.toUpperCase()}
-              </p>
+              <h3 className="price-num">{plan.name}</h3>
               <p className="price-value">
                 {formatUsd(price.amountCents)}
                 <span> /{interval === "month" ? "month" : "year"}</span>
               </p>
-              <p className="price-annual mono">
+              <p className="price-annual">
                 {interval === "year"
                   ? `${formatUsd(Math.round(price.amountCents / 12))} average per month`
                   : `${formatUsd(plan.prices.year.amountCents)} billed annually`}
@@ -92,7 +88,7 @@ export function CapacityPricingGrid() {
                   <dd>{formatUsd(plan.hostedUsageCents)}/month</dd>
                 </div>
               </dl>
-              <p className="price-note mono">
+              <p className="price-note">
                 Included inference resets monthly. Purchased credit never
                 expires.
               </p>

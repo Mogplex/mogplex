@@ -108,36 +108,23 @@ export default function WorkflowsPage() {
   return (
     <MarketingSubpageShell
       close={{
-        kicker: "SHEET 02 — END",
-        lines: ["Wire one.", "Steal the rest."],
-        note: "Individual plans show all three limits. company plans use custom terms.",
+        title: ["Wire one.", "Steal the rest."],
+        body: "Individual plans show all three limits. Company plans use custom terms.",
       }}
     >
       <header className="sub-hero">
-        <div className="hero-annot mono" aria-hidden>
-          <span>MOGPLEX</span>
-          <span className="annot-rule" />
-          <span>SHEET 02 — WORKFLOW PATTERNS</span>
-        </div>
-        <h1 className="sub-title">
-          Pipelines worth <em className="grad">stealing</em>.
-        </h1>
+        <h1 className="sub-title">Pipelines worth stealing</h1>
         <p className="sub-lede">
           Eight patterns teams wire in their first week. Each one starts from a
           real trigger and does the work in a per-run sandbox. Each one ends as
           a PR behind your gates. Copy the wire command. Then change the
           trigger, the agent, and the gates until it fits.
         </p>
-        <p className="mono micro">
-          8 patterns · 5 maintain code you already shipped · autonomy is a dial,
-          not a default
-        </p>
       </header>
 
       <section className="patterns" aria-label="Workflow patterns">
         {PATTERNS.map((p) => (
           <article className="pattern" key={p.slug} id={p.slug}>
-            <span className="node" aria-hidden />
             <div>
               <p className="pattern-num">
                 <span aria-hidden>{p.num} — </span>
@@ -160,8 +147,8 @@ export default function WorkflowsPage() {
                 ))}
               </p>
               <p className="pattern-desc">{p.desc}</p>
-              <p className="pattern-gate mono">
-                ▪ gate — <b>{p.gate}</b>
+              <p className="pattern-gate">
+                Gate: <b>{p.gate}</b>
               </p>
               <p className="install mono">
                 <span className="t-dim">$</span> mogplex wire {p.slug}

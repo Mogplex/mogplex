@@ -105,11 +105,11 @@ test("public marketing pages use the capacity pricing copy", async ({
   page,
 }) => {
   const pages = [
-    ["/workflows", "Pipelines worth stealing."],
-    ["/how-it-works", "From the first event to code you can trust."],
+    ["/workflows", "Pipelines worth stealing"],
+    ["/how-it-works", "From the first event to code you can trust"],
     ["/pricing", "Run more work. Know what it costs."],
-    ["/faq", "Fair questions."],
-    ["/company", "The company behind the system."],
+    ["/faq", "Fair questions"],
+    ["/company", "The company behind the system"],
     ["/signup", "Start now."],
   ] as const;
 

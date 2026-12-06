@@ -1,18 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+import { MARKETING_ROUTE_PATHS } from "../../lib/marketing-routes";
+
 /* D1: marketing carries no orange anywhere and sets in the board's type
    (Inter at weight 500 for headings, Geist Mono for mono). Each page is
    scanned element by element, so a stray accent colour on any text, fill,
-   border, outline or SVG stroke turns this red. */
+   border, outline, shadow, gradient, underline or SVG stroke turns this red. */
 
-const PATHS = [
-  "/",
-  "/pricing",
-  "/how-it-works",
-  "/faq",
-  "/company",
-  "/pricing/does-not-exist",
-];
+const PATHS = ["/", ...MARKETING_ROUTE_PATHS, "/pricing/does-not-exist"];
 
 for (const theme of ["light", "dark"] as const) {
   for (const width of [1440, 390]) {
@@ -43,21 +38,35 @@ for (const theme of ["light", "dark"] as const) {
             "outlineColor",
             "fill",
             "stroke",
+            "stopColor",
+            "boxShadow",
+            "backgroundImage",
+            "textDecorationColor",
           ] as const;
-          const isOrange = (value: string) => {
-            const match = value.match(
-              /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/
-            );
-            if (!match) return false;
-            const [r, g, b] = match.slice(1, 4).map((n) => Number(n) / 255);
-            const max = Math.max(r, g, b);
-            const min = Math.min(r, g, b);
-            if (max - min < 0.35 || max !== r) return false;
-            // Hue between 10 and 33 degrees: the brand orange family
-            // (#ff4b00, #fb923c, #ff7a43), not status amber (~38) or red.
-            const hue = (60 * (g - b)) / (max - min);
-            return hue >= 10 && hue <= 33;
+          // Every colour in a computed value, as 0..1 channels: rgb()/rgba()
+          // and the color(srgb ...) form Chromium uses for color-mix().
+          const channels = (value: string) => {
+            const colors: number[][] = [];
+            for (const m of value.matchAll(
+              /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/g
+            ))
+              colors.push(m.slice(1, 4).map((n) => Number(n) / 255));
+            for (const m of value.matchAll(
+              /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/g
+            ))
+              colors.push(m.slice(1, 4).map(Number));
+            return colors;
           };
+          const isOrange = (value: string) =>
+            channels(value).some(([r, g, b]) => {
+              const max = Math.max(r, g, b);
+              const min = Math.min(r, g, b);
+              if (max - min < 0.35 || max !== r) return false;
+              // Hue between 10 and 33 degrees: the brand orange family
+              // (#ff4b00, #fb923c, #ff7a43), not status amber (~38) or red.
+              const hue = (60 * (g - b)) / (max - min);
+              return hue >= 10 && hue <= 33;
+            });
           const hits: string[] = [];
           for (const element of [landing, ...landing.querySelectorAll("*")]) {
             const style = getComputedStyle(element);

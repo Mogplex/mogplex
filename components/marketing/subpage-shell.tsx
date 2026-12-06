@@ -1,14 +1,14 @@
 "use client";
 
-/* Shared chrome for marketing "sheet" pages (/workflows, /how-it-works,
-   /faq). Reuses the exact landing header/footer from mpx-chrome so the
-   sheets can never drift from the landing design; page content is passed
-   as server-rendered children and styled by subpage.css. */
+/* Shared chrome for marketing subpages (/pricing, /workflows,
+   /how-it-works, /faq, /company). Reuses the landing header and footer from
+   mpx-chrome so the subpages can never drift from the landing; page content
+   is passed as server-rendered children and styled by subpage.css. */
 
 import Link from "next/link";
 
 import {
-  Eyebrow,
+  GITHUB_URL,
   MpxFooter,
   MpxHeader,
 } from "@/components/marketing/mpx-chrome";
@@ -16,10 +16,10 @@ import {
 import "./landing-v2.css";
 import "./subpage.css";
 
+/** Closing call to action: the board's two-column CTA section. */
 type CloseCta = {
-  kicker: string;
-  lines: [string, string];
-  note: string;
+  title: [string, string];
+  body: React.ReactNode;
 };
 
 export function MarketingSubpageShell({
@@ -36,18 +36,27 @@ export function MarketingSubpageShell({
       <main>
         {children}
 
-        <section className="mpx-sub-close">
-          <Eyebrow large>{close.kicker}</Eyebrow>
+        <section className="mpx-sub-close" aria-label="Get started">
           <h2>
-            {close.lines[0]}
+            {close.title[0]}
             <br />
-            {close.lines[1]}
+            {close.title[1]}
           </h2>
-          <div className="mpx-sub-close-actions">
-            <Link className="mpx-button is-primary" href="/signup">
-              Start now
-            </Link>
-            <p>{close.note}</p>
+          <div>
+            <p className="mpx-sub-close-body">{close.body}</p>
+            <div className="mpx-sub-close-actions">
+              <Link className="mpx-button is-primary" href="/signup">
+                Start now
+              </Link>
+              <a
+                className="mpx-button"
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                Read the code
+              </a>
+            </div>
           </div>
         </section>
       </main>

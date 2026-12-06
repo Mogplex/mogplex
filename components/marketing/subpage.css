@@ -1,325 +1,329 @@
 /* ============================================================
-   MOGPLEX — marketing subpages ("sheets")
-   Static sheets that extend the mpx landing system: same tokens,
-   Inter Tight / IBM Plex Mono, paper + blueprint chrome. Scoped
-   to .mpx-sub and only additive — landing-v2.css owns the tokens.
+   MOGPLEX — marketing subpages (/pricing, /how-it-works, /faq,
+   /company, /workflows, the marketing 404).
+   Same system as the landing board: tokens from landing-v2.css,
+   a 1280px column, hairline section dividers, 64/500 headlines,
+   15/24 body in text-3, one card pattern (r10, 1px line, panel).
    ============================================================ */
+
+.mpx-sub {
+  --sub-gutter: max(24px, calc((100% - 1280px) / 2));
+}
 
 .mpx-sub main {
   position: relative;
-  z-index: 10;
 }
 
 .mpx-sub .mono {
   font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0;
 }
 
 .mpx-sub .micro {
-  color: var(--faint);
-  font-size: 12px;
-  letter-spacing: 0;
+  margin-top: 16px;
+  color: var(--text-3);
 }
 
-.mpx-sub .grad {
-  color: inherit;
-  font-style: normal;
-}
-
-/* ---------- sheet hero ---------- */
-.mpx-sub .sub-hero {
+/* Every block spans the page so its hairline runs edge to edge; the
+   content keeps to the 1280 column through the inline padding. */
+.mpx-sub .sub-hero,
+.mpx-sub .patterns,
+.mpx-sub .faq-list,
+.mpx-sub .terms,
+.mpx-sub .capacity-plans,
+.mpx-sub .meter-card,
+.mpx-sub .ent-section,
+.mpx-sub .run-overview,
+.mpx-sub .runsheet,
+.mpx-sub .mpx-sub-close {
   width: 100%;
-  max-width: 1560px;
-  padding: clamp(72px, 12vh, 128px) 40px clamp(40px, 7vh, 72px);
-  margin: 0 auto;
+  padding-inline: var(--sub-gutter);
 }
 
-.mpx-sub .hero-annot {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--neutral-5);
-  font-size: 9px;
-  letter-spacing: 0;
+.mpx-sub .patterns,
+.mpx-sub .faq-list,
+.mpx-sub .terms,
+.mpx-sub .capacity-plans,
+.mpx-sub .meter-card,
+.mpx-sub .ent-section,
+.mpx-sub .mpx-sub-close {
+  padding-block: 96px;
+  border-top: 1px solid var(--line);
 }
 
-.mpx-sub .annot-rule {
-  width: 56px;
-  height: 1px;
-  background: var(--bracket);
+/* ---------- hero ---------- */
+.mpx-sub .sub-hero {
+  padding-top: 120px;
+  padding-bottom: 96px;
 }
 
 .mpx-sub .sub-title {
-  margin: clamp(16px, 3vh, 28px) 0 clamp(18px, 3vh, 28px);
-  font-size: clamp(2.6rem, 4.55vw, 4.4rem);
+  max-width: 960px;
+  margin: 0;
+  color: var(--text-1);
+  font-size: 64px;
   font-weight: 500;
   letter-spacing: -0.022em;
-  line-height: 0.99;
-  max-width: 18ch;
+  line-height: 1;
+  text-wrap: balance;
 }
 
 .mpx-sub .sub-lede {
-  max-width: 56ch;
-  color: var(--ink-soft);
-  font-size: clamp(0.97rem, 1.15vw, 1.06rem);
-  line-height: 1.625;
+  max-width: 520px;
+  margin: 24px 0 0;
+  color: var(--text-3);
+  font-size: 15px;
+  letter-spacing: -0.011em;
+  line-height: 1.6;
 }
 
-.mpx-sub .sub-lede strong {
-  color: var(--ink);
+.mpx-sub .sub-lede strong,
+.mpx-sub .sub-lede a {
+  color: var(--text-1);
   font-weight: 500;
 }
 
-.mpx-sub .sub-lede a {
-  color: var(--ink);
+.mpx-sub .sub-lede a,
+.mpx-sub .faq-a a,
+.mpx-sub .term-v a {
+  color: var(--text-1);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
   text-underline-offset: 3px;
 }
 
-.mpx-sub .sub-lede a:hover {
-  text-decoration: none;
+.mpx-sub .sub-lede a:hover,
+.mpx-sub .faq-a a:hover,
+.mpx-sub .term-v a:hover {
+  text-decoration-color: currentColor;
 }
 
-.mpx-sub .sub-hero .micro {
-  margin-top: 20px;
+/* ---------- section titles ---------- */
+.mpx-sub .meter-title,
+.mpx-sub .terms-title {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  line-height: 1.125;
 }
 
-/* ---------- workflow ledger rows ---------- */
-.mpx-sub .patterns {
-  width: 100%;
-  max-width: 1560px;
-  padding: 0 40px;
-  margin: 0 auto;
-  border-top: 1px solid var(--border);
+.mpx-sub .terms-title {
+  margin-bottom: 48px;
 }
 
-.mpx-sub .pattern {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(20px, 4vw, 72px);
-  padding: clamp(44px, 7vh, 72px) 0 clamp(44px, 7vh, 72px) 26px;
-}
-
-.mpx-sub .pattern + .pattern {
-  border-top: 1px solid var(--border-soft);
-}
-
-/* blueprint "+" node marker on each row */
-.mpx-sub .node {
-  position: absolute;
-  top: clamp(44px, 7vh, 72px);
-  left: 0;
-  color: var(--text-4);
-  font: 500 14px/1 var(--font-mono);
-}
-
-.mpx-sub .node::before {
-  content: "+";
-}
-
-/* ---------- /workflows — pattern sheets ---------- */
-.mpx-sub .pattern-num {
-  margin-bottom: 14px;
+.mpx-sub .capacity-section-lede,
+.mpx-sub .ent-lede {
+  max-width: 520px;
+  margin: 12px 0 0;
   color: var(--text-3);
-  font: 500 11px/1.4 var(--font-mono);
-  letter-spacing: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ---------- two-column rows: FAQ, company principles, workflows ---------- */
+.mpx-sub .faq-item,
+.mpx-sub .pattern {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
+  padding: 40px 0;
+}
+
+.mpx-sub .faq-item:first-child,
+.mpx-sub .pattern:first-child {
+  padding-top: 0;
+}
+
+.mpx-sub .faq-item:last-child,
+.mpx-sub .pattern:last-child {
+  padding-bottom: 0;
+}
+
+.mpx-sub .faq-item + .faq-item,
+.mpx-sub .pattern + .pattern {
+  border-top: 1px solid var(--line);
+}
+
+.mpx-sub .faq-q {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+.mpx-sub .faq-a,
+.mpx-sub .pattern-desc {
+  max-width: 540px;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.mpx-sub .pattern-num {
+  margin: 0 0 8px;
+  color: var(--text-3);
+  font: 400 12px/1.4 var(--font-mono);
 }
 
 .mpx-sub .pattern-name {
-  margin-bottom: 12px;
-  font-size: clamp(1.4rem, 2.2vw, 1.85rem);
+  max-width: 20ch;
+  margin: 0;
+  color: var(--text-1);
+  font-size: 24px;
   font-weight: 500;
-  letter-spacing: -0.022em;
-  line-height: 1.15;
-  max-width: 18ch;
+  letter-spacing: -0.012em;
+  line-height: 1.33;
 }
 
 .mpx-sub .pattern-chips {
-  list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
   padding: 0;
-  margin: 14px 0 0;
-  color: var(--muted);
+  margin: 16px 0 0;
+  gap: 6px;
+  list-style: none;
 }
 
 .mpx-sub .pattern-chips li {
-  padding: 5px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--white);
-  font-size: 10px;
-  letter-spacing: 0;
-}
-
-.mpx-sub .pattern-chips li:first-child {
-  border-color: var(--line);
-  color: var(--text-1);
-}
-
-.mpx-sub .flowline {
-  display: block;
-  padding: 13px 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  margin-bottom: 20px;
-  background: var(--card);
-  color: var(--ink);
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  color: var(--text-3);
   font-size: 12px;
-  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.mpx-sub .flowline,
+.mpx-sub .install {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0 0 20px;
+  background: var(--wash);
+  color: var(--text-2);
+  font: 400 12px/1.6 var(--font-mono);
   overflow-x: auto;
   white-space: nowrap;
 }
 
 .mpx-sub .flowline i {
-  padding: 0 9px;
-  color: var(--faint);
+  padding: 0 8px;
+  color: var(--text-4);
   font-style: normal;
-}
-
-.mpx-sub .pattern-desc {
-  max-width: 58ch;
-  color: var(--ink-body);
-  font-size: clamp(0.92rem, 1.1vw, 1rem);
-  line-height: 1.65;
-}
-
-.mpx-sub .pattern-gate {
-  max-width: 82ch;
-  padding-left: 12px;
-  border-left: 2px solid var(--line);
-  margin-top: 18px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.7;
-}
-
-.mpx-sub .pattern-gate b {
-  color: var(--ink);
-  font-weight: 500;
 }
 
 .mpx-sub .install {
   display: inline-block;
-  padding: 11px 16px;
-  border-radius: 6px;
-  margin-top: 22px;
-  background: var(--dark);
-  color: var(--neutral-2);
-  font-size: 12.5px;
+  margin: 20px 0 0;
 }
 
 .mpx-sub .t-dim {
-  color: var(--neutral-5);
+  color: var(--text-4);
 }
 
-/* ---------- /how-it-works — a readable path through one run ---------- */
-/* Let the frame and its markers sit above the solid reading surface while
-   the interior grid stays behind it. Keep this layering local to this page. */
-.mpx-sub:has(.run-guide) .mpx-blueprint {
-  z-index: auto;
+.mpx-sub .pattern-gate {
+  margin: 16px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-.mpx-sub:has(.run-guide) .mpx-blueprint > :not(.mpx-quarter) {
-  z-index: 11;
+.mpx-sub .pattern-gate b {
+  color: var(--text-1);
+  font-weight: 500;
 }
 
-.mpx-sub .run-guide {
-  --ink-body: var(--ink-soft);
-  background: var(--card);
+/* ---------- facts row ---------- */
+.mpx-sub .terms-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
 }
 
-.mpx-sub .run-guide .sub-hero {
-  max-width: 1280px;
-  padding-top: clamp(64px, 8vw, 112px);
-  padding-bottom: 48px;
+.mpx-sub .term-k {
+  margin: 0 0 8px;
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
-.mpx-sub .run-kicker {
-  color: var(--ink-body);
-  font-size: 12px;
-  letter-spacing: 0;
+.mpx-sub .term-v {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 15px;
+  line-height: 1.6;
 }
 
-.mpx-sub .run-guide .sub-title {
-  max-width: 24ch;
-  font-size: clamp(2.6rem, 5vw, 4.75rem);
-  line-height: 1.02;
-  text-wrap: balance;
-}
-
-.mpx-sub .run-period {
-  color: inherit;
-}
-
-.mpx-sub .run-guide .sub-lede {
-  max-width: 54ch;
-  font-size: 18px;
-}
-
-.mpx-sub .run-overview,
-.mpx-sub .runsheet {
-  max-width: 1280px;
-  padding: 0 40px;
-  margin: 0 auto;
-}
-
+/* ---------- /how-it-works ---------- */
 .mpx-sub .run-overview ol {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
   padding: 0;
   margin: 0;
-  border-block: 1px solid var(--border);
+  border-block: 1px solid var(--line);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   list-style: none;
 }
 
 .mpx-sub .run-overview li + li {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--line);
 }
 
 .mpx-sub .run-overview a {
   display: grid;
+  padding: 16px 20px;
+  gap: 4px 12px;
   grid-template-columns: 1fr auto;
-  gap: 12px;
-  padding: 20px;
   text-decoration: none;
+  transition: background 160ms ease;
 }
 
 .mpx-sub .run-overview a:hover {
-  background: var(--surface-2);
-}
-
-.mpx-sub .run-overview a:active {
-  background: var(--border-soft);
+  background: var(--wash);
 }
 
 .mpx-sub .run-overview a:focus-visible {
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
 
 .mpx-sub .run-overview .mono {
   grid-column: 1 / -1;
-  color: var(--ink-body);
-  font-size: 14px;
+  color: var(--text-3);
 }
 
 .mpx-sub .run-overview strong {
-  font-size: 18px;
+  color: var(--text-1);
+  font-size: 15px;
   font-weight: 500;
 }
 
 .mpx-sub .run-arrow {
   align-self: center;
-  color: var(--ink-body);
+  color: var(--text-3);
+}
+
+.mpx-sub .runsheet {
+  padding-top: 16px;
+  padding-bottom: 64px;
 }
 
 .mpx-sub .stage {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) minmax(220px, 0.55fr);
-  gap: 32px;
-  align-items: start;
   padding: 48px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
+  gap: 32px;
+  grid-template-columns: 48px minmax(0, 1fr) 320px;
+  align-items: start;
 }
 
 .mpx-sub .stage:last-child {
@@ -327,689 +331,363 @@
 }
 
 .mpx-sub .stage-num {
-  padding-top: 4px;
-  color: var(--ink-body);
-  font-size: 18px;
+  padding-top: 6px;
+  color: var(--text-3);
 }
 
 .mpx-sub .stage-name {
   margin: 0;
-  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  color: var(--text-1);
+  font-size: 24px;
   font-weight: 500;
-  letter-spacing: -0.022em;
-  line-height: 1.2;
+  letter-spacing: -0.012em;
+  line-height: 1.33;
 }
 
 .mpx-sub .stage-desc {
-  max-width: 60ch;
-  margin-top: 16px;
-  color: var(--ink-body);
-  font-size: 17px;
-  line-height: 1.65;
+  max-width: 540px;
+  margin: 12px 0 0;
+  color: var(--text-3);
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .mpx-sub .stage-control {
   padding: 20px 24px;
-  background: var(--surface-2);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
 }
 
 .mpx-sub .stage-control h3 {
   margin: 0;
+  color: var(--text-1);
   font-size: 15px;
   font-weight: 500;
   line-height: 1.4;
 }
 
 .mpx-sub .stage-fact {
-  margin-top: 8px;
-  color: var(--ink-body);
-  font-size: 15px;
-  line-height: 1.6;
-}
-
-.dark .mpx-sub .stage-control,
-.dark .mpx-sub .run-overview a:hover {
-  background: var(--surface);
-}
-
-/* what stays yours */
-.mpx-sub .terms {
-  width: 100%;
-  max-width: 1560px;
-  padding: clamp(44px, 7vh, 72px) 40px;
-  margin: 0 auto;
-  border-top: 1px solid var(--border);
-}
-
-.mpx-sub .run-guide .terms {
-  max-width: 1280px;
-  padding-top: 48px;
-  padding-bottom: 64px;
-}
-
-.mpx-sub .terms-title {
-  margin: 0 0 32px;
-  font-size: clamp(1.8rem, 3vw, 2.5rem);
-  font-weight: 500;
-  letter-spacing: -0.022em;
-}
-
-.mpx-sub .terms-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(20px, 3vw, 40px);
-}
-
-.mpx-sub .term-k {
-  margin-bottom: 10px;
+  margin: 6px 0 0;
   color: var(--text-3);
-  font-size: 10px;
-  letter-spacing: 0;
-}
-
-.mpx-sub .term-v {
-  color: var(--ink-body);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.6;
 }
 
-.mpx-sub .run-guide .term-k {
-  color: var(--ink);
-  font-size: 12px;
-  letter-spacing: 0;
+/* ---------- /pricing ---------- */
+.mpx-sub .capacity-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
 }
 
-.mpx-sub .run-guide .term-v {
-  font-size: 15px;
+.mpx-sub .capacity-toggle {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  gap: 2px;
 }
 
-.mpx-sub .term-v a {
-  color: var(--ink);
-  text-underline-offset: 3px;
-}
-
-/* ---------- /faq — objection ledger ---------- */
-.mpx-sub .faq-list {
-  width: 100%;
-  max-width: 1560px;
-  padding: 0 40px clamp(56px, 9vh, 96px);
-  margin: 0 auto;
-  border-top: 1px solid var(--border);
-}
-
-.mpx-sub .faq-item {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  gap: clamp(14px, 3vw, 40px);
-  max-width: 1100px;
-  padding: clamp(28px, 4.5vh, 44px) 0;
-}
-
-.mpx-sub .faq-item + .faq-item {
-  border-top: 1px solid var(--border-soft);
-}
-
-.mpx-sub .faq-idx {
-  padding-top: 6px;
-  color: var(--faint);
-  font-size: 11px;
-  letter-spacing: 0;
-}
-
-.mpx-sub .faq-q {
-  font-size: clamp(1.2rem, 1.8vw, 1.5rem);
+.mpx-sub .capacity-toggle button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  font-size: 13px;
   font-weight: 500;
-  letter-spacing: -0.022em;
-  line-height: 1.2;
 }
 
-.mpx-sub .faq-a {
-  max-width: 62ch;
-  margin-top: 12px;
-  color: var(--ink-body);
-  font-size: 15px;
-  line-height: 1.65;
+.mpx-sub .capacity-toggle button:hover {
+  color: var(--text-1);
 }
 
-.mpx-sub .faq-a a {
-  color: var(--ink);
-  text-underline-offset: 3px;
+.mpx-sub .capacity-toggle button[aria-pressed="true"] {
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-1);
 }
 
-/* ---------- /pricing — rate card ---------- */
 .mpx-sub .price-cards {
   display: grid;
+  margin-top: 48px;
+  gap: 16px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 2vw, 28px);
-  width: 100%;
-  max-width: 1560px;
-  padding: clamp(44px, 7vh, 72px) 40px;
-  margin: 0 auto;
-  border-top: 1px solid var(--border);
+}
+
+.mpx-sub .price-card,
+.mpx-sub .capacity-addon-groups > div,
+.mpx-sub .ent-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
 }
 
 .mpx-sub .price-card {
   display: flex;
   flex-direction: column;
-  padding: clamp(24px, 2.6vw, 36px);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card);
+  padding: 32px;
 }
 
 .mpx-sub .price-num {
-  margin-bottom: 18px;
-  color: var(--text-3);
-  font-size: 10px;
-  letter-spacing: 0;
+  margin: 0;
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .mpx-sub .price-value {
-  font-size: clamp(2.2rem, 3vw, 2.9rem);
+  margin: 16px 0 0;
+  color: var(--text-1);
+  font-size: 48px;
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
   letter-spacing: -0.022em;
-  line-height: 1;
+  line-height: 1.04;
 }
 
 .mpx-sub .price-value span {
-  color: var(--muted);
-  font-size: 0.95rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-
-.mpx-sub .price-annual {
-  margin-top: 8px;
-  color: var(--faint);
-  font-size: 10px;
-  letter-spacing: 0;
-}
-
-.mpx-sub .price-included {
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  margin-top: 18px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-}
-
-.mpx-sub .price-audience {
-  margin-top: 16px;
-  color: var(--ink);
-  font-size: 14.5px;
-  font-weight: 500;
-  line-height: 1.45;
-}
-
-.mpx-sub .price-features {
-  list-style: none;
-  padding: 0;
-  margin: 14px 0 0;
-  color: var(--ink-body);
-  font-size: 13.5px;
-  line-height: 1.55;
-}
-
-.mpx-sub .price-features li {
-  position: relative;
-  padding-left: 16px;
-  margin-top: 9px;
-}
-
-.mpx-sub .price-features li::before {
-  content: "+";
-  position: absolute;
-  left: 0;
-  color: var(--text-4);
-  font: 500 12px/1.6 var(--font-mono);
-}
-
-.mpx-sub .price-note {
-  max-width: 40ch;
-  padding: 18px 0 0;
-  border-top: 1px solid var(--border-soft);
-  margin-top: auto;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.7;
-}
-
-.mpx-sub .capacity-plans {
-  border-top: 1px solid var(--border);
-}
-
-.mpx-sub .capacity-plans .price-cards {
-  border-top: 0;
-  padding-top: 28px;
-}
-
-.mpx-sub .capacity-section-head {
-  display: flex;
-  width: 100%;
-  max-width: 1560px;
-  align-items: end;
-  justify-content: space-between;
-  gap: 28px;
-  padding: clamp(44px, 7vh, 72px) 40px 0;
-  margin: 0 auto;
-}
-
-.mpx-sub .capacity-section-lede {
-  max-width: 64ch;
-  margin-top: 14px;
-  color: var(--ink-body);
+  color: var(--text-3);
   font-size: 15px;
-  line-height: 1.65;
+  letter-spacing: -0.011em;
 }
 
-.mpx-sub .capacity-toggle {
-  display: flex;
-  flex-shrink: 0;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-}
-
-.mpx-sub .capacity-toggle button {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  font: 500 12px/1 var(--font-mono);
-}
-
-.mpx-sub .capacity-toggle button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--white);
+.mpx-sub .price-annual,
+.mpx-sub .price-note {
+  margin: 8px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .mpx-sub .capacity-allowances {
-  margin: 22px 0;
-  border-top: 1px solid var(--border-soft);
+  margin: 24px 0 0;
 }
 
 .mpx-sub .capacity-allowances div {
   display: flex;
-  align-items: baseline;
+  height: 40px;
+  align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 13px 0;
-  border-bottom: 1px solid var(--border-soft);
+  border-top: 1px solid var(--line);
+  gap: 12px;
+}
+
+.mpx-sub .capacity-allowances div:last-child {
+  border-bottom: 1px solid var(--line);
 }
 
 .mpx-sub .capacity-allowances dt {
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 13px;
 }
 
 .mpx-sub .capacity-allowances dd {
-  color: var(--ink);
-  font: 500 13px/1.2 var(--font-mono);
+  margin: 0;
+  color: var(--text-1);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mpx-sub .price-note {
+  margin-top: 16px;
+}
+
+.mpx-sub .price-cta {
+  width: 100%;
+  margin-top: auto;
+}
+
+.mpx-sub .price-note + .price-cta {
+  margin-top: 24px;
 }
 
 .mpx-sub .capacity-addon-groups {
   display: grid;
+  margin-top: 48px;
+  gap: 16px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(28px, 5vw, 80px);
-  margin-top: 36px;
+}
+
+.mpx-sub .capacity-addon-groups > div {
+  padding: 24px 32px;
 }
 
 .mpx-sub .capacity-addon-groups h3 {
-  margin-bottom: 12px;
-  font-size: 16px;
+  margin: 0 0 12px;
+  color: var(--text-1);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.mpx-sub .capacity-addon-groups ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
 
 .mpx-sub .capacity-addon-groups li {
   display: flex;
+  height: 40px;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border-soft);
-  color: var(--ink-body);
-  font-size: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 13px;
 }
 
 .mpx-sub .capacity-addon-groups strong {
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.mpx-sub .price-cta {
-  justify-content: center;
-  margin-top: 20px;
-  text-align: center;
-}
-
-.mpx-sub .meter-card {
-  width: 100%;
-  max-width: 1560px;
-  padding: clamp(44px, 7vh, 72px) 40px;
-  margin: 0 auto;
-  border-top: 1px solid var(--border);
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 
 .mpx-sub .ent-card {
   display: grid;
-  width: 100%;
-  max-width: 1560px;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: clamp(24px, 4vw, 64px);
-  align-items: end;
-  padding: clamp(36px, 5vh, 56px) 40px;
-  margin: 0 auto;
-  border-top: 1px solid var(--border);
-}
-
-.mpx-sub .ent-card .meter-title {
-  margin-bottom: 0;
-}
-
-.mpx-sub .ent-lede {
-  max-width: 56ch;
-  margin-top: 16px;
-  color: var(--ink-body);
-  font-size: 14.5px;
-  line-height: 1.6;
+  padding: 32px;
+  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
 }
 
 .mpx-sub .ent-action {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.mpx-sub .ent-cta {
-  display: inline-block;
-  padding: 12px 18px;
-  border: 1px solid var(--ink);
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--white);
-  font-size: 12px;
-  letter-spacing: 0;
-  text-decoration: none;
-  transition: opacity 0.15s ease;
-}
-
-.mpx-sub .ent-cta:hover {
-  opacity: 0.85;
+  align-items: flex-end;
+  gap: 8px;
 }
 
 .mpx-sub .ent-note {
-  max-width: 34ch;
-  color: var(--faint);
-  font-size: 10px;
-  letter-spacing: 0;
-  line-height: 1.7;
-}
-
-.mpx-sub .meter-kicker {
+  margin: 0;
   color: var(--text-3);
-  font-size: 10px;
-  letter-spacing: 0;
-}
-
-.mpx-sub .meter-title {
-  margin: 12px 0 26px;
-  font-size: clamp(1.4rem, 2.2vw, 1.85rem);
-  font-weight: 500;
-  letter-spacing: -0.022em;
-  line-height: 1.15;
+  font-size: 13px;
 }
 
 .mpx-sub .meter-table {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--white);
-  overflow: hidden;
+  margin-top: 48px;
+  border-block: 1px solid var(--line);
 }
 
 .mpx-sub .meter-row {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 6fr);
-  gap: clamp(14px, 2vw, 28px);
-  padding: 18px 20px;
+  min-height: 48px;
+  padding: 12px 0;
+  gap: 24px;
+  grid-template-columns: 220px 200px minmax(0, 1fr);
+  align-items: center;
+  font-size: 15px;
 }
 
 .mpx-sub .meter-row + .meter-row {
-  border-top: 1px solid var(--border-soft);
+  border-top: 1px solid var(--line);
 }
 
 .mpx-sub .meter-name {
-  color: var(--faint);
-  font-size: 10px;
-  letter-spacing: 0;
+  color: var(--text-1);
+  font-weight: 500;
 }
 
 .mpx-sub .meter-rate {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-}
-
-.mpx-sub .meter-detail {
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.65;
-}
-
-.mpx-sub .meter-foot {
-  max-width: 90ch;
-  margin-top: 16px;
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  line-height: 1.7;
-}
-
-.mpx-sub .meter-foot b {
-  color: var(--ink);
-  font-weight: 500;
-}
-
-.mpx-sub .model-table {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--white);
-}
-
-.mpx-sub .model-row {
-  display: grid;
-  padding: 12px 20px;
-  gap: clamp(14px, 2vw, 28px);
-  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2fr);
-}
-
-.mpx-sub .model-row + .model-row {
-  border-top: 1px solid var(--border-soft);
-}
-
-.mpx-sub .model-head {
-  padding-block: 14px;
-  color: var(--faint);
-  font-size: 10px;
-  letter-spacing: 0;
-}
-
-.mpx-sub .model-name {
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.mpx-sub .model-provider {
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0;
-}
-
-.mpx-sub .model-rate {
-  color: var(--ink);
-  font-size: 12px;
+  color: var(--text-1);
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- close CTA ---------- */
-.mpx-sub .mpx-sub-close {
-  padding: clamp(72px, 12vh, 120px) 40px;
-  border-top: 1px solid var(--border);
-  background: var(--wash);
-  text-align: center;
+.mpx-sub .meter-detail {
+  color: var(--text-3);
 }
 
-.mpx-sub .mpx-sub-close .mpx-eyebrow {
-  justify-content: center;
-  display: flex;
+.mpx-sub .meter-foot {
+  max-width: 620px;
+  margin: 16px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---------- closing call to action (board CTA) ---------- */
+.mpx-sub .mpx-sub-close {
+  display: grid;
+  padding-block: 128px;
+  gap: 48px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
 }
 
 .mpx-sub .mpx-sub-close h2 {
-  margin: 20px 0 0;
-  font-size: clamp(2.1rem, 3.6vw, 3.3rem);
+  margin: 0;
+  color: var(--text-1);
+  font-size: 48px;
   font-weight: 500;
   letter-spacing: -0.022em;
-  line-height: 1.02;
+  line-height: 1.04;
+}
+
+.mpx-sub .mpx-sub-close-body {
+  max-width: 540px;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .mpx-sub .mpx-sub-close-actions {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  margin-top: 36px;
+  flex-wrap: wrap;
+  margin-top: 32px;
+  gap: 12px;
 }
 
-.mpx-sub .mpx-sub-close-actions p {
-  color: var(--faint);
-  font: 400 10px/1.4 var(--font-mono);
-  letter-spacing: 0;
-}
-
-/* ---------- responsive ---------- */
-@media (max-width: 1280px) {
-  .mpx-sub .price-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 860px) {
-  .mpx-sub .sub-hero,
-  .mpx-sub .patterns,
-  .mpx-sub .runsheet,
-  .mpx-sub .run-overview,
-  .mpx-sub .terms,
-  .mpx-sub .faq-list,
-  .mpx-sub .price-cards,
-  .mpx-sub .meter-card,
-  .mpx-sub .ent-card,
-  .mpx-sub .mpx-sub-close {
-    padding-left: 20px;
-    padding-right: 20px;
+/* ---------- narrow screens ---------- */
+@media (width <= 1024px) {
+  .mpx-sub .sub-title {
+    font-size: 48px;
+    line-height: 1.04;
   }
 
-  .mpx-sub .capacity-section-head {
-    align-items: start;
-    flex-direction: column;
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-
+  .mpx-sub .faq-item,
+  .mpx-sub .pattern,
+  .mpx-sub .mpx-sub-close,
   .mpx-sub .capacity-addon-groups {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .mpx-sub .ent-card {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
+  .mpx-sub .faq-item,
+  .mpx-sub .pattern {
+    gap: 12px;
+  }
+
+  .mpx-sub .mpx-sub-close {
+    gap: 24px;
   }
 
   .mpx-sub .price-cards {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .mpx-sub .model-table {
-    overflow-x: auto;
-  }
-
-  .mpx-sub .meter-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  .mpx-sub .model-row {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2fr);
-    gap: 10px;
-  }
-
-  .mpx-sub .model-row > :nth-child(2) {
-    display: none;
-  }
-
-  .mpx-sub .pattern {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding-left: 22px;
-  }
-
   .mpx-sub .terms-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .mpx-sub .faq-item {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+  .mpx-sub .meter-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 16px;
   }
 
-  .mpx-sub .faq-idx {
-    padding-top: 0;
-  }
-}
-
-@media (max-width: 560px) {
-  .mpx-sub .terms-row {
-    grid-template-columns: minmax(0, 1fr);
+  .mpx-sub .meter-detail {
+    grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 900px) {
+@media (width <= 900px) {
   .mpx-sub .stage {
-    grid-template-columns: 40px minmax(0, 1fr);
-    gap: 20px;
-  }
-
-  .mpx-sub .stage-control {
-    grid-column: 2;
-  }
-
-  .mpx-sub .run-overview a {
-    padding: 16px 12px;
-  }
-}
-
-@media (max-width: 640px) {
-  .mpx-sub .run-guide .sub-hero {
-    padding: 56px 20px 32px;
-  }
-
-  .mpx-sub .run-guide .sub-title {
-    font-size: clamp(2.25rem, 8.7vw, 3.5rem);
-  }
-
-  .mpx-sub .run-guide .sub-lede {
-    font-size: 17px;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .mpx-sub .run-overview ol {
@@ -1021,28 +699,66 @@
   }
 
   .mpx-sub .run-overview li:nth-child(n + 4) {
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (width <= 640px) {
+  .mpx-sub .sub-hero {
+    padding-top: 64px;
+    padding-bottom: 56px;
   }
 
-  .mpx-sub .run-overview strong {
-    font-size: 16px;
+  .mpx-sub .patterns,
+  .mpx-sub .faq-list,
+  .mpx-sub .terms,
+  .mpx-sub .capacity-plans,
+  .mpx-sub .meter-card,
+  .mpx-sub .ent-section {
+    padding-block: 64px;
+  }
+
+  .mpx-sub .mpx-sub-close {
+    padding-block: 80px;
+  }
+
+  .mpx-sub .mpx-sub-close h2 {
+    font-size: 36px;
+  }
+
+  .mpx-sub .capacity-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mpx-sub .price-card,
+  .mpx-sub .ent-card {
+    padding: 24px;
+  }
+
+  .mpx-sub .capacity-addon-groups > div {
+    padding: 20px 24px;
+  }
+
+  .mpx-sub .ent-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mpx-sub .ent-action {
+    align-items: flex-start;
   }
 
   .mpx-sub .run-overview a {
-    gap: 8px;
+    padding: 12px;
   }
 
-  .mpx-sub .stage {
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 16px;
-    padding: 32px 0;
+  .mpx-sub .run-overview strong {
+    font-size: 13px;
   }
+}
 
-  .mpx-sub .stage-num {
-    font-size: 14px;
-  }
-
-  .mpx-sub .stage-control {
-    padding: 16px;
+@media (width <= 560px) {
+  .mpx-sub .terms-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
