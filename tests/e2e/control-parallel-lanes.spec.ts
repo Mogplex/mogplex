@@ -194,6 +194,17 @@ test("starting a session with two parallel lanes opens lane 1 and compares both 
   await expect(page.getByTestId("parallel-lane-chip")).toHaveText(
     /Lane 1 of 2/
   );
+  // Below 1024 the chip moves from the hidden session head to the view strip.
+  const desktopSize = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    page.locator(".task-phone-strip").getByTestId("parallel-lane-chip")
+  ).toBeInViewport();
+  await expect(page.getByTestId("parallel-lane-chip")).toHaveCount(1);
+  if (desktopSize) await page.setViewportSize(desktopSize);
+  await expect(
+    page.getByRole("banner").getByTestId("parallel-lane-chip")
+  ).toBeVisible();
   expect(creates).toHaveLength(2);
   const groupId = creates[0].parallel_group_id;
   expect(groupId).toMatch(/^[0-9a-f-]{36}$/);

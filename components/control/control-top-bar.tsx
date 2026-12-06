@@ -27,7 +27,6 @@ import { projectColorClass } from "@/lib/control/session-groups";
 import type { Repo } from "@/lib/types";
 
 export type ControlTopBarProps = {
-  sessionNavigation?: ReactNode;
   /** Reopens the closed task tools panel (desktop). */
   toolsToggle?: ReactNode;
   /** The phone view strip's menu slot; the head's menus fold into it below 1024. */
@@ -73,7 +72,6 @@ function shortModelName(modelId: string) {
 }
 
 export function ControlTopBar({
-  sessionNavigation,
   toolsToggle,
   phoneMenuTarget = null,
   phoneToolItems = null,
@@ -183,14 +181,13 @@ export function ControlTopBar({
 
   return (
     <header className="control-task-header control-task-head">
-      {/* One row at every width: the sessions sheet trigger (phone only), the
-          title with its repo, branch and model line, and the action menus,
-          which drop their labels below 1024. */}
-      {sessionNavigation}
+      {/* The title with its repo, branch and model line, and the action
+          menus. Below 1024 the shell chrome shows the title, the view strip
+          the lane chip and these menus; the h1 stays for assistive tech. */}
       <div className="control-head-text">
         <h1 className="app-page-title">
           {title}
-          {laneChip ? <span className="ml-2 inline-flex align-middle">{laneChip}</span> : null}
+          {laneChip ? <span className="control-head-lane ml-2 inline-flex align-middle">{laneChip}</span> : null}
         </h1>
         <p className="control-head-sub">
           {projectRepo ? (

@@ -26,7 +26,7 @@ import { useWorkspaceTransition } from "./workspace-motion";
 import { Button } from "@/components/ui/button";
 import "./task-workspace.css";
 
-export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMessages, pending, tools, contextBar, navigation, menuSlot, sandboxes, worktrees, onSelectSandbox, onFeedback, onSendMessage, plan, children }: {
+export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMessages, pending, tools, contextBar, navigation, lanes, menuSlot, sandboxes, worktrees, onSelectSandbox, onFeedback, onSendMessage, plan, children }: {
   sessionId: string;
   repo: Repo | null;
   sandbox: SandboxRecord | null;
@@ -38,6 +38,8 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   contextBar: ReactNode;
   /** Sessions sheet trigger for the phone view strip. */
   navigation?: ReactNode;
+  /** The parallel-lane chip for the phone view strip. */
+  lanes?: ReactNode;
   /** Hands the phone strip's menu slot to the session head (see ControlPhoneMenu). */
   menuSlot?: (element: HTMLElement | null) => void;
   sandboxes: ReactNode;
@@ -119,7 +121,7 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   };
   return <div className="task-workspace flex min-h-0 flex-1 flex-col" data-tool-open={Boolean(tools.tool)} data-drawer-open={Boolean(tools.drawer)} data-expanded-pane={tools.expanded ?? undefined}
     onKeyDown={event => { if (event.key === "Escape" && !event.defaultPrevented && tools.expanded) { event.preventDefault(); tools.restoreSize(); } }}>
-    <TaskPhoneStrip tools={tools} navigation={navigation} changedCount={changedCount} menuSlot={menuSlot} />
+    <TaskPhoneStrip tools={tools} navigation={navigation} lanes={lanes} changedCount={changedCount} menuSlot={menuSlot} />
     <div className="task-workspace-body relative flex min-h-0 flex-1 flex-col overflow-hidden">
     <div className="task-workspace-main relative flex min-h-0 flex-1 overflow-hidden">
       <motion.div layout layoutDependency={`${tools.tool}:${tools.drawer}:${tools.expanded}`} className="task-conversation flex min-h-0 min-w-0 flex-1 flex-col"><motion.div layout="position" className="flex min-h-0 flex-1 flex-col">{children}</motion.div></motion.div>

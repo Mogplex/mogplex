@@ -1231,7 +1231,25 @@
     }
 
     .control-task-head .control-head-sub,
-    .control-task-head .control-head-actions {
+    .control-task-head .control-head-actions,
+    .control-task-head .control-head-lane {
+      display: none;
+    }
+
+    /* An external run's header gives way to the chrome the same way. */
+    .control-external-head {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .control-external-head > :not(h1) {
       display: none;
     }
 

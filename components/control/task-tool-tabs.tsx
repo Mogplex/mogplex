@@ -99,13 +99,16 @@ export function TaskToolMenuItems({ tools }: { tools: Tools }) {
  * With `menuSlot`, the session head renders the menu into the slot instead,
  * adding its own actions after the tools.
  */
-export function TaskPhoneStrip({ tools, navigation, changedCount, menuSlot }: {
+export function TaskPhoneStrip({ tools, navigation, lanes, changedCount, menuSlot }: {
   tools: Tools; navigation?: ReactNode; changedCount: number; menuSlot?: (element: HTMLElement | null) => void;
+  /** The parallel-lane chip, which the session head shows on desktop. */
+  lanes?: ReactNode;
 }) {
   const chat = !tools.tool && !tools.drawer;
   useViewFocusHandoff(tools);
   return <div className="task-phone-strip">
     {navigation}
+    {lanes}
     <div className="app-segmented task-phone-views" role="group" aria-label="Session view">
       <button type="button" className="app-seg" aria-pressed={chat} onClick={() => { tools.closeDrawer(); tools.closeTool(); }}>Chat</button>
       <button type="button" className="app-seg" aria-pressed={tools.tool === "changes"} onClick={() => openView(tools, "changes")}>
