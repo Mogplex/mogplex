@@ -1,0 +1,76 @@
+/* /how-it-works: each stage pairs its text with a crop of the app, in the
+   landing's crop pattern (landing-sections.css). The helpers the crop rows
+   read are scoped to `.lb-section` there, so they are repeated for the
+   stage crop here. */
+
+.mpx-sub .stage-crop {
+  position: relative;
+  overflow: hidden;
+  height: 284px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: linear-gradient(var(--card-wash), transparent 65%), var(--panel);
+}
+
+.stage-crop svg.lb-st {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.stage-crop .lb-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.stage-crop .lb-t1 { color: var(--text-1); }
+.stage-crop .lb-t3 { color: var(--text-3); }
+.stage-crop .lb-t4 { color: var(--text-4); }
+
+.stage-crop .hiw-dot {
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  border-radius: 9999px;
+  background: var(--text-4);
+}
+
+.stage-crop .hiw-g-call {
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+}
+
+/* Below 1100 the crop moves under the text; below 900 the number joins the
+   single column too (subpage.css). */
+@media (width <= 1100px) {
+  .mpx-sub .runsheet .stage {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .mpx-sub .runsheet .stage-crop {
+    grid-column: 2;
+    max-width: 560px;
+  }
+}
+
+@media (width <= 900px) {
+  .mpx-sub .runsheet .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mpx-sub .runsheet .stage-crop {
+    grid-column: auto;
+    max-width: none;
+  }
+}
+
+@media (width <= 640px) {
+  .stage-crop .lb-g-kv {
+    grid-template-columns: 14px 104px minmax(0, 1fr);
+  }
+}
