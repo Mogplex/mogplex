@@ -22,6 +22,7 @@ export function ControlProjectSettingsDrawer() {
       repoId={request?.repoId ?? null}
       tab={request?.tab ?? "env"}
       requestedEnvNames={request?.requestedEnvNames}
+      requestedFor={request?.requestedFor}
       onTabChange={setTab}
       onClose={close}
     />

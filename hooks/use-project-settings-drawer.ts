@@ -16,6 +16,8 @@ export type ProjectSettingsRequest = {
   tab: ProjectSettingsTab;
   /** Variable names Control asked for, prefilled as empty rows. */
   requestedEnvNames?: string[];
+  /** The session that asked for them, named in the env tab's notice. */
+  requestedFor?: string;
 };
 
 type ProjectSettingsDrawerState = {

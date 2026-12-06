@@ -42,11 +42,14 @@ export function ProjectSettingsDrawer({
   onTabChange,
   onClose,
   requestedEnvNames,
+  requestedFor,
 }: {
   repoId: string | null;
   tab: ProjectSettingsTab;
   /** Variable names Control asked the operator to fill in. */
   requestedEnvNames?: readonly string[];
+  /** The session that asked for them. */
+  requestedFor?: string;
   onTabChange: (tab: ProjectSettingsTab) => void;
   onClose: () => void;
 }) {
@@ -59,7 +62,7 @@ export function ProjectSettingsDrawer({
 
   return (
     <Sheet open={repoId !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" resizable className="gap-0">
+      <SheetContent side="right" resizable defaultSize={560} className="gap-0">
         <SheetHeader className="border-border border-b">
           <SheetTitle>Project settings</SheetTitle>
           <SheetDescription>
@@ -86,6 +89,8 @@ export function ProjectSettingsDrawer({
                   repo={repo}
                   onSave={saveRepo}
                   requestedNames={requestedEnvNames}
+                  requestedFor={requestedFor}
+                  onCancel={onClose}
                 />
               </TabsContent>
               <TabsContent

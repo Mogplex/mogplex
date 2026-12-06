@@ -72,18 +72,21 @@ function SheetContent({
   side = 'right',
   style,
   resizable = false,
+  defaultSize,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: 'top' | 'right' | 'bottom' | 'left'
   /** Opt-in grip with a stored width (the project settings drawer). */
   resizable?: boolean
+  /** A resizable sheet's width (or height) until the viewer drags it. */
+  defaultSize?: number
 }) {
   const kit = side === 'right'
   const horizontal = side === 'left' || side === 'right'
   const storageKey = `${SHEET_SIZE_KEY_PREFIX}.${side}`
-  const [size, setSize] = React.useState(
-    horizontal ? SHEET_DEFAULT_WIDTH : SHEET_DEFAULT_HEIGHT,
-  )
+  const initialSize =
+    defaultSize ?? (horizontal ? SHEET_DEFAULT_WIDTH : SHEET_DEFAULT_HEIGHT)
+  const [size, setSize] = React.useState(initialSize)
   const [resizing, setResizing] = React.useState(false)
   const activePointerId = React.useRef<number | null>(null)
 
@@ -149,7 +152,7 @@ function SheetContent({
   } as React.CSSProperties
 
   const resetSize = () => {
-    const nextSize = horizontal ? SHEET_DEFAULT_WIDTH : SHEET_DEFAULT_HEIGHT
+    const nextSize = initialSize
     setSize(nextSize)
     window.localStorage.setItem(storageKey, String(nextSize))
   }

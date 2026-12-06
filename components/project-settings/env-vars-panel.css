@@ -1,0 +1,224 @@
+/* Environment variables on the board: a scope select, a Name | Value table
+   with 44px rows and hairlines (48px bordered cards on a phone), a notice
+   for what Control asked for, and a footer pinned to the sheet's foot with
+   the draft's status, Cancel and Save. Unlayered so it beats the inputs'
+   utilities. The pane is force-mounted; only the active one gets the flex
+   column, so the inactive pane keeps the utility that hides it. */
+[data-slot="tabs-content"][data-state="active"]:has(> .env-panel) {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.env-panel {
+  display: flex;
+  min-height: 100%;
+  flex: 1;
+  flex-direction: column;
+}
+
+.env-panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.env-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.env-scope-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.env-scope-help {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.env-select {
+  position: relative;
+  display: block;
+}
+
+.env-select > select {
+  width: 100%;
+  height: 36px;
+  padding: 0 32px 0 10px;
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 13px;
+  color: var(--text-1);
+  appearance: none;
+}
+
+.env-select > select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.env-select > svg {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 14px;
+  height: 14px;
+  translate: 0 -50%;
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+.env-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.env-empty {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.env-table-head,
+.env-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 28px;
+  align-items: center;
+  gap: 8px;
+}
+
+.env-table-head {
+  height: 28px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.env-row {
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+
+.env-row .env-name,
+.env-row .env-value input {
+  height: 32px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--text-1);
+}
+
+.env-row .env-name:focus-visible,
+.env-row .env-value input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -1px 0 var(--ring);
+}
+
+.env-remove {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-3);
+}
+
+.env-remove:hover {
+  background: var(--wash);
+  color: var(--text-1);
+}
+
+.env-remove > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.env-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.env-notice strong {
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.env-notice > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 3px;
+  color: var(--warn);
+}
+
+.env-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.env-add > [data-slot="button"] {
+  height: 32px;
+  border-radius: 9999px;
+}
+
+.env-error {
+  font-size: 13px;
+  color: var(--bad);
+}
+
+.env-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--popover, var(--app-main));
+}
+
+.env-footer-status {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+@media (width <= 1023px) {
+  .env-table-head {
+    display: none;
+  }
+
+  .env-table {
+    gap: 8px;
+  }
+
+  .env-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+    min-height: 48px;
+    padding: 0 4px 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .env-footer > [data-slot="button"] {
+    height: 40px;
+    flex: 1;
+  }
+
+  .env-footer-status {
+    display: none;
+  }
+}

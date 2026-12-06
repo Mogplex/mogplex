@@ -75,6 +75,20 @@ test("Set variables opens project settings with the requested names ready to fil
   await expect(
     drawer.getByLabel("NODE_ENV value", { exact: true })
   ).toHaveValue("development");
+  // The notice names what Control asked for and the session that asked;
+  // the pinned footer counts the draft.
+  await expect(drawer.locator(".env-notice")).toHaveText(
+    /^Control asked for (STRIPE_SECRET_KEY and DATABASE_URL|DATABASE_URL and STRIPE_SECRET_KEY) in .+\. The session continues once they are saved\.$/
+  );
+  await expect(drawer.locator(".env-footer")).toContainText(
+    "3 variables · 2 empty"
+  );
+  // The pane stays mounted for its draft but hides on another tab.
+  await drawer.getByRole("tab", { name: "General" }).click();
+  await expect(stripe).toBeHidden();
+  await expect(drawer.locator(".env-footer")).toBeHidden();
+  await drawer.getByRole("tab", { name: "Environment variables" }).click();
+  await expect(stripe).toBeVisible();
 
   // Fill one; the one left empty is not saved as an empty value.
   await stripe.fill("test-stripe-value");
@@ -95,7 +109,11 @@ test("Set variables opens project settings with the requested names ready to fil
   await drawer.getByLabel("DATABASE_URL value", { exact: true }).fill("");
 
   // The card follows the saved project, not the snapshot from the request.
-  await drawer.getByRole("button", { name: "Close" }).click();
+  // Cancel in the footer leaves without saving.
+  await drawer
+    .locator(".env-footer")
+    .getByRole("button", { name: "Cancel", exact: true })
+    .click();
   await expect(drawer).toBeHidden();
   await expect(requested.getByText("not set")).toHaveCount(1);
   await page.getByRole("button", { name: "Set variables" }).click();
