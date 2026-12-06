@@ -48,7 +48,7 @@ test("hero pauses offscreen and resumes its animation on return", async ({
   await page.goto("/");
   const hero = page.locator(".mpx-run-ui");
   await expect(hero).toHaveAttribute("data-phase", "1");
-  await page.locator(".mpx-footer").scrollIntoViewIfNeeded();
+  await page.locator(".mkt-footer").scrollIntoViewIfNeeded();
   await expect(hero).toHaveAttribute("data-paused", "true");
   const paused = await hero.getAttribute("data-phase");
   // Advance the browser animation clock through the next phase boundary.

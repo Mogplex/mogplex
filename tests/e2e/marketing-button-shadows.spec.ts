@@ -35,8 +35,8 @@ for (const theme of ["light", "dark"] as const) {
         // Exercise each shared button variant, including the enterprise override.
         if (path === "/") {
           for (const selector of [
-            ".mpx-nav > .mpx-button.is-primary",
-            ".mpx-nav > .mpx-button.is-secondary",
+            ".mkt-nav > .mpx-button.is-primary",
+            ".mkt-nav > .mpx-button.is-ghost",
             "[data-testid='landing-primary-cta']",
             ".mpx-enterprise-actions .mpx-button.is-primary",
           ]) {
