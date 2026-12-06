@@ -86,6 +86,15 @@ test("phone: Remove fills its line at 40px and the GitHub link shortens", async 
   const box = await remove.boundingBox();
   expect(box!.width).toBeGreaterThan(300);
   await expect(page.getByRole("link", { name: "On GitHub" })).toBeVisible();
+  // The public key block keeps the kit's 12px phone inset, so its label lines
+  // up with the details list above.
+  const term = await page
+    .getByText("Fingerprint", { exact: true })
+    .boundingBox();
+  const label = await page
+    .getByText("Public key", { exact: true })
+    .boundingBox();
+  expect(Math.round(label!.x)).toBe(Math.round(term!.x));
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth

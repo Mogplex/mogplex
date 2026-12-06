@@ -264,7 +264,7 @@ export function CommitSigningSection() {
                     Copy public key
                   </Button>
                 </div>
-                <code className="set-sign-key select-all">{data.publicKey}</code>
+                <code className="app-set-code select-all whitespace-pre-wrap">{data.publicKey}</code>
               </div>
             </SettingsCard>
           </SettingsSection>
