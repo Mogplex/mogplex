@@ -69,7 +69,7 @@ test("new agents surface API validation errors instead of failing silently", asy
   );
 
   await page.goto(scopedPath("agents/roster"));
-  await page.getByRole("button", { name: "New Agent" }).click();
+  await page.getByRole("button", { name: "New agent" }).click();
   await page.locator("#agent-name-input").fill("PR Reviewer");
   const createButton = page.getByRole("button", { name: "Create agent" });
   await expect(createButton).toBeDisabled();
@@ -144,28 +144,28 @@ test("roster uses standard categories and badges user-owned agent origin", async
 
   await page.goto(scopedPath("agents/roster"));
 
-  await expect(page.getByRole("tab", { name: /^Custom \(/ })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: /^Custom \d/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "PR Review" })).toBeVisible();
   await expect(
-    page.getByRole("tab", { name: /^Needs Category \(1\)$/ })
+    page.getByRole("tab", { name: /^Needs category 1$/ })
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Needs Category" })
+    page.getByRole("heading", { name: "Needs category" })
   ).toBeVisible();
   await expect(page.getByText("Custom", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Customized", { exact: true })).toBeVisible();
   await expect(page.getByText("Needs category", { exact: true })).toBeVisible();
 
-  await page.getByRole("tab", { name: /^PR Review \(2\)$/ }).click();
+  await page.getByRole("tab", { name: /^PR Review 2$/ }).click();
   await expect(page.getByText("CUSTOM-REVIEWER")).toBeVisible();
   await expect(page.getByText("CUSTOMIZED-REVIEWER")).toBeVisible();
   await expect(page.getByText("UNCATEGORIZED-REVIEWER")).not.toBeVisible();
 
-  await page.getByRole("tab", { name: /^Needs Category \(1\)$/ }).click();
+  await page.getByRole("tab", { name: /^Needs category 1$/ }).click();
   await expect(page.getByText("UNCATEGORIZED-REVIEWER")).toBeVisible();
   await expect(page.getByText("CUSTOM-REVIEWER")).not.toBeVisible();
 
-  await page.getByRole("tab", { name: /^All \(3\)$/ }).click();
+  await page.getByRole("tab", { name: /^All 3$/ }).click();
   await page.getByLabel("Agent actions").last().click();
   await page.getByRole("menuitem", { name: "Edit" }).click();
 
@@ -221,7 +221,7 @@ test("preset customization surfaces API failures", async ({ page }) => {
   );
 
   await page.goto(scopedPath("agents/roster"));
-  await page.getByRole("tab", { name: /^PR Review \(1\)$/ }).click();
+  await page.getByRole("tab", { name: /^PR Review 1$/ }).click();
   await page.getByRole("button", { name: "Customize" }).click();
 
   await expect(page.getByText("Category is required")).toBeVisible();
@@ -278,7 +278,7 @@ test("new agents can draft the panel fields with AI assistance", async ({
   });
 
   await page.goto(scopedPath("agents/roster"));
-  await page.getByRole("button", { name: "New Agent" }).click();
+  await page.getByRole("button", { name: "New agent" }).click();
   await page
     .getByLabel(/^(Customize|Draft) with AI$/)
     .fill(
@@ -333,7 +333,7 @@ test("AI assistance surfaces invalid draft output without breaking the dialog", 
   });
 
   await page.goto(scopedPath("agents/roster"));
-  await page.getByRole("button", { name: "New Agent" }).click();
+  await page.getByRole("button", { name: "New agent" }).click();
   await page
     .getByLabel(/^(Customize|Draft) with AI$/)
     .fill("Create a PR review agent.");

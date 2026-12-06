@@ -184,9 +184,9 @@ test.describe("Agents on the kit", () => {
       "aria-current",
       "page"
     );
-    await px(page.getByRole("button", { name: "New Agent" }), "height", 32);
+    await px(page.getByRole("button", { name: "New agent" }), "height", 32);
     await px(page.locator(".app-search"), "height", 28);
-    const allTab = page.getByRole("tab", { name: /^All \(3\)$/ });
+    const allTab = page.getByRole("tab", { name: /^All 3$/ });
     await px(allTab, "height", 24);
     await expect(allTab).toHaveAttribute("aria-selected", "true");
     const grid = page
@@ -197,6 +197,23 @@ test.describe("Agents on the kit", () => {
       });
     expect(await gridColumns(grid)).toBe(3);
     await expect(page.getByRole("button", { name: "Run" })).toHaveCount(3);
+    // Section tabs carry counts (Memories none); chips only for populated
+    // categories; the Last run sort sits beside the search.
+    await expect(rosterTab).toHaveText("Roster3");
+    await expect(page.getByTestId("subnav-skills")).toHaveText("Skills1");
+    await expect(page.getByTestId("subnav-rules")).toHaveText("Rules1");
+    await expect(page.getByTestId("subnav-memories")).toHaveText("Memories");
+    await expect(
+      page.getByRole("tablist", { name: "Agent categories" }).getByRole("tab")
+    ).toHaveText([/^All\s*3$/, /^PR Review\s*3$/]);
+    await px(page.getByLabel("Sort agents"), "height", 28);
+    // Card head: name and one state chip on a single 24px row.
+    const head = grid.getByText("REVIEWER-1", { exact: true }).locator("..");
+    await px(head, "height", 24);
+    await expect(head.getByText("Custom", { exact: true })).toBeVisible();
+    await expect(grid.getByTestId("agent-last-run").first()).toHaveText(
+      "No runs yet"
+    );
   });
 
   test("edit dialog: 960px over the content pane, identity column beside the prompt, kit controls", async ({
@@ -312,7 +329,7 @@ test.describe("Agents on the kit", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator(".app-chrome-title")).toHaveText("Agents");
     expect(await gridColumns(grid)).toBe(1);
-    await expect(page.getByRole("button", { name: "New Agent" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New agent" })).toBeVisible();
     // The section tabs scroll sideways instead of widening the page.
     await expect(page.getByTestId("subnav-memories")).toBeVisible();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);

@@ -15,13 +15,13 @@ async function openRoster(page: Page) {
     fulfillJson(route, [])
   );
   await page.goto(scopedPath("agents/roster"));
-  await page.getByRole("button", { name: "New Agent", exact: true }).waitFor();
+  await page.getByRole("button", { name: "New agent", exact: true }).waitFor();
 }
 
 /** Move focus out of text fields onto a plain button, as a keyboard user would. */
 async function blurFocus(page: Page) {
   const button = page.getByRole("button", {
-    name: /^(New Agent|Open terminal|Close terminal)$/,
+    name: /^(New agent|Open terminal|Close terminal)$/,
   });
   await button.first().focus();
 }

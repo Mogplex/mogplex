@@ -30,7 +30,7 @@ test("Try again refetches a recovered server page and retains navigation", async
   ]);
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "New Agent", exact: true })
+    page.getByRole("button", { name: "New agent", exact: true })
   ).toBeVisible();
   await expect(
     page.getByText("Something went wrong", { exact: true })
@@ -91,7 +91,7 @@ test("page failure preserves the shell, reports to Sentry, hides details, and re
   );
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "New Agent", exact: true })
+    page.getByRole("button", { name: "New agent", exact: true })
   ).toBeVisible();
   await expect(
     page.getByText("Something went wrong", { exact: true })

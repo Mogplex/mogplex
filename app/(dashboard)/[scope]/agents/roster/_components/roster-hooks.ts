@@ -1,18 +1,32 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { Agent, AgentCategoryRow } from "@/lib/types";
 import { AGENT_CATEGORIES } from "@/lib/agents/templates/types";
+import { BUILT_IN_CATEGORY_ORDER } from "@/lib/agents/roster-sort";
 
 export type CategoryEntry = [
   string,
   { label: string; slug: string; isCustom: boolean },
 ];
 
+const categoryRank = (slug: string) => {
+  const rank = BUILT_IN_CATEGORY_ORDER.indexOf(slug);
+  return rank === -1 ? BUILT_IN_CATEGORY_ORDER.length : rank;
+};
+
+/** Built-in categories in the board's order (PR Review, Code Quality, Next.js, …). */
 export const builtInCategoryEntries: CategoryEntry[] = (
   Object.entries(AGENT_CATEGORIES) as [
     string,
     { label: string; slug: string },
   ][]
-).map(([slug, { label }]) => [slug, { label, slug, isCustom: false }]);
+)
+  .map(
+    ([slug, { label }]): CategoryEntry => [
+      slug,
+      { label, slug, isCustom: false },
+    ]
+  )
+  .sort((a, b) => categoryRank(a[0]) - categoryRank(b[0]));
 
 export const BUILT_IN_CATEGORY_SLUGS = new Set(
   builtInCategoryEntries.map(([slug]) => slug)

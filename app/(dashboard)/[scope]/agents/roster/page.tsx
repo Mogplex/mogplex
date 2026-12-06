@@ -10,7 +10,8 @@ import { useAgentCategories } from "@/hooks/use-agent-categories";
 import { useModels } from "@/hooks/use-models";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { SearchField, SectionLabel, Toolbar } from "@/components/kit/controls";
+import { SearchField, SectionLabel, SelectField, Toolbar } from "@/components/kit/controls";
+import { isRosterSort, ROSTER_SORT_OPTIONS, sortRosterAgents, type RosterSort } from "@/lib/agents/roster-sort";
 import { EmptyState } from "@/components/kit/empty-state";
 import { Page } from "@/components/kit/page-head";
 import { AgentsPageHead } from "@/components/agents/agents-page-head";
@@ -33,14 +34,14 @@ import { SkeletonList } from "@/components/skeleton-list";
 
 const GRID_CLASS = "grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3";
 
-/** The category tab label with its count: the count reads as part of the name. */
+/** A category chip: the label, then its count in the quieter count colour. */
 function CategoryTab({ value, label, count }: { value: string; label: string; count: number }) {
   return (
     <TabsTrigger
       value={value}
       className="app-chip h-6 rounded-full px-2 text-xs font-[450] shadow-none data-[state=active]:bg-[var(--wash)] data-[state=active]:text-[var(--text-1)] data-[state=active]:shadow-none"
     >
-      {label} <span className="app-count">({count})</span>
+      {label} <span className="app-count">{count}</span>
     </TabsTrigger>
   );
 }
@@ -57,12 +58,12 @@ export default function AgentRosterPage() {
     defaultModelId,
   } = useModels("agents");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sort, setSort] = useState<RosterSort>("last-run");
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const {
     allCategoryEntries,
     renderedCategorySlugsRef,
-    categoryLabelMap,
     customCategories,
     renderedCategorySlugs,
   } = useCategoryData(categories);
@@ -73,6 +74,18 @@ export default function AgentRosterPage() {
     renderedCategorySlugs,
     deferredSearchQuery
   );
+
+  // Which categories have agents at all, so a search never hides a chip.
+  const { agentsByCategory: everyAgentByCategory } = useAgentsByCategory(
+    agents,
+    allCategoryEntries,
+    renderedCategorySlugs,
+    ""
+  );
+  const populatedCategories = allCategoryEntries.filter(
+    ([slug]) => (everyAgentByCategory.get(slug)?.length ?? 0) > 0
+  );
+  const ordered = (list: Agent[]) => sortRosterAgents(list, sort, usage);
 
   const editor = useAgentEditor({
     agents,
@@ -98,7 +111,6 @@ export default function AgentRosterPage() {
     <AgentCard
       key={agent.id}
       agent={agent}
-      categoryLabel={categoryLabelMap.get(agent.category ?? "") ?? null}
       onCustomize={agent.is_preset ? () => editor.forkAndEdit(agent) : undefined}
       onEdit={!agent.is_preset ? () => editor.openEdit(agent) : undefined}
       onDelete={!agent.is_preset ? () => editor.deleteAgent(agent.id) : undefined}
@@ -124,7 +136,7 @@ export default function AgentRosterPage() {
             </Button>
             <Button type="button" onClick={editor.createBlank}>
               <Plus aria-hidden="true" />
-              New Agent
+              New agent
             </Button>
           </>
         }
@@ -138,6 +150,21 @@ export default function AgentRosterPage() {
           onChange={setSearchQuery}
           className="w-full max-w-[420px]"
         />
+        <SelectField
+          label="Sort agents"
+          value={sort}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (isRosterSort(next)) setSort(next);
+          }}
+          className="hidden lg:inline-flex"
+        >
+          {ROSTER_SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </SelectField>
         <Button
           type="button"
           variant="ghost"
@@ -174,7 +201,7 @@ export default function AgentRosterPage() {
         <Tabs defaultValue="all" className="gap-0">
           <TabsList aria-label="Agent categories" className="app-chips h-auto w-auto justify-start">
             <CategoryTab value="all" label="All" count={totalShown} />
-            {allCategoryEntries.map(([slug, { label }]) => (
+            {populatedCategories.map(([slug, { label }]) => (
               <CategoryTab
                 key={slug}
                 value={slug}
@@ -185,7 +212,7 @@ export default function AgentRosterPage() {
             {uncategorizedCustomAgents.length > 0 && (
               <CategoryTab
                 value="uncategorized"
-                label="Needs Category"
+                label="Needs category"
                 count={uncategorizedCustomAgents.length}
               />
             )}
@@ -200,7 +227,7 @@ export default function AgentRosterPage() {
                   <SectionLabel meta={`${catAgents.length} agent${catAgents.length === 1 ? "" : "s"}`}>
                     <h2 className="m-0 text-xs font-normal">{label}</h2>
                   </SectionLabel>
-                  <div className={GRID_CLASS}>{catAgents.map(card)}</div>
+                  <div className={GRID_CLASS}>{ordered(catAgents).map(card)}</div>
                 </section>
               );
             })}
@@ -209,9 +236,9 @@ export default function AgentRosterPage() {
                 <SectionLabel
                   meta={`${uncategorizedCustomAgents.length} agent${uncategorizedCustomAgents.length === 1 ? "" : "s"}`}
                 >
-                  <h2 className="m-0 text-xs font-normal">Needs Category</h2>
+                  <h2 className="m-0 text-xs font-normal">Needs category</h2>
                 </SectionLabel>
-                <div className={GRID_CLASS}>{uncategorizedCustomAgents.map(card)}</div>
+                <div className={GRID_CLASS}>{ordered(uncategorizedCustomAgents).map(card)}</div>
               </section>
             )}
             {searchEmpty && (
@@ -222,11 +249,11 @@ export default function AgentRosterPage() {
             )}
           </TabsContent>
 
-          {allCategoryEntries.map(([slug]) => {
+          {populatedCategories.map(([slug]) => {
             const catAgents = agentsByCategory.get(slug) ?? [];
             return (
               <TabsContent key={slug} value={slug} className="pt-2">
-                <div className={GRID_CLASS}>{catAgents.map(card)}</div>
+                <div className={GRID_CLASS}>{ordered(catAgents).map(card)}</div>
                 {catAgents.length === 0 && (
                   <EmptyState
                     title={
@@ -240,7 +267,7 @@ export default function AgentRosterPage() {
             );
           })}
           <TabsContent value="uncategorized" className="pt-2">
-            <div className={GRID_CLASS}>{uncategorizedCustomAgents.map(card)}</div>
+            <div className={GRID_CLASS}>{ordered(uncategorizedCustomAgents).map(card)}</div>
           </TabsContent>
         </Tabs>
       )}
