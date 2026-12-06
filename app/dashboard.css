@@ -1396,7 +1396,6 @@
   .flows-pane {
     container-type: inline-size;
     container-name: flows;
-    font-family: var(--font-mono);
   }
 
   /* The pane is a named container so every breakpoint below reacts to the pane's
@@ -1818,7 +1817,6 @@
     box-shadow: var(--flows-node-shadow);
     color: var(--flows-edge-text);
     padding: 3px 8px;
-    font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 500;
     letter-spacing: 0.02em;
@@ -2064,7 +2062,6 @@
   }
 
   .flows-node-kicker {
-    font-family: var(--font-mono);
     font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.18em;
@@ -2092,7 +2089,6 @@
     background: var(--flows-node-chip-bg);
     color: var(--flows-node-chip-text);
     padding: 2px 7px;
-    font-family: var(--font-mono);
     font-size: 10px;
     line-height: 14px;
   }

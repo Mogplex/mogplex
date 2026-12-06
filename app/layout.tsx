@@ -68,8 +68,14 @@ export default async function RootLayout({
   const defaultTheme = isThemePreference(themeCookie) ? themeCookie : "system"
 
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${InterSans.variable} ${GeistSans.variable} ${GeistMono.variable} font-sans antialiased`}>
+    // The font variables live on <html> so `:root`'s --font-sans/--font-mono
+    // (app/tailwind-theme.css) can resolve them for every var(--font-*) reader.
+    <html
+      lang="en"
+      className={`${InterSans.variable} ${GeistSans.variable} ${GeistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="font-sans antialiased">
         <ThemeProvider
           attribute="class"
           defaultTheme={defaultTheme}

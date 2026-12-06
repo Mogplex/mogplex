@@ -14,11 +14,15 @@ import "./globals.css";
  */
 export default function GlobalError({ error, retry }: RouteErrorProps) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${InterSans.variable} ${GeistMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREPAINT_THEME_SCRIPT }} />
       </head>
-      <body className={`${InterSans.variable} ${GeistMono.variable} antialiased`}>
+      <body className="antialiased">
         <RootRouteError error={error} retry={retry} />
       </body>
     </html>
