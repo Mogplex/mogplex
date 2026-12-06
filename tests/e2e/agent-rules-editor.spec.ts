@@ -156,11 +156,13 @@ test.describe("Rules editor", () => {
     await page.goto(scopedPath("agents/rules"));
     await page.getByRole("button", { name: "New rule", exact: true }).click();
     await page.getByPlaceholder("rule-name.md").fill("naming.md");
-    // Enter, then Create while the first request is in flight: one rule.
+    // While the first request is in flight the form is locked, so a second
+    // Enter or a Create click cannot add the rule twice.
     await page.getByPlaceholder("rule-name.md").press("Enter");
-    await page
-      .getByRole("button", { name: "Create", exact: true })
-      .click({ force: true });
+    await expect(
+      page.getByRole("button", { name: "Create", exact: true })
+    ).toBeDisabled();
+    await expect(page.getByPlaceholder("rule-name.md")).toBeDisabled();
     const editor = page.getByTestId("rule-editor");
     await expect(editor.getByLabel("Title")).toHaveValue("naming.md");
     await expect(editor.getByLabel("Body")).toHaveValue("# naming.md\n\n");

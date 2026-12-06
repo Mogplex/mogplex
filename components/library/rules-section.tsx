@@ -86,7 +86,8 @@ export function RulesSection({ compact }: Props) {
     if (!window.matchMedia("(width < 64rem)").matches) return
     requestAnimationFrame(() => document.getElementById(RULE_EDITOR_HEADING_ID)?.focus())
   }
-  // One create at a time: Enter twice, or Enter then Create, must not add the rule twice.
+  // One create at a time: the form locks while a create is in flight, and the
+  // ref guards the gap before that state renders.
   const creatingRef = useRef(false)
   const [creating, setCreating] = useState(false)
   const createFile = async () => {
