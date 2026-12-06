@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { scopedPath } from "./helpers/auth";
+import { expectSelectedSegment } from "./helpers/segment-assertions";
 import {
   agentAt,
   fulfillJson,
@@ -260,10 +261,7 @@ test.describe("Agents on the kit", () => {
     await expect(page.getByRole("tab", { name: /^Installed/ })).toHaveText(
       /^Installed\s*1$/
     );
-    await expect(page.getByRole("tab", { name: "skills.sh" })).toHaveAttribute(
-      "aria-selected",
-      "true"
-    );
+    await expectSelectedSegment(page.getByRole("tab", { name: "skills.sh" }));
     const registryRow = page
       .getByTestId("skills-browse")
       .locator(".app-list-row")

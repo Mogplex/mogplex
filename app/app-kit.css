@@ -403,7 +403,8 @@
     color: var(--text-1);
   }
 
-  .app-seg[aria-pressed="true"] {
+  /* Selected: a pressed toggle segment or a selected tab (tablist pattern). */
+  .app-seg:is([aria-pressed="true"], [aria-selected="true"]) {
     color: var(--text-1);
     background: var(--app-main);
     box-shadow: 0 0 0 1px var(--line);
