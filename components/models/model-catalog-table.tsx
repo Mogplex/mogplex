@@ -85,8 +85,9 @@ type Props = {
 /**
  * The catalog as a 44px kit table: provider icon, name with the model id,
  * provider, context, prices per million, the routing role or the actions
- * that give the row one, and the enabled switch. Below 1024 rows are cards
- * with the switch on the first line.
+ * that give the row one, and the enabled switch. Below 1024 rows are
+ * two-line cards: name and switch, then `Provider · context · in / out`
+ * with the routing chip or menu at its end.
  */
 export function ModelCatalogTable({
   loadState,

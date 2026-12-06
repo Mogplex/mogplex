@@ -225,7 +225,7 @@ test.describe("Models on the kit", () => {
       .selectOption("openai");
     await sheet.getByRole("button", { name: "Show results" }).click();
     await expect(sheet).toBeHidden();
-    await expect(filters).toContainText("1");
+    await expect(filters).toHaveAccessibleName("Filters, 1 active");
 
     await page.getByTestId(`models-row-menu-${spare.id}`).click();
     await page.getByTestId(`models-menu-add-fallback-${spare.id}`).click();
