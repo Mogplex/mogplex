@@ -70,11 +70,6 @@
 }
 
 @media (width <= 640px) {
-  .mpx-sub .stage-crop .lb-crop {
-    top: 24px;
-    left: 24px;
-  }
-
   .stage-crop .lb-g-kv {
     grid-template-columns: 14px 104px minmax(0, 1fr);
   }

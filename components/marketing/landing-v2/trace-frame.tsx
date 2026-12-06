@@ -187,7 +187,7 @@ export function TraceFrame() {
               </dd>
               <dt>Working dir</dt>
               <dd>
-                <span className="lb-mono">/workspace/api</span>
+                <span className="lb-mono">/vercel/sandbox</span>
               </dd>
               <dt>Approval</dt>
               <dd>Not required by policy</dd>

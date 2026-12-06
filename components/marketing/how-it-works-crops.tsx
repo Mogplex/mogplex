@@ -104,8 +104,8 @@ const CROPS: Record<RunStageId, ReactNode> = {
       rows={[
         [<Dot key="h" />, "Harness", "Claude Code"],
         [<Dot key="r" />, "Role", "Task"],
-        [<Dot key="m" />, "Model", "Pipeline default"],
-        [<Dot key="a" />, "Approve tools", "Before each call"],
+        [<Dot key="m" />, "Model", "Default from settings"],
+        [<Dot key="a" />, "Tool calls", "Require approval"],
         [<Dot key="g" />, "Auto-merge", "Off"],
       ]}
     />
@@ -118,7 +118,7 @@ const CROPS: Record<RunStageId, ReactNode> = {
         [<StRun key="s" />, "Status", "Running"],
         [<Dot key="r" />, "Repository", "acme/api"],
         [<Dot key="b" />, "Branch", "fix/flaky-checkout"],
-        [<Dot key="w" />, "Working dir", "/workspace/api"],
+        [<Dot key="w" />, "Working dir", "/vercel/sandbox"],
         [<Dot key="i" />, "When idle", "Stopped automatically"],
       ]}
     />
