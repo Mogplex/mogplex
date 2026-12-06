@@ -98,10 +98,13 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   // The three-column layout is desktop only, as is the grid that draws it.
   const split = desktop && tools.expanded === "tools" && tools.tool === "files";
   // Changes stays mounted so the Changes tab and the phone strip can show its count.
-  const mountedTools: TaskTool[] = running && !tools.openedTools.includes("changes") ? [...tools.openedTools, "changes"] : tools.openedTools;
+  const withChanges: TaskTool[] = running && !tools.openedTools.includes("changes") ? [...tools.openedTools, "changes"] : tools.openedTools;
+  // The split always has its docked preview, however the panel got expanded on Files.
+  const mountedTools: TaskTool[] = split && !withChanges.includes("preview") ? [...withChanges, "preview"] : withChanges;
+  const previewMounted = mountedTools.includes("preview");
   const sandboxRecordId = sandbox?.id;
-  const interactivePresence = useMemo(() => running && sandboxRecordId && (tools.openedTools.includes("preview") || tools.terminalOpened)
-    ? [{ sandboxRecordId, sessionId }] : [], [running, sandboxRecordId, sessionId, tools.openedTools, tools.terminalOpened]);
+  const interactivePresence = useMemo(() => running && sandboxRecordId && (previewMounted || tools.terminalOpened)
+    ? [{ sandboxRecordId, sessionId }] : [], [running, sandboxRecordId, sessionId, previewMounted, tools.terminalOpened]);
   useSandboxPresence(interactivePresence);
   const previewUrl = sandbox?.runtime_summary.preview_url ?? undefined;
   const defaultCommitMessage = lastUserMessageText(messages).split("\n")[0]?.slice(0, 72) ?? "";

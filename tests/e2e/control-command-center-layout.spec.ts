@@ -135,6 +135,22 @@ test("expanded Files: tree 220px, read-only editor with its change summary, prev
   await expect(tree).toBeVisible();
 });
 
+test("expanding on Changes and then opening Files still docks the preview", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockControlWorkspace(page);
+  const panel = page.getByRole("complementary", { name: "Task tools" });
+  await panel.getByRole("button", { name: "Expand task tools" }).click();
+  await panel.getByRole("button", { name: "Open files", exact: true }).click();
+  await px(panel.locator(".task-files-tree"), "width", 220);
+  const preview = panel.locator('[data-task-pane="preview"]');
+  await px(preview, "width", 360);
+  await expect(
+    preview.getByTitle("Sandbox Preview", { exact: true })
+  ).toHaveAttribute("src", "https://preview.example.test/one");
+});
+
 test("expanded Files keeps the tree first and Preview docked last when Preview was opened first; 200 | 320 below 1280", async ({
   page,
 }) => {
