@@ -1,11 +1,8 @@
 "use client"
 
 import { useParams } from "next/navigation"
-import {
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { ArrowLeft, Xmark } from "iconoir-react"
+import { DialogClose, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import {
   flowRunStatusLabel,
   formatJson,
@@ -14,11 +11,22 @@ import {
   getRunInvocation,
   getRunLatestReason,
   resolveReviewedTargetLink,
-  runStatusTone,
 } from "@/lib/flows/run-presentation"
 import type { FlowRunDetail, FlowRunRecord } from "@/lib/types"
-import { OverviewField } from "./primitives"
+import { RunStatusIcon, runStatusIconState } from "../flows-pane/run-status-icon"
+import { DETAILS_PRE_CLASS, DetailsSection, Disclosure, Prop, PropList, SectionLabel } from "./primitives"
 
+const ICON_BUTTON_CLASS =
+  "grid size-8 shrink-0 place-items-center rounded-full text-[var(--text-3)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)]"
+
+function formatStamp(value: string | null | undefined) {
+  return value ? new Date(value).toLocaleString() : null
+}
+
+/**
+ * One row: back (phone), Run details, the status and trigger chips, where and
+ * when it started, and close (desktop).
+ */
 export function RunDetailsHeader({
   runDetail,
   runSummary,
@@ -30,174 +38,129 @@ export function RunDetailsHeader({
   const statusLabel = run ? flowRunStatusLabel(run) : undefined
 
   return (
-    <DialogHeader className="border-b border-border px-6 py-5">
-      <DialogTitle className="flex flex-wrap items-center gap-3 text-base">
-        <span>Run details</span>
-        {run && (
-          <>
-            <span
-              className={`rounded border px-2 py-0.5 text-[10px] uppercase tracking-[0.18em] ${runStatusTone(statusLabel ?? run.status)}`}
-            >
-              {statusLabel}
-            </span>
-            <span className="text-sm font-normal text-muted-foreground">
-              {formatRunSourceType(run.source_type)}
-            </span>
-          </>
-        )}
-      </DialogTitle>
-      <DialogDescription>
+    <div data-testid="run-details-header" className="flex min-h-[52px] flex-none items-center gap-2 border-b border-[var(--line)] py-2 pr-3 pl-5 max-lg:pl-2">
+      <DialogClose className={`${ICON_BUTTON_CLASS} lg:hidden`} aria-label="Back">
+        <ArrowLeft className="size-4" />
+      </DialogClose>
+      <DialogTitle className="flex-none text-[15px] leading-6 font-medium text-[var(--text-1)]">Run details</DialogTitle>
+      {run ? (
+        <>
+          <span data-testid="run-details-status" className="app-chip flex-none text-[var(--text-2)]">
+            <RunStatusIcon state={runStatusIconState(statusLabel)} />
+            {statusLabel}
+          </span>
+          <span className="app-chip flex-none max-lg:hidden">{formatRunSourceType(run.source_type)}</span>
+        </>
+      ) : null}
+      <DialogDescription className="min-w-0 flex-1 truncate text-xs text-[var(--text-3)] max-lg:sr-only">
         {run
           ? `${run.repo?.full_name || "Flow run"} · started ${new Date(run.started_at || run.created_at).toLocaleString()}`
           : "Inspect the dispatch timeline, node execution, AI calls, and metadata for this run."}
       </DialogDescription>
-    </DialogHeader>
+      <DialogClose className={`${ICON_BUTTON_CLASS} ml-auto max-lg:hidden`} aria-label="Close">
+        <Xmark className="size-4" />
+      </DialogClose>
+    </div>
   )
 }
 
-const LINK_CLASS =
-  "inline-flex rounded border border-border px-2.5 py-1 text-xs transition-colors hover:border-accent-blue/30 hover:bg-accent-blue/[0.08] hover:text-accent-blue"
-
-function RunInvocationFields({ runDetail }: { runDetail: FlowRunDetail }) {
+function RunInvocationProps({ runDetail }: { runDetail: FlowRunDetail }) {
   const { scope } = useParams<{ scope?: string }>()
   const invocation = getRunInvocation(runDetail, scope)
 
   return (
     <>
-      <OverviewField label={invocation.isDraftTest ? "Draft test snapshot" : "Automation version"}>
+      <Prop label={invocation.isDraftTest ? "Draft test snapshot" : "Automation version"}>
         {invocation.versionNumber === null ? "n/a" : `v${invocation.versionNumber}`}
-      </OverviewField>
-      <OverviewField label="Triggered by">{invocation.triggeredBy ?? "n/a"}</OverviewField>
-      {invocation.workingBranch && (
-        <OverviewField label="Branch">
-          <div className="break-all font-mono text-xs">{invocation.workingBranch}</div>
-        </OverviewField>
-      )}
-      <OverviewField label="Workspace">
-        <div className="flex flex-wrap gap-2">
-          {invocation.workspaceHref ? (
-            <a href={invocation.workspaceHref} className={LINK_CLASS}>
-              Open transcript
-            </a>
-          ) : null}
-          {invocation.sandboxHref ? (
-            <a href={invocation.sandboxHref} className={LINK_CLASS}>
-              Open sandbox
-            </a>
-          ) : null}
-          {invocation.workspaceHref || invocation.sandboxHref ? null : "n/a"}
-        </div>
-      </OverviewField>
-      {invocation.input !== null && (
-        <OverviewField label="Input">
-          <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-5">
-            {invocation.input}
-          </pre>
-        </OverviewField>
-      )}
+      </Prop>
+      {invocation.triggeredBy ? <Prop label="Triggered by">{invocation.triggeredBy}</Prop> : null}
+      {invocation.workingBranch ? (
+        <Prop label="Branch">
+          <span className="font-mono text-xs break-all">{invocation.workingBranch}</span>
+        </Prop>
+      ) : null}
+      {invocation.input !== null ? (
+        <Prop label="Input">
+          <pre className={`${DETAILS_PRE_CLASS} max-h-48`}>{invocation.input}</pre>
+        </Prop>
+      ) : null}
     </>
   )
 }
 
+/** Overview, latest reason, cancellation, and the collapsed technical record. */
 export function RunDetailsOverview({ runDetail }: { runDetail: FlowRunDetail }) {
   const reviewedTarget = resolveReviewedTargetLink(runDetail)
   const latestReason = getRunLatestReason(runDetail)
   const cancellationState = getRunCancellationState(runDetail)
   const metadata = formatJson(runDetail.metadata)
+  const started = formatStamp(runDetail.started_at)
+  const completed = formatStamp(runDetail.completed_at)
 
   return (
     <>
-      <section className="space-y-3">
-        <div className="text-sm font-medium text-foreground">Overview</div>
-        <div className="rounded-lg border border-border bg-card/50 px-4">
-          <OverviewField label="Repository">
-            <div className="break-words">{runDetail.repo?.full_name || "n/a"}</div>
-          </OverviewField>
-          <OverviewField label="Reviewed target">
-            {reviewedTarget ? (
+      {latestReason ? (
+        <DetailsSection order={4}>
+          <SectionLabel>Latest reason</SectionLabel>
+          <p className="m-0 px-0.5 text-[13px] leading-5 text-[var(--text-2)]">{latestReason}</p>
+        </DetailsSection>
+      ) : null}
+
+      <DetailsSection order={5} testId="run-details-overview">
+        <SectionLabel>Overview</SectionLabel>
+        <PropList>
+          <Prop label="Repository">
+            <span className="font-mono text-xs">{runDetail.repo?.full_name || "n/a"}</span>
+          </Prop>
+          {reviewedTarget ? (
+            <Prop label="Reviewed target">
               <a
                 href={reviewedTarget.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex rounded border border-border px-2.5 py-1 text-xs transition-colors hover:border-accent-blue/30 hover:bg-accent-blue/[0.08] hover:text-accent-blue"
+                className="text-[var(--text-1)] underline decoration-[var(--line)] underline-offset-[3px]"
               >
                 {reviewedTarget.label}
               </a>
-            ) : (
-              "n/a"
-            )}
-          </OverviewField>
-          <OverviewField label="Source">
-            {formatRunSourceType(runDetail.source_type)}
-          </OverviewField>
-          <RunInvocationFields runDetail={runDetail} />
-          <OverviewField label="Started">
-            {runDetail.started_at ? new Date(runDetail.started_at).toLocaleString() : "n/a"}
-          </OverviewField>
-          <OverviewField label="Completed">
-            {runDetail.completed_at ? new Date(runDetail.completed_at).toLocaleString() : "n/a"}
-          </OverviewField>
-        </div>
-      </section>
+            </Prop>
+          ) : null}
+          <Prop label="Source">{formatRunSourceType(runDetail.source_type)}</Prop>
+          {started ? <Prop label="Started">{started}</Prop> : null}
+          {completed ? <Prop label="Completed">{completed}</Prop> : null}
+          <RunInvocationProps runDetail={runDetail} />
+        </PropList>
+      </DetailsSection>
 
-      {latestReason && (
-        <section className="space-y-3">
-          <div className="text-sm font-medium text-foreground">Latest reason</div>
-          <div className="rounded-lg border border-border bg-card/50 p-4 text-sm text-foreground">
-            {latestReason}
+      {cancellationState ? (
+        <DetailsSection order={6}>
+          <SectionLabel>Cancellation</SectionLabel>
+          <div className="px-0.5 text-[13px] leading-5 text-[var(--text-3)]">
+            <div className="text-[var(--text-1)]">{cancellationState.label}</div>
+            <div className="mt-1">{cancellationState.detail}</div>
+            {cancellationState.finalizedByReconciliation ? (
+              <div className="mt-1 text-xs">Finalized by reconciliation after the original cancel request.</div>
+            ) : null}
           </div>
-        </section>
-      )}
+        </DetailsSection>
+      ) : null}
 
-      {cancellationState && (
-        <section className="space-y-3">
-          <div className="text-sm font-medium text-foreground">Cancellation</div>
-          <div className="rounded-lg border border-border bg-card/50 p-4 text-sm text-muted-foreground">
-            <div className="text-foreground">{cancellationState.label}</div>
-            <div className="mt-2">{cancellationState.detail}</div>
-            {cancellationState.finalizedByReconciliation && (
-              <div className="mt-2 text-xs text-muted-foreground">
-                Finalized by reconciliation after the original cancel request.
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      <details className="rounded-lg border border-border bg-card/50 p-4">
-        <summary className="cursor-pointer text-sm font-medium text-foreground">
-          Technical details
-        </summary>
-        <div className="mt-4 divide-y divide-border">
-          <OverviewField label="Last start source">
-            {runDetail.last_start_source || "n/a"}
-          </OverviewField>
-          <OverviewField label="Cancellation requested">
-            {runDetail.cancel_requested_at
-              ? new Date(runDetail.cancel_requested_at).toLocaleString()
-              : "n/a"}
-          </OverviewField>
-          <OverviewField label="Cancelled at">
-            {runDetail.cancelled_at
-              ? new Date(runDetail.cancelled_at).toLocaleString()
-              : "n/a"}
-          </OverviewField>
-          <OverviewField label="Cancel reason">
-            <div className="break-all font-mono text-xs">{runDetail.cancel_reason || "n/a"}</div>
-          </OverviewField>
-        </div>
-      </details>
-
-      {metadata && (
-        <details className="rounded-lg border border-border bg-card/50 p-4">
-          <summary className="cursor-pointer text-sm font-medium text-foreground">
-            Raw metadata
-          </summary>
-          <pre className="mt-4 overflow-auto rounded-lg border border-border bg-background/80 p-3 font-mono text-[11px] leading-5 text-muted-foreground whitespace-pre-wrap break-words">
-            {metadata}
-          </pre>
-        </details>
-      )}
+      <DetailsSection order={11}>
+        <Disclosure summary="Technical details">
+          <PropList>
+            <Prop label="Last start source">{runDetail.last_start_source || "n/a"}</Prop>
+            <Prop label="Cancellation requested">{formatStamp(runDetail.cancel_requested_at) ?? "n/a"}</Prop>
+            <Prop label="Cancelled at">{formatStamp(runDetail.cancelled_at) ?? "n/a"}</Prop>
+            <Prop label="Cancel reason">
+              <span className="font-mono text-xs break-all">{runDetail.cancel_reason || "n/a"}</span>
+            </Prop>
+          </PropList>
+        </Disclosure>
+        {metadata ? (
+          <Disclosure summary="Raw metadata">
+            <pre className={DETAILS_PRE_CLASS}>{metadata}</pre>
+          </Disclosure>
+        ) : null}
+      </DetailsSection>
     </>
   )
 }
