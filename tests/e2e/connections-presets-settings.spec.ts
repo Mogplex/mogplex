@@ -94,7 +94,9 @@ test("settings handles duplicate preset adds gracefully and shows preset origin 
 
   await expect(presetCard).toContainText("Connected");
   await expect(presetCard).toContainText("already connected from this preset");
-  await expect(page.getByText("preset · Supabase")).toBeVisible();
+  await expect(
+    page.locator("[data-connection-id]").filter({ hasText: "Supabase" })
+  ).toBeVisible();
 });
 
 test("settings starts provider OAuth for hosted MCP presets instead of auto-testing them", async ({
@@ -264,7 +266,9 @@ test("settings quick-add supports Zapier's secret full MCP URL", async ({
   await presetCard.getByRole("button", { name: "Add" }).click();
 
   await expect(presetCard).toContainText("Connected · 12 tools");
-  await expect(page.getByText("preset · Zapier")).toBeVisible();
+  await expect(
+    page.locator("[data-connection-id]").filter({ hasText: "Zapier" })
+  ).toBeVisible();
 });
 
 test("settings manual add preserves input and surfaces API errors", async ({
@@ -296,11 +300,11 @@ test("settings manual add preserves input and surfaces API errors", async ({
   await page.goto(scopedPath("connections"));
   await page.waitForLoadState("networkidle");
 
-  const connectionTypeSelect = page
+  await page
     .locator("select")
-    .filter({ has: page.locator('option[value="mcp_server"]') })
-    .last();
-  await connectionTypeSelect.selectOption("mcp_server");
+    .filter({ has: page.locator('option[value="bearer"]') })
+    .last()
+    .selectOption("bearer");
   await page.getByPlaceholder("name").fill("Browserbase MCP");
   await page
     .getByPlaceholder("https://mcp.example.com")
@@ -345,17 +349,19 @@ test("settings manual add surfaces network failures and offers OAuth only for MC
   await page.goto(scopedPath("connections"));
   await page.waitForLoadState("networkidle");
 
-  const connectionTypeSelect = page
-    .locator("select")
-    .filter({ has: page.locator('option[value="mcp_server"]') })
-    .last();
+  const connectionType = page.getByRole("group", { name: "Connection type" });
   const authSelect = page
     .locator("select")
     .filter({ has: page.locator('option[value="bearer"]') })
     .last();
+  await connectionType
+    .getByRole("button", { name: "REST API", exact: true })
+    .click();
   await expect(authSelect.locator('option[value="oauth"]')).toHaveCount(0);
 
-  await connectionTypeSelect.selectOption("mcp_server");
+  await connectionType
+    .getByRole("button", { name: "MCP Server", exact: true })
+    .click();
   await expect(authSelect.locator('option[value="oauth"]')).toHaveCount(1);
 
   await page.getByPlaceholder("name").fill("Network Error MCP");

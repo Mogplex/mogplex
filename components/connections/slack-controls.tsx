@@ -38,7 +38,7 @@ export function SlackControls({
             value={policy.allowedText}
             onChange={(event) => policy.setAllowedText(event.target.value)}
             placeholder="U12345, U67890"
-            className="app-input w-full font-mono"
+            className="app-input w-full font-mono max-lg:h-10"
           />
         </Field>
         <Field label="Monthly limit" help="Repo runs">
@@ -47,7 +47,7 @@ export function SlackControls({
             onChange={(event) => policy.setMonthlyLimit(event.target.value)}
             inputMode="numeric"
             placeholder="Unlimited"
-            className="app-input w-full"
+            className="app-input w-full max-lg:h-10"
           />
         </Field>
       </div>

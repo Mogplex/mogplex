@@ -67,15 +67,21 @@ test("should start browser sign-in without a stale credential when a custom MCP 
   await page.goto(scopedPath("connections"));
   await page.waitForLoadState("networkidle");
 
-  await page
-    .locator("select")
-    .filter({ hasText: "MCP Server" })
-    .selectOption("mcp_server");
+  // New connections default to MCP Server with browser sign-in.
+  await expect(
+    page
+      .getByRole("group", { name: "Connection type" })
+      .getByRole("button", { name: "MCP Server", exact: true })
+  ).toHaveAttribute("aria-pressed", "true");
   await page.getByPlaceholder("name", { exact: true }).fill("Artifacts");
   await page
     .getByPlaceholder("https://mcp.example.com")
     .fill("https://mcp.artifacts.example/mcp");
   // A token typed for Bearer auth must not follow the user into OAuth.
+  await page
+    .locator("select")
+    .filter({ hasText: "OAuth (browser sign-in)" })
+    .selectOption("bearer");
   await page.getByPlaceholder("token", { exact: true }).fill(STALE_TOKEN);
   await page
     .locator("select")

@@ -40,6 +40,12 @@ for (const width of [1920, 768, 390]) {
       path: testInfo.outputPath("connections-width.png"),
     });
 
+    const connectionType = page.getByRole("group", {
+      name: "Connection type",
+    });
+    await connectionType
+      .getByRole("button", { name: "REST API", exact: true })
+      .click();
     await page
       .getByRole("combobox")
       .filter({
@@ -50,22 +56,19 @@ for (const width of [1920, 768, 390]) {
       page.getByPlaceholder("credential", { exact: true })
     ).toBeVisible();
     await expectFullRouteWidth(page, integrations);
-    await page
-      .getByRole("combobox")
-      .filter({
-        has: page.getByRole("option", { name: "MCP Server", exact: true }),
-      })
-      .selectOption("mcp_server");
+    await connectionType
+      .getByRole("button", { name: "MCP Server", exact: true })
+      .click();
     await expect(page.getByPlaceholder("token", { exact: true })).toBeVisible();
     await expectFullRouteWidth(page, integrations);
 
-    await page.getByRole("tab", { name: "MCP Servers", exact: true }).click();
+    await page.getByRole("tab", { name: "MCP servers", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Add server" })
     ).toBeVisible();
     await expectFullRouteWidth(
       page,
-      page.getByRole("tabpanel", { name: "MCP Servers", exact: true })
+      page.getByRole("tabpanel", { name: "MCP servers", exact: true })
     );
   });
 }
@@ -190,7 +193,7 @@ test("Connections tabs preserve selection through history and reload on mobile",
     name: "Integrations",
     exact: true,
   });
-  const mcp = page.getByRole("tab", { name: "MCP Servers", exact: true });
+  const mcp = page.getByRole("tab", { name: "MCP servers", exact: true });
   await expect(integrations).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("settings-preset-neon")).toBeVisible();
   expect(mcpReads).toBe(0);
@@ -230,7 +233,7 @@ for (const legacy of [
       page.getByRole("heading", { name: "Connections", exact: true })
     ).toBeVisible();
     await expect(
-      page.getByRole("tab", { name: "MCP Servers", exact: true })
+      page.getByRole("tab", { name: "MCP servers", exact: true })
     ).toHaveAttribute("aria-selected", "true");
     await expect(
       page.getByRole("button", { name: "Add server" })

@@ -51,7 +51,7 @@ export function SlackChannelLinks({ teamId }: { teamId: string }) {
       <div className="mt-1 grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <SelectField
           label="Slack channel"
-          className="min-w-0 [&>select]:w-full"
+          className="min-w-0 [&>select]:w-full max-lg:[&>select]:h-10"
           value={links.channelId}
           onChange={(e) => links.setChannelId(e.target.value)}
         >
@@ -65,7 +65,7 @@ export function SlackChannelLinks({ teamId }: { teamId: string }) {
         </SelectField>
         <SelectField
           label="Linked repository"
-          className="min-w-0 [&>select]:w-full"
+          className="min-w-0 [&>select]:w-full max-lg:[&>select]:h-10"
           value={links.repoId}
           onChange={(e) => links.setRepoId(e.target.value)}
         >
@@ -77,7 +77,7 @@ export function SlackChannelLinks({ teamId }: { teamId: string }) {
         <Button
           variant="secondary"
           size="sm"
-          className="max-lg:col-span-2"
+          className="max-lg:col-span-2 max-lg:h-10"
           disabled={!links.channelId || !links.repoId || links.saving}
           onClick={() => void links.add()}
         >

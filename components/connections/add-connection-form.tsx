@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback } from "react"
-import { SelectField } from "@/components/kit/controls"
+import { Segmented, SelectField } from "@/components/kit/controls"
 import { Button } from "@/components/ui/button"
 import { PasswordInput } from "@/components/ui/password-input"
 import { getConnectionAuthorizationPath } from "@/lib/connections/presets"
@@ -14,7 +14,7 @@ import {
 } from "./connection-form"
 
 /** 28px field in the inline form, matching the kit select beside it. */
-const SECRET_CLASS = "h-7 rounded-lg bg-[var(--wash)] shadow-none focus-visible:shadow-[inset_0_0_0_1px_var(--text-4)] lg:h-7"
+const SECRET_CLASS = "h-10 rounded-lg bg-[var(--wash)] shadow-none focus-visible:shadow-[inset_0_0_0_1px_var(--text-4)] lg:h-7"
 
 type AddConnectionFormProps = {
   mutateConnections: () => Promise<unknown>
@@ -23,9 +23,10 @@ type AddConnectionFormProps = {
 }
 
 /**
- * Inline add form: type, name and description on the first row, the URL
- * and auth fields on the second, the submit at the end. Fields are 28px
- * kit inputs that stack on phones.
+ * Inline add form: the REST API / MCP Server segmented control, name and
+ * description on the first row, the URL, transport and auth fields on the
+ * second, the submit at the end. Fields are 28px kit inputs; on phones they
+ * stack at 40px with the selects sharing a row.
  */
 export function AddConnectionForm({
   mutateConnections,
@@ -91,12 +92,11 @@ export function AddConnectionForm({
         <p role="alert" className="app-meta m-0 text-[var(--bad)]">{connectionError}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <SelectField
+        <Segmented
           label="Connection type"
-          className="max-lg:w-full"
+          className="max-lg:w-full max-lg:[&>button]:h-10 max-lg:[&>button]:flex-1 max-lg:[&>button]:justify-center"
           value={newConn.type}
-          onChange={e => setNewConn((p) => {
-            const nextType = e.target.value as "rest_api" | "mcp_server"
+          onChange={nextType => setNewConn((p) => {
             const nextAuthType = nextType === "mcp_server" && p.auth_type === "none"
               ? "bearer"
               : nextType === "rest_api" && p.auth_type === "oauth"
@@ -110,26 +110,27 @@ export function AddConnectionForm({
               auth_header: getDefaultAuthHeader(nextAuthType),
             }
           })}
-        >
-          <option value="rest_api">REST API</option>
-          <option value="mcp_server">MCP Server</option>
-        </SelectField>
-        <input aria-label="Connection name" value={newConn.name} onChange={e => setNewConn(p => ({ ...p, name: e.target.value }))} placeholder="name" className="app-input w-full lg:w-[180px]" />
-        <input aria-label="Connection description" value={newConn.description} onChange={e => setNewConn(p => ({ ...p, description: e.target.value }))} placeholder="description (optional)" className="app-input w-full lg:min-w-[200px] lg:flex-1" />
+          options={[
+            { value: "rest_api", label: "REST API" },
+            { value: "mcp_server", label: "MCP Server" },
+          ]}
+        />
+        <input aria-label="Connection name" value={newConn.name} onChange={e => setNewConn(p => ({ ...p, name: e.target.value }))} placeholder="name" className="app-input w-full max-lg:h-10 lg:w-[180px]" />
+        <input aria-label="Connection description" value={newConn.description} onChange={e => setNewConn(p => ({ ...p, description: e.target.value }))} placeholder="description (optional)" className="app-input w-full max-lg:h-10 lg:min-w-[200px] lg:flex-1" />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {isMcp ? (
-          <input aria-label="MCP server URL" value={newConn.mcp_url} onChange={e => setNewConn(p => ({ ...p, mcp_url: e.target.value }))} placeholder="https://mcp.example.com" className="app-input w-full font-mono lg:min-w-[240px] lg:flex-1" />
+          <input aria-label="MCP server URL" value={newConn.mcp_url} onChange={e => setNewConn(p => ({ ...p, mcp_url: e.target.value }))} placeholder="https://mcp.example.com" className="app-input w-full font-mono max-lg:h-10 lg:min-w-[240px] lg:flex-1" />
         ) : (
-          <input aria-label="Base URL" value={newConn.base_url} onChange={e => setNewConn(p => ({ ...p, base_url: e.target.value }))} placeholder="https://api.example.com" className="app-input w-full font-mono lg:min-w-[240px] lg:flex-1" />
+          <input aria-label="Base URL" value={newConn.base_url} onChange={e => setNewConn(p => ({ ...p, base_url: e.target.value }))} placeholder="https://api.example.com" className="app-input w-full font-mono max-lg:h-10 lg:min-w-[240px] lg:flex-1" />
         )}
         {isMcp && (
-          <SelectField label="Transport" className="max-lg:w-full" value={newConn.mcp_transport} onChange={e => setNewConn(p => ({ ...p, mcp_transport: e.target.value as "sse" | "http" }))}>
+          <SelectField label="Transport" className="max-lg:flex-1 max-lg:[&>select]:h-10 max-lg:[&>select]:w-full" value={newConn.mcp_transport} onChange={e => setNewConn(p => ({ ...p, mcp_transport: e.target.value as "sse" | "http" }))}>
             <option value="http">HTTP</option>
             <option value="sse">SSE</option>
           </SelectField>
         )}
-        <SelectField label="Authentication" className="max-lg:w-full" value={newConn.auth_type} onChange={e => setAuthType(e.target.value)}>
+        <SelectField label="Authentication" className="max-lg:flex-1 max-lg:[&>select]:h-10 max-lg:[&>select]:w-full" value={newConn.auth_type} onChange={e => setAuthType(e.target.value)}>
           {(isMcp ? MCP_CONNECTION_AUTH_OPTIONS : CONNECTION_AUTH_OPTIONS).map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}
@@ -151,14 +152,14 @@ export function AddConnectionForm({
             value={newConn.auth_header}
             onChange={e => setNewConn(p => ({ ...p, auth_header: e.target.value }))}
             placeholder={newConn.auth_type === "api_key" ? "X-API-Key" : "Authorization"}
-            className="app-input w-full font-mono lg:w-[160px]"
+            className="app-input w-full font-mono max-lg:h-10 lg:w-[160px]"
           />
         )}
         <Button
           type="button"
           variant="secondary"
           size="sm"
-          className="max-lg:w-full"
+          className="max-lg:h-10 max-lg:w-full"
           onClick={() => void addConnection()}
           disabled={connectionSaving}
         >
