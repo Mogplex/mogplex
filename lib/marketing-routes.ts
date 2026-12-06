@@ -12,8 +12,11 @@ export const MARKETING_ROUTE_PATHS = [
   "/company",
 ] as const;
 
+/** Legal pages wear the marketing header and footer around a prose column. */
+export const LEGAL_ROUTE_PATHS = ["/terms", "/privacy", "/conduct"] as const;
+
 export function isMarketingPath(pathname: string): boolean {
-  return MARKETING_ROUTE_PATHS.some(
+  return [...MARKETING_ROUTE_PATHS, ...LEGAL_ROUTE_PATHS].some(
     (path) => pathname === path || pathname.startsWith(`${path}/`)
   );
 }

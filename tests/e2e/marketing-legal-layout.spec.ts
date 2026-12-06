@@ -46,11 +46,34 @@ for (const theme of ["light", "dark"] as const) {
         const prose = page.locator(".legal-prose");
         const box = await prose.boundingBox();
         expect(Math.round(box?.width ?? 0), path).toBe(viewport.prose);
-        expect(
-          await page.evaluate(() => document.documentElement.scrollWidth),
-          path
-        ).toBeLessThanOrEqual(viewport.width);
+        const root = await page.locator(".mpx-landing").evaluate((el) => ({
+          scroll: el.scrollWidth,
+          client: el.clientWidth,
+        }));
+        expect(root.scroll, path).toBeLessThanOrEqual(root.client);
       }
     });
   }
 }
+
+test("should keep the marketing shell on a mistyped legal URL", async ({
+  page,
+}) => {
+  for (const path of ["/terms/typo", "/privacy/typo", "/conduct/typo"]) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
+    await expect(
+      page
+        .getByRole("navigation", { name: "Primary navigation" })
+        .getByRole("link", { name: "Mogplex home" }),
+      path
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "This path is not in the foundry.",
+      }),
+      path
+    ).toBeVisible();
+  }
+});

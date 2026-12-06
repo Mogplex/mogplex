@@ -49,10 +49,13 @@ for (const theme of ["light", "dark"] as const) {
         const closeBox = await close.boundingBox();
         expect(Math.round(closeBox?.width ?? 0), path).toBe(viewport.width);
 
-        expect(
-          await page.evaluate(() => document.documentElement.scrollWidth),
-          path
-        ).toBeLessThanOrEqual(viewport.width);
+        // The board root clips horizontally, so measure overflow there: the
+        // document never sees what the root cuts off.
+        const root = await page.locator(".mpx-landing").evaluate((el) => ({
+          scroll: el.scrollWidth,
+          client: el.clientWidth,
+        }));
+        expect(root.scroll, path).toBeLessThanOrEqual(root.client);
       }
     });
   }

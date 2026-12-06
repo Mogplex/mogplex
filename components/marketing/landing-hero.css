@@ -1,0 +1,721 @@
+/* Landing hero, Control frame and proof band, from the landing board
+   (board-sources/preview landing.css `.hero`, `.frame--hero`, `.proof` and
+   the app kit in app.css). Every class is `lb-` prefixed so the frame's app
+   vocabulary (sidebar, toolbar, chip, run) never meets the site's own.
+   Tokens come from landing-v2.css; the frame roles below follow the board:
+   light draws a panel sidebar around a white main, dark the reverse. */
+
+.mpx-landing {
+  --app-sidebar: var(--panel);
+  --app-main: var(--ground);
+  --frame-outer: var(--panel);
+  --frame-inner: var(--ground);
+}
+
+.dark .mpx-landing {
+  --app-sidebar: var(--ground);
+  --app-main: var(--panel);
+  --frame-outer: var(--ground);
+  --frame-inner: var(--panel);
+}
+
+.lb-col {
+  width: min(1280px, 100% - 48px);
+  margin-inline: auto;
+}
+
+/* ══ hero ══ */
+.lb-hero {
+  padding: 120px 0 0;
+}
+
+.lb-h1 {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 64px;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  line-height: 1;
+}
+
+.lb-hero-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 24px;
+  gap: 48px;
+}
+
+.lb-lead {
+  max-width: 520px;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 15px;
+  letter-spacing: -0.011em;
+  line-height: 1.6;
+}
+
+.lb-lead b {
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.lb-news {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--text-3);
+  font-size: 15px;
+  gap: 8px;
+  text-decoration: none;
+  transition: color 0.16s;
+}
+
+.lb-news:hover {
+  color: var(--text-1);
+}
+
+.lb-news b {
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.lb-news .lb-ic {
+  width: 14px;
+  height: 14px;
+}
+
+.lb-actions {
+  display: flex;
+  margin-top: 32px;
+  gap: 12px;
+}
+
+/* ══ product frame: nested lines, no glow ══ */
+.lb-frame {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-top: 80px;
+  background: var(--frame-outer);
+}
+
+.lb-view {
+  overflow: hidden;
+  height: 640px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--frame-inner);
+}
+
+.lb-frame svg.lb-ic,
+.lb-hero svg.lb-ic,
+.lb-proof svg.lb-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.lb-frame svg.lb-st {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.lb-st-done { color: var(--ok); }
+.lb-st-run { color: var(--info); }
+.lb-st-queued { color: var(--text-4); }
+
+.lb-frame .lb-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.lb-frame .lb-num { font-variant-numeric: tabular-nums; }
+.lb-frame .lb-t1 { color: var(--text-1); }
+.lb-frame .lb-t3 { color: var(--text-3); }
+.lb-frame .lb-ok { color: var(--ok); }
+.lb-frame .lb-bad { color: var(--bad); }
+.lb-frame .lb-spacer { flex: 1; }
+
+/* app shell */
+.lb-app {
+  display: grid;
+  height: 100%;
+  background: var(--app-sidebar);
+  color: var(--text-2);
+  font-size: 13px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+.lb-sidebar {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 10px;
+  gap: 1px;
+}
+
+.lb-ws {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  padding: 0 4px 0 8px;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.lb-ws .lb-logo {
+  display: inline-flex;
+  align-items: center;
+}
+
+.lb-ws .lb-name {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-1);
+  font-weight: 500;
+  gap: 4px;
+}
+
+.lb-ws .lb-name .lb-ic {
+  width: 12px;
+  height: 12px;
+  color: var(--text-3);
+}
+
+.lb-ws .lb-tools {
+  display: flex;
+  margin-left: auto;
+  gap: 2px;
+}
+
+.lb-icon-btn {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--text-3);
+}
+
+.lb-group-label {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  padding: 0 8px;
+  margin-top: 14px;
+  color: var(--text-4);
+  font-size: 12px;
+  gap: 4px;
+}
+
+.lb-group-label .lb-ic {
+  width: 12px;
+  height: 12px;
+}
+
+.lb-nav-item {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--text-3);
+  font-weight: 500;
+  gap: 9px;
+  white-space: nowrap;
+}
+
+.lb-nav-item.lb-t1,
+.lb-nav-item[data-current] {
+  color: var(--text-1);
+}
+
+.lb-nav-item[data-current] {
+  background: var(--wash);
+}
+
+.lb-nav-item .lb-count {
+  margin-left: auto;
+  color: var(--text-4);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+}
+
+.lb-main {
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 8px 8px 8px 0;
+  background: var(--app-main);
+}
+
+.lb-toolbar {
+  display: flex;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+}
+
+.lb-crumb {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  color: var(--text-3);
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.lb-crumb b {
+  overflow: hidden;
+  color: var(--text-1);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.lb-crumb .lb-ic {
+  width: 12px;
+  height: 12px;
+  color: var(--text-4);
+}
+
+.lb-chip {
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 450;
+  gap: 5px;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.lb-chip .lb-ic,
+.lb-frame .lb-chip .lb-st {
+  width: 12px;
+  height: 12px;
+}
+
+/* the app's pills, drawn shadow-free like every marketing button (#444) */
+.lb-btn {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  gap: 6px;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.lb-btn-xs {
+  height: 28px;
+  padding: 0 10px;
+}
+
+.lb-btn-primary {
+  border-color: var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+
+.lb-btn-secondary {
+  border-color: var(--btn-secondary-ring);
+  background: var(--btn-secondary-bg);
+  color: var(--text-1);
+}
+
+.lb-btn-ghost {
+  color: var(--text-3);
+}
+
+/* Control thread */
+.lb-thread-wrap {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.lb-thread {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 24px 40px 16px;
+  gap: 14px;
+}
+
+.lb-msg-user {
+  max-width: 460px;
+  align-self: flex-end;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--text-1);
+}
+
+.lb-msg {
+  max-width: 600px;
+  color: var(--text-2);
+}
+
+.lb-toolcalls {
+  display: flex;
+  flex-direction: column;
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+  margin-left: 6px;
+}
+
+.lb-tool {
+  display: grid;
+  height: 28px;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 14px auto minmax(0, 1fr) auto;
+}
+
+.lb-tool .lb-name {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.lb-tool .lb-arg {
+  overflow: hidden;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-tool .lb-meta {
+  color: var(--text-4);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lb-changes {
+  display: flex;
+  align-items: center;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: auto;
+  background: var(--raised);
+  gap: 10px;
+}
+
+.lb-changes .lb-ic {
+  color: var(--text-3);
+}
+
+.lb-changes > span {
+  white-space: nowrap;
+}
+
+.lb-composer {
+  padding: 10px 10px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--app-main);
+}
+
+.lb-composer .lb-ph {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  color: var(--text-4);
+}
+
+.lb-composer .lb-bar {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+  gap: 6px;
+}
+
+.lb-send {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+
+.lb-side-panel {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 18px 20px;
+  border-left: 1px solid var(--line);
+  gap: 16px;
+}
+
+.lb-side-panel .lb-head {
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.lb-sec-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-4);
+  font-size: 12px;
+}
+
+.lb-props {
+  display: grid;
+  align-items: center;
+  margin: 0;
+  grid-template-columns: 96px minmax(0, 1fr);
+  row-gap: 2px;
+}
+
+.lb-props dt {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  color: var(--text-4);
+  font-size: 12px;
+}
+
+.lb-props dd {
+  display: flex;
+  min-width: 0;
+  height: 28px;
+  align-items: center;
+  margin: 0;
+  color: var(--text-2);
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.lb-meter {
+  overflow: hidden;
+  width: 72px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--wash);
+}
+
+.lb-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--text-3);
+}
+
+.lb-runs {
+  display: flex;
+  flex-direction: column;
+}
+
+.lb-run {
+  display: grid;
+  height: 28px;
+  align-items: center;
+  color: var(--text-3);
+  font-size: 12px;
+  gap: 8px;
+  grid-template-columns: 14px minmax(0, 1fr) auto 44px;
+}
+
+.lb-run .lb-what {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-run .lb-num {
+  text-align: right;
+}
+
+/* ══ proof band ══ */
+.lb-proof {
+  margin-top: 128px;
+  border-block: 1px solid var(--line);
+}
+
+.lb-proof .lb-col {
+  display: flex;
+  height: 112px;
+  align-items: center;
+  gap: 56px;
+}
+
+.lb-proof .lb-lead {
+  max-width: none;
+  flex: none;
+}
+
+.lb-logos {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.lb-logos li {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-3);
+  font-size: 15px;
+  font-weight: 500;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* ══ responsive ══
+   The board defines only <=1024 (H1 48, news and logos hidden). Below that
+   the frame sheds the run panel, then the sidebar, and on a phone becomes
+   the thread alone at its real 13px size instead of a scaled-down picture. */
+@media (width <= 1240px) {
+  .lb-thread-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lb-side-panel {
+    display: none;
+  }
+}
+
+@media (width <= 1024px) {
+  .lb-h1 {
+    font-size: 48px;
+    letter-spacing: -0.022em;
+    line-height: 1.04;
+  }
+
+  .lb-news {
+    display: none;
+  }
+
+  .lb-proof .lb-col {
+    height: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 32px 0;
+    gap: 24px;
+  }
+
+  .lb-logos {
+    display: grid;
+    width: 100%;
+    gap: 16px 24px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 768px) {
+  .lb-app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lb-sidebar {
+    display: none;
+  }
+
+  .lb-main {
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+  }
+}
+
+@media (width <= 640px) {
+  .lb-hero {
+    padding-top: 72px;
+  }
+
+  .lb-h1 {
+    font-size: 40px;
+    line-height: 1.1;
+  }
+
+  .lb-h1 br {
+    display: none;
+  }
+
+  .lb-frame {
+    margin-top: 48px;
+  }
+
+  .lb-view {
+    height: auto;
+  }
+
+  .lb-toolbar .lb-chip,
+  .lb-toolbar .lb-btn,
+  .lb-changes .lb-btn-ghost,
+  .lb-changes .lb-btn-secondary,
+  .lb-composer .lb-chip + .lb-chip {
+    display: none;
+  }
+
+  .lb-thread {
+    padding: 16px;
+  }
+
+  .lb-msg-user {
+    max-width: 88%;
+  }
+
+  .lb-tool .lb-meta {
+    display: none;
+  }
+
+  .lb-tool {
+    grid-template-columns: 14px auto minmax(0, 1fr);
+  }
+
+  .lb-proof {
+    margin-top: 80px;
+  }
+
+  .lb-logos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

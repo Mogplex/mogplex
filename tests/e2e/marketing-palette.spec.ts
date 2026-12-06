@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { MARKETING_ROUTE_PATHS } from "../../lib/marketing-routes";
+import {
+  LEGAL_ROUTE_PATHS,
+  MARKETING_ROUTE_PATHS,
+} from "../../lib/marketing-routes";
 
 /* D1: marketing carries no orange anywhere and sets in the board's type
    (Inter at weight 500 for headings, Geist Mono for mono). Each page is
@@ -10,10 +13,9 @@ import { MARKETING_ROUTE_PATHS } from "../../lib/marketing-routes";
 const PATHS = [
   "/",
   ...MARKETING_ROUTE_PATHS,
-  "/terms",
-  "/privacy",
-  "/conduct",
+  ...LEGAL_ROUTE_PATHS,
   "/pricing/does-not-exist",
+  "/terms/does-not-exist",
 ];
 
 for (const theme of ["light", "dark"] as const) {

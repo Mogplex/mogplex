@@ -1,33 +1,36 @@
 import Link from "next/link";
 
-import { Eyebrow } from "@/components/marketing/mpx-static";
-import { ArrowRight } from "@/components/marketing/mpx-chrome-icons";
 import { GITHUB_URL } from "@/components/marketing/mpx-chrome-constants";
 
-import { LiveRunMockup } from "./live-run-mockup";
+import { ControlFrame } from "./control-frame";
 
+import "../landing-hero.css";
+
+/* The landing board's hero: a left-aligned two-line headline, the lead with
+   its bold close beside the news link, two 40px pills, and the full-width
+   Control frame showing the app as it ships. */
 export function HeroSection() {
   return (
-    <section className="mpx-hero" data-testid="landing-hero">
-      <div className="mpx-hero-copy">
-        <div className="mpx-rise" style={{ animationDelay: ".05s" }}>
-          <Eyebrow large>
-            APACHE-2.0 · SELF-HOSTABLE · CLEAR PRICING
-          </Eyebrow>
-        </div>
-        <h1 className="mpx-rise" style={{ animationDelay: ".14s" }}>
-          The open-source
-          <br className="mpx-lg-break" /> agent foundry
+    <section className="lb-hero" id="top" data-testid="landing-hero">
+      <div className="lb-col">
+        <h1 className="lb-h1">
+          The open-source agent foundry
+          <br /> for software that ships
         </h1>
-        <p className="mpx-rise" style={{ animationDelay: ".24s" }}>
-          Agents plan, build, test, and review your code. Each run is a
-          sandbox you can watch, on a platform you can read. Your gates
-          decide what ships.
-        </p>
-        <div
-          className="mpx-hero-actions mpx-rise"
-          style={{ animationDelay: ".34s" }}
-        >
+        <div className="lb-hero-row">
+          <p className="lb-lead">
+            Agents plan, build, test, and review your code. Each run is a
+            sandbox you can watch, on a platform you can read.{" "}
+            <b>Your gates decide what ships.</b>
+          </p>
+          <a className="lb-news" href={`${GITHUB_URL}/releases`}>
+            <b>New</b> Incremental PR review
+            <svg className="lb-ic" viewBox="0 0 16 16" aria-hidden>
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </a>
+        </div>
+        <div className="lb-actions">
           <Link
             className="mpx-button is-primary"
             href="/signup"
@@ -36,39 +39,17 @@ export function HeroSection() {
             Start now
           </Link>
           <a
-            className="mpx-text-link"
+            className="mpx-button"
             href={GITHUB_URL}
             target="_blank"
             rel="noreferrer noopener"
           >
             Read the code
-            <ArrowRight className="mpx-arrow" />
           </a>
         </div>
-        <div
-          className="mpx-hero-stamps mpx-rise"
-          style={{ animationDelay: ".44s" }}
-        >
-          <p className="is-rule">—</p>
-          <p>
-            <span aria-hidden>+</span>&nbsp;&nbsp;MOGPLEX SYSTEMS
-          </p>
-          <p>
-            <span aria-hidden>+</span>&nbsp;&nbsp;INTENT → REVIEWED →
-            RUNNING CODE
-          </p>
-          <p>
-            <span aria-hidden>+</span>&nbsp;&nbsp;INDIVIDUAL PLANS. COMPANY
-            OPTIONS.
-          </p>
+        <div id="run">
+          <ControlFrame />
         </div>
-      </div>
-      <div
-        id="run"
-        className="mpx-hero-run mpx-rise"
-        style={{ animationDelay: ".2s" }}
-      >
-        <LiveRunMockup />
       </div>
     </section>
   );

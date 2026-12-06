@@ -255,17 +255,11 @@ export default function TermsPage() {
         <h2>Contact</h2>
         <p>
           Questions about these Terms? Email{" "}
-          <a
-            href="mailto:support@mogplex.com"
-           
-          >
+          <a href="mailto:support@mogplex.com">
             support@mogplex.com
           </a>{" "}
           or open an issue on our{" "}
-          <a
-            href="https://github.com/mogplex/mogplex"
-           
-          >
+          <a href="https://github.com/mogplex/mogplex">
             GitHub repository
           </a>
           .
