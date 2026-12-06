@@ -291,17 +291,10 @@
   font-weight: 500;
 }
 
+/* In-sentence links lift to text-1, plain, as the board draws them. */
 .auth-sub a,
 .auth-text a {
   color: var(--text-1);
-  text-decoration: underline;
-  text-decoration-color: var(--line);
-  text-underline-offset: 3px;
-}
-
-.auth-sub a:hover,
-.auth-text a:hover {
-  text-decoration-color: currentColor;
 }
 
 /* ---------- forms ---------- */

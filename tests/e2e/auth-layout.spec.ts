@@ -113,6 +113,14 @@ test.describe("auth shell on desktop", () => {
     await page.goto("/signup?plan=pro");
     const changePlan = page.getByTestId("plan-chip").getByRole("link");
     await expect(changePlan).toHaveCSS("text-decoration-line", "underline");
+    // The rate-card link in the rule sentence is text-1 and plain.
+    const rateCard = page.getByRole("link", {
+      name: "See the full rate card.",
+    });
+    await expect(rateCard).toHaveCSS("text-decoration-line", "none");
+    expect(await color(rateCard)).toBe(
+      await color(page.locator(".auth-title"))
+    );
     await expect(page.locator(".auth-title")).toHaveCSS(
       "overflow-wrap",
       "anywhere"
