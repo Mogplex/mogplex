@@ -118,6 +118,8 @@ test("expanded Files: tree 220px, read-only editor with its change summary, prev
   await expect(
     preview.getByTitle("Sandbox Preview", { exact: true })
   ).toHaveAttribute("src", "https://preview.example.test/one");
+  // The docked column is the panel's one Preview pane, not a second iframe.
+  await expect(page.locator('iframe[title="Sandbox Preview"]')).toHaveCount(1);
 
   await tree.getByRole("treeitem", { name: "page.tsx", exact: true }).click();
   const head = panel.locator(".task-files-head");
@@ -149,6 +151,8 @@ test("expanding on Changes and then opening Files still docks the preview", asyn
   await expect(
     preview.getByTitle("Sandbox Preview", { exact: true })
   ).toHaveAttribute("src", "https://preview.example.test/one");
+  // The docked column is the panel's one Preview pane, not a second iframe.
+  await expect(page.locator('iframe[title="Sandbox Preview"]')).toHaveCount(1);
 });
 
 test("expanded Files keeps the tree first and Preview docked last when Preview was opened first; 200 | 320 below 1280", async ({
@@ -171,6 +175,57 @@ test("expanded Files keeps the tree first and Preview docked last when Preview w
     preview.boundingBox(),
   ]);
   expect(treeBox!.x).toBeLessThan(previewBox!.x);
+});
+
+test("preview: Desktop / Tablet / Phone toggle, address row, stage and footer at desktop and phone widths", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockControlWorkspace(page);
+  const panel = page.getByRole("complementary", { name: "Task tools" });
+  await panel
+    .getByRole("button", { name: "Open preview", exact: true })
+    .click();
+  const devices = panel.getByRole("group", { name: "Device" });
+  await expect(
+    devices.getByRole("button", { name: "Desktop" })
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    panel.getByRole("textbox", { name: "Preview address" })
+  ).toHaveValue("preview.example.test/one");
+  await expect(
+    panel.getByRole("button", { name: "Reload preview" })
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("link", { name: "Open in a new tab" })
+  ).toHaveAttribute("href", "https://preview.example.test/one");
+  const frame = panel.getByTestId("preview-stage");
+  await devices.getByRole("button", { name: "Phone" }).click();
+  await expect(frame).toHaveCSS("max-width", "390px");
+  await devices.getByRole("button", { name: "Desktop" }).click();
+  await expect(frame).toHaveCSS("max-width", "none");
+  const footer = panel.locator(".preview-footer");
+  await px(footer, "height", 40);
+  await expect(footer.getByTestId("preview-grab-button")).toBeVisible();
+  await expect(footer.getByTestId("preview-pause-button")).toBeVisible();
+  await expect(footer.getByTestId("preview-stop-button")).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(panel).toBeVisible();
+  for (const name of ["Reload preview"]) {
+    const button = panel.getByRole("button", { name });
+    await px(button, "height", 36);
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+  await expect(
+    panel.getByRole("link", { name: "Open in a new tab" })
+  ).toBeInViewport({ ratio: 1 });
+  await expect(devices.getByRole("button", { name: "Phone" })).toBeInViewport({
+    ratio: 1,
+  });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(390);
 });
 
 test("1200px: the session rail narrows to 240px beside the icon rail", async ({
