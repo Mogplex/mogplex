@@ -427,8 +427,8 @@
   appearance: none;
   border: 0;
   background: transparent;
-  color: transparent;
   cursor: pointer;
+  /* opacity hides the closed select only; the option list keeps its colours. */
   opacity: 0;
 }
 

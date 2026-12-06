@@ -335,6 +335,12 @@ test.describe("auth shell on desktop", () => {
       getComputedStyle(el.querySelector(".auth-picker-scope")!).color,
     ]);
     expect(colors[0]).not.toBe(colors[1]);
+    // The native list keeps readable option text: only the closed select is hidden.
+    const optionColor = await picker
+      .locator("option")
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(optionColor).not.toBe("rgba(0, 0, 0, 0)");
     await page
       .getByRole("combobox", { name: "GitHub installation" })
       .selectOption("11");

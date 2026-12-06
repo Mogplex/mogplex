@@ -1,7 +1,7 @@
 "use client";
 
 import { NavArrowDown } from "iconoir-react";
-import { GithubGlyph } from "@/components/auth/social-buttons";
+import { GithubGlyph } from "@/components/brand/github-glyph";
 import type { BulkInviteRole } from "@/app/api/teams/[teamId]/invites/bulk/route";
 import type { Installation, OrgMembersResponse } from "../types";
 import { BulkInviteSection } from "./bulk-invite-section";

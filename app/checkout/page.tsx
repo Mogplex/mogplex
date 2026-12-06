@@ -15,6 +15,11 @@ export const metadata: Metadata = {
  * to the client session, as before.
  */
 export default async function CheckoutPage() {
-  const signedInEmail = await loadSignedInEmail().catch(() => undefined);
+  const signedInEmail = await loadSignedInEmail().catch((error: unknown) => {
+    console.error("Checkout signed-in email lookup failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return undefined;
+  });
   return <CheckoutPageClient signedInEmail={signedInEmail ?? undefined} />;
 }
