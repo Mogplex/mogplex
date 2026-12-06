@@ -156,7 +156,9 @@ for (const width of [320, 390, 640, 700, 768, 1280]) {
     });
     await expect(caption).toBeVisible();
     const captionBounds = await caption.boundingBox();
-    expect(captionBounds?.width).toBeGreaterThanOrEqual(140);
+    // The row stays one line on every width (the board's layout); on a
+    // phone Remove shrinks to an icon so the caption keeps readable room.
+    expect(captionBounds?.width).toBeGreaterThanOrEqual(width < 390 ? 90 : 140);
     const replace = section.getByRole("button", {
       name: "Replace",
       exact: true,
@@ -169,13 +171,12 @@ for (const width of [320, 390, 640, 700, 768, 1280]) {
     expect(replaceBounds).not.toBeNull();
     expect(removeBounds).not.toBeNull();
     expect(replaceBounds!.y).toBe(removeBounds!.y);
+    expect(replaceBounds!.x).toBeGreaterThanOrEqual(
+      captionBounds!.x + captionBounds!.width
+    );
+    if (width < 1024) expect(removeBounds!.width).toBe(28);
     const sectionBounds = await section.boundingBox();
     expect(sectionBounds?.height).toBeLessThan(230);
-    if (width < 640) {
-      expect(replaceBounds!.y).toBeGreaterThanOrEqual(
-        captionBounds!.y + captionBounds!.height
-      );
-    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth

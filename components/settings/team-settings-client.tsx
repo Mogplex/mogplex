@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash } from "iconoir-react";
 import { Page, PageHead } from "@/components/kit/page-head";
 import {
   SettingsAvatar,
@@ -158,10 +159,13 @@ export function TeamSettingsClient({
                         type="button"
                         variant="ghost"
                         size="sm"
+                        className="max-lg:w-7 max-lg:px-0"
                         disabled={busyKey === "icon"}
                         onClick={() => void removeTeamIcon()}
                       >
-                        Remove
+                        {/* An icon on a phone so the caption keeps room. */}
+                        <Trash aria-hidden className="size-3.5 lg:hidden" />
+                        <span className="max-lg:sr-only">Remove</span>
                       </Button>
                     )}
                   </>
