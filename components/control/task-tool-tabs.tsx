@@ -61,23 +61,18 @@ function useViewFocusHandoff(tools: Tools) {
     return () => cancelAnimationFrame(frame);
   }, [tools.tool, tools.drawer]);
 }
-let menuFocusTarget: string | null = null;
 /**
- * `onCloseAutoFocus` for a menu holding {@link TaskToolMenuItems}: once the
- * menu has closed, focus the opened view's back control instead of the
- * (now hidden) trigger.
+ * `onCloseAutoFocus` for the phone menus. Any row that opens a view (a tool,
+ * Open > Terminal, a preview) hides the strip and the menu's trigger with it,
+ * so once the menu has closed, focus goes to the opened view's back control.
+ * Rows that open no view leave the default: focus returns to the trigger.
  */
 export function keepFocusOnOpenedView(event: Event) {
-  const selector = menuFocusTarget;
-  menuFocusTarget = null;
-  if (!selector) return;
+  const back = [...document.querySelectorAll<HTMLElement>(".task-tools-back, .task-terminal-back")]
+    .find(element => element.getClientRects().length > 0);
+  if (!back) return;
   event.preventDefault();
-  document.querySelector<HTMLElement>(selector)?.focus();
-}
-
-function openViewFromMenu(tools: Tools, tool: TaskTool) {
-  openView(tools, tool);
-  menuFocusTarget = pendingViewFocus;
+  back.focus();
 }
 
 /** The tools the phone view strip has no segment for, as menu rows. */
@@ -88,7 +83,7 @@ export function TaskToolMenuItems({ tools }: { tools: Tools }) {
     { id: "worktrees", label: "Worktrees" }, { id: "sandboxes", label: "Sandboxes" },
   ];
   return <>
-    {items.map(item => <DropdownMenuItem key={item.id} onSelect={() => openViewFromMenu(tools, item.id)}>{item.label}</DropdownMenuItem>)}
+    {items.map(item => <DropdownMenuItem key={item.id} onSelect={() => openView(tools, item.id)}>{item.label}</DropdownMenuItem>)}
   </>;
 }
 

@@ -197,6 +197,15 @@ test("phone Command Center: one 56px chrome bar with the title and New, a Chat /
   await expect(page.getByRole("menuitem", { name: "Run tests" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
+  // Open > Terminal also opens a view, and focus follows it there.
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Terminal", exact: true }).click();
+  const openedTerminal = page.getByRole("region", { name: "Task terminal" });
+  await expect(
+    openedTerminal.getByRole("button", { name: "Back to chat" })
+  ).toBeFocused();
+  await openedTerminal.getByRole("button", { name: "Back to chat" }).click();
   await page.getByRole("button", { name: "More options" }).click();
   for (const name of [
     "Preview",
