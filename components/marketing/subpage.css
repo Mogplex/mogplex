@@ -16,14 +16,13 @@
 
 .mpx-sub .micro {
   color: var(--faint);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0;
 }
 
 .mpx-sub .grad {
-  color: var(--accent);
-  font-style: italic;
+  color: inherit;
+  font-style: normal;
 }
 
 /* ---------- sheet hero ---------- */
@@ -40,8 +39,7 @@
   gap: 14px;
   color: var(--neutral-5);
   font-size: 9px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .mpx-sub .annot-rule {
@@ -53,8 +51,8 @@
 .mpx-sub .sub-title {
   margin: clamp(16px, 3vh, 28px) 0 clamp(18px, 3vh, 28px);
   font-size: clamp(2.6rem, 4.55vw, 4.4rem);
-  font-weight: 800;
-  letter-spacing: -0.038em;
+  font-weight: 500;
+  letter-spacing: -0.022em;
   line-height: 0.99;
   max-width: 18ch;
 }
@@ -68,7 +66,7 @@
 
 .mpx-sub .sub-lede strong {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .mpx-sub .sub-lede a {
@@ -110,7 +108,7 @@
   position: absolute;
   top: clamp(44px, 7vh, 72px);
   left: 0;
-  color: var(--accent);
+  color: var(--text-4);
   font: 500 14px/1 var(--font-mono);
 }
 
@@ -121,16 +119,16 @@
 /* ---------- /workflows — pattern sheets ---------- */
 .mpx-sub .pattern-num {
   margin-bottom: 14px;
-  color: var(--accent);
+  color: var(--text-3);
   font: 500 11px/1.4 var(--font-mono);
-  letter-spacing: 0.2em;
+  letter-spacing: 0;
 }
 
 .mpx-sub .pattern-name {
   margin-bottom: 12px;
   font-size: clamp(1.4rem, 2.2vw, 1.85rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-weight: 500;
+  letter-spacing: -0.022em;
   line-height: 1.15;
   max-width: 18ch;
 }
@@ -151,13 +149,12 @@
   border-radius: 999px;
   background: var(--white);
   font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .mpx-sub .pattern-chips li:first-child {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--line);
+  color: var(--text-1);
 }
 
 .mpx-sub .flowline {
@@ -190,7 +187,7 @@
 .mpx-sub .pattern-gate {
   max-width: 82ch;
   padding-left: 12px;
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--line);
   margin-top: 18px;
   color: var(--muted);
   font-size: 11px;
@@ -241,7 +238,7 @@
 .mpx-sub .run-kicker {
   color: var(--ink-body);
   font-size: 12px;
-  letter-spacing: 0.16em;
+  letter-spacing: 0;
 }
 
 .mpx-sub .run-guide .sub-title {
@@ -252,7 +249,7 @@
 }
 
 .mpx-sub .run-period {
-  color: var(--accent);
+  color: inherit;
 }
 
 .mpx-sub .run-guide .sub-lede {
@@ -308,7 +305,7 @@
 
 .mpx-sub .run-overview strong {
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .mpx-sub .run-arrow {
@@ -338,8 +335,8 @@
 .mpx-sub .stage-name {
   margin: 0;
   font-size: clamp(1.5rem, 2.2vw, 1.875rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-weight: 500;
+  letter-spacing: -0.022em;
   line-height: 1.2;
 }
 
@@ -360,7 +357,7 @@
 .mpx-sub .stage-control h3 {
   margin: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
 }
 
@@ -394,8 +391,8 @@
 .mpx-sub .terms-title {
   margin: 0 0 32px;
   font-size: clamp(1.8rem, 3vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-weight: 500;
+  letter-spacing: -0.022em;
 }
 
 .mpx-sub .terms-row {
@@ -406,9 +403,9 @@
 
 .mpx-sub .term-k {
   margin-bottom: 10px;
-  color: var(--accent);
+  color: var(--text-3);
   font-size: 10px;
-  letter-spacing: 0.2em;
+  letter-spacing: 0;
 }
 
 .mpx-sub .term-v {
@@ -420,7 +417,7 @@
 .mpx-sub .run-guide .term-k {
   color: var(--ink);
   font-size: 12px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0;
 }
 
 .mpx-sub .run-guide .term-v {
@@ -457,13 +454,13 @@
   padding-top: 6px;
   color: var(--faint);
   font-size: 11px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0;
 }
 
 .mpx-sub .faq-q {
   font-size: clamp(1.2rem, 1.8vw, 1.5rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 500;
+  letter-spacing: -0.022em;
   line-height: 1.2;
 }
 
@@ -503,15 +500,15 @@
 
 .mpx-sub .price-num {
   margin-bottom: 18px;
-  color: var(--accent);
+  color: var(--text-3);
   font-size: 10px;
-  letter-spacing: 0.2em;
+  letter-spacing: 0;
 }
 
 .mpx-sub .price-value {
   font-size: clamp(2.2rem, 3vw, 2.9rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-weight: 500;
+  letter-spacing: -0.022em;
   line-height: 1;
 }
 
@@ -526,8 +523,7 @@
   margin-top: 8px;
   color: var(--faint);
   font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .mpx-sub .price-included {
@@ -545,7 +541,7 @@
   margin-top: 16px;
   color: var(--ink);
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.45;
 }
 
@@ -568,7 +564,7 @@
   content: "+";
   position: absolute;
   left: 0;
-  color: var(--accent);
+  color: var(--text-4);
   font: 500 12px/1.6 var(--font-mono);
 }
 
@@ -628,7 +624,7 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  font: 600 12px/1 var(--font-mono);
+  font: 500 12px/1 var(--font-mono);
 }
 
 .mpx-sub .capacity-toggle button[aria-pressed="true"] {
@@ -657,7 +653,7 @@
 
 .mpx-sub .capacity-allowances dd {
   color: var(--ink);
-  font: 600 13px/1.2 var(--font-mono);
+  font: 500 13px/1.2 var(--font-mono);
 }
 
 .mpx-sub .capacity-addon-groups {
@@ -742,7 +738,7 @@
   background: var(--ink);
   color: var(--white);
   font-size: 12px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   text-decoration: none;
   transition: opacity 0.15s ease;
 }
@@ -755,21 +751,21 @@
   max-width: 34ch;
   color: var(--faint);
   font-size: 10px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   line-height: 1.7;
 }
 
 .mpx-sub .meter-kicker {
-  color: var(--accent);
+  color: var(--text-3);
   font-size: 10px;
-  letter-spacing: 0.2em;
+  letter-spacing: 0;
 }
 
 .mpx-sub .meter-title {
   margin: 12px 0 26px;
   font-size: clamp(1.4rem, 2.2vw, 1.85rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-weight: 500;
+  letter-spacing: -0.022em;
   line-height: 1.15;
 }
 
@@ -794,14 +790,13 @@
 .mpx-sub .meter-name {
   color: var(--faint);
   font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .mpx-sub .meter-rate {
   color: var(--ink);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.01em;
 }
 
@@ -822,7 +817,7 @@
 
 .mpx-sub .meter-foot b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .mpx-sub .model-table {
@@ -847,21 +842,19 @@
   padding-block: 14px;
   color: var(--faint);
   font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .mpx-sub .model-name {
   color: var(--ink);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .mpx-sub .model-provider {
   color: var(--muted);
   font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 .mpx-sub .model-rate {
@@ -886,8 +879,8 @@
 .mpx-sub .mpx-sub-close h2 {
   margin: 20px 0 0;
   font-size: clamp(2.1rem, 3.6vw, 3.3rem);
-  font-weight: 800;
-  letter-spacing: -0.038em;
+  font-weight: 500;
+  letter-spacing: -0.022em;
   line-height: 1.02;
 }
 
@@ -902,8 +895,7 @@
 .mpx-sub .mpx-sub-close-actions p {
   color: var(--faint);
   font: 400 10px/1.4 var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0;
 }
 
 /* ---------- responsive ---------- */

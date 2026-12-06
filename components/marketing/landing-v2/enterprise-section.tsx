@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { AccentPeriod, Eyebrow } from "@/components/marketing/mpx-static";
+import { Eyebrow } from "@/components/marketing/mpx-static";
 import { GITHUB_URL, SELF_HOSTING_URL } from "@/components/marketing/mpx-chrome-constants";
 
 export function EnterpriseSection() {
@@ -11,7 +11,6 @@ export function EnterpriseSection() {
           <Eyebrow large>READ IT FIRST</Eyebrow>
           <h2>
             Read it before you run it
-            <AccentPeriod />
           </h2>
           <p>
             Code that authenticates against your repos must be readable

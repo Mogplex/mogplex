@@ -1,7 +1,7 @@
 "use client";
 
-/* Shared chrome for every mpx marketing surface: the blueprint overlay,
-   header (platform menu + mobile nav), footer, and theme menu are defined
+/* Shared chrome for every mpx marketing surface: the header (platform menu
+   + mobile nav), footer, and theme menu are defined
    once here so the landing and the subpage sheets can never drift apart.
    Hash links are root-relative (/#run) so they work from any route. */
 
@@ -15,7 +15,7 @@ import { MogplexWordmark } from "@/components/brand/mogplex-wordmark";
 import "./landing-v2.css";
 
 import { Eyebrow } from "./mpx-static";
-export { Eyebrow, AccentPeriod, BlueprintOverlay } from "./mpx-static";
+export { Eyebrow } from "./mpx-static";
 
 // Re-export from split modules to maintain public API
 export { ArrowRight } from "./mpx-chrome-icons";

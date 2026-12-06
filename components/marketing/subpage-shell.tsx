@@ -8,12 +8,10 @@
 import Link from "next/link";
 
 import {
-  BlueprintOverlay,
   Eyebrow,
   MpxFooter,
   MpxHeader,
 } from "@/components/marketing/mpx-chrome";
-import { interTight, plexMono } from "@/components/marketing/mpx-fonts";
 
 import "./landing-v2.css";
 import "./subpage.css";
@@ -32,10 +30,7 @@ export function MarketingSubpageShell({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className={`mpx-landing mpx-sub ${interTight.variable} ${plexMono.variable}`}
-    >
-      <BlueprintOverlay />
+    <div className="mpx-landing mpx-sub">
       <MpxHeader />
 
       <main>

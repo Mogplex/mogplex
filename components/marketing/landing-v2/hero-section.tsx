@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { AccentPeriod, Eyebrow } from "@/components/marketing/mpx-static";
+import { Eyebrow } from "@/components/marketing/mpx-static";
 import { ArrowRight } from "@/components/marketing/mpx-chrome-icons";
 import { GITHUB_URL } from "@/components/marketing/mpx-chrome-constants";
 
@@ -18,7 +18,6 @@ export function HeroSection() {
         <h1 className="mpx-rise" style={{ animationDelay: ".14s" }}>
           The open-source
           <br className="mpx-lg-break" /> agent foundry
-          <AccentPeriod />
         </h1>
         <p className="mpx-rise" style={{ animationDelay: ".24s" }}>
           Agents plan, build, test, and review your code. Each run is a

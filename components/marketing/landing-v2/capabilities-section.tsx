@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { AccentPeriod, Eyebrow } from "@/components/marketing/mpx-static";
+import { Eyebrow } from "@/components/marketing/mpx-static";
 import { ArrowRight } from "@/components/marketing/mpx-chrome-icons";
 
 import { VercelFill } from "@/components/settings/icons";
@@ -15,7 +15,6 @@ export function BuildMaintainSection() {
           <Eyebrow large>BUILD AND MAINTAIN</Eyebrow>
           <h2>
             Shipping is half the job
-            <AccentPeriod />
           </h2>
         </div>
         <div>
@@ -36,7 +35,6 @@ export function BuildMaintainSection() {
           <p className="mpx-cap-kicker">BUILD</p>
           <h3>
             PRs that ship safely to production, with guardrails you set
-            <AccentPeriod />
           </h3>
           <p className="mpx-cap-description">
             Label an issue. A draft PR comes back with the plan, the diff,
@@ -48,7 +46,6 @@ export function BuildMaintainSection() {
           <p className="mpx-cap-kicker">MAINTAIN</p>
           <h3>
             Wake up to fixes, not a red wall
-            <AccentPeriod />
           </h3>
           <p className="mpx-cap-description">
             A run can test dependency bumps each night, diagnose a failed
@@ -71,7 +68,6 @@ export function GatesSection() {
             Autonomy is a dial.
             <br />
             You set it per pipeline
-            <AccentPeriod />
           </h2>
         </div>
         <div>
@@ -112,7 +108,6 @@ export function GatesSection() {
           <p className="mpx-cap-kicker">PER-RUN ISOLATION</p>
           <h3>
             Every run gets a fresh microVM
-            <AccentPeriod />
           </h3>
           <p className="mpx-cap-description">
             It holds a clone of your repo. Runs share nothing, and every
@@ -158,7 +153,6 @@ export function GatesSection() {
           <p className="mpx-cap-kicker">BYOK / KEY ROUTING</p>
           <h3>
             Use hosted models or your own keys
-            <AccentPeriod />
           </h3>
           <p className="mpx-cap-description">
             Hosted model access uses your Mogplex balance, at published
@@ -207,7 +201,6 @@ export function GatesSection() {
             <p className="mpx-cap-kicker">EVERY CALL, EVERY CENT</p>
             <h3>
               Trace every decision down to the dollar
-              <AccentPeriod />
             </h3>
             <p className="mpx-cap-description">
               Open any run call-by-call: model calls, tool calls, diffs,
@@ -277,7 +270,6 @@ export function GatesSection() {
           <p className="mpx-cap-kicker">RUN POLICIES</p>
           <h3>
             Your gates hold at every step
-            <AccentPeriod />
           </h3>
           <p className="mpx-cap-description">
             Network, filesystem, secret, and runtime policies apply to each
@@ -312,7 +304,6 @@ export function GatesSection() {
           <p className="mpx-cap-kicker">MCP CONNECTIONS</p>
           <h3>
             Your tools ride along
-            <AccentPeriod />
           </h3>
           <p className="mpx-cap-description">
             Connect MCP servers and REST APIs to a pipeline: Linear,
@@ -341,7 +332,6 @@ export function GatesSection() {
           <p className="mpx-cap-kicker">ROLES / BILLING</p>
           <h3>
             Give your company shared control
-            <AccentPeriod />
           </h3>
           <p className="mpx-cap-description">
             Owners and admins manage the workspace. They set roles, billing,

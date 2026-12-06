@@ -12,6 +12,8 @@ import {
   Text,
 } from "@react-email/components";
 
+import { emailPrimaryButton } from "./button-style";
+
 export type AuthActionEmailProps = {
   heading: string;
   body: string;
@@ -120,16 +122,7 @@ const paragraph: React.CSSProperties = {
 
 const buttonWrap: React.CSSProperties = { margin: "0 0 24px" };
 
-const button: React.CSSProperties = {
-  backgroundColor: "#ff4b00",
-  color: "#ffffff",
-  fontSize: 14,
-  fontWeight: 500,
-  padding: "12px 20px",
-  borderRadius: 6,
-  textDecoration: "none",
-  display: "inline-block",
-};
+const button = emailPrimaryButton;
 
 const fallback: React.CSSProperties = {
   fontSize: 13,

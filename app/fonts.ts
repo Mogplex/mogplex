@@ -2,8 +2,8 @@ import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 
 // The authenticated app sets in Inter (optical sizing on, cv01/ss03 features
-// applied in dashboard.css); mono stays Geist Mono. Marketing uses Inter Tight
-// and Plex Mono from components/marketing/mpx-fonts.ts, so nothing here preloads.
+// applied in dashboard.css); mono stays Geist Mono. Marketing sets in the same
+// pair through --font-inter and --font-geist-mono.
 export const InterSans = Inter({
   subsets: ["latin"],
   axes: ["opsz"],

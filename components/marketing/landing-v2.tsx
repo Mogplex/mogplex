@@ -1,10 +1,7 @@
 import {
   MpxHeader,
 } from "@/components/marketing/mpx-chrome";
-import { BlueprintOverlay } from "./mpx-static";
 import { MpxFooter } from "./mpx-chrome-footer";
-import { MarketingScrollFrame } from "./marketing-scroll-frame";
-import { interTight, plexMono } from "@/components/marketing/mpx-fonts";
 
 import {
   BuildMaintainSection,
@@ -22,11 +19,7 @@ import "./landing-v2.css";
 
 export function MarketingLandingPage() {
   return (
-    <MarketingScrollFrame
-      className={`mpx-landing ${interTight.variable} ${plexMono.variable}`}
-    >
-      <BlueprintOverlay />
-
+    <div className="mpx-landing">
       <MpxHeader />
 
       <main>
@@ -46,6 +39,6 @@ export function MarketingLandingPage() {
       </main>
 
       <MpxFooter />
-    </MarketingScrollFrame>
+    </div>
   );
 }

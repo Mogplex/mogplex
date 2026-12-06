@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { AccentPeriod, Eyebrow } from "@/components/marketing/mpx-static";
+import { Eyebrow } from "@/components/marketing/mpx-static";
 import { ArrowRight } from "@/components/marketing/mpx-chrome-icons";
 
 export function OrchestratorSection() {
@@ -13,7 +13,6 @@ export function OrchestratorSection() {
             Command every project
             <br />
             from one control surface
-            <AccentPeriod />
           </h2>
         </div>
         <div>
@@ -34,7 +33,6 @@ export function OrchestratorSection() {
           <p className="mpx-cap-kicker">MULTI-PROJECT</p>
           <h3>
             Every repo answers to the same control surface
-            <AccentPeriod />
           </h3>
           <p className="mpx-cap-description">
             Ask for a change that spans three services. The orchestrator
@@ -47,7 +45,6 @@ export function OrchestratorSection() {
           <p className="mpx-cap-kicker">PARALLEL WORKTREES</p>
           <h3>
             Agents work side by side, not in line
-            <AccentPeriod />
           </h3>
           <p className="mpx-cap-description">
             Each agent runs in its own worktree. Ten tasks fan out at once
@@ -59,7 +56,6 @@ export function OrchestratorSection() {
           <p className="mpx-cap-kicker">SPEC-BASED BUILDS</p>
           <h3>
             Point it at a spec. Set a budget
-            <AccentPeriod />
           </h3>
           <p className="mpx-cap-description">
             Want a full system &mdash; an EHR, say? Write the spec, set a
