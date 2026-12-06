@@ -323,7 +323,7 @@
   height: 12px;
 }
 
-/* the app's pills, drawn shadow-free like every marketing button (#444) */
+/* the app's pills inside the frame mock, drawn flat */
 .lb-btn {
   display: inline-flex;
   height: 32px;

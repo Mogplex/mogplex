@@ -19,6 +19,11 @@
   --btn-primary-fg: #ffffff;
   --btn-secondary-bg: rgb(18 24 38 / 4%);
   --btn-secondary-ring: rgb(18 24 38 / 9%);
+  /* The app's primary-button shadow (--shadow-btn in app/dashboard.css), the
+     same in both themes: minimal, no colour, no blur past 2px. */
+  --shadow-btn:
+    0 0 1px rgb(0 0 0 / 8%), 0 1px 1px rgb(0 0 0 / 7%),
+    0 3px 2px rgb(0 0 0 / 4%), 0 5px 2px rgb(0 0 0 / 1%);
   --focus-ring: color-mix(in srgb, var(--text-1) 60%, transparent);
 
   /* The app's warm neutral ramp, re-pointed at the board's cool greys inside
@@ -181,7 +186,8 @@
 
 /* ══ buttons & links ══ */
 /* Board pills: 40px (15px label) by default, 32px (13px) when small. The base
-   class is the washed secondary pill; is-primary is the ink/white pill. */
+   class is the washed secondary pill, flat; is-primary is the ink/white pill
+   with the app's minimal button shadow and nothing heavier. */
 .mpx-button {
   display: inline-flex;
   height: 40px;
@@ -212,6 +218,7 @@
 .mpx-button.is-primary {
   border-color: var(--btn-primary-bg);
   background: var(--btn-primary-bg);
+  box-shadow: var(--shadow-btn);
   color: var(--btn-primary-fg);
 }
 
