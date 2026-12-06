@@ -9,6 +9,7 @@ import {
   eventLabel,
   FAILURE_HANDLE_ID,
   getDefaultFlowAgentRole,
+  newFlowNodePosition,
 } from "@/lib/flows/graph-helpers";
 import { DEFAULT_NEW_AGENT_MODEL_ID } from "@/lib/agents/model-options";
 import {
@@ -82,7 +83,7 @@ export function createDefaultFlowGraph(input?: {
       {
         id: "start",
         type: "start",
-        position: { x: 80, y: 140 },
+        position: newFlowNodePosition(0),
         data: {
           label: eventLabel(event),
           event,
@@ -92,7 +93,7 @@ export function createDefaultFlowGraph(input?: {
       {
         id: "agent-1",
         type: "agent",
-        position: { x: 360, y: 140 },
+        position: newFlowNodePosition(1),
         data: {
           label: agentName,
           agentId: input?.agentId ?? null,
@@ -106,7 +107,7 @@ export function createDefaultFlowGraph(input?: {
       {
         id: "end",
         type: "end",
-        position: { x: 640, y: 140 },
+        position: newFlowNodePosition(2, true),
         data: {
           label: "Done",
         },

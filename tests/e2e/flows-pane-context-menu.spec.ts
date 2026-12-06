@@ -335,6 +335,13 @@ test("edge insertion menu can insert an agent into an existing path", async ({
 
   await page.goto(scopedPath("automations/flow-1"));
   await page.waitForLoadState("networkidle");
+  // The graph opens at a readable zoom and runs under the inspector at this
+  // width; frame all of it first, as a user would.
+  await page
+    .getByTestId("flow-canvas-zoom")
+    .getByRole("button", { name: "View options" })
+    .click();
+  await page.getByRole("menuitem", { name: "Fit to screen" }).click();
 
   await page
     .getByTestId("flow-edge-edge-2")

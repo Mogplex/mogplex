@@ -54,7 +54,8 @@ import { useInspectorReveal } from "./flows-pane/use-inspector-reveal"
 import { inspectorRevealReason } from "@/lib/flows/inspector-reveal"
 import { useIsCompactShell } from "@/hooks/use-mobile"
 import { PhoneEditorHeader } from "./flows-pane/phone-editor-header"
-import { PhoneCanvasChrome, placeGraphForPhone } from "./flows-pane/phone-canvas-chrome"
+import { PhoneCanvasChrome } from "./flows-pane/phone-canvas-chrome"
+import { useGraphPlacement } from "./flows-pane/use-graph-placement"
 import { CanvasZoomPill } from "./flows-pane/canvas-zoom"
 import { useRailWidth } from "./flows-pane/use-rail-width"
 import "./flows-pane/flows-phone.css"
@@ -293,19 +294,11 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const contextMenuRef = useRef<HTMLDivElement | null>(null)
   const canvasClipboardRef = useRef<FlowDraftClipboard | null>(null)
   const canvasPasteCountRef = useRef(0)
-  // A placement asked for while the canvas tab is hidden (leaving a replay
-  // through Runs) waits until the canvas is visible again and has a width.
-  const pendingPhonePlacement = useRef<ReactFlowInstance<FlowCanvasNode> | null>(null)
-  const fitGraphForPhone = useCallback((instance: ReactFlowInstance<FlowCanvasNode>) => {
-    const width = canvasRef.current?.clientWidth ?? 0
-    if (width === 0) { pendingPhonePlacement.current = instance; return }
-    pendingPhonePlacement.current = null
-    placeGraphForPhone(instance, width)
-  }, [])
+  const { fitGraphForPhone, openGraph } = useGraphPlacement(canvasRef, activeFlowTab === "editor")
   const { updateDraft, handleFlowNameChange, onNodesChange, onEdgesChange, onConnect, onSelectionChange,
     updateNodeData, updateTriggerInstallations } = useFlowCanvasHandlers({
     setHistory, historyMergeRef, selectedFlow, reactFlowRef, fittedFlowIdRef, hydratedFlowIdRef,
-    installations, selectedStartNode, readOnly: draftReadOnly, fitGraph: phone ? fitGraphForPhone : undefined,
+    installations, selectedStartNode, readOnly: draftReadOnly, fitGraph: phone ? fitGraphForPhone : openGraph,
   })
   const { getDefaultInsertionPosition, addNode, selectCanvasNode, applyTriggerPreset, deleteSelectedNode,
     deleteSelectedCanvasItems, duplicateSelectedCanvasItems, duplicateContextMenuNode, deleteContextMenuNode,
@@ -329,12 +322,6 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     selectedRunDetail, mutateFlowRuns, mutateFlows, mutateSelectedRunDetail,
   })
   const replayViewport = useReplayViewport(reactFlowRef, canvasRef, FLOW_FIT_VIEW_OPTIONS, phone ? fitGraphForPhone : undefined)
-  useEffect(() => {
-    const instance = pendingPhonePlacement.current
-    if (!phone || activeFlowTab !== "editor" || !instance) return
-    const frame = requestAnimationFrame(() => fitGraphForPhone(instance))
-    return () => cancelAnimationFrame(frame)
-  }, [phone, activeFlowTab, fitGraphForPhone])
   const replay = useRunReplay({ flowId, routeRunId: runId, scope, selectedFlowId, selectedRunId, setSelectedRunId, setActiveFlowTab, flowRuns,
     runDetail: selectedRunDetail, runDetailError: selectedRunDetailError, edges: draft?.edges ?? NO_EDGES, selectCanvasNode,
     viewport: replayViewport, focusFailedNode: !phone })
@@ -447,7 +434,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
                     onMoveEnd={(_e, v) => updateDraft((c) => ({ ...c, viewport: v }), { recordHistory: false })} defaultViewport={draft.viewport}
                     onNodeContextMenu={(e, n) => { e.preventDefault(); e.stopPropagation(); if (canvasLocked) return; canvasRef.current?.focus(); openNodeContextMenu(n as FlowCanvasNode, e.clientX, e.clientY) }}
                     onEdgeContextMenu={(e, ed) => { e.preventDefault(); e.stopPropagation(); if (canvasLocked) return; canvasRef.current?.focus(); openEdgeContextMenu(ed.id, e.clientX, e.clientY) }}
-                    minZoom={FLOW_CANVAS_MIN_ZOOM} fitView={!phone} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
+                    minZoom={FLOW_CANVAS_MIN_ZOOM} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
                     <Background variant={BackgroundVariant.Dots} gap={FLOW_CANVAS_BACKGROUND.gap} size={FLOW_CANVAS_BACKGROUND.dotSize} color={FLOW_CANVAS_BACKGROUND.dotColor} bgColor={FLOW_CANVAS_BACKGROUND.baseColor} />
                     {phone ? <PhoneCanvasChrome /> : <Panel position="bottom-left" className="flows-canvas-panel"><CanvasZoomPill resetZoom={1} testId="flow-canvas-zoom" /></Panel>}
                   </ReactFlow>
