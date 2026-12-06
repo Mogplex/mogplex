@@ -160,7 +160,8 @@
   --border: var(--line);
   --border-dim: var(--line);
   --input: var(--app-main);
-  --ring: var(--brand-accent);
+  /* Neutral focus ring (D1): text-1 keeps 3:1 against the pane even at the /50 alpha. */
+  --ring: var(--text-1);
   --overlay: var(--scrim);
   --sidebar: var(--app-sidebar);
   --sidebar-foreground: var(--text-1);
@@ -1207,12 +1208,16 @@
   }
 
   .app-panel-resizer:hover::after,
-  .app-panel-resizer:focus-visible::after,
   [data-resizing="true"] > .app-panel-resizer::after,
   .sheet-resizer:hover::after,
-  .sheet-resizer:focus-visible::after,
   [data-resizing="true"] > .sheet-resizer::after {
-    background: var(--brand-accent);
+    background: var(--text-3);
+  }
+
+  /* Keyboard focus uses the ring like every other focus indicator. */
+  .app-panel-resizer:focus-visible::after,
+  .sheet-resizer:focus-visible::after {
+    background: var(--ring);
   }
 
   .ui-page-title {
@@ -1226,7 +1231,6 @@
     --accent-amber: oklch(43% 0.10 70.08);
     --accent-blue: oklch(44% 0.14 259.81);
     --accent-red: oklch(47% 0.17 25.33);
-    --ring: var(--brand-accent);
   }
 
   .dark .observability-work {
@@ -1327,8 +1331,6 @@
     --card-foreground: var(--neutral-9);
     --popover: var(--neutral-0);
     --popover-foreground: var(--neutral-9);
-    --primary: var(--brand-accent);
-    --primary-foreground: var(--neutral-0);
     --secondary: var(--neutral-2);
     --secondary-foreground: var(--neutral-6);
     --muted: var(--neutral-2);
@@ -1356,8 +1358,11 @@
     /* Per-tone hues. The `-bg`/`-border` tints are derived from these with
        color-mix so they layer correctly over whichever surface is active; only
        the readable text colors need an explicit per-theme value. */
-    --flows-tone-review: oklch(55.34% 0.1739 38.4);
-    --flows-tone-review-text: oklch(46.98% 0.143 37.3);
+    /* Review was orange. D1 removes every orange, and the automation editor
+       board draws every node neutral, so review deliberately shares the
+       neutral tone; the node's kicker text ("Agent · Review") names it. */
+    --flows-tone-review: var(--neutral-6);
+    --flows-tone-review-text: var(--neutral-7);
     --flows-tone-edit: oklch(58.76% 0.1389 241.97);
     --flows-tone-edit-text: oklch(50% 0.1193 242.75);
     --flows-tone-violet: oklch(54.13% 0.2466 293.01);
@@ -1412,8 +1417,6 @@
     --card-foreground: var(--neutral-2);
     --popover: var(--neutral-9);
     --popover-foreground: var(--neutral-2);
-    --primary: var(--brand-accent);
-    --primary-foreground: var(--neutral-0);
     --secondary: var(--neutral-9);
     --secondary-foreground: var(--neutral-4);
     --muted: var(--neutral-10);
@@ -1435,8 +1438,8 @@
     --flows-node-chip-border: var(--neutral-7);
     --flows-node-chip-text: var(--neutral-4);
     --flows-node-shadow: 0 6px 24px oklch(10.88% 0.006 132 / 50%);
-    --flows-tone-review: oklch(71.04% 0.1371 41.75);
-    --flows-tone-review-text: oklch(77.64% 0.1001 42.34);
+    --flows-tone-review: var(--neutral-3);
+    --flows-tone-review-text: var(--neutral-2);
     --flows-tone-edit: oklch(75.35% 0.139 232.66);
     --flows-tone-edit-text: oklch(82.76% 0.1013 230.32);
     --flows-tone-violet: oklch(70.9% 0.1592 293.54);

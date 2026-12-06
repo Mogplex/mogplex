@@ -78,7 +78,7 @@ export function TopBarPromptDialog({
             <button
               type="submit"
               disabled={!value.trim()}
-              className="rounded-lg bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {meta?.submit ?? ""}
             </button>

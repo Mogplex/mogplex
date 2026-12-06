@@ -12,8 +12,8 @@
 @source "../components/{deployment-failure-notice,route-error,theme-provider,theme-settings-sync}.tsx";
 
 :root {
-  --brand-accent: oklch(66.57% 0.225 36.57);
-  --brand-accent-hover: oklch(61.6% 0.2079 36.63);
+  /* No accent hue (D1, 2026-12-05): primary is the inverted pill and the focus
+     ring and selection are neutral, matching the design boards' tokens.css. */
   --neutral-0: oklch(98.84% 0.006 95);
   --neutral-1: oklch(96.88% 0.007 96);
   --neutral-2: oklch(94.57% 0.008 98);
@@ -32,8 +32,8 @@
   --card-foreground: var(--neutral-9);
   --popover: var(--neutral-0);
   --popover-foreground: var(--neutral-9);
-  --primary: var(--brand-accent);
-  --primary-foreground: var(--neutral-0);
+  --primary: #121826;
+  --primary-foreground: #fff;
   --secondary: var(--neutral-2);
   --secondary-foreground: var(--neutral-6);
   --muted: var(--neutral-2);
@@ -44,8 +44,8 @@
   --destructive-foreground: var(--neutral-0);
   --border: var(--neutral-3);
   --input: var(--neutral-2);
-  --ring: var(--brand-accent);
-  --chart-1: var(--brand-accent);
+  --ring: var(--foreground);
+  --chart-1: var(--primary);
   --chart-2: oklch(72.25% 0.192 149.58);
   --chart-3: oklch(76.86% 0.1647 70.08);
   --chart-4: var(--destructive);
@@ -53,12 +53,12 @@
   --radius: 6px;
   --sidebar: var(--neutral-0);
   --sidebar-foreground: var(--neutral-9);
-  --sidebar-primary: var(--brand-accent);
-  --sidebar-primary-foreground: var(--neutral-0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--neutral-2);
   --sidebar-accent-foreground: var(--neutral-9);
   --sidebar-border: var(--neutral-3);
-  --sidebar-ring: var(--brand-accent);
+  --sidebar-ring: var(--ring);
   --accent-green: oklch(72.25% 0.192 149.58);
   --accent-amber: oklch(76.86% 0.1647 70.08);
   --switch-on: oklch(57% 0.13 147);
@@ -76,7 +76,6 @@
   --app-shadow-lg: 0 10px 30px oklch(10.88% 0.006 132 / 18%);
   --app-shadow-card: 0 12px 30px oklch(10.88% 0.006 132 / 12%);
   --app-shadow-panel: 0 18px 50px oklch(10.88% 0.006 132 / 14%);
-  --selection-foreground: var(--neutral-0);
   --terminal-background: var(--neutral-9);
   --terminal-foreground: var(--neutral-2);
   --terminal-cursor: var(--neutral-0);
@@ -105,8 +104,8 @@
   --card-foreground: var(--neutral-2);
   --popover: var(--neutral-10);
   --popover-foreground: var(--neutral-2);
-  --primary: var(--brand-accent);
-  --primary-foreground: var(--neutral-0);
+  --primary: #e5e5e6;
+  --primary-foreground: #08090a;
   --secondary: var(--neutral-9);
   --secondary-foreground: var(--neutral-4);
   --muted: var(--neutral-8);
@@ -117,20 +116,20 @@
   --destructive-foreground: var(--neutral-0);
   --border: var(--neutral-7);
   --input: var(--neutral-9);
-  --ring: var(--brand-accent);
-  --chart-1: var(--brand-accent);
+  --ring: var(--foreground);
+  --chart-1: var(--primary);
   --chart-2: oklch(72.25% 0.192 149.58);
   --chart-3: oklch(76.86% 0.1647 70.08);
   --chart-4: var(--destructive);
   --chart-5: oklch(60.62% 0.2184 292.72);
   --sidebar: var(--neutral-11);
   --sidebar-foreground: var(--neutral-2);
-  --sidebar-primary: var(--brand-accent);
-  --sidebar-primary-foreground: var(--neutral-0);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--neutral-9);
   --sidebar-accent-foreground: var(--neutral-2);
   --sidebar-border: var(--neutral-7);
-  --sidebar-ring: var(--brand-accent);
+  --sidebar-ring: var(--ring);
   --accent-green: oklch(72.25% 0.192 149.58);
   --accent-amber: oklch(76.86% 0.1647 70.08);
   /* White thumb sits at ~3.1:1 on this track: the floor, so don't lighten it. */
@@ -193,12 +192,17 @@
     background: var(--secondary-foreground);
   }
   ::selection {
-    background: var(--brand-accent);
-    color: var(--selection-foreground);
+    background: color-mix(in lch, var(--foreground), transparent 80%);
   }
-  ::-moz-selection {
-    background: var(--brand-accent);
-    color: var(--selection-foreground);
+}
+
+/* Tailwind 4's `outline-none` also sets --tw-outline-style to none, so the
+   `focus-visible:outline-1|2` it is paired with across the kit drew nothing and
+   keyboard focus was invisible. Restore a solid style on keyboard focus only;
+   elements without an outline width utility keep `outline-style: none`. */
+@layer utilities {
+  .outline-none:focus-visible {
+    --tw-outline-style: solid;
   }
 }
 
