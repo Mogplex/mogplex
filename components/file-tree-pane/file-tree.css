@@ -14,7 +14,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono, var(--font-geist-mono, ui-monospace)), monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--text-3);
 }
@@ -55,11 +55,6 @@
   --trees-git-renamed-color-override: var(--text-4);
   --trees-git-untracked-color-override: var(--text-4);
   --trees-git-deleted-color-override: var(--text-4);
-  --trees-status-added-override: var(--text-4);
-  --trees-status-modified-override: var(--text-4);
-  --trees-status-renamed-override: var(--text-4);
-  --trees-status-untracked-override: var(--text-4);
-  --trees-status-deleted-override: var(--text-4);
 }
 @media (width <= 1023px) {
   .file-tree-head { height: var(--row-list, 44px); padding-left: 16px; }

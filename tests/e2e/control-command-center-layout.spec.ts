@@ -138,10 +138,19 @@ test("expanded Files: tree 220px, read-only editor with its change summary, prev
   await expect(
     tree.getByRole("button", { name: "Refresh files" })
   ).toBeVisible();
+  // Creating at the root is the head's menu (kept beside refresh).
+  await expect(
+    tree.getByRole("button", { name: "New file or folder" })
+  ).toBeVisible();
   await expect(tree.getByRole("textbox")).toHaveCount(0);
   const row = tree.getByRole("treeitem", { name: "page.tsx", exact: true });
   await px(row, "height", 28);
   await expect(row).toContainText("M");
+  // Status letters and the root path use the mono token.
+  await expect(tree.locator(".file-tree-head")).toHaveCSS(
+    "font-family",
+    /Geist ?Mono/
+  );
   await row.click();
   const head = panel.locator(".task-files-head");
   await px(head, "height", 36);
