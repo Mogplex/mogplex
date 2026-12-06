@@ -1,5 +1,5 @@
 "use client"
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import useSWR from "swr"
 import { mutateJson } from "@/lib/client-fetch"
 import { toast } from "@/hooks/use-toast"
@@ -60,8 +60,13 @@ export function RulesSection({ compact }: Props) {
     }
   }
 
+  // One create at a time: Enter twice, or Enter then Create, must not add the rule twice.
+  const creatingRef = useRef(false)
+  const [creating, setCreating] = useState(false)
   const createFile = async () => {
-    if (!newName.trim()) return
+    if (!newName.trim() || creatingRef.current) return
+    creatingRef.current = true
+    setCreating(true)
     try {
       const created = await mutateJson("/api/rules", {
         method: "POST",
@@ -74,6 +79,9 @@ export function RulesSection({ compact }: Props) {
       if (created && typeof created === "object" && "id" in created && typeof created.id === "string") setChosenId(created.id)
     } catch (error) {
       toast({ title: "Cannot create rule", description: error instanceof Error ? error.message : "Action failed", variant: "destructive" })
+    } finally {
+      creatingRef.current = false
+      setCreating(false)
     }
   }
 
@@ -99,7 +107,7 @@ export function RulesSection({ compact }: Props) {
             <div className="p-2 border-b border-border space-y-1">
               <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="filename.md" className="w-full px-2 py-1 bg-input border border-border rounded text-[11px] text-foreground" />
               <div className="flex gap-1">
-                <button onClick={createFile} className="flex-1 px-2 py-1 bg-primary text-primary-foreground text-[11px] rounded">Add</button>
+                <button onClick={createFile} disabled={creating} className="flex-1 px-2 py-1 bg-primary text-primary-foreground text-[11px] rounded">Add</button>
                 <button onClick={() => setShowNew(false)} className="px-2 py-1 bg-secondary text-[11px] rounded">Cancel</button>
               </div>
             </div>
@@ -185,7 +193,7 @@ export function RulesSection({ compact }: Props) {
             aria-label="Rule name"
             className="min-w-0 flex-1 basis-48"
           />
-          <Button type="button" size="sm" onClick={createFile}>Create</Button>
+          <Button type="button" size="sm" disabled={creating} onClick={createFile}>Create</Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setShowNew(false)}>Cancel</Button>
         </Panel>
       )}

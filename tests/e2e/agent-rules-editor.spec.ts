@@ -6,7 +6,7 @@ type Rule = { id: string; name: string; content: string; type: string };
 
 // A rules API that keeps what the page writes, so success paths can be read back.
 async function mockRules(page: Page, initial: Rule[]) {
-  const state = { rules: [...initial], puts: [] as unknown[] };
+  const state = { rules: [...initial], puts: [] as unknown[], posts: 0 };
   await page.route("**/api/rules**", async (route) => {
     const request = route.request();
     const method = request.method();
@@ -25,6 +25,9 @@ async function mockRules(page: Page, initial: Rule[]) {
       );
     }
     if (method === "POST") {
+      state.posts += 1;
+      // Slow enough for a second Enter to land while the first is in flight.
+      await new Promise((resolve) => setTimeout(resolve, 300));
       const body = request.postDataJSON() as Rule;
       const created = { ...body, id: `rule-${state.rules.length + 10}` };
       state.rules = [...state.rules, created];
@@ -108,14 +111,19 @@ test.describe("Rules editor", () => {
   });
 
   test("should open a newly created rule in the editor", async ({ page }) => {
-    await mockRules(page, [first]);
+    const api = await mockRules(page, [first]);
     await page.goto(scopedPath("agents/rules"));
     await page.getByRole("button", { name: "New rule", exact: true }).click();
     await page.getByPlaceholder("rule-name.md").fill("naming.md");
-    await page.getByRole("button", { name: "Create", exact: true }).click();
+    // Enter, then Create while the first request is in flight: one rule.
+    await page.getByPlaceholder("rule-name.md").press("Enter");
+    await page
+      .getByRole("button", { name: "Create", exact: true })
+      .click({ force: true });
     const editor = page.getByTestId("rule-editor");
     await expect(editor.getByLabel("Title")).toHaveValue("naming.md");
     await expect(editor.getByLabel("Body")).toHaveValue("# naming.md\n\n");
+    expect(api.posts).toBe(1);
   });
 
   test("should take focus to the editor when a rule is opened on a phone", async ({
