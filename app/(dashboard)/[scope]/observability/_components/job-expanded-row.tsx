@@ -18,7 +18,7 @@ export function JobExpandedRow({ job }: { job: ObservabilityJob }) {
   ].filter((field) => field[1])
   return <div className="space-y-5 p-5 text-sm">
     <p className="text-muted-foreground">Technical context for troubleshooting. Only recorded fields are shown.</p>
-    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">{fields.map(([label, value]) => <div key={label}><dt className="mb-1 text-xs text-muted-foreground">{label}</dt><dd className="break-all text-sm">{value}</dd></div>)}</dl>
+    <dl className="grid grid-cols-1 gap-4 lg:grid-cols-2">{fields.map(([label, value]) => <div key={label}><dt className="mb-1 text-xs text-muted-foreground">{label}</dt><dd className="break-all text-sm">{value}</dd></div>)}</dl>
     <details><summary className="cursor-pointer py-2 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">Sanitized metadata</summary><StructuredValueViewer value={job.metadata ?? {}} className="my-0 max-h-96 overflow-auto" stringLanguage="language-json" /></details>
   </div>
 }

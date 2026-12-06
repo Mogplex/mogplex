@@ -60,7 +60,7 @@ export function SandboxesPanel({
   }, [focusSandboxId, onClearFocus]);
 
   return (
-    <div className="mx-auto w-full max-w-5xl flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl flex-1 overflow-y-auto px-4 py-6 lg:px-6">
       <div className="border-ink-800 border-b pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-ink-300 text-[12px] font-semibold tracking-wider uppercase">

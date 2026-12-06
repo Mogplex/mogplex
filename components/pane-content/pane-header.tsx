@@ -16,7 +16,7 @@ export function SandboxPathTag({ path }: { path: string | null }) {
   const lastSegment = path.split("/").filter(Boolean).pop() ?? path;
   return (
     <span
-      className="text-muted-foreground hidden font-mono text-[11px] sm:inline"
+      className="text-muted-foreground hidden font-mono text-[11px] lg:inline"
       title={`Sandbox path: ${path}`}
     >
       :{lastSegment}

@@ -22,7 +22,7 @@ function DispatchExpandedRow({ event }: { event: AutomationDispatchEvent }) {
         metadata={event.metadata}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <div>
           <div className="ui-label mb-0.5">Reason</div>
           <div className="text-foreground">{formatDispatchReason(event.reason, event.metadata)}</div>

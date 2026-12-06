@@ -111,7 +111,7 @@ export function PermissionsEditor({ extraText, onChange, toolNames = [] }: {
           </li>;
         })}
       </ul>
-      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+      <div className="mt-2 flex flex-col gap-2 lg:flex-row">
         <Input aria-label="Tool name for approval override" placeholder="Exact tool name" className="font-mono" value={newTool} onChange={(event) => setNewTool(event.target.value)} />
         <Button type="button" variant="secondary" disabled={!newTool.trim() || names.includes(newTool.trim())} onClick={() => { setMode("inherit", newTool.trim()); setNewTool(""); }}>Add tool rule</Button>
       </div>

@@ -38,7 +38,7 @@ function SandboxPicker({ options, selected, disabled, onSelect }: {
         const text = keywords?.join(" ").toLowerCase() ?? ""
         return search.trim().toLowerCase().split(/\s+/).every(term => text.includes(term)) ? 1 : 0
       }}>
-        <CommandInput aria-label="Search sandboxes" placeholder="Search by repository or branch…" className="text-base md:text-sm" />
+        <CommandInput aria-label="Search sandboxes" placeholder="Search by repository or branch…" className="text-base lg:text-sm" />
         <CommandList className="max-h-[min(300px,calc(var(--radix-popover-content-available-height)-48px))] overscroll-contain">
           <CommandEmpty>No sandboxes match your search.</CommandEmpty>
           <CommandGroup>

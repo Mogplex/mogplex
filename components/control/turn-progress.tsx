@@ -17,7 +17,7 @@ export function TurnProgress({ messages, status, workers = [] }: { messages: UIM
   if (!progress) return null;
   const Icon = progress.approval ? WarningTriangle : RefreshDouble;
   return (
-    <div role="status" aria-live="polite" aria-label="Current activity" className="mx-auto flex w-full max-w-[67rem] items-start gap-3 px-5 py-3 sm:px-7">
+    <div role="status" aria-live="polite" aria-label="Current activity" className="mx-auto flex w-full max-w-[67rem] items-start gap-3 px-5 py-3 lg:px-7">
       <Icon aria-hidden="true" className={`mt-0.5 size-4 shrink-0 text-accent-blue ${progress.approval ? "" : "motion-safe:animate-spin"}`} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

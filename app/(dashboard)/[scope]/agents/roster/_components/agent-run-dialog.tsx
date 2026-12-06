@@ -124,7 +124,7 @@ export function AgentRunDialog({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 lg:grid-cols-2">
               <label className="space-y-1 text-sm">
                 <span className="text-foreground block font-medium">
                   Repository
