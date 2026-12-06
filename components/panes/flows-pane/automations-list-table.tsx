@@ -102,8 +102,13 @@ export type AutomationRowSelection = {
   onOpen: (flow: Flow) => void
 }
 
+/**
+ * A plain left click with the pointer. Keyboard activation (Enter, or a
+ * screen reader's activate) arrives as a click with `detail` 0 and follows
+ * the link, as do modified clicks.
+ */
 function plainClick(event: MouseEvent) {
-  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+  return event.detail > 0 && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
 function AutomationRow({

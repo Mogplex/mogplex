@@ -57,7 +57,8 @@ export function formatAutomationRepositories(
 /**
  * What the automation's agent steps run on: the harness and model when every
  * agent step agrees, a count when they differ, null with no agent steps. A
- * step without a model override uses the account default.
+ * Mogplex step without a model override uses the account default, the
+ * inspector's "Default from settings"; Claude Code and Codex pick their own.
  */
 export function automationAgentRuntime(graph: FlowGraph | null | undefined): {
   harness: string | null;
@@ -71,7 +72,13 @@ export function automationAgentRuntime(graph: FlowGraph | null | undefined): {
     agents.map((agent) => agent.harness ?? "mogplex")
   );
   const models = new Set(
-    agents.map((agent) => agent.modelOverride || "Default from settings")
+    agents.map(
+      (agent) =>
+        agent.modelOverride ||
+        ((agent.harness ?? "mogplex") === "mogplex"
+          ? "Default from settings"
+          : "Harness default")
+    )
   );
   return {
     harness:

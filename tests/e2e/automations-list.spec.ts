@@ -291,8 +291,37 @@ test.describe("Automations list", () => {
       /\/alex\/automations\/flow-1$/
     );
 
+    // On a window shorter than the card, it stays inside the window and
+    // its body scrolls instead.
+    await page.setViewportSize({ width: 1440, height: 600 });
+    await expect
+      .poll(async () => (await card.boundingBox())?.height ?? 0)
+      .toBeLessThanOrEqual(600);
+    expect
+      .soft(
+        await card
+          .getByTestId("automation-detail-body")
+          .evaluate((body) => body.scrollHeight > body.clientHeight)
+      )
+      .toBe(true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     // A double click opens the editor straight away.
     await page.getByTestId("automation-row-flow-1").dblclick();
+    await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
+  });
+
+  test("should open the editor when a row's link is activated from the keyboard", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
+    await page.goto("/alex/automations");
+    await expect(page.getByTestId("automation-detail")).toBeVisible();
+    await page
+      .getByTestId("automation-row-flow-1")
+      .getByRole("link", { name: "PR review", exact: true })
+      .press("Enter");
     await expect(page).toHaveURL(/\/alex\/automations\/flow-1$/);
   });
 

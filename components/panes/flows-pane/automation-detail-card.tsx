@@ -117,8 +117,10 @@ function AutomationDetailProps({ flow, accountLabel }: { flow: Flow; accountLabe
  * The selected automation beside the list on a wide screen, as the
  * automations-list board draws it: its state and version, name and
  * description, seven-day stats, what it runs on, its latest runs, and the way
- * into its editor. The card scrolls with the list; its Open editor foot is
- * sticky at the bottom of the pane, so it is in reach however tall the card.
+ * into its editor. The card sticks at the top of the pane and is never taller
+ * than the window; past that its body scrolls inside it. Its Open editor foot
+ * is sticky at the bottom of the pane, so it is in reach before the card
+ * sticks too.
  */
 export function AutomationDetailCard({
   flow,
@@ -137,8 +139,9 @@ export function AutomationDetailCard({
       <aside
         data-testid="automation-detail"
         aria-label={flow.name}
-        className="automations-detail sticky top-0 flex min-w-0 flex-col gap-4 pt-3"
+        className="automations-detail sticky top-0 flex max-h-[calc(100dvh-6rem)] min-w-0 flex-col pt-3"
       >
+        <div data-testid="automation-detail-body" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pt-1 pb-2">
         <div className="-my-1 flex items-center gap-1.5">
           <span className="app-chip text-[var(--text-2)]">
             <RunStatusIcon state={automationStatusIconState(lifecycle, flow.last_run_status)} />
@@ -159,6 +162,7 @@ export function AutomationDetailCard({
         </StatTiles>
         <AutomationDetailProps flow={flow} accountLabel={accountLabel} />
         <RecentRuns flowId={flow.id} runsHref={actions.editorHref(flow.id, "runs")} />
+        </div>
         <div className="sticky bottom-0 bg-[var(--app-main)] pt-2 pb-4">
           <Link
             href={actions.editorHref(flow.id)}

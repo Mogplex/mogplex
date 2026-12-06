@@ -88,6 +88,15 @@ describe("automationAgentRuntime", () => {
     ).toEqual({ harness: "Mogplex", model: "Default from settings" });
   });
 
+  it("should leave a CLI harness's model to the harness when the step has no override", () => {
+    expect(
+      automationAgentRuntime({
+        nodes: [agent("a", { harness: "claude-code" })],
+        edges: [],
+      })
+    ).toEqual({ harness: "Claude Code", model: "Harness default" });
+  });
+
   it("should report nothing for a graph without agent steps", () => {
     expect(automationAgentRuntime(null)).toEqual({
       harness: null,
