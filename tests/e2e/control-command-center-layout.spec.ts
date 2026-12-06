@@ -147,7 +147,7 @@ test("expanded Files: tree 220px, read-only editor with its change summary, prev
   await px(row, "height", 28);
   await expect(row).toContainText("M");
   // Status letters and the root path use the mono token.
-  await expect(tree.locator(".file-tree-head")).toHaveCSS(
+  await expect(tree.locator(".file-tree-root")).toHaveCSS(
     "font-family",
     /Geist ?Mono/
   );
