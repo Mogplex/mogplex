@@ -68,8 +68,10 @@ function useViewFocusHandoff(tools: Tools) {
  * Rows that open no view leave the default: focus returns to the trigger.
  */
 export function keepFocusOnOpenedView(event: Event) {
+  // Closed panes stay mounted, inert and visibility-hidden, so a back control
+  // counts only when it can take focus.
   const back = [...document.querySelectorAll<HTMLElement>(".task-tools-back, .task-terminal-back")]
-    .find(element => element.getClientRects().length > 0);
+    .find(element => !element.closest("[inert]") && element.checkVisibility({ visibilityProperty: true }));
   if (!back) return;
   event.preventDefault();
   back.focus();
