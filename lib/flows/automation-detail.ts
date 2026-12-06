@@ -1,0 +1,78 @@
+import { flowAgentHarnessLabel } from "@/lib/flows/graph-helpers";
+import { formatRunClock } from "@/lib/flows/node-presentation";
+import { formatRunCostUsd } from "@/lib/flows/automation-list";
+import type {
+  FlowAgentHarness,
+  FlowGraph,
+  FlowRunActivityDay,
+} from "@/lib/types";
+
+/** Runs in the seven-day window. */
+export function automationRunsLast7d(
+  days: readonly FlowRunActivityDay[] | undefined
+): number {
+  return (days ?? []).reduce((sum, day) => sum + day.total, 0);
+}
+
+/** "98.2%" of the window's runs that did not fail; "—" when nothing ran. */
+export function formatAutomationSuccessRate(
+  days: readonly FlowRunActivityDay[] | undefined
+): string {
+  const total = automationRunsLast7d(days);
+  if (total === 0) return "—";
+  const failed = (days ?? []).reduce((sum, day) => sum + day.failed, 0);
+  const rate = ((total - failed) / total) * 100;
+  return `${Number.isInteger(rate) ? rate : rate.toFixed(1)}%`;
+}
+
+/** "~$0.31 / run · ~1m 48s", either half alone, or "—" when neither is known. */
+export function formatAutomationAverageRun(
+  avgCostUsd: number | null | undefined,
+  avgDurationMs: number | null | undefined
+): string {
+  const cost =
+    avgCostUsd === null || avgCostUsd === undefined
+      ? null
+      : `~${formatRunCostUsd(avgCostUsd)} / run`;
+  const duration = formatRunClock(avgDurationMs);
+  const parts = [cost, duration ? `~${duration}` : null].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : "—";
+}
+
+/** "acme/web", "4 repos", "All in acme", or "—" with no account to name. */
+export function formatAutomationRepositories(
+  repos: readonly string[],
+  accountLabel: string | null | undefined
+): string {
+  if (repos.length === 1) return repos[0];
+  if (repos.length > 1) return `${repos.length} repos`;
+  return accountLabel ? `All in ${accountLabel}` : "—";
+}
+
+/**
+ * What the automation's agent steps run on: the harness and model when every
+ * agent step agrees, a count when they differ, null with no agent steps. A
+ * step without a model override uses the account default.
+ */
+export function automationAgentRuntime(graph: FlowGraph | null | undefined): {
+  harness: string | null;
+  model: string | null;
+} {
+  const agents = (graph?.nodes ?? []).flatMap((node) =>
+    node.type === "agent" ? [node.data] : []
+  );
+  if (agents.length === 0) return { harness: null, model: null };
+  const harnesses = new Set<FlowAgentHarness>(
+    agents.map((agent) => agent.harness ?? "mogplex")
+  );
+  const models = new Set(
+    agents.map((agent) => agent.modelOverride || "Default from settings")
+  );
+  return {
+    harness:
+      harnesses.size === 1
+        ? flowAgentHarnessLabel([...harnesses][0])
+        : `${harnesses.size} harnesses`,
+    model: models.size === 1 ? [...models][0] : `${models.size} models`,
+  };
+}

@@ -163,6 +163,16 @@ function scopedRepos(flow: ListFlow): string[] {
   return graphRepos(flowGraph(flow));
 }
 
+/** The repositories the automation's trigger is limited to; empty means every repository it can see. */
+export function automationRepositories(flow: ListFlow): string[] {
+  return scopedRepos(flow);
+}
+
+/** The graph the automation runs: its published version, else its draft. */
+export function automationGraph(flow: ListFlow): FlowGraph | null {
+  return flowGraph(flow);
+}
+
 /**
  * Search finds an automation by the repositories it runs on now and by the
  * ones its unpublished draft is being moved to.
