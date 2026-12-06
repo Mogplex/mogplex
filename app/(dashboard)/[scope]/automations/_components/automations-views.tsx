@@ -1,5 +1,7 @@
 "use client"
-import { useOptimistic, useTransition } from "react"
+import { useMemo, useOptimistic, useState, useTransition } from "react"
+import { Plus } from "iconoir-react"
+import { Button } from "@/components/ui/button"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import useSWR from "swr"
 import { AssignmentsPane } from "@/components/panes/assignments-pane"
@@ -43,6 +45,34 @@ export function AutomationsViews() {
   // The clicked tab shows at once; the URL catches up inside the transition.
   const [shownView, setShownView] = useOptimistic(view)
   const [, startTransition] = useTransition()
+  const [triggerFormOpen, setTriggerFormOpen] = useState(false)
+  // Stable elements: the phone chrome keeps whatever it is given.
+  const newTrigger = useMemo(
+    () => (
+      <Button type="button" data-testid="triggers-new" onClick={() => setTriggerFormOpen(true)}>
+        <Plus aria-hidden="true" className="size-3.5" />
+        New trigger
+      </Button>
+    ),
+    []
+  )
+  const newTriggerPhone = useMemo(
+    () => (
+      <Button type="button" size="sm" data-testid="triggers-new" aria-label="New trigger" onClick={() => setTriggerFormOpen(true)}>
+        <Plus aria-hidden="true" className="size-3.5" />
+        New
+      </Button>
+    ),
+    []
+  )
+  // Every section keeps the head's shape: a subtitle, and an action where
+  // the section has one. Assignments are read-only.
+  const sectionHead =
+    shownView === "triggers"
+      ? { description: "GitHub events that start an agent directly", action: newTrigger, phoneAction: newTriggerPhone }
+      : shownView === "assignments"
+        ? { description: "Legacy repository and agent pairings" }
+        : undefined
   const counts: Partial<Record<AutomationsView, number>> = {
     flows: useSectionCount("/api/flows"),
     triggers: useSectionCount("/api/triggers"),
@@ -82,9 +112,9 @@ export function AutomationsViews() {
 
   return (
     <Tabs value={shownView} onValueChange={changeView} className="gap-0">
-      <AutomationsList active={shownView === "flows"} sectionTabs={sectionTabs}>
+      <AutomationsList active={shownView === "flows"} sectionTabs={sectionTabs} sectionHead={sectionHead}>
         <TabsContent value="triggers">
-          <TriggersPane />
+          <TriggersPane formOpen={triggerFormOpen} onFormOpenChange={setTriggerFormOpen} />
         </TabsContent>
         <TabsContent value="assignments">
           <AssignmentsPane />

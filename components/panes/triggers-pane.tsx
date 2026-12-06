@@ -21,10 +21,19 @@ import { InlineTriggerForm } from "./inline-trigger-form";
 import { TriggersEmptyState } from "./triggers-empty-state";
 import { TriggerRow } from "./trigger-row";
 import { SkeletonList } from "@/components/skeleton-list";
-import { SectionLabel, Toolbar } from "@/components/kit/controls";
-import { Button } from "@/components/ui/button";
+import { SectionLabel } from "@/components/kit/controls";
 
-export function TriggersPane() {
+/**
+ * Installation triggers grouped by GitHub account. The new-trigger form opens
+ * from the page head's "New trigger", so its state is owned by the caller.
+ */
+export function TriggersPane({
+  formOpen: showForm,
+  onFormOpenChange: setShowForm,
+}: {
+  formOpen: boolean;
+  onFormOpenChange: (open: boolean) => void;
+}) {
   // Installation triggers belong to the user, independently of project scope.
   const {
     data: triggers,
@@ -38,7 +47,6 @@ export function TriggersPane() {
   const { repos, mutate: mutateRepos } = useRepos();
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
 
   const realtimeSpecs = useMemo(
     () => [
@@ -120,24 +128,9 @@ export function TriggersPane() {
   }
 
   return (
-    <div className="flex flex-col">
-      <Toolbar>
-        <span className="app-meta">
-          {triggerList.length} trigger{triggerList.length !== 1 ? "s" : ""}
-        </span>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          className="ml-auto"
-          onClick={() => setShowForm((f) => !f)}
-        >
-          {showForm ? "Close form" : "New trigger"}
-        </Button>
-      </Toolbar>
-
+    <div className="flex flex-col pt-2">
       {showForm && (
-        <div className="app-panel app-panel--flush mb-3 overflow-hidden">
+        <div className="app-panel app-panel--flush mt-4 mb-3 overflow-hidden">
           <InlineTriggerForm
             onCreated={() => {
               setShowForm(false);
