@@ -116,10 +116,10 @@ test("the list and switcher surface each automation's state and deletion shows a
   );
   await expect(
     page.getByTestId("automation-row-flow-1").getByTestId("automation-status")
-  ).toHaveText("Live");
+  ).toHaveAccessibleName("Live");
   await expect(
     page.getByTestId("automation-row-flow-2").getByTestId("automation-status")
-  ).toHaveText("Draft");
+  ).toHaveAccessibleName("Draft");
 
   // Inside the editor the switcher doubles as the status overview, with each
   // automation's state exposed to accessibility queries.
