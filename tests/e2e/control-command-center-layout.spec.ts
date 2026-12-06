@@ -364,6 +364,10 @@ test("phone Command Center: one 56px chrome bar with the title and New, a Chat /
         (await opts.getByTitle("Tool permissions").boundingBox())?.width ?? 0
     )
     .toBeLessThanOrEqual(36);
+  // The mode chip keeps its word and drops its icon.
+  const modeChip = opts.getByTestId("control-mode-chip");
+  await expect(modeChip).toHaveText(/Build|Plan/);
+  await expect(modeChip.locator("svg")).toBeHidden();
 
   // Changes is a full-screen view with a back control and every tool as a tab.
   await views.getByRole("button", { name: /^Changes/ }).click();
