@@ -202,9 +202,12 @@
 
 /* ══ narrow screens: links fold into the menu (board hides them at 1024) ══ */
 @media (width <= 1024px) {
-  /* An open menu holds the page still under it. */
-  body.mpx-menu-open {
+  /* An open menu holds the page still under it. Padding the width of the
+     scrollbar it hides (measured in mpx-mobile-menu.tsx) keeps the layout
+     from shifting. */
+  html.mpx-menu-open {
     overflow: hidden;
+    padding-right: var(--mpx-scrollbar-gap, 0);
   }
 
   .mkt-brand-lockup {
@@ -232,6 +235,19 @@
 
   .mkt-nav > .mkt-start {
     margin-left: auto;
+    /* back once the menu's own links have gone */
+    transition:
+      opacity 140ms var(--ease-out) 80ms,
+      visibility 140ms allow-discrete 80ms;
+  }
+
+  /* The open menu carries its own Sign up, so the bar's pill steps aside
+     (keeping its space, so the toggle stays put). */
+  .mkt-nav:has(.mkt-toggle[aria-expanded="true"]) > .mkt-start {
+    opacity: 0;
+    pointer-events: none;
+    transition-delay: 0ms;
+    visibility: hidden;
   }
 
   .mkt-toggle {
@@ -251,12 +267,13 @@
     gap: 5px;
   }
 
+  /* The two lines turn into the close cross. */
   .mkt-toggle span {
     width: 14px;
     height: 1.5px;
     border-radius: 1px;
     background: var(--text-1);
-    transition: transform 160ms ease;
+    transition: transform 240ms var(--ease-out);
   }
 
   .mkt-toggle[aria-expanded="true"] span:first-child {
@@ -267,26 +284,93 @@
     transform: translateY(-3.25px) rotate(-45deg);
   }
 
+  /* The menu is a fixed, full-viewport overlay under the sticky header, so
+     opening it moves nothing on the page. Text never sits on text: opening,
+     the ground turns opaque over 140ms before the first link appears, then
+     the links rise 8px into place 35ms apart and the actions settle last. Closing reverses it: the
+     links fade out over 80ms, then the ground over 120ms. `display`
+     transitions discretely so the overlay leaves the layout only after. */
   .mkt-mobile-nav {
-    display: grid;
-    width: min(1280px, 100% - 48px);
-    padding: 8px 0 24px;
-    margin: 0 auto;
+    position: fixed;
+    z-index: 29;
+    inset: 0;
+    display: flex;
+    height: 100vh;
+    height: 100dvh;
+    flex-direction: column;
+    padding: calc(64px + env(safe-area-inset-top))
+      max(24px, env(safe-area-inset-right))
+      calc(24px + env(safe-area-inset-bottom))
+      max(24px, env(safe-area-inset-left));
+    background: var(--ground);
+    opacity: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transition:
+      opacity 140ms var(--ease-out),
+      display 140ms allow-discrete;
   }
 
   .mkt-mobile-nav[hidden] {
     display: none;
+    opacity: 0;
+    transition:
+      opacity 120ms ease-in 80ms,
+      display 120ms allow-discrete 80ms;
   }
 
-  .mkt-mobile-nav > a {
+  .mkt-menu-links {
+    display: grid;
+    padding-top: 8px;
+  }
+
+  .mkt-menu-links > a {
     display: flex;
-    min-height: 44px;
+    min-height: 56px;
     align-items: center;
     border-bottom: 1px solid var(--line);
     color: var(--text-1);
-    font-size: 15px;
+    font-size: 20px;
     font-weight: 500;
+    letter-spacing: -0.012em;
     text-decoration: none;
+  }
+
+  .mkt-menu-actions {
+    display: grid;
+    padding-top: 32px;
+    margin-top: auto;
+    gap: 12px;
+  }
+
+  .mkt-menu-actions .mpx-button {
+    height: 48px;
+    font-size: 16px;
+  }
+
+  .mkt-menu-links > a,
+  .mkt-menu-actions {
+    transition:
+      opacity 220ms var(--ease-out) calc(140ms + var(--i) * 35ms),
+      transform 260ms var(--ease-out) calc(140ms + var(--i) * 35ms);
+  }
+
+  .mkt-mobile-nav[hidden] .mkt-menu-links > a,
+  .mkt-mobile-nav[hidden] .mkt-menu-actions {
+    opacity: 0;
+    transition: opacity 80ms ease-in;
+  }
+
+  @starting-style {
+    .mkt-mobile-nav:not([hidden]) {
+      opacity: 0;
+    }
+
+    .mkt-mobile-nav:not([hidden]) .mkt-menu-links > a,
+    .mkt-mobile-nav:not([hidden]) .mkt-menu-actions {
+      opacity: 0;
+      transform: translateY(8px);
+    }
   }
 
   .mkt-footer-grid {
@@ -302,5 +386,51 @@
   .mkt-footer-bottom {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* Reduced motion: the same order (ground first, then the links; links out,
+   then the ground) as plain fades, with no movement and no stagger. The
+   landing's global reduced-motion rule would cut every fade to nothing, so
+   the menu sets its own, at higher specificity. */
+@media (width <= 1024px) and (prefers-reduced-motion: reduce) {
+  .mpx-landing .mkt-mobile-nav,
+  .mkt-mobile-nav {
+    transition:
+      opacity 140ms linear,
+      display 140ms allow-discrete !important;
+  }
+
+  .mpx-landing .mkt-mobile-nav[hidden],
+  .mkt-mobile-nav[hidden] {
+    transition:
+      opacity 120ms linear 80ms,
+      display 120ms allow-discrete 80ms !important;
+  }
+
+  .mpx-landing .mkt-menu-links > a,
+  .mpx-landing .mkt-menu-actions,
+  .mkt-menu-links > a,
+  .mkt-menu-actions {
+    transform: none;
+    transition: opacity 120ms linear 140ms !important;
+  }
+
+  .mpx-landing .mkt-mobile-nav[hidden] .mkt-menu-links > a,
+  .mpx-landing .mkt-mobile-nav[hidden] .mkt-menu-actions,
+  .mkt-mobile-nav[hidden] .mkt-menu-links > a,
+  .mkt-mobile-nav[hidden] .mkt-menu-actions {
+    transition: opacity 80ms linear !important;
+  }
+
+  @starting-style {
+    .mkt-mobile-nav:not([hidden]) .mkt-menu-links > a,
+    .mkt-mobile-nav:not([hidden]) .mkt-menu-actions {
+      transform: none;
+    }
+  }
+
+  .mkt-toggle span {
+    transition: none !important;
   }
 }

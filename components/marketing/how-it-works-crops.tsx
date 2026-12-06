@@ -60,25 +60,25 @@ const TOOL_CALLS = [
     done: true,
     tool: "read_file",
     detail: "api/e2e/checkout.spec.ts",
-    time: "0.4s",
+    time: "0.6s",
   },
   {
     done: true,
     tool: "edit_file",
     detail: "api/src/checkout/session.ts",
-    time: "55s",
+    time: "48s",
   },
   {
     done: true,
     tool: "run_command",
     detail: "pnpm test --filter checkout",
-    time: "41.2s",
+    time: "1m 12s",
   },
   {
     done: true,
     tool: "run_command",
     detail: "pnpm lint",
-    time: "6.8s",
+    time: "7.4s",
   },
   { done: false, tool: "open_pr", detail: "acme/api", time: "" },
 ] as const;
@@ -113,7 +113,7 @@ const CROPS: Record<RunStageId, ReactNode> = {
   sandbox: (
     <KvCrop
       head="Sandbox"
-      sub="vm-7f3a"
+      sub="vm-9c2e"
       rows={[
         [<StRun key="s" />, "Status", "Running"],
         [<Dot key="r" />, "Repository", "acme/api"],
@@ -161,8 +161,8 @@ const CROPS: Record<RunStageId, ReactNode> = {
         [<Dot key="t" />, "Started by", "CI failure on main"],
         [<Dot key="h" />, "Agent", "Claude Code"],
         [<Dot key="p" />, "Pull request", "acme/api#312"],
-        [<Dot key="d" />, "Duration", "4m 12s"],
-        [<Dot key="c" />, "Cost", "$2.18 · 84.2k tokens"],
+        [<Dot key="d" />, "Duration", "3m 41s"],
+        [<Dot key="c" />, "Cost", "$1.64 · 63.8k tokens"],
       ]}
     />
   ),

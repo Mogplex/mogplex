@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 /* The landing names AI Gateway among the keys a run can route through (the
-   "Bring your own keys" fact, from the board) and never OpenRouter. */
+   "Bring your own keys" fact, from the board) and never OpenRouter. The
+   integrations band lists MCP servers in that slot instead (M12). */
 
 for (const theme of ["light", "dark"] as const) {
   for (const width of [1440, 390]) {
@@ -26,8 +27,6 @@ for (const theme of ["light", "dark"] as const) {
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
 
-      const proof = page.getByRole("region", { name: "Integrations" });
-      await expect(proof).toContainText("AI Gateway");
       await expect(page.locator("main")).not.toContainText(/openrouter/i);
       await expect(page.locator('a[href*="openrouter"]')).toHaveCount(0);
     });

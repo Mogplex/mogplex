@@ -109,8 +109,7 @@
 }
 
 .lb-frame svg.lb-ic,
-.lb-hero svg.lb-ic,
-.lb-proof svg.lb-ic {
+.lb-hero svg.lb-ic {
   width: 16px;
   height: 16px;
   flex: none;
@@ -591,6 +590,17 @@
   font-weight: 500;
   gap: 8px;
   white-space: nowrap;
+}
+
+/* Brand marks are filled, not stroked. 18px against 15px text reads at the
+   same optical weight as the label; the -1px lift centres the glyph on the
+   cap height rather than the line box, which includes the descender. */
+.lb-logos .lb-brand {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: currentcolor;
+  translate: 0 -1px;
 }
 
 /* ══ responsive ══
