@@ -38,10 +38,10 @@ const START_SOURCE_LABEL: Record<JobRunStartSource, string> = {
 
 /** How a run's latest start came about, in words: "manual retry", "schedule". */
 export function formatJobRunStartSource(source: string) {
-  return (
-    START_SOURCE_LABEL[source as JobRunStartSource] ??
-    source.trim().replaceAll("_", " ")
-  );
+  // Own keys only, so a value like "constructor" falls back to the words.
+  return Object.hasOwn(START_SOURCE_LABEL, source)
+    ? START_SOURCE_LABEL[source as JobRunStartSource]
+    : source.trim().replaceAll("_", " ");
 }
 
 export function formatRunSourceType(sourceType: string) {

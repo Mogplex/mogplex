@@ -62,6 +62,7 @@ test("run start sources read as words rather than enum values", () => {
   assert.equal(formatJobRunStartSource("cron"), "schedule");
   assert.equal(formatJobRunStartSource("api"), "API");
   assert.equal(formatJobRunStartSource("some_new_source"), "some new source");
+  assert.equal(formatJobRunStartSource("constructor"), "constructor");
 });
 
 test("running flow runs with an active durable wait present as waiting", () => {
