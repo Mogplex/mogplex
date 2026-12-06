@@ -1,0 +1,77 @@
+/* New session on a phone (board control-new, below 1024): the chrome names
+   the view, the head keeps its description, and a Sessions row opens the
+   list ahead of the composer. */
+@layer components {
+  .control-new-sessions {
+    display: none;
+  }
+
+  .control-sessions-row {
+    display: flex;
+    width: 100%;
+    min-height: var(--row-list);
+    align-items: center;
+    gap: 12px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    text-align: left;
+    color: var(--text-3);
+  }
+
+  .control-sessions-row:hover {
+    background: var(--wash);
+  }
+
+  .control-sessions-row:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .control-sessions-row-main {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .control-sessions-row-title {
+    font-size: var(--text-base);
+    font-weight: 500;
+    color: var(--text-1);
+  }
+
+  .control-sessions-row-sub,
+  .control-sessions-row-meta {
+    overflow: hidden;
+    font-size: var(--text-xs);
+    color: var(--text-3);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .control-sessions-row-meta {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (width <= 1023px) {
+    .control-main > .control-head {
+      display: block;
+      padding: 0 16px;
+    }
+
+    .control-new-sessions {
+      display: block;
+      flex: none;
+      padding: 4px 4px 0;
+    }
+
+    .control-new-sessions + * .control-new,
+    .control-new-sessions ~ .control-new {
+      padding-top: 8px;
+    }
+  }
+}

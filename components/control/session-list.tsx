@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "
 import { motion } from "motion/react";
 import {
   Archive,
-  EditPencil,
+  Edit,
   NavArrowRight,
   Search,
   SidebarCollapse,
@@ -288,7 +288,7 @@ export function SessionList({
         onClick={() => onNew()}
         className="control-icon-btn"
       >
-        <EditPencil className="size-4" strokeWidth={1.8} />
+        <Edit className="size-4" strokeWidth={1.8} />
       </button>
       {workingCount > 0 ? (
         <span
@@ -319,8 +319,7 @@ export function SessionList({
           className="control-rail-search"
         >
           <Search className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">Search</span>
-          <kbd>⌘K</kbd>
+          <span className="min-w-0 flex-1 truncate">Search sessions</span>
         </button>
         <button
           type="button"
@@ -329,7 +328,7 @@ export function SessionList({
           onClick={() => onNew()}
           className="control-icon-btn"
         >
-          <EditPencil className="size-4" strokeWidth={1.8} />
+          <Edit className="size-4" strokeWidth={1.8} />
         </button>
         {presentation === "sidebar" ? <button
           type="button"

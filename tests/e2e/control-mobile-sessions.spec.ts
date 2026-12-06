@@ -182,3 +182,30 @@ test("resizing to desktop dismisses the mobile overlay", async ({ page }) => {
     page.getByRole("complementary", { name: "Sessions", exact: true })
   ).toBeVisible();
 });
+
+test("the new-session view has one chrome bar, the head's description and a Sessions row that opens the list", async ({
+  page,
+}) => {
+  await installSessions(page);
+  await page.goto(`${scopedPath("control")}?mission=session-0`);
+  // The chrome's New pill leaves the session for the new-session view.
+  await page.getByRole("button", { name: "New session", exact: true }).click();
+  await expect(
+    page.getByPlaceholder("Ask anything or run a command...")
+  ).toBeVisible();
+  await expect(page.locator(".app-chrome")).toHaveCount(1);
+  await expect(page.locator(".app-chrome-title")).toHaveText("New session");
+  await expect(page.locator(".control-phone-bar")).toHaveCount(0);
+  await expect(
+    page.getByText("Choose a project and describe the change.")
+  ).toBeVisible();
+  const row = page.getByRole("button", { name: "Open sessions", exact: true });
+  await expect(row).toContainText("Sessions");
+  await expect(row).toContainText("2 sessions in 1 project");
+  await expect(row).toHaveAccessibleDescription(/2 sessions in 1 project/);
+  expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await row.click();
+  await expect(
+    page.getByRole("dialog", { name: "Sessions", exact: true })
+  ).toBeVisible();
+});

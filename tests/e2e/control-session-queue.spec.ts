@@ -64,8 +64,9 @@ test("session rows show work state and filter chips narrow the queue", async ({
 
   const needsInput = sidebar.getByRole("button", { name: /^Fix 3 / });
   await expect(needsInput).toContainText("Needs input");
+  // The board's round marks: a circled "!" for input, a check for review.
   await expect(
-    needsInput.locator('[data-session-state="needs_input"]')
+    needsInput.locator('[data-session-state="needs_input"][data-mark="warn"]')
   ).toHaveCount(1);
   // Sessions waiting on the operator lead their project group.
   const widgetRow = (await rowIds(sidebar)).find((id) => id !== "other");
@@ -73,6 +74,9 @@ test("session rows show work state and filter chips narrow the queue", async ({
 
   const review = sidebar.getByRole("button", { name: /^Fix 2 / });
   await expect(review).toContainText("Ready to review");
+  await expect(
+    review.locator('[data-session-state="ready_for_review"][data-mark="done"]')
+  ).toHaveCount(1);
   await expect(review).toContainText("#741 ✓");
   await expect(review).toContainText("$0.42");
   await expect(review).toHaveAccessibleName(

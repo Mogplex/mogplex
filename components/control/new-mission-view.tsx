@@ -1,6 +1,5 @@
 "use client";
 
-import { Network } from "iconoir-react";
 import { PageHead } from "@/components/kit/page-head";
 import type { Repo } from "@/lib/types";
 import type { NewSessionSendOptions } from "./parallel/use-parallel-launch";
@@ -12,6 +11,14 @@ import type { NewSessionTarget } from "./session-list-actions";
 import type { SessionArchiveControls } from "./use-session-archive";
 import type { SessionLoadState } from "./session-list";
 import { ControlConversationLoading, ControlErrorBanner } from "./control-load-state";
+import "./new-mission.css";
+
+/** The board's agents glyph for the Orchestrator chip. */
+function AgentGlyph() {
+  return <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="5" width="10" height="8" rx="2" /><path d="M8 2.5V5M6.25 9h.01M9.75 9h.01" />
+  </svg>;
+}
 
 /**
  * Standalone view shown when there is no mission selected (fresh load or the
@@ -78,15 +85,14 @@ export function NewMissionView({
             description="Choose a project and describe the change."
             actions={
               <span className="control-chip control-chip--quiet control-chip--on">
-                <Network strokeWidth={1.6} aria-hidden="true" />
+                <AgentGlyph />
                 Orchestrator
               </span>
             }
           />
         </div>
-        <div className="control-phone-bar">
-          <MobileSessionList {...sessionListProps} />
-          <span className="control-phone-title">New session</span>
+        <div className="control-new-sessions">
+          <MobileSessionList {...sessionListProps} trigger="summary" />
         </div>
         <ControlErrorBanner message={selectionError} onRetry={retrySelection} />
         {loading ? <ControlConversationLoading /> : <NewMissionComposer
