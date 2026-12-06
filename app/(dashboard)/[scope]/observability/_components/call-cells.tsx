@@ -57,7 +57,7 @@ const IO_ROWS = [
   ["reasoning_tokens", "Reasoning"],
 ] as const
 
-/** "612K in · 4.1K out"; the full breakdown is a hover away. */
+/** "612K in · 4.1K out"; the full breakdown, and whether a failed call's usage is partial, is a hover away. */
 export function CallIo({ call }: { call: AiCall }) {
   const rows = IO_ROWS.filter(([key]) => hasAnyTokenValue(call[key]))
   if (rows.length === 0) {
@@ -68,11 +68,13 @@ export function CallIo({ call }: { call: AiCall }) {
     <Tooltip>
       <TooltipTrigger asChild>
         <span className="cursor-default truncate tabular-nums">
-          {formatTokensCompact(call.input_tokens)} in · {formatTokensCompact(call.output_tokens)} out{partial ? " (partial)" : ""}
+          {formatTokensCompact(call.input_tokens)} in · {formatTokensCompact(call.output_tokens)} out
+          {partial ? <span className="sr-only"> (partial usage)</span> : null}
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" className="text-[11px]">
         <div className="space-y-1 tabular-nums">
+          {partial ? <div>Partial usage: the call failed after these tokens</div> : null}
           {rows.map(([key, label]) => <div key={key}>{label} · {formatTokensCompact(call[key])}</div>)}
         </div>
       </TooltipContent>

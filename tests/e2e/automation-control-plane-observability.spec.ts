@@ -269,7 +269,7 @@ test("observability centers runtime runs and exposes repair/requeue actions", as
       ],
       total: 75,
       page: Number(new URL(route.request().url()).searchParams.get("page")),
-      limit: 50,
+      limit: Number(new URL(route.request().url()).searchParams.get("limit")),
     });
   });
   await page.route("**/api/observability/automation-events?*", (route) =>
@@ -464,7 +464,8 @@ test("observability centers runtime runs and exposes repair/requeue actions", as
   await expect(activePanel.getByText("Showing 26–30 of 30")).toBeVisible();
   await page.getByRole("tab", { name: /^Usage/ }).click();
   await activePanel.getByRole("button", { name: "Next" }).click();
-  await expect(activePanel.getByText("Showing 51–75 of 75")).toBeVisible();
+  // Usage pages 25 calls at a time.
+  await expect(activePanel.getByText("Showing 26–50 of 75")).toBeVisible();
 
   await page.getByRole("tab", { name: /^Runs/ }).click();
   await page.getByLabel("Run status").selectOption("");

@@ -74,11 +74,15 @@ function ActivitySearchInput({
   )
 }
 
+/** The Where cell: the repo's short name, with the full name kept for the hover. */
 function callWhere(call: AiCall, reposById: Map<string, { full_name: string }>) {
-  if (call.type === "agent") return resolveRunRepository(call, reposById) || "Not recorded"
-  if (!call.repo_id) return "—"
+  if (call.type === "agent") {
+    const repository = resolveRunRepository(call, reposById)
+    return repository ? { text: repoShortName(repository), full: repository } : { text: "Not recorded" }
+  }
+  if (!call.repo_id) return { text: "—" }
   const repo = reposById.get(call.repo_id)
-  return repo ? repoShortName(repo.full_name) : call.repo_id.slice(0, 8)
+  return repo ? { text: repoShortName(repo.full_name), full: repo.full_name } : { text: call.repo_id.slice(0, 8) }
 }
 
 /**
@@ -172,6 +176,7 @@ export function ActivitySection({
           const isExpanded = expanded.has(call.id)
           const repository = resolveRunRepository(call, reposById)
           const toggle = () => onExpandedRowToggle(call, !isExpanded)
+          const where = callWhere(call, reposById)
           return (
             <Fragment key={call.id}>
               <DataTableRow
@@ -192,7 +197,7 @@ export function ActivitySection({
                     <CallWho call={call} />
                   </button>
                 </DataCell>
-                <DataCell deskOnly data-testid={call.type === "agent" ? "run-repository-location" : undefined} translate="no">{callWhere(call, reposById)}</DataCell>
+                <DataCell deskOnly data-testid={call.type === "agent" ? "run-repository-location" : undefined} title={where.full} translate="no">{where.text}</DataCell>
                 <DataCell deskOnly onClick={(event) => event.stopPropagation()}><CallPr call={call} repository={repository} /></DataCell>
                 <DataCell className="observe-call-io"><CallIo call={call} /></DataCell>
                 <DataCell variant="end" deskOnly>{call.status === "streaming" ? "Live" : formatDollars(call.cost_usd)}</DataCell>
@@ -200,13 +205,16 @@ export function ActivitySection({
                 <DataCell variant="end"><time dateTime={call.started_at} title={new Date(call.started_at).toLocaleString()}>{timeAgoShort(call.started_at)}</time></DataCell>
               </DataTableRow>
               {isExpanded && (
-                <div id={`observe-call-detail-${call.id}`} className="observe-call-detail" data-testid="observe-call-detail">
-                  <CallExpandedRow
-                    call={call}
-                    repository={repository}
-                    canOpenSandboxHealth={canOpenSandboxHealth(call)}
-                    onOpenSandboxHealth={onOpenSandboxHealth}
-                  />
+                // A row of its own, so table navigation reaches the detail.
+                <div role="row" id={`observe-call-detail-${call.id}`} className="observe-call-detail" data-testid="observe-call-detail">
+                  <div role="cell">
+                    <CallExpandedRow
+                      call={call}
+                      repository={repository}
+                      canOpenSandboxHealth={canOpenSandboxHealth(call)}
+                      onOpenSandboxHealth={onOpenSandboxHealth}
+                    />
+                  </div>
                 </div>
               )}
             </Fragment>
