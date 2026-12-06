@@ -1,34 +1,30 @@
 import { NextResponse } from "next/server";
 import { requireProfileId } from "@/lib/auth";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 import { loadTeamMembershipAuth } from "@/lib/team-management";
-import type { TeamAuditPayload } from "@/lib/team-audit";
+import {
+  parseTeamAuditFilters,
+  type TeamAuditCounts,
+  type TeamAuditFilters,
+} from "@/lib/team-audit-filters";
+import {
+  countTeamAuditEvents,
+  listTeamAuditEvents,
+  type TeamAuditRow,
+} from "@/lib/team-audit-store";
 import type {
   TeamAuditEvent,
   TeamAuditEventsResponse,
 } from "@/lib/team-api-types";
 
 const PAGE_SIZE = 25;
+
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
 const MAX_UUID_CURSOR = "ffffffff-ffff-ffff-ffff-ffffffffffff";
 const ISO_CURSOR_DATE_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u;
 
-type AuditRow = {
-  id: string;
-  action: string;
-  decision_code: string | null;
-  target_type: string;
-  target_id: string | null;
-  actor_user_id: string | null;
-  repo_id: string | null;
-  sandbox_record_id: string | null;
-  ai_call_id: string | null;
-  job_run_id: string | null;
-  request_id: string | null;
-  auth_source: string | null;
-  payload: TeamAuditPayload;
-  created_at: string;
-};
+type AuditRow = TeamAuditRow;
 
 export type AuditCursor = {
   createdAt: string;
@@ -40,36 +36,41 @@ type AuditEventsRouteDeps = {
   loadTeamMembershipAuth: typeof loadTeamMembershipAuth;
   listAuditEvents: (
     teamId: string,
-    cursor: AuditCursor | null
+    cursor: AuditCursor | null,
+    filters: TeamAuditFilters
   ) => Promise<{ data: AuditRow[] | null; error: { message: string } | null }>;
+  countAuditEvents: (
+    teamId: string,
+    filters: TeamAuditFilters
+  ) => Promise<{
+    data: TeamAuditCounts | null;
+    error: { message: string } | null;
+  }>;
   logError: (message: string, error: { message: string }) => void;
 };
 
 const defaultAuditEventsRouteDeps: AuditEventsRouteDeps = {
   requireProfileId,
   loadTeamMembershipAuth,
-  async listAuditEvents(teamId, cursor) {
-    let query = supabaseAdmin
-      .from("team_audit_events")
-      .select(
-        "id, action, decision_code, target_type, target_id, actor_user_id, repo_id, sandbox_record_id, ai_call_id, job_run_id, request_id, auth_source, payload, created_at"
-      )
-      .eq("team_id", teamId)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(PAGE_SIZE + 1);
-
-    if (cursor) {
-      query = query.or(
-        `created_at.lt.${cursor.createdAt},and(created_at.eq.${cursor.createdAt},id.lt.${cursor.id})`
+  async listAuditEvents(teamId, cursor, filters) {
+    try {
+      const data = await listTeamAuditEvents(
+        teamId,
+        filters,
+        cursor,
+        PAGE_SIZE + 1
       );
+      return { data, error: null };
+    } catch (error) {
+      return { data: null, error: { message: errorMessage(error) } };
     }
-
-    const { data, error } = await query;
-    return {
-      data: data as AuditRow[] | null,
-      error: error ? { message: error.message } : null,
-    };
+  },
+  async countAuditEvents(teamId, filters) {
+    try {
+      return { data: await countTeamAuditEvents(teamId, filters), error: null };
+    } catch (error) {
+      return { data: null, error: { message: errorMessage(error) } };
+    }
   },
   logError(message, error) {
     console.error(message, error);
@@ -164,6 +165,10 @@ export function createTeamAuditEventsGetHandler(
     if (cursor === undefined) {
       return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
     }
+    const filters = parseTeamAuditFilters(new URL(request.url).searchParams);
+    if (!filters) {
+      return NextResponse.json({ error: "Invalid filter" }, { status: 400 });
+    }
 
     const { teamId } = await context.params;
     const auth = await deps.loadTeamMembershipAuth(teamId, profileId);
@@ -180,14 +185,20 @@ export function createTeamAuditEventsGetHandler(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const { data, error } = await deps.listAuditEvents(teamId, cursor);
-    if (error) {
-      deps.logError("Audit events query failed", error);
+    // Counts only ride on the first page; older pages reuse the chips.
+    const [list, counts] = await Promise.all([
+      deps.listAuditEvents(teamId, cursor, filters),
+      cursor ? null : deps.countAuditEvents(teamId, filters),
+    ]);
+    const failure = list.error ?? counts?.error;
+    if (failure) {
+      deps.logError("Audit events query failed", failure);
       return NextResponse.json(
         { error: "Internal server error" },
         { status: 500 }
       );
     }
+    const { data } = list;
 
     const rows = data ?? [];
     const pageRows = rows.slice(0, PAGE_SIZE);
@@ -200,6 +211,7 @@ export function createTeamAuditEventsGetHandler(
       events: pageRows.map(toAuditEvent),
       nextCursor,
       viewer: { canManage: true },
+      ...(counts?.data ? { counts: counts.data } : {}),
     });
   };
 }

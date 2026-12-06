@@ -9,7 +9,6 @@ import { useMemberships } from "@/hooks/use-memberships";
 import { fetchTeamSettingsJson } from "./team-settings-helpers";
 import type { TeamKeysResponse } from "./team-settings-types";
 import type {
-  TeamAuditEventsResponse,
   TeamMembersResponse,
   TeamModelsResponse,
 } from "@/lib/team-api-types";
@@ -35,7 +34,6 @@ export function useTeamSettingsActions(teamId: string) {
   const membersKey = `/api/teams/${teamId}/members`;
   const keysKey = `/api/teams/${teamId}/keys`;
   const modelsKey = `/api/teams/${teamId}/models`;
-  const auditKey = `/api/teams/${teamId}/audit-events`;
 
   const {
     data: membersData,
@@ -76,13 +74,6 @@ export function useTeamSettingsActions(teamId: string) {
       ),
     [membersData?.members]
   );
-
-  const { data: auditData, error: auditError } =
-    useSWR<TeamAuditEventsResponse>(
-      canManageMembers ? auditKey : null,
-      (url: string) =>
-        fetchTeamSettingsJson<TeamAuditEventsResponse>(teamId, url)
-    );
 
   useEffect(() => {
     if (!teamModels) return;
@@ -465,8 +456,6 @@ export function useTeamSettingsActions(teamId: string) {
     keysError,
     teamModels,
     modelsError,
-    auditData,
-    auditError,
     catalog,
     canManageMembers,
     canManageIcon,

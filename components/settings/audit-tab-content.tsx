@@ -1,21 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Chip } from "@/components/kit/controls";
-import {
-  DataCell,
-  DataTable,
-  DataTableHead,
-  DataTableHeadCell,
-  DataTableRow,
-} from "@/components/kit/data-table";
+import { useCallback, useMemo, useRef, useState } from "react";
+import useSWR from "swr";
 import { EmptyState } from "@/components/kit/empty-state";
-import {
-  SettingsAvatar,
-  SettingsCard,
-  SettingsNote,
-  SettingsSection,
-} from "@/components/kit/settings";
+import { SettingsCard, SettingsNote } from "@/components/kit/settings";
 import { StatusDot } from "@/components/kit/status-dot";
 import { Button } from "@/components/ui/button";
 import type {
@@ -23,65 +11,96 @@ import type {
   TeamAuditEventsResponse,
   TeamMembersResponse,
 } from "@/lib/team-api-types";
-import { formatTeamAuditPayload } from "@/lib/team-audit-presentation";
-import { fetchTeamSettingsJson, formatAuditAction, formatDateTime } from "./team-settings-helpers";
+import {
+  NO_TEAM_AUDIT_FILTERS,
+  teamAuditFilterParams,
+  type TeamAuditFilters,
+} from "@/lib/team-audit-filters";
+import { AuditFilters } from "./audit-filters";
+import { AuditTable } from "./audit-table";
+import { fetchTeamSettingsJson } from "./team-settings-helpers";
+import "./audit.css";
 
 type AuditTabContentProps = {
   teamId: string;
-  auditData: TeamAuditEventsResponse | undefined;
-  auditError: Error | undefined;
   members: TeamMembersResponse["members"];
 };
 
 type OlderPages = {
+  /** The filter set the pages belong to; a filter change drops them. */
+  filterKey: string;
   /** The first page as it was when paging started; the live one keeps revalidating. */
   firstPage: TeamAuditEvent[];
   events: TeamAuditEvent[];
   nextCursor: string | null;
 };
 
-const COLUMNS = "28px minmax(0,1.3fr) 120px minmax(0,1fr) 128px auto";
+/** The board opens on the last seven days. */
+const INITIAL_FILTERS: TeamAuditFilters = { ...NO_TEAM_AUDIT_FILTERS, sinceDays: 7 };
 
 /**
- * The first page comes with the team settings; older pages load on request
- * through the route's keyset cursor. While paging, the list renders the first
- * page as it was when paging started, so a revalidation cannot open a gap or
- * duplicate a row above the older pages; a note offers the newest events.
+ * Team audit log: filters and category chips over the first page, which the
+ * route returns with per-category counts; older pages load on request
+ * through the keyset cursor under the same filters. While paging, the list
+ * renders the first page as it was when paging started, so a revalidation
+ * cannot open a gap or duplicate a row above the older pages; a note offers
+ * the newest events.
  */
-export function AuditTabContent({
-  teamId,
-  auditData,
-  auditError,
-  members,
-}: AuditTabContentProps) {
-  const [older, setOlder] = useState<OlderPages | null>(null);
+export function AuditTabContent({ teamId, members }: AuditTabContentProps) {
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const filterKey = teamAuditFilterParams(filters).toString();
+  const endpoint = `/api/teams/${teamId}/audit-events`;
+  const { data, error } = useSWR<TeamAuditEventsResponse>(
+    `${endpoint}?${filterKey}`,
+    (url: string) => fetchTeamSettingsJson<TeamAuditEventsResponse>(teamId, url),
+    { keepPreviousData: true }
+  );
+  const [olderState, setOlder] = useState<OlderPages | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState<string | null>(null);
-  // Bumped by Show newest so a page that lands afterwards is ignored.
+  // Bumped by Show newest and by a filter change so a late page is ignored.
   const pagingRunRef = useRef(0);
 
-  const liveFirstPage = auditData?.events ?? [];
+  const older = olderState?.filterKey === filterKey ? olderState : null;
+  const liveFirstPage = data?.events ?? [];
   const firstPage = older ? older.firstPage : liveFirstPage;
   const events = [...firstPage, ...(older?.events ?? [])];
-  const nextCursor = older ? older.nextCursor : auditData?.nextCursor ?? null;
+  const nextCursor = older ? older.nextCursor : data?.nextCursor ?? null;
   const newerEventsArrived =
     older !== null && liveFirstPage[0]?.id !== older.firstPage[0]?.id;
-  const actorsById = new Map(members.map((member) => [member.userId, member]));
+  const memberOptions = useMemo(
+    () =>
+      members.map((member) => ({
+        userId: member.userId,
+        label: member.name || member.username || member.email || member.userId,
+      })),
+    [members]
+  );
+
+  const changeFilters = useCallback((next: TeamAuditFilters) => {
+    pagingRunRef.current += 1;
+    setLoadingOlder(false);
+    setOlderError(null);
+    setFilters(next);
+  }, []);
 
   async function loadOlder() {
     if (!nextCursor) return;
     const run = pagingRunRef.current;
     setLoadingOlder(true);
     setOlderError(null);
+    const params = teamAuditFilterParams(filters);
+    params.set("cursor", nextCursor);
     try {
       const page = await fetchTeamSettingsJson<TeamAuditEventsResponse>(
         teamId,
-        `/api/teams/${teamId}/audit-events?cursor=${encodeURIComponent(nextCursor)}`
+        `${endpoint}?${params.toString()}`
       );
       if (run !== pagingRunRef.current) return;
       setOlder((current) => ({
-        firstPage: current?.firstPage ?? liveFirstPage,
-        events: [...(current?.events ?? []), ...page.events],
+        filterKey,
+        firstPage: current?.filterKey === filterKey ? current.firstPage : liveFirstPage,
+        events: [...(current?.filterKey === filterKey ? current.events : []), ...page.events],
         nextCursor: page.nextCursor,
       }));
     } catch (cause) {
@@ -99,17 +118,24 @@ export function AuditTabContent({
     setLoadingOlder(false);
   }
 
+  const filtered =
+    filters.query !== null ||
+    filters.actorUserId !== null ||
+    filters.category !== null;
+
   return (
-    <SettingsSection
-      title="Audit log"
-      count={events.length > 0 ? events.length : undefined}
-      description="Newest first. A denied action carries the rule that stopped it."
-    >
-      {auditError && (
+    <section aria-label="Audit log" className="set-audit">
+      <AuditFilters
+        filters={filters}
+        counts={data?.counts}
+        members={memberOptions}
+        onChange={changeFilters}
+      />
+      {error ? (
         <SettingsNote tone="bad" lead={<StatusDot tone="bad" />}>
           Unable to load audit events.
         </SettingsNote>
-      )}
+      ) : null}
       {newerEventsArrived ? (
         <SettingsNote
           role="status"
@@ -123,74 +149,38 @@ export function AuditTabContent({
           New events have arrived since you started paging.
         </SettingsNote>
       ) : null}
-      <SettingsCard>
-        {events.length === 0 && !auditError ? (
-          <EmptyState title="No audit events yet." text="Member, key, model and denied-action changes appear here." />
-        ) : events.length > 0 ? (
-          <DataTable columns={COLUMNS} aria-label="Audit events">
-            <DataTableHead>
-              <DataTableHeadCell>
-                <span className="sr-only">Actor</span>
-              </DataTableHeadCell>
-              <DataTableHeadCell>Action</DataTableHeadCell>
-              <DataTableHeadCell>By</DataTableHeadCell>
-              <DataTableHeadCell>Target</DataTableHeadCell>
-              <DataTableHeadCell>When</DataTableHeadCell>
-              <DataTableHeadCell align="end">Result</DataTableHeadCell>
-            </DataTableHead>
-            {events.map((event) => {
-              const actor = event.actorUserId ? actorsById.get(event.actorUserId) : undefined;
-              const actorLabel = actor
-                ? actor.name || actor.username || actor.email || actor.userId
-                : event.authSource
-                  ? event.authSource.replaceAll("_", " ")
-                  : "System";
-              const payloadSummary = formatTeamAuditPayload(event.payload);
-              return (
-                <DataTableRow key={event.id}>
-                  <DataCell variant="lead">
-                    <SettingsAvatar name={actorLabel} src={actor?.avatarUrl} round size="sm" />
-                  </DataCell>
-                  <DataCell variant="main">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate font-mono text-xs">
-                        {formatAuditAction(event.action)}
-                      </span>
-                      {payloadSummary ? (
-                        <span className="app-meta truncate">{payloadSummary}</span>
-                      ) : null}
-                    </span>
-                  </DataCell>
-                  <DataCell>{actorLabel}</DataCell>
-                  <DataCell>
-                    {event.targetType}
-                    {event.targetId ? ` · ${event.targetId}` : ""}
-                  </DataCell>
-                  <DataCell variant="num">{formatDateTime(event.createdAt)}</DataCell>
-                  <DataCell variant="end">
-                    <Chip>
-                      <StatusDot tone={event.decisionCode ? "warn" : "neutral"} />
-                      {event.decisionCode ? event.decisionCode.replace(/_/g, " ") : "recorded"}
-                    </Chip>
-                  </DataCell>
-                </DataTableRow>
-              );
-            })}
-          </DataTable>
-        ) : null}
-      </SettingsCard>
+      {events.length > 0 ? (
+        <AuditTable events={events} members={members} />
+      ) : !error && data ? (
+        <SettingsCard>
+          <EmptyState
+            title={filtered || filters.sinceDays ? "No events match." : "No audit events yet."}
+            text={
+              filtered || filters.sinceDays
+                ? "Widen the time range or clear the search and filters."
+                : "Member, key, model and denied-action changes appear here."
+            }
+          />
+        </SettingsCard>
+      ) : null}
       {olderError ? (
         <SettingsNote tone="bad" role="alert" lead={<StatusDot tone="bad" />} className="mt-2">
           {olderError}
         </SettingsNote>
       ) : null}
       {nextCursor ? (
-        <div className="mt-3 flex justify-center">
-          <Button type="button" variant="ghost" size="sm" disabled={loadingOlder} onClick={() => void loadOlder()}>
+        <div className="set-audit-more">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={loadingOlder}
+            onClick={() => void loadOlder()}
+          >
             {loadingOlder ? "Loading…" : "Load older events"}
           </Button>
         </div>
       ) : null}
-    </SettingsSection>
+    </section>
   );
 }
