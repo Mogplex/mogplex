@@ -115,6 +115,7 @@ test.describe("Observe on the kit", () => {
     await px(glyph, "width", 16);
     await expect(row.locator("time")).toHaveText(/ago$/);
     await expect(row).not.toContainText("1m 10s");
+    await expect(row.locator("time")).toHaveAttribute("title", /· 1m 10s$/);
     await expect(row).toContainText("$0.35");
 
     await row.getByRole("button", { name: "Inspect Review PR #1477" }).click();
