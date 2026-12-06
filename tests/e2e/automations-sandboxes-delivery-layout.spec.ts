@@ -207,6 +207,11 @@ test.describe("Sandboxes on the kit", () => {
       "data-state",
       "run"
     );
+    // Decorative: the status text beside it already names the state.
+    await expect(row.getByTestId("sandbox-status")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
     // One line: the sandbox id moves into the repository cell's tooltip.
     await expect(row).not.toContainText("Sandbox sbx_running");
     await expect(row.locator(".app-cell--main")).toHaveAttribute(
@@ -219,6 +224,17 @@ test.describe("Sandboxes on the kit", () => {
         name: "Open workspace for acme/demo-app mogplex/agent-live",
       })
     ).toHaveCount(1);
+    // A modified click leaves the page in place and opens a new tab.
+    const [tab] = await Promise.all([
+      page.context().waitForEvent("page"),
+      row
+        .getByRole("link", {
+          name: "Open workspace for acme/demo-app mogplex/agent-live",
+        })
+        .click({ modifiers: ["ControlOrMeta"] }),
+    ]);
+    await tab.close();
+    await expect(page).toHaveURL(/\/sandboxes$/);
     await px(row.getByRole("link", { name: "Open preview" }), "height", 28);
     await expect(
       row.getByRole("link", { name: "Observability" })
