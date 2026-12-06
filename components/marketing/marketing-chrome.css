@@ -1,0 +1,300 @@
+/* Marketing header and footer on the landing board (board landing.css
+   `.nav` and `.footer`): a sticky 64px bar with a hairline and backdrop blur,
+   the pixel-cat lockup, 13px links in 32px pills, ghost Log in and a 32px
+   Sign up pill (the same set as the auth header); a five-column footer with
+   sentence-case headings and a legal bar. Tokens come from landing-v2.css. */
+
+/* ══ ghost pill (board .btn--ghost) ══ */
+.mpx-button.is-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.mpx-button.is-ghost:hover {
+  background: var(--wash);
+  color: var(--text-1);
+}
+
+/* ══ header ══ */
+.mkt-header {
+  position: sticky;
+  z-index: 30;
+  top: 0;
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(20px);
+  background: color-mix(in srgb, var(--ground) 82%, transparent);
+}
+
+.mkt-nav {
+  display: flex;
+  width: min(1280px, 100% - 48px);
+  height: 64px;
+  align-items: center;
+  margin: 0 auto;
+  gap: 8px;
+}
+
+.mkt-brand {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-right: 32px;
+  color: var(--text-1);
+  line-height: 1;
+  text-decoration: none;
+}
+
+/* The pixel-cat lockup, as in the auth header: 24px draws the cat at two
+   pixels per cell. */
+.mkt-brand-lockup {
+  display: block;
+  height: 24px;
+  width: auto;
+}
+
+/* Below 1024px the pixel cat replaces the lockup: three pixels per cell
+   (33 x 30) on its tight box, the kept #819 treatment. */
+.mkt-brand-mark {
+  display: none;
+  height: 30px;
+  width: auto;
+}
+
+.mkt-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mkt-links > a {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 9999px;
+  color: var(--text-3);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition:
+    color 100ms ease,
+    background 160ms ease;
+}
+
+.mkt-links > a:hover {
+  background: var(--wash);
+  color: var(--text-1);
+}
+
+.mkt-signin {
+  margin-left: auto;
+}
+
+.mkt-toggle {
+  display: none;
+}
+
+.mkt-mobile-nav {
+  display: none;
+}
+
+/* ══ footer ══ */
+.mkt-footer {
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+.mkt-footer-col {
+  width: min(1280px, 100% - 48px);
+  padding: 64px 0 40px;
+  margin: 0 auto;
+}
+
+.mkt-footer-grid {
+  display: grid;
+  gap: 32px;
+  grid-template-columns: 2fr 4fr;
+}
+
+.mkt-footer-brand {
+  display: inline-flex;
+  color: var(--text-3);
+}
+
+.mkt-footer-brand svg {
+  height: 24px;
+  width: auto;
+}
+
+.mkt-footer-tag {
+  max-width: 300px;
+  margin: 16px 0 0;
+}
+
+.mkt-footer-links {
+  display: grid;
+  gap: 32px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.mkt-footer-links h2 {
+  margin: 0 0 12px;
+  color: var(--text-1);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.mkt-footer-links a {
+  display: block;
+  color: var(--text-3);
+  line-height: 28px;
+  text-decoration: none;
+  transition: color 100ms ease;
+}
+
+.mkt-footer-links a:hover {
+  color: var(--text-1);
+}
+
+.mkt-footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 24px;
+  margin-top: 64px;
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+  gap: 16px;
+}
+
+.mkt-footer-bottom p {
+  margin: 0;
+}
+
+.mkt-footer-bottom > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* theme menu (only theme control on marketing), board icon button */
+.mkt-footer .mpx-theme-menu summary {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-3);
+  place-items: center;
+}
+
+.mkt-footer .mpx-theme-menu summary:hover {
+  background: var(--wash);
+  color: var(--text-1);
+}
+
+/* ══ narrow screens: links fold into the menu (board hides them at 1024) ══ */
+@media (width <= 1024px) {
+  .mkt-brand-lockup {
+    display: none;
+  }
+
+  .mkt-brand-mark {
+    display: block;
+  }
+
+  .mkt-links {
+    display: none;
+  }
+
+  .mkt-nav {
+    gap: 16px;
+  }
+
+  /* Log in lives in the menu, so the bar keeps Sign up and the toggle.
+     margin-left: auto stays on this one button: a bare `.is-small` selector
+     would also push form submit buttons right (#391/#392). */
+  .mkt-nav > .mkt-signin {
+    display: none;
+  }
+
+  .mkt-nav > .mkt-start {
+    margin-left: auto;
+  }
+
+  .mkt-toggle {
+    display: flex;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--btn-secondary-bg);
+    box-shadow: inset 0 0 0 1px var(--btn-secondary-ring);
+    cursor: pointer;
+    gap: 5px;
+  }
+
+  .mkt-toggle span {
+    width: 14px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: var(--text-1);
+    transition: transform 160ms ease;
+  }
+
+  .mkt-toggle[aria-expanded="true"] span:first-child {
+    transform: translateY(3.25px) rotate(45deg);
+  }
+
+  .mkt-toggle[aria-expanded="true"] span:last-child {
+    transform: translateY(-3.25px) rotate(-45deg);
+  }
+
+  .mkt-mobile-nav {
+    display: grid;
+    width: min(1280px, 100% - 48px);
+    padding: 8px 0 24px;
+    margin: 0 auto;
+  }
+
+  .mkt-mobile-nav[hidden] {
+    display: none;
+  }
+
+  .mkt-mobile-nav > a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-1);
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .mkt-footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mkt-footer-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 640px) {
+  .mkt-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

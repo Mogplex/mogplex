@@ -91,7 +91,9 @@
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
 
   position: relative;
-  overflow: hidden;
+  /* clip, not hidden: a hidden overflow would become the sticky header's
+     scroll container and stop it from sticking. */
+  overflow-x: clip;
   min-height: 100dvh;
   background: var(--ground);
   color: var(--text-1);
