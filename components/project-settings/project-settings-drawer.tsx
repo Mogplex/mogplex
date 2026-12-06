@@ -62,7 +62,7 @@ export function ProjectSettingsDrawer({
 
   return (
     <Sheet open={repoId !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" resizable defaultSize={560} className="gap-0">
+      <SheetContent side="right" resizable sizeId="project-settings" defaultSize={560} className="gap-0">
         <SheetHeader className="border-border border-b">
           <SheetTitle>Project settings</SheetTitle>
           <SheetDescription>

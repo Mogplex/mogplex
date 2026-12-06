@@ -9,9 +9,9 @@ import {
   OVERLAY_CLOSE,
   OVERLAY_PHONE_FULLSCREEN,
 } from '@/components/ui/overlay-layout'
+import { readSheetSize, sheetSizeKey } from '@/components/ui/sheet-size'
 import { cn } from '@/lib/utils'
 
-const SHEET_SIZE_KEY_PREFIX = 'mogplex.sheet.size'
 const SHEET_DEFAULT_WIDTH = 360
 const SHEET_DEFAULT_HEIGHT = 360
 const SHEET_MIN_WIDTH = 280
@@ -66,24 +66,37 @@ function SheetOverlay({
   )
 }
 
+/**
+ * A resizable sheet names itself with `sizeId`, so each one keeps its own
+ * stored width instead of sharing one per side.
+ */
+type SheetResizeProps =
+  | { resizable?: false; sizeId?: never; defaultSize?: never }
+  | {
+      /** Opt-in grip with a stored width (the project settings drawer). */
+      resizable: true
+      /** Names this sheet's stored size, e.g. `project-settings`. */
+      sizeId: string
+      /** A resizable sheet's width (or height) until the viewer drags it. */
+      defaultSize?: number
+    }
+
 function SheetContent({
   className,
   children,
   side = 'right',
   style,
   resizable = false,
+  sizeId,
   defaultSize,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content> & {
-  side?: 'top' | 'right' | 'bottom' | 'left'
-  /** Opt-in grip with a stored width (the project settings drawer). */
-  resizable?: boolean
-  /** A resizable sheet's width (or height) until the viewer drags it. */
-  defaultSize?: number
-}) {
+}: React.ComponentProps<typeof SheetPrimitive.Content> &
+  SheetResizeProps & {
+    side?: 'top' | 'right' | 'bottom' | 'left'
+  }) {
   const kit = side === 'right'
   const horizontal = side === 'left' || side === 'right'
-  const storageKey = `${SHEET_SIZE_KEY_PREFIX}.${side}`
+  const storageKey = resizable && sizeId ? sheetSizeKey(sizeId) : null
   const initialSize =
     defaultSize ?? (horizontal ? SHEET_DEFAULT_WIDTH : SHEET_DEFAULT_HEIGHT)
   const [size, setSize] = React.useState(initialSize)
@@ -91,15 +104,16 @@ function SheetContent({
   const activePointerId = React.useRef<number | null>(null)
 
   React.useEffect(() => {
-    const storedSize = Number(window.localStorage.getItem(storageKey))
-    if (!Number.isFinite(storedSize) || storedSize <= 0) return
+    if (!storageKey || !sizeId) return
+    const storedSize = readSheetSize(window.localStorage, sizeId)
+    if (storedSize === null) return
     const max = horizontal ? window.innerWidth - 48 : window.innerHeight - 48
     setSize(
       horizontal
         ? clamp(storedSize, SHEET_MIN_WIDTH, max)
         : clamp(storedSize, SHEET_MIN_HEIGHT, max),
     )
-  }, [horizontal, storageKey])
+  }, [horizontal, sizeId, storageKey])
 
   React.useEffect(() => {
     if (!resizing) return
@@ -125,7 +139,7 @@ function SheetContent({
         ? clamp(rawSize, SHEET_MIN_WIDTH, max)
         : clamp(rawSize, SHEET_MIN_HEIGHT, max)
       setSize(nextSize)
-      window.localStorage.setItem(storageKey, String(nextSize))
+      if (storageKey) window.localStorage.setItem(storageKey, String(nextSize))
     }
     const stopResizing = () => {
       activePointerId.current = null
@@ -154,7 +168,7 @@ function SheetContent({
   const resetSize = () => {
     const nextSize = initialSize
     setSize(nextSize)
-    window.localStorage.setItem(storageKey, String(nextSize))
+    if (storageKey) window.localStorage.setItem(storageKey, String(nextSize))
   }
 
   return (

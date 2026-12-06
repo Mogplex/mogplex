@@ -178,7 +178,10 @@ for (const width of [420, 560]) {
     page,
   }) => {
     await page.addInitScript((size) => {
-      window.localStorage.setItem("mogplex.sheet.size.right", String(size));
+      window.localStorage.setItem(
+        "mogplex.sheet.size.project-settings",
+        String(size)
+      );
     }, width);
     await mockProject(page);
     const drawer = await openGeneralTab(page);
