@@ -34,18 +34,7 @@ const CHECK_ITEMS: Array<{ kind: CheckKind; label: string; icon: typeof Flask }>
   { kind: "build", label: "Build", icon: Hammer },
 ];
 
-/** "Add action": checks and commands run in the sandbox now, beside any running turn. */
-export function ControlTopBarActionsMenu({
-  commands,
-  agentReady,
-  agentBlockReason,
-  previewUrl,
-  onSendInstruction,
-  onOpenPreview,
-  onRunCustom,
-  onStartSandbox,
-  onScheduleAutomation,
-}: {
+type ActionsMenuProps = {
   commands: ReturnType<typeof useDirectCommands>;
   agentReady: boolean;
   agentBlockReason?: string;
@@ -55,11 +44,94 @@ export function ControlTopBarActionsMenu({
   onRunCustom: () => void;
   onStartSandbox: () => void;
   onScheduleAutomation: () => void;
-}) {
+};
+
+/** The "Add action" rows, shared by the head menu and the phone session menu. */
+export function ActionsMenuItems({
+  commands,
+  agentReady,
+  agentBlockReason,
+  previewUrl,
+  onSendInstruction,
+  onOpenPreview,
+  onRunCustom,
+  onStartSandbox,
+  onScheduleAutomation,
+}: ActionsMenuProps) {
+  return (
+    <>
+      {CHECK_ITEMS.map(({ kind, label, icon }) => {
+        const check = commands.checkFor(kind);
+        return (
+          <Item
+            key={kind}
+            icon={icon}
+            disabled={!check.command}
+            title={check.command ?? check.reason}
+            onSelect={() => commands.runCheck(kind)}
+          >
+            {label}
+          </Item>
+        );
+      })}
+      <Item
+        icon={Terminal}
+        disabled={Boolean(commands.disabledReason)}
+        title={commands.disabledReason}
+        onSelect={onRunCustom}
+      >
+        Run custom command…
+      </Item>
+      <DropdownMenuSeparator className={SEPARATOR_CLASS} />
+      <Item
+        icon={GitPullRequest}
+        disabled={!agentReady}
+        title={agentBlockReason}
+        onSelect={() =>
+          onSendInstruction(
+            "Create a pull request for the current work: commit any pending changes with a conventional commit message, push the branch, and open a pull request with a clear title and summary."
+          )
+        }
+      >
+        Create pull request
+      </Item>
+      <Item
+        icon={Eye}
+        disabled={!previewUrl && !agentReady}
+        title={
+          previewUrl
+            ? previewUrl
+            : (agentBlockReason ?? "No sandbox preview available")
+        }
+        onSelect={() => {
+          if (previewUrl) {
+            onOpenPreview();
+          } else {
+            onSendInstruction(
+              "Start the project's dev server in the sandbox and share its preview URL."
+            );
+          }
+        }}
+      >
+        Deploy preview
+      </Item>
+      <DropdownMenuSeparator className={SEPARATOR_CLASS} />
+      <Item icon={Package} onSelect={onStartSandbox}>
+        Start sandbox
+      </Item>
+      <Item icon={Clock} onSelect={onScheduleAutomation}>
+        Schedule automation
+      </Item>
+    </>
+  );
+}
+
+/** "Add action": checks and commands run in the sandbox now, beside any running turn. */
+export function ControlTopBarActionsMenu(props: ActionsMenuProps) {
   return (
     <DropdownMenu
       onOpenChange={(open) => {
-        if (open) void commands.loadChecks();
+        if (open) void props.commands.loadChecks();
       }}
     >
       <DropdownMenuTrigger asChild>
@@ -69,68 +141,7 @@ export function ControlTopBarActionsMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className={MENU_CLASS}>
-        {CHECK_ITEMS.map(({ kind, label, icon }) => {
-          const check = commands.checkFor(kind);
-          return (
-            <Item
-              key={kind}
-              icon={icon}
-              disabled={!check.command}
-              title={check.command ?? check.reason}
-              onSelect={() => commands.runCheck(kind)}
-            >
-              {label}
-            </Item>
-          );
-        })}
-        <Item
-          icon={Terminal}
-          disabled={Boolean(commands.disabledReason)}
-          title={commands.disabledReason}
-          onSelect={onRunCustom}
-        >
-          Run custom command…
-        </Item>
-        <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-        <Item
-          icon={GitPullRequest}
-          disabled={!agentReady}
-          title={agentBlockReason}
-          onSelect={() =>
-            onSendInstruction(
-              "Create a pull request for the current work: commit any pending changes with a conventional commit message, push the branch, and open a pull request with a clear title and summary."
-            )
-          }
-        >
-          Create pull request
-        </Item>
-        <Item
-          icon={Eye}
-          disabled={!previewUrl && !agentReady}
-          title={
-            previewUrl
-              ? previewUrl
-              : (agentBlockReason ?? "No sandbox preview available")
-          }
-          onSelect={() => {
-            if (previewUrl) {
-              onOpenPreview();
-            } else {
-              onSendInstruction(
-                "Start the project's dev server in the sandbox and share its preview URL."
-              );
-            }
-          }}
-        >
-          Deploy preview
-        </Item>
-        <DropdownMenuSeparator className={SEPARATOR_CLASS} />
-        <Item icon={Package} onSelect={onStartSandbox}>
-          Start sandbox
-        </Item>
-        <Item icon={Clock} onSelect={onScheduleAutomation}>
-          Schedule automation
-        </Item>
+        <ActionsMenuItems {...props} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

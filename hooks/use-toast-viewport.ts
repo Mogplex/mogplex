@@ -7,11 +7,12 @@ type Bounds = { top: number; maxHeight: number; compact: boolean };
 
 /**
  * The lowest visible row above the conversation: the phone view strip below
- * 1024, otherwise the session head. Which one shows depends on the viewport.
+ * 1024, otherwise the session head (or an external run's header). Which one
+ * shows depends on the viewport.
  */
 function findToolbar() {
   const rows = document.querySelectorAll<HTMLElement>(
-    ".control-task-head, .task-phone-strip"
+    ".control-task-head, .control-external-head, .task-phone-strip"
   );
   let visible: HTMLElement | null = null;
   for (const row of rows) if (row.getClientRects().length > 0) visible = row;

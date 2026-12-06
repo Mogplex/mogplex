@@ -109,7 +109,7 @@ test("1200px: the session rail narrows to 240px beside the icon rail", async ({
   await expect(rail).toHaveCSS("width", "240px");
 });
 
-test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that never scrolls sideways, sessions in a 320px sheet", async ({
+test("phone Command Center: one 56px chrome bar with the title and New, a Chat / Changes / Terminal strip that never scrolls sideways, sessions in a 320px sheet", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -117,13 +117,22 @@ test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that
   await expect(
     page.getByRole("complementary", { name: "Sessions", exact: true })
   ).toBeHidden();
+  // One bar: the shell chrome names the session and carries New; the
+  // session head keeps its h1 for assistive tech but takes no row.
+  const chrome = page.locator(".app-chrome");
+  await px(chrome, "height", 56);
+  await expect(chrome.locator(".app-chrome-title")).toHaveText(
+    "Refresh welcome page"
+  );
+  await expect(
+    chrome.getByRole("button", { name: "New session" })
+  ).toBeVisible();
   const head = page.getByRole("banner");
-  await px(head, "height", 44);
-  await expect(head).toContainText("Refresh welcome page");
-  // Menu triggers keep their names but drop their labels.
-  const addAction = head.getByRole("button", { name: "Add action" });
-  await expect(addAction).toBeVisible();
-  await px(addAction, "width", 32);
+  await expect(
+    head.getByRole("heading", { level: 1, name: "Refresh welcome page" })
+  ).toBeAttached();
+  expect((await head.boundingBox())!.height).toBeLessThanOrEqual(1);
+  await expect(head.getByRole("button", { name: "Add action" })).toBeHidden();
 
   // The conversation opens first; the strip under the head switches views.
   const panel = page.getByRole("complementary", { name: "Task tools" });
@@ -144,7 +153,7 @@ test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that
     views.getByRole("button", { name: /^Changes/ }).locator(".app-count")
   ).toHaveText("1");
   await expect(
-    page.getByRole("button", { name: "More task tools" })
+    page.getByRole("button", { name: "More options" })
   ).toBeInViewport({ ratio: 1 });
   expect(
     await strip.evaluate((node) => node.scrollWidth <= node.clientWidth)
@@ -178,8 +187,32 @@ test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that
   await terminal.getByRole("button", { name: "Back to chat" }).click();
   await expect(terminal).toBeHidden();
 
-  // The other tools and the environment views sit in the overflow menu.
-  await page.getByRole("button", { name: "More task tools" }).click();
+  // The other tools, the environment views and the head's menus sit in More options.
+  await page.getByRole("button", { name: "More options" }).click();
+  for (const name of ["Add action", "Open", "Commit & push"])
+    await expect(
+      page.getByRole("menuitem", { name, exact: true })
+    ).toBeVisible();
+  await page.getByRole("menuitem", { name: "Add action", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Run tests" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  // A row that opens no view hands focus back to the menu's trigger.
+  const more = page.getByRole("button", { name: "More options" });
+  await more.click();
+  await page.getByRole("menuitem", { name: "Copy link", exact: true }).click();
+  await expect(more).toBeFocused();
+
+  // Open > Terminal also opens a view, and focus follows it there.
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Terminal", exact: true }).click();
+  const openedTerminal = page.getByRole("region", { name: "Task terminal" });
+  await expect(
+    openedTerminal.getByRole("button", { name: "Back to chat" })
+  ).toBeFocused();
+  await openedTerminal.getByRole("button", { name: "Back to chat" }).click();
+  await page.getByRole("button", { name: "More options" }).click();
   for (const name of [
     "Preview",
     "Review",
@@ -199,6 +232,16 @@ test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that
   ).toBeFocused();
   await panel.getByRole("button", { name: "Back to chat" }).click();
 
+  // Closing Sandboxes from its own environment tab also hands focus back.
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("menuitem", { name: "Sandboxes", exact: true }).click();
+  await panel
+    .getByRole("group", { name: "Task environment" })
+    .getByRole("button", { name: /^Sandboxes,/ })
+    .click();
+  await expect(panel).toBeHidden();
+  await expect(views.getByRole("button", { name: "Chat" })).toBeFocused();
+
   await strip
     .getByRole("button", { name: "Open sessions", exact: true })
     .click();
@@ -210,7 +253,9 @@ test("phone Command Center: one 44px bar, a Chat / Changes / Terminal strip that
   ).toBeHidden();
   await sheet.getByRole("button", { name: /^Review billing flow/ }).click();
   await expect(sheet).toBeHidden();
-  await expect(head).toContainText("Review billing flow");
+  await expect(chrome.locator(".app-chrome-title")).toHaveText(
+    "Review billing flow"
+  );
 });
 
 test("320px Command Center: the sessions sheet clamps to the viewport minus the 48px edge", async ({

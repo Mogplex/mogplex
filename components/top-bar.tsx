@@ -31,6 +31,8 @@ import {
 } from "@/lib/app-navigation";
 import { PERSONAL_SETTINGS, TEAM_SETTINGS } from "@/lib/settings-navigation";
 import { MobileSheetNav, SidebarBilling } from "@/components/app-sidebar";
+import { useShellChrome } from "@/hooks/use-shell-chrome";
+import "./top-bar-chrome.css";
 
 const DOCS_URL = "https://docs.mogplex.com/";
 
@@ -115,6 +117,8 @@ export function TopBar() {
         }
       : null);
   const closeNavigation = () => setNavigationOpen(false);
+  const chromeTitle = useShellChrome((state) => state.title);
+  const chromeAction = useShellChrome((state) => state.action);
 
   return (
     <div className="app-topbar contents">
@@ -181,8 +185,13 @@ export function TopBar() {
       </Sheet>
 
       <ScopeButton />
-      <span className="app-chrome-title">{shellTitle(pathname, scope)}</span>
+      <span className="app-chrome-title">
+        {chromeTitle ?? shellTitle(pathname, scope)}
+      </span>
       <span className="app-chrome-spacer" />
+      {chromeAction ? (
+        <span className="app-chrome-action">{chromeAction}</span>
+      ) : null}
 
       <button
         type="button"

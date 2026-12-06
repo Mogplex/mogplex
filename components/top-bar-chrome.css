@@ -1,0 +1,18 @@
+/* A page's own action in the phone chrome (hooks/use-shell-chrome.ts). It
+   takes the avatar's place below 1024, as on the boards; desktop keeps the
+   page's own head actions. */
+.app-chrome-action {
+  display: none;
+}
+
+@media (width <= 1023px) {
+  .app-chrome-action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .app-chrome:has(.app-chrome-action) .app-avatar {
+    display: none;
+  }
+}

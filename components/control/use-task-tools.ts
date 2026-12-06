@@ -109,23 +109,6 @@ export function useTaskTools(sessionId: string) {
       })),
     [update]
   );
-  const toggleTool = useCallback(
-    (next: TaskTool) =>
-      update((previous) => {
-        const current = resolveTaskTool(previous, desktop);
-        return {
-          tool: current === next ? null : next,
-          chosen: true,
-          lastTool: next,
-          expanded:
-            current === next || previous.expanded === "terminal"
-              ? null
-              : previous.expanded,
-          openedTools: [...new Set([...previous.openedTools, next])],
-        };
-      }),
-    [update, desktop]
-  );
   const reopenTool = useCallback(
     () => openTool(state.lastTool ?? DEFAULT_DESKTOP_TOOL),
     [openTool, state.lastTool]
@@ -170,7 +153,6 @@ export function useTaskTools(sessionId: string) {
     openedTools,
     openTool,
     closeTool,
-    toggleTool,
     reopenTool,
     openDrawer,
     closeDrawer,

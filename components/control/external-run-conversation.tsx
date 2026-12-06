@@ -39,7 +39,7 @@ export function ExternalRunConversation({ session, renderWorkspace, onContinued,
   const active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="control-external-run">
-    <header className="flex items-center gap-3 border-b border-border px-4 py-3 text-sm">
+    <header className="control-external-head flex items-center gap-3 border-b border-border px-4 py-3 text-sm">
       <span className="text-muted-foreground">{session.project}</span>
       <h1 className="min-w-0 flex-1 truncate font-medium">{session.title}</h1>
       {headerAction}

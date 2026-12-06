@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { MoreHoriz, SidebarCollapse } from "iconoir-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { TaskTool, useTaskTools } from "./use-task-tools";
@@ -44,52 +43,81 @@ export function TaskToolsToggle({ tools }: { tools: Tools }) {
   </button>;
 }
 
+// A view opened from the phone strip or its menu hides the strip, and the
+// control that had focus with it; focus moves to the view's back control.
+let pendingViewFocus: string | null = null;
+function openView(tools: Tools, view: TaskTool | "terminal") {
+  pendingViewFocus = view === "terminal" ? ".task-terminal-back" : ".task-tools-back";
+  if (view === "terminal") { tools.openDrawer("terminal"); return; }
+  tools.closeDrawer();
+  tools.openTool(view);
+}
+function useViewFocusHandoff(tools: Tools) {
+  useEffect(() => {
+    const selector = pendingViewFocus;
+    if (!selector) return;
+    pendingViewFocus = null;
+    const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [tools.tool, tools.drawer]);
+}
+/**
+ * `onCloseAutoFocus` for the phone menus. Any row that opens a view (a tool,
+ * Open > Terminal, a preview) hides the strip and the menu's trigger with it,
+ * so once the menu has closed, focus goes to the opened view's back control.
+ * Rows that open no view leave the default: focus returns to the trigger.
+ */
+export function keepFocusOnOpenedView(event: Event) {
+  // Closed panes stay mounted, inert and visibility-hidden, so a back control
+  // counts only when it can take focus.
+  const back = [...document.querySelectorAll<HTMLElement>(".task-tools-back, .task-terminal-back")]
+    .find(element => !element.closest("[inert]") && element.checkVisibility({ visibilityProperty: true }));
+  if (!back) return;
+  event.preventDefault();
+  back.focus();
+}
+
+/** The tools the phone view strip has no segment for, as menu rows. */
+export function TaskToolMenuItems({ tools }: { tools: Tools }) {
+  const items: Array<{ id: TaskTool; label: string }> = [
+    { id: "preview", label: "Preview" }, { id: "review", label: "Review" }, { id: "files", label: "Files" },
+    { id: "plan", label: "Plan" }, { id: "artifacts", label: "Artifacts" },
+    { id: "worktrees", label: "Worktrees" }, { id: "sandboxes", label: "Sandboxes" },
+  ];
+  return <>
+    {items.map(item => <DropdownMenuItem key={item.id} onSelect={() => openView(tools, item.id)}>{item.label}</DropdownMenuItem>)}
+  </>;
+}
+
 /**
  * Phone view strip under the session head: the sessions sheet trigger, a
  * Chat / Changes / Terminal segmented control and a menu with the other tools.
  * It shows only on the conversation; each tool view brings its own back control.
+ * With `menuSlot`, the session head renders the menu into the slot instead,
+ * adding its own actions after the tools.
  */
-export function TaskPhoneStrip({ tools, navigation, changedCount, artifactCount }: {
-  tools: Tools; navigation?: ReactNode; changedCount: number; artifactCount: number;
+export function TaskPhoneStrip({ tools, navigation, lanes, changedCount, menuSlot }: {
+  tools: Tools; navigation?: ReactNode; changedCount: number; menuSlot?: (element: HTMLElement | null) => void;
+  /** The parallel-lane chip, which the session head shows on desktop. */
+  lanes?: ReactNode;
 }) {
   const chat = !tools.tool && !tools.drawer;
-  // A view opened here hides the strip, so hand focus to the view's back control.
-  const focusAfterOpen = useRef<string | null>(null);
-  const picked = useRef(false);
-  const open = (tool: TaskTool) => { focusAfterOpen.current = ".task-tools-back"; tools.closeDrawer(); tools.openTool(tool); };
-  const openTerminal = () => { focusAfterOpen.current = ".task-terminal-back"; tools.openDrawer("terminal"); };
-  useEffect(() => {
-    const selector = focusAfterOpen.current;
-    if (!selector) return;
-    focusAfterOpen.current = null;
-    const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [tools.tool, tools.drawer]);
-  const more: Array<{ id: TaskTool; label: string; count?: number }> = [
-    { id: "preview", label: "Preview" }, { id: "review", label: "Review" }, { id: "files", label: "Files" },
-    { id: "plan", label: "Plan" }, { id: "artifacts", label: "Artifacts", count: artifactCount },
-  ];
+  useViewFocusHandoff(tools);
   return <div className="task-phone-strip">
     {navigation}
+    {lanes}
     <div className="app-segmented task-phone-views" role="group" aria-label="Session view">
       <button type="button" className="app-seg" aria-pressed={chat} onClick={() => { tools.closeDrawer(); tools.closeTool(); }}>Chat</button>
-      <button type="button" className="app-seg" aria-pressed={tools.tool === "changes"} onClick={() => open("changes")}>
+      <button type="button" className="app-seg" aria-pressed={tools.tool === "changes"} onClick={() => openView(tools, "changes")}>
         Changes{changedCount > 0 ? <span className="app-count">{changedCount}</span> : null}
       </button>
-      <button type="button" className="app-seg" aria-pressed={Boolean(tools.drawer)} onClick={openTerminal}>Terminal</button>
+      <button type="button" className="app-seg" aria-pressed={Boolean(tools.drawer)} onClick={() => openView(tools, "terminal")}>Terminal</button>
     </div>
-    <DropdownMenu>
+    {menuSlot ? <span ref={menuSlot} className="task-phone-more" /> : <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="More task tools" className="control-icon-btn size-9"><MoreHoriz className="size-4" aria-hidden="true" /></button>
+        <button type="button" aria-label="More options" className="control-icon-btn"><MoreHoriz className="size-4" aria-hidden="true" /></button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52" onCloseAutoFocus={event => { if (picked.current) event.preventDefault(); picked.current = false; }}>
-        {more.map(item => <DropdownMenuItem key={item.id} onSelect={() => { picked.current = true; open(item.id); }}>
-          <span className="flex-1">{item.label}</span>{item.count ? <span className="app-count">{item.count}</span> : null}
-        </DropdownMenuItem>)}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => { picked.current = true; open("worktrees"); }}>Worktrees</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => { picked.current = true; open("sandboxes"); }}>Sandboxes</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      <DropdownMenuContent align="end" className="w-52" onCloseAutoFocus={keepFocusOnOpenedView}><TaskToolMenuItems tools={tools} /></DropdownMenuContent>
+    </DropdownMenu>}
   </div>;
 }

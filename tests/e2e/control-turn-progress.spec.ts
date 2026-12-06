@@ -225,10 +225,10 @@ test("a follow-up preserves one continuous conversation with live command progre
   const navigation = await page
     .getByRole("button", { name: "Open sessions", exact: true })
     .boundingBox();
-  const head = await page.getByRole("banner").boundingBox();
+  const head = await page.locator(".app-chrome").boundingBox();
   expect(navigation).not.toBeNull();
   expect(head).not.toBeNull();
-  // Navigation leads the Chat / Changes / Terminal strip directly under the head.
+  // Navigation leads the Chat / Changes / Terminal strip directly under the chrome.
   const strip = await page.locator(".task-phone-strip").boundingBox();
   expect(Math.abs(strip!.y - head!.y - head!.height)).toBeLessThan(2);
   expect(navigation!.y).toBeGreaterThanOrEqual(strip!.y - 1);
