@@ -250,6 +250,12 @@ test("preview: Desktop / Tablet / Phone toggle, address row, stage and footer at
   await expect(footer.getByTestId("preview-grab-button")).toBeVisible();
   await expect(footer.getByTestId("preview-pause-button")).toBeVisible();
   await expect(footer.getByTestId("preview-stop-button")).toBeVisible();
+  // The default 420px panel already wraps the head: devices under the tabs.
+  const [deskTabs, deskDevices] = await Promise.all([
+    panel.locator(".preview-tabs").boundingBox(),
+    devices.boundingBox(),
+  ]);
+  expect(deskDevices!.y).toBeGreaterThanOrEqual(deskTabs!.y + deskTabs!.height);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(panel).toBeVisible();
