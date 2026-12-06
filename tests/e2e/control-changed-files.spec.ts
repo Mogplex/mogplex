@@ -203,9 +203,20 @@ test("control shows the sandbox working tree with diff, revert, and commit", asy
     "aria-current",
     "true"
   );
+  const late = page.waitForResponse(
+    (response) =>
+      response.url().includes("/changes?path=") &&
+      new URL(response.url()).searchParams.get("path") === "src/app.ts"
+  );
   release();
-  await expect.poll(() => hold?.served).toBe(true);
-  await page.waitForTimeout(300);
+  await late;
+  // Let React apply anything the late response would have set.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      )
+  );
   await expect(
     tools.getByRole("region", { name: "Diff for docs/new.md" })
   ).toBeVisible();

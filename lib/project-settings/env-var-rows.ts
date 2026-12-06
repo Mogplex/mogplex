@@ -64,8 +64,9 @@ export function envVarsFromRows(
   for (const row of rows) {
     const key = row.key.trim();
     if (!key && !row.value) continue;
-    // A requested name the operator has not filled in yet is not saved empty.
-    if (row.requested && !row.value) continue;
+    // A requested name the operator has not filled in yet is not saved empty
+    // (blank counts as empty, as the request card and the notice judge it).
+    if (row.requested && !row.value.trim()) continue;
     if (!key) return { ok: false, error: "Every value needs a variable name." };
     // The server stores variables on a plain object, where this name is lost.
     if (key === "__proto__") {
