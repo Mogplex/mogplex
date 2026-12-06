@@ -186,14 +186,14 @@ test("Connections MCP tab supports add, edit, secret overwrite, and delete witho
 
   await page.getByRole("button", { name: "Add server" }).click();
   await expect(
-    page.getByRole("tab", { name: "Streamable HTTP" })
-  ).toHaveAttribute("aria-selected", "true");
+    page.getByRole("button", { name: "Streamable HTTP" })
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(
     page.getByText(
       "Available in web chat and the CLI. Web chat requires a public server URL."
     )
   ).toBeVisible();
-  await page.getByRole("tab", { name: "Local (CLI only)" }).click();
+  await page.getByRole("button", { name: "Local (CLI only)" }).click();
   await expect(
     page.getByText(
       "Runs on your computer through the CLI. Not available in web chat."
@@ -305,7 +305,9 @@ test("Connections MCP tab supports add, edit, secret overwrite, and delete witho
     headerSecrets: { Authorization: "Bearer saved-http-secret" },
   });
   await page.getByRole("button", { name: "Edit" }).click();
-  await expect(page.getByPlaceholder("Overwrite saved secret")).toHaveValue("");
+  await expect(
+    page.getByPlaceholder("Saved secret · enter a value to overwrite")
+  ).toHaveValue("");
   await page.getByRole("switch", { name: "Server enabled" }).click();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(

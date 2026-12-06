@@ -97,8 +97,10 @@ export function AddConnectionForm({
           className="max-lg:w-full max-lg:[&>button]:flex-1 max-lg:[&>button]:justify-center"
           value={newConn.type}
           onChange={nextType => setNewConn((p) => {
+            // Back on MCP Server, a form left without auth returns to the
+            // OAuth default rather than a token field.
             const nextAuthType = nextType === "mcp_server" && p.auth_type === "none"
-              ? "bearer"
+              ? "oauth"
               : nextType === "rest_api" && p.auth_type === "oauth"
                 ? "none"
                 : p.auth_type

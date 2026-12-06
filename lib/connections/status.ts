@@ -178,7 +178,11 @@ export function formatConnectionTestedAgo(
 ) {
   if (!value) return "Not tested";
   const tested = new Date(value);
-  const minutes = Math.floor((now.getTime() - tested.getTime()) / 60_000);
+  // A test time slightly ahead of this clock (skew) reads as just now.
+  const minutes = Math.max(
+    0,
+    Math.floor((now.getTime() - tested.getTime()) / 60_000)
+  );
   if (minutes < 1) return "Tested just now";
   if (minutes < 60) return `Tested ${minutes}m ago`;
   const hours = Math.floor(minutes / 60);

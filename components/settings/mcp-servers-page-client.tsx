@@ -39,6 +39,7 @@ export function McpServersPageClient() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingServer, setEditingServer] = useState<McpServer | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [formDirty, setFormDirty] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<McpServer | null>(null);
@@ -58,6 +59,7 @@ export function McpServersPageClient() {
   const openCreateDialog = () => {
     setEditingServer(null);
     setForm(EMPTY_FORM);
+    setFormDirty(false);
     setFormError(null);
     setDialogOpen(true);
   };
@@ -65,6 +67,7 @@ export function McpServersPageClient() {
   const openEditDialog = (server: McpServer) => {
     setEditingServer(server);
     setForm(serverToForm(server));
+    setFormDirty(false);
     setFormError(null);
     setDialogOpen(true);
   };
@@ -77,6 +80,14 @@ export function McpServersPageClient() {
       setFormError(null);
     }
   };
+
+  const changeForm = (updater: (current: FormState) => FormState) => {
+    setForm(updater);
+    setFormDirty(true);
+  };
+
+  const recordTestResult = (serverId: string, result: McpDiagnosticResult) =>
+    setTestResults((current) => ({ ...current, [serverId]: result }));
 
   const handleSave = async () => {
     setSaving(true);
@@ -196,7 +207,7 @@ export function McpServersPageClient() {
               onEdit={openEditDialog}
               onDelete={setDeleteTarget}
               onToggle={(enabled) => handleToggle(server, enabled)}
-              onTestResult={(result) => setTestResults((current) => ({ ...current, [server.id]: result }))}
+              onTestResult={(result) => recordTestResult(server.id, result)}
             />
           ))}
         </div>
@@ -206,9 +217,13 @@ export function McpServersPageClient() {
         open={dialogOpen}
         editingServer={editingServer}
         form={form}
+        dirty={formDirty}
         formError={formError}
         saving={saving}
-        onFormChange={setForm}
+        onFormChange={changeForm}
+        onTestResult={(result) => {
+          if (editingServer) recordTestResult(editingServer.id, result);
+        }}
         onClose={closeDialog}
         onSave={() => void handleSave()}
         toolNames={(() => {

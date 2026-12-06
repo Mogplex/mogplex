@@ -47,11 +47,14 @@ test("new models dialog opens with nothing focused and Don't show again hides it
   await expect(dialog).toBeFocused();
   await expect(page.locator("button:focus")).toHaveCount(0);
 
-  // Keyboard users still reach the buttons, with the normal ring.
+  // Keyboard users still reach the controls, with the normal ring: the
+  // Configuration link in the description comes first, then the buttons.
   await page.keyboard.press("Tab");
+  await expect(
+    dialog.getByRole("link", { name: "Models → Configuration" })
+  ).toBeFocused();
+  await expect(page.locator(":focus-visible")).toHaveCount(1);
   const hide = dialog.getByRole("button", { name: "Don't show again" });
-  await expect(hide).toBeFocused();
-  await expect(page.locator("button:focus-visible")).toHaveCount(1);
 
   await hide.click();
   await expect(dialog).toBeHidden();

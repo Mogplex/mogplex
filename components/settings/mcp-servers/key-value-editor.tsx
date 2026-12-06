@@ -1,11 +1,10 @@
 "use client";
 
-import { Key, Plus, Xmark } from "iconoir-react";
+import { Key, Plus, Undo, Xmark } from "iconoir-react";
 import { Chip } from "@/components/kit/controls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Switch } from "@/components/ui/switch";
 import type { KeyValueEntry } from "./types";
 import { createEntry } from "./helpers";
 
@@ -19,9 +18,11 @@ interface KeyValueEditorProps {
 
 /**
  * Headers or environment variables as one row each: the name, the value (a
- * masked field for secrets, with a Saved chip when the server holds one),
- * the secret switch and a remove control. Plain and secret rows are added
- * from the buttons underneath.
+ * masked field for secrets, with a Saved chip when the server holds one) and
+ * an X. The X removes a new row; on a saved secret it marks the secret for
+ * deletion on save, and turns into Keep to undo that. Plain and secret rows
+ * are added from the buttons underneath. Below 1024px the name takes its own
+ * row above the value.
  */
 export function KeyValueEditor({
   entries,
@@ -66,16 +67,27 @@ export function KeyValueEditor({
               !entry.clearRequested &&
               entry.value.trim().length === 0;
 
+            const name = entry.key.trim() || `${noun} ${index + 1}`;
+            const placeholder = entry.isSecret
+              ? entry.clearRequested
+                ? "Deleted when you save"
+                : showSavedBadge
+                  ? "Saved secret · enter a value to overwrite"
+                  : "Secret value"
+              : "Value";
+
             return (
               <div
                 key={entry.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto]"
+                data-testid="mcp-kv-row"
+                className="grid grid-cols-[minmax(0,1fr)_auto_28px] items-center gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto_28px]"
               >
                 <Input
                   value={entry.key}
                   onChange={(event) => updateEntry(entry.id, { key: event.target.value })}
                   placeholder={`${label} name`}
-                  className="font-mono max-lg:col-span-2"
+                  aria-label={`${label} name ${index + 1}`}
+                  className="col-span-full font-mono lg:col-span-1 lg:h-7"
                 />
                 <PasswordInput
                   label={entry.key.trim() || `${noun} secret ${index + 1}`}
@@ -88,55 +100,41 @@ export function KeyValueEditor({
                       clearRequested: false,
                     })
                   }
-                  placeholder={
-                    entry.isSecret
-                      ? showSavedBadge
-                        ? "Overwrite saved secret"
-                        : "Secret value"
-                      : "Value"
-                  }
+                  placeholder={placeholder}
+                  className="font-mono lg:h-7"
                 />
-                <div className="flex items-center gap-1">
-                  {showSavedBadge && <Chip>Saved</Chip>}
-                  {entry.isSecret && entry.saved && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="px-2"
-                      onClick={() =>
-                        updateEntry(entry.id, {
-                          clearRequested: !entry.clearRequested,
-                          value: "",
-                        })
-                      }
-                    >
-                      {entry.clearRequested ? "Keep saved secret" : "Clear saved secret"}
-                    </Button>
-                  )}
-                  <label className="app-meta flex items-center gap-1.5 px-1">
-                    <Switch
-                      checked={entry.isSecret}
-                      onCheckedChange={(checked) =>
-                        updateEntry(entry.id, {
-                          isSecret: checked,
-                          value: checked ? "" : entry.value,
-                          clearRequested: false,
-                        })
-                      }
-                    />
-                    Secret
-                  </label>
+                <span className="flex min-w-0 justify-end empty:hidden">
+                  {showSavedBadge ? <Chip>Saved</Chip> : null}
+                </span>
+                {entry.saved ? (
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`Remove ${entry.key.trim() || noun}`}
+                    className="col-start-3 lg:col-start-4"
+                    aria-label={entry.clearRequested ? `Keep ${name}` : `Clear ${name}`}
+                    title={entry.clearRequested ? "Keep the saved secret" : "Delete the saved secret when you save"}
+                    onClick={() =>
+                      updateEntry(entry.id, {
+                        clearRequested: !entry.clearRequested,
+                        value: "",
+                      })
+                    }
+                  >
+                    {entry.clearRequested ? <Undo aria-hidden="true" /> : <Xmark aria-hidden="true" />}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="col-start-3 lg:col-start-4"
+                    aria-label={`Remove ${name}`}
                     onClick={() => removeEntry(entry.id)}
                   >
                     <Xmark aria-hidden="true" />
                   </Button>
-                </div>
+                )}
                 {entry.clearRequested && (
                   <p className="app-meta col-span-full m-0 text-[var(--warn)]">
                     This saved secret will be deleted when you save.
@@ -148,7 +146,7 @@ export function KeyValueEditor({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1">
+      <div className="-ml-2.5 flex flex-wrap gap-1">
         <Button type="button" size="sm" variant="ghost" onClick={() => addEntry(false)}>
           <Plus aria-hidden="true" />
           Add plain {noun}
