@@ -18,6 +18,18 @@ describe("ruleExcerpt", () => {
     ).toBe("Use conventional commits: feat:");
   });
 
+  it("should keep identifiers and arithmetic that only look like emphasis", () => {
+    expect(
+      ruleExcerpt("Filter on user_id and keep 2 * 3 rows, _not_ more.")
+    ).toBe("Filter on user_id and keep 2 * 3 rows, not more.");
+  });
+
+  it("should skip a fenced code block before the prose", () => {
+    expect(ruleExcerpt("```ts\nconst a = 1;\n```\nPrefer const.")).toBe(
+      "Prefer const."
+    );
+  });
+
   it("should fall back to the heading when there is no prose", () => {
     expect(ruleExcerpt("# draft.md\n\n")).toBe("draft.md");
   });

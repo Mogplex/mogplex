@@ -2,7 +2,10 @@ const HEADING = /^#{1,6}\s/;
 const LIST_MARKER = /^(?:[-*+]|\d+[.)])\s+/;
 const QUOTE_MARKER = /^>\s?/;
 const LINK = /\[([^\]]*)\]\([^)]*\)/g;
-const EMPHASIS = /(\*\*|__|\*|_|`)/g;
+// Paired markers only, so identifiers (user_id) and arithmetic (2 * 3) survive.
+const STRONG = /(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g;
+const EMPHASIS = /(?<![\w*])([*_])(?=\S)(.+?)(?<=\S)\1(?![\w*])/g;
+const CODE = /`([^`]*)`/g;
 
 function plain(line: string) {
   return line
@@ -10,7 +13,9 @@ function plain(line: string) {
     .replace(QUOTE_MARKER, "")
     .replace(LIST_MARKER, "")
     .replace(LINK, "$1")
-    .replace(EMPHASIS, "")
+    .replace(CODE, "$1")
+    .replace(STRONG, "$2")
+    .replace(EMPHASIS, "$2")
     .trim();
 }
 
@@ -21,9 +26,14 @@ function plain(line: string) {
  */
 export function ruleExcerpt(content: string) {
   let heading = "";
+  let inFence = false;
   for (const raw of content.split("\n")) {
     const line = raw.trim();
-    if (!line || line.startsWith("```")) continue;
+    if (line.startsWith("```")) {
+      inFence = !inFence;
+      continue;
+    }
+    if (!line || inFence) continue;
     if (HEADING.test(line)) {
       heading ||= plain(line);
       continue;

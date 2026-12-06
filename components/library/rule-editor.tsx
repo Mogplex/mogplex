@@ -16,6 +16,23 @@ export type RuleFile = { id: string; name: string; content: string; type: string
 
 const FOOT_BUTTON = "max-lg:h-10 max-lg:flex-1"
 
+/** Heading of the open editor; the phone list moves focus here. */
+export const RULE_EDITOR_HEADING_ID = "rule-editor-heading"
+
+/** Asks before a rule is deleted, naming how many agents lose it. */
+export function useConfirmRuleDelete() {
+  const { confirmAction } = useActionDialog()
+  return (rule: { name: string }, usedBy: number) =>
+    confirmAction({
+      title: `Delete ${rule.name}?`,
+      description:
+        usedBy > 0
+          ? `${usedBy === 1 ? "One agent uses" : `${usedBy} agents use`} this rule and will run without it from their next run. This cannot be undone.`
+          : "This cannot be undone.",
+      actionLabel: "Delete rule",
+    })
+}
+
 /**
  * The always-editable rule form: title and markdown body, with Delete (after a
  * confirm) on the left of the footer and Cancel / Save on the right. Mount it
@@ -35,7 +52,7 @@ export function RuleEditor({
   /** Phone only: return to the list. */
   onBack: () => void
 }) {
-  const { confirmAction } = useActionDialog()
+  const confirmDelete = useConfirmRuleDelete()
   const [name, setName] = useState(rule.name)
   const [content, setContent] = useState(rule.content)
   const [busy, setBusy] = useState(false)
@@ -54,8 +71,8 @@ export function RuleEditor({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: rule.id, table: "agent_rules", name: title, content }),
       })
-      setName(title)
       await onSaved({ ...rule, name: title, content })
+      setName(title)
     } catch (error) {
       toast({ title: "Cannot save rule", description: error instanceof Error ? error.message : "Action failed", variant: "destructive" })
     } finally {
@@ -69,14 +86,7 @@ export function RuleEditor({
   }
 
   const remove = async () => {
-    const confirmed = await confirmAction({
-      title: `Delete ${rule.name}?`,
-      description:
-        usedBy > 0
-          ? `${usedBy === 1 ? "One agent uses" : `${usedBy} agents use`} this rule and will run without it from their next run. This cannot be undone.`
-          : "This cannot be undone.",
-      actionLabel: "Delete rule",
-    })
+    const confirmed = await confirmDelete(rule, usedBy)
     if (!confirmed) return
     setBusy(true)
     try {
@@ -95,7 +105,7 @@ export function RuleEditor({
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Back to rules" className="rounded-md lg:hidden" onClick={onBack}>
           <NavArrowLeft aria-hidden="true" />
         </Button>
-        <h2 className="min-w-0 truncate font-medium">{rule.name}</h2>
+        <h2 id={RULE_EDITOR_HEADING_ID} tabIndex={-1} className="min-w-0 truncate font-medium outline-none">{rule.name}</h2>
       </PanelHead>
       <div className="flex flex-1 flex-col gap-3.5 p-4">
         <p className="app-meta lg:hidden">{ruleUsageLabel(usedBy)}</p>

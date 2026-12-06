@@ -7,7 +7,7 @@ import { SkeletonList } from "@/components/skeleton-list"
 import { Page as PageIcon, Plus } from "iconoir-react"
 import { useAgents } from "@/hooks/use-agents"
 import { ruleExcerpt, ruleUsageCounts } from "@/lib/agents/rule-text"
-import { RuleEditor, type RuleFile } from "./rule-editor"
+import { RULE_EDITOR_HEADING_ID, RuleEditor, type RuleFile, useConfirmRuleDelete } from "./rule-editor"
 import { AgentsPageHead } from "@/components/agents/agents-page-head"
 import { EmptyState } from "@/components/kit/empty-state"
 import { ListRow } from "@/components/kit/list-row"
@@ -32,6 +32,7 @@ export function RulesSection({ compact }: Props) {
   const [chosenId, setChosenId] = useState<string | null>(null)
   const { agents } = useAgents()
   const usage = useMemo(() => ruleUsageCounts(agents), [agents])
+  const confirmDelete = useConfirmRuleDelete()
   const [editing, setEditing] = useState(false)
   const [content, setContent] = useState("")
   const [newName, setNewName] = useState("")
@@ -108,7 +109,7 @@ export function RulesSection({ compact }: Props) {
             {files.map(f => (
               <div key={f.id} onClick={() => selectFile(f)} className={`flex items-center justify-between px-2 py-1 cursor-pointer hover:bg-secondary group ${selected?.id === f.id ? "bg-secondary text-foreground" : ""}`}>
                 <span className="text-[11px] truncate">{f.name}</span>
-                <button onClick={e => { e.stopPropagation(); deleteFile(f.id) }} className="text-[11px] text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100">Delete</button>
+                <button onClick={async e => { e.stopPropagation(); if (await confirmDelete(f, usage.get(f.id) ?? 0)) void deleteFile(f.id) }} className="text-[11px] text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100">Delete</button>
               </div>
             ))}
           </div>
@@ -147,6 +148,12 @@ export function RulesSection({ compact }: Props) {
   // opens on the first rule; a phone shows the list, then the editor alone.
   const chosen = files.find(f => f.id === chosenId)
   const shown = chosen ?? files[0]
+  // On a phone the list hides once a rule is chosen; take focus to the editor.
+  const choose = (id: string) => {
+    setChosenId(id)
+    if (!window.matchMedia("(width < 64rem)").matches) return
+    requestAnimationFrame(() => document.getElementById(RULE_EDITOR_HEADING_ID)?.focus())
+  }
   const backToList = () => {
     const id = chosenId
     setChosenId(null)
@@ -209,8 +216,8 @@ export function RulesSection({ compact }: Props) {
                     shown?.id === f.id && "lg:bg-[var(--wash)] lg:shadow-[inset_0_0_0_1px_var(--line)]",
                     chosen?.id === f.id && "bg-[var(--wash)] shadow-[inset_0_0_0_1px_var(--line)]"
                   )}
-                  onClick={() => setChosenId(f.id)}
-                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setChosenId(f.id) } }}
+                  onClick={() => choose(f.id)}
+                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(f.id) } }}
                   leading={<PageIcon aria-hidden="true" className="size-3.5 text-[var(--text-4)]" />}
                   title={f.name}
                   description={ruleExcerpt(f.content)}
