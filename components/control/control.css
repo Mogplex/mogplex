@@ -1427,15 +1427,25 @@
     flex: 1 1 0;
   }
 
-  /* New project adds the owner select and the name: they wrap under the
-     row, the name across it. */
+  /* New project adds the owner select and the name. Every control has a 40%
+     basis, so two fit a line: project and model keep the first line in
+     halves, and the owner and name (ordered after them) share the next. */
   .control-new-project:has([data-slot="select-trigger"]) {
     flex-wrap: wrap;
   }
 
+  .control-new-project:has([data-slot="select-trigger"])
+    > button:not([data-slot="select-trigger"]),
+  .control-new-project:has([data-slot="select-trigger"]) > .control-new-model {
+    flex: 1 1 40%;
+  }
+
+  .control-new-project > [data-slot="select-trigger"],
   .control-new-project:has([data-slot="select-trigger"]) > input {
+    order: 1;
     width: auto;
-    flex: 1 1 100%;
+    min-width: 0;
+    flex: 1 1 40%;
   }
 
   .control-new .control-composer-end > [data-slot="button"] {

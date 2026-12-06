@@ -70,16 +70,25 @@ test("new session: 28px project select with its helper, lanes under the options,
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);
 
-  // New project wraps the owner select and a full-width name under the row.
+  // New project: project and model keep the first line in halves; the owner
+  // and the name share the next line.
   await page.getByRole("combobox", { name: "Project", exact: true }).click();
   await page.getByRole("option", { name: "New project…" }).click();
   const name = page.getByLabel("New project name");
+  const owner = row.locator('[data-slot="select-trigger"]');
   await expect(name).toBeVisible();
-  expect((await name.boundingBox())!.width).toBeGreaterThan(300);
-  await expect(row.locator('[data-slot="select-trigger"]')).not.toHaveCSS(
-    "height",
-    "28px"
-  );
+  await expect(owner).not.toHaveCSS("height", "28px");
+  const [newProject, newModel, ownerBox, nameBox] = await Promise.all([
+    project.boundingBox(),
+    model.boundingBox(),
+    owner.boundingBox(),
+    name.boundingBox(),
+  ]);
+  for (const box of [newProject, newModel, ownerBox, nameBox])
+    expect(box!.width).toBeGreaterThan(150);
+  expect(Math.abs(newProject!.y - newModel!.y)).toBeLessThanOrEqual(1);
+  expect(ownerBox!.y).toBeGreaterThan(newModel!.y + newModel!.height);
+  expect(Math.abs(ownerBox!.y - nameBox!.y)).toBeLessThanOrEqual(1);
   expect(
     await page
       .locator(".control-new")
