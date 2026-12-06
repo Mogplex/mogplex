@@ -31,15 +31,3 @@ describe("scopeInitial", () => {
     expect(scopeInitial("   ")).toBe("?");
   });
 });
-
-describe("scopeInitial", () => {
-  it("should return the first letter, uppercased", () => {
-    expect(scopeInitial("acme")).toBe("A");
-    expect(scopeInitial("  dokafor")).toBe("D");
-  });
-
-  it("should keep an emoji whole and fall back for a blank name", () => {
-    expect(scopeInitial("🚀 Launch")).toBe("🚀");
-    expect(scopeInitial("   ")).toBe("?");
-  });
-});
