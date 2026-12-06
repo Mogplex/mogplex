@@ -1254,7 +1254,6 @@
 
     .control-new .control-composer-opts > .control-composer-end > [data-slot="button"] {
       flex: 1;
-      height: var(--btn-md);
     }
 
     .control-tool-tab {
@@ -1413,8 +1412,6 @@
   flex: 0 1 auto;
 }
 
-/* Phones: project and model share the row in halves; Start is a 44px pill
-   across the composer. */
 /* New project's owner select matches the 28px project select on desktop. */
 @media (width >= 1024px) {
   .control-new-project > [data-slot="select-trigger"] {
@@ -1422,6 +1419,8 @@
   }
 }
 
+/* Phones: project and model share the row in halves; Start is a 44px pill
+   across the composer. */
 @media (width <= 1023px) {
   .control-new-project > button:not([data-slot="select-trigger"]) {
     max-width: none;

@@ -51,6 +51,11 @@ test("new session: 28px project select with its helper, lanes under the options,
     model.boundingBox(),
   ]);
   expect(Math.abs(projectBox!.y - modelBox!.y)).toBeLessThanOrEqual(1);
+  // The chip takes its half of the row; the name ellipsizes inside it.
+  expect(modelBox!.width).toBeGreaterThan(150);
+  expect(
+    await row.evaluate((node) => node.scrollWidth <= node.clientWidth)
+  ).toBe(true);
   await expect(opts.locator(".control-opts-model")).toBeHidden();
   const start = composer.getByRole("button", { name: "Start 2 sessions" });
   await px(start, "height", 44);
@@ -75,6 +80,11 @@ test("new session: 28px project select with its helper, lanes under the options,
     "height",
     "28px"
   );
+  expect(
+    await page
+      .locator(".control-new")
+      .evaluate((node) => node.scrollWidth <= node.clientWidth)
+  ).toBe(true);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);

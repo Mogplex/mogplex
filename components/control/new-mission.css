@@ -150,16 +150,36 @@
       flex: 1 1 0;
     }
 
-    .control-new-model > .control-chip {
+    /* ModelChip wraps its button in a div: both stretch to the half, and a
+       long model name ellipsizes instead of overflowing the row. */
+    .control-new-model > div {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .control-new-model .control-chip {
       min-width: 0;
       flex: 1;
       justify-content: space-between;
+    }
+
+    .control-new-model .control-chip-text {
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .control-opts-model {
       display: none;
     }
 
+    /* The board puts the lanes above the options on a phone. Visual order
+       only: Tab still reaches them after Start, which is acceptable for an
+       optional stepper. */
     .control-new .control-composer-lanes {
       order: 1;
       padding-top: 0;

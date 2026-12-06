@@ -79,7 +79,9 @@ export function ModelChip({
             className="size-3.5 border-0"
           />
         ) : null}
-        {loading ? "Loading models…" : modelId ? shortModelName(modelId) : "Model"}
+        <span className="control-chip-text">
+          {loading ? "Loading models…" : modelId ? shortModelName(modelId) : "Model"}
+        </span>
         <NavArrowDown strokeWidth={2} aria-hidden="true" />
       </button>
       {open && !loading &&
