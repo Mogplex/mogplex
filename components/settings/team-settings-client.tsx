@@ -13,6 +13,7 @@ import { StatusDot } from "@/components/kit/status-dot";
 import { DecisionChecksSection } from "@/components/settings/decision-checks-section";
 import { TeamApiKeyAccessSection } from "@/components/settings/team-api-key-access-section";
 import { Button } from "@/components/ui/button";
+import { scopeInitial } from "@/lib/scope-initials";
 import { useTeamSettingsActions } from "./use-team-settings-actions";
 import { MembersTabContent } from "./members-tab-content";
 import { TeamJoinSettings } from "./team-join-settings";
@@ -122,7 +123,7 @@ export function TeamSettingsClient({
                 <SettingsAvatar
                   name={teamName}
                   src={membersData?.team.iconUrl}
-                  icon={teamName.charAt(0).toUpperCase()}
+                  icon={scopeInitial(teamName)}
                   size="lg"
                 />
               }

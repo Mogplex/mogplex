@@ -10,3 +10,9 @@ export function scopeInitials(label: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).join("").toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+
+/** One initial for a team or account tile, as settings rows draw them. */
+export function scopeInitial(label: string): string {
+  const [first] = [...label.trim()];
+  return first ? first.toUpperCase() : "?";
+}

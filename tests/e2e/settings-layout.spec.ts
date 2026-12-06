@@ -521,11 +521,23 @@ test.describe("team Settings on the kit", () => {
     await within(role, blake);
     await within(more, blake);
     await expect(blake.getByRole("button", { name: "Remove" })).toBeHidden();
+    // The menu item is the phone's only remove path: it asks, then sends
+    // the DELETE for this member.
+    let removed = "";
+    await page.route(`**/api/teams/${TEAM.id}/members/*`, (route) => {
+      if (route.request().method() !== "DELETE") return route.fallback();
+      removed = new URL(route.request().url()).pathname;
+      return fulfillJson(route, { ok: true });
+    });
     await more.click();
-    await expect(
-      page.getByRole("menuitem", { name: "Remove from team" })
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
+    await page.getByRole("menuitem", { name: "Remove from team" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Remove member" })
+      .click();
+    await expect
+      .poll(() => removed)
+      .toBe(`/api/teams/${TEAM.id}/members/user-2`);
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 });
