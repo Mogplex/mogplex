@@ -44,7 +44,8 @@ export function PhoneEditorHeader({ headerRef, ...props }: EditorHeaderProps) {
     ),
     [disabled, label],
   )
-  useShellChromeOverride(selectedFlow.name, publish)
+  // The live draft name, as the desktop breadcrumb shows it.
+  useShellChromeOverride(props.draftName || selectedFlow.name, publish)
   usePhoneStatusBarOptOut()
 
   return (

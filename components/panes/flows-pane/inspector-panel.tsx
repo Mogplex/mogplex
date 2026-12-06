@@ -190,7 +190,8 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
           </div>
         ) : props.sheet ? (
           // The automation sheet (opened by the Assistant or ⌘I) closes
-          // like a node's; only the docked inspector minimizes.
+          // like a node's. On a phone onCollapse only closes the sheet and
+          // leaves the docked inspector's saved preference alone.
           <button
             type="button"
             data-testid="flows-inspector-close"

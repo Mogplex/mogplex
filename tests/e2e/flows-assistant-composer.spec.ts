@@ -355,28 +355,41 @@ test.describe("Automation assistant composer", () => {
 
     const sheet = page.getByTestId("flows-right-sheet");
     const input = page.getByTestId("flow-assistant-input");
-    await page.keyboard.press("ControlOrMeta+i");
-    await expect(input).toBeFocused();
-    await input.fill("Post to #ops when the review fails.");
-    await input.press("Enter");
-    await expect(input).toBeDisabled();
-    await sheet.getByRole("button", { name: "Close inspector" }).click();
-    await expect(sheet).toHaveAttribute("data-state", "closed");
+    try {
+      await page.keyboard.press("ControlOrMeta+i");
+      await expect(input).toBeFocused();
+      await input.fill("Post to #ops when the review fails.");
+      await input.press("Enter");
+      await expect(input).toBeDisabled();
+      await sheet.getByRole("button", { name: "Close inspector" }).click();
+      await expect(sheet).toHaveAttribute("data-state", "closed");
 
-    // The shortcut opens the sheet, but there is nothing to focus yet.
-    await page.keyboard.press("ControlOrMeta+i");
-    await expect(sheet).toHaveAttribute("data-state", "open");
-    await expect(input).not.toBeFocused();
-    await sheet.getByRole("button", { name: "Close inspector" }).click();
-    await expect(sheet).toHaveAttribute("data-state", "closed");
-    release();
-    await expect(input).toBeEnabled();
+      // The shortcut opens the sheet, but there is nothing to focus yet.
+      await page.keyboard.press("ControlOrMeta+i");
+      await expect(sheet).toHaveAttribute("data-state", "open");
+      await expect(input).not.toBeFocused();
+      await sheet.getByRole("button", { name: "Close inspector" }).click();
+      await expect(sheet).toHaveAttribute("data-state", "closed");
+      release();
+      await expect(input).toBeEnabled();
 
-    // Opening the sheet from a node later leaves focus alone.
-    await page.locator(".react-flow__node").first().click();
-    await expect(sheet).toHaveAttribute("data-state", "open");
-    await expect(page.getByTestId("flows-inspector-title")).toBeVisible();
-    await expect(input).not.toBeFocused();
+      // Opening the sheet from a node later leaves focus alone.
+      await page.locator(".react-flow__node").first().click();
+      await expect(sheet).toHaveAttribute("data-state", "open");
+      await expect(page.getByTestId("flows-inspector-title")).toBeVisible();
+      await expect(input).not.toBeFocused();
+      // Closing the phone sheet leaves the docked inspector's saved
+      // preference alone.
+      expect
+        .soft(
+          await page.evaluate(() =>
+            window.localStorage.getItem("mplex.flows.inspectorCollapsed")
+          )
+        )
+        .not.toBe("true");
+    } finally {
+      release();
+    }
   });
 
   test("should clear pending files with Escape before leaving the pinned chat", async ({

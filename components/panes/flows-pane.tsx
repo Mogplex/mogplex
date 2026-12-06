@@ -464,7 +464,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
         {rightSheetOpen && !phone && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { clearCanvasSelection(); setAutomationSheetOpen(false) }} />}
         <FlowInspectorPanel panelWidth={panelWidth} onPanelWidthChange={setPanelWidth} gridRef={paneGridRef} open={rightSheetOpen} animateOpen={rightSheetAnimateOpen}
           assistant={reviewPanel} selectedNodeProposed={overlayModel.selectedNodeProposed} onRemoveProposedNode={overlayActions.removeProposedNode}
-          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} scrollRef={inspectorScrollRef} onCollapse={() => { setAutomationSheetOpen(false); inspectorReveal.setCollapsed(true) }} onClearSelection={() => { clearCanvasSelection(); if (!phone) setAutomationSheetOpen(true) }} sheet={phone} footer={composer}
+          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} scrollRef={inspectorScrollRef} onCollapse={() => { setAutomationSheetOpen(false); if (!phone) inspectorReveal.setCollapsed(true) }} onClearSelection={() => { clearCanvasSelection(); if (!phone) setAutomationSheetOpen(true) }} sheet={phone} footer={composer}
           onDuplicateNode={duplicateContextMenuNode} onDeleteNode={deleteContextMenuNode} updateDraft={updateDraft} onFlowNameChange={handleFlowNameChange}
           readOnly={editsLocked} readOnlyNote={draftReadOnly ? undefined : "Read-only while a version is compared."} replayTabs={replayInspectorTabs(replay, { scope, selectedNodeId: selectedNode?.id ?? null, ...replayRetry })}
           triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={configureTrigger}

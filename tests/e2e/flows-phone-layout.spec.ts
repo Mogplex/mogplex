@@ -92,8 +92,22 @@ for (const width of COMPACT_WIDTHS) {
       page,
     }) => {
       await openOnPhone(page, "/alex/automations/flow-1", width);
-      await expect(page.locator(".app-chrome-title")).toHaveText("Review Flow");
-      await page.goto("/alex/automations");
+      const title = page.locator(".app-chrome-title");
+      await expect(title).toHaveText("Review Flow");
+      // The title follows the draft name as it is typed.
+      await page.keyboard.press("ControlOrMeta+i");
+      const sheet = page.getByTestId("flows-right-sheet");
+      await expect(sheet).toHaveAttribute("data-state", "open");
+      await sheet.getByRole("textbox", { name: "Name" }).fill("Review Flow v2");
+      await expect.soft(title).toHaveText("Review Flow v2");
+      await page.keyboard.press("Escape");
+
+      // In-app navigation, so the editor unmounts and its chrome cleans up.
+      await page.getByRole("button", { name: "Open navigation" }).click();
+      await page
+        .locator(".app-nav-sheet")
+        .getByRole("link", { name: "Automations", exact: true })
+        .click();
       await expect(page.getByTestId("automations-list")).toBeVisible();
       await expect
         .soft(page.locator(".app-chrome-title"))
