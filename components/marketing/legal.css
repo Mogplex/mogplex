@@ -1,0 +1,98 @@
+/* Legal documents on the marketing system: the board's docs prose column
+   (624px), Inter 15/24 body in text-2, 32/500 title, 17/500 headings,
+   links in text-1 over a hairline underline. */
+
+.mpx-legal .legal-prose {
+  width: min(624px, 100% - 48px);
+  padding: 120px 0 128px;
+  margin: 0 auto;
+  color: var(--text-2);
+  font-size: 15px;
+  letter-spacing: -0.011em;
+  line-height: 1.6;
+}
+
+.mpx-legal .legal-prose h1 {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  line-height: 1.125;
+}
+
+.mpx-legal .legal-updated {
+  margin: 12px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.mpx-legal .legal-prose section {
+  margin-top: 48px;
+}
+
+.mpx-legal .legal-prose h2 {
+  margin: 40px 0 0;
+  color: var(--text-1);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+.mpx-legal .legal-prose section > :first-child {
+  margin-top: 0;
+}
+
+.mpx-legal .legal-prose p,
+.mpx-legal .legal-prose ul,
+.mpx-legal .legal-prose ol {
+  margin: 12px 0 0;
+}
+
+.mpx-legal .legal-prose ul,
+.mpx-legal .legal-prose ol {
+  padding-left: 20px;
+}
+
+.mpx-legal .legal-prose ul {
+  list-style: disc;
+}
+
+.mpx-legal .legal-prose ol {
+  list-style: decimal;
+}
+
+.mpx-legal .legal-prose li + li {
+  margin-top: 6px;
+}
+
+.mpx-legal .legal-prose li::marker {
+  color: var(--text-4);
+}
+
+.mpx-legal .legal-prose strong {
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.mpx-legal .legal-prose a {
+  color: var(--text-1);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.mpx-legal .legal-prose a:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (width <= 640px) {
+  .mpx-legal .legal-prose {
+    padding: 64px 0 80px;
+  }
+
+  .mpx-legal .legal-prose h1 {
+    font-size: 28px;
+  }
+}

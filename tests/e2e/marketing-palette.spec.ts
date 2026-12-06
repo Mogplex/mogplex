@@ -7,7 +7,14 @@ import { MARKETING_ROUTE_PATHS } from "../../lib/marketing-routes";
    scanned element by element, so a stray accent colour on any text, fill,
    border, outline, shadow, gradient, underline or SVG stroke turns this red. */
 
-const PATHS = ["/", ...MARKETING_ROUTE_PATHS, "/pricing/does-not-exist"];
+const PATHS = [
+  "/",
+  ...MARKETING_ROUTE_PATHS,
+  "/terms",
+  "/privacy",
+  "/conduct",
+  "/pricing/does-not-exist",
+];
 
 for (const theme of ["light", "dark"] as const) {
   for (const width of [1440, 390]) {
