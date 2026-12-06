@@ -255,6 +255,12 @@ test("preview: Desktop / Tablet / Phone toggle, address row, stage and footer at
   await expect(devices.getByRole("button", { name: "Phone" })).toBeInViewport({
     ratio: 1,
   });
+  // A narrow pane puts the device toggle on its own row under the tabs.
+  const [tabsBox, devicesBox] = await Promise.all([
+    panel.locator(".preview-tabs").boundingBox(),
+    devices.boundingBox(),
+  ]);
+  expect(devicesBox!.y).toBeGreaterThanOrEqual(tabsBox!.y + tabsBox!.height);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);
