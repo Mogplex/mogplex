@@ -1,13 +1,41 @@
+import { DataTable } from "@/components/kit/data-table";
+import { Page } from "@/components/kit/page-head";
+import { SkeletonTableRow } from "@/components/kit/skeleton-row";
+import { StatTiles } from "@/components/kit/stat-tiles";
 import { Skeleton } from "@/components/ui/skeleton";
 
+function TileSkeleton({ label, className }: { label: string; className?: string }) {
+  return (
+    <span className={`app-stat-tile ${className ?? ""}`}>
+      <Skeleton style={{ width: label }} />
+      <Skeleton className="app-skel-value" />
+    </span>
+  );
+}
+
+/**
+ * Board loading state: a 160x15 title bar and a 256px line, three stat tiles
+ * (two on a phone), then table rows (three on desktop, two cards on a phone).
+ */
 export default function Loading() {
   return (
-    <div role="status" aria-label="Please wait" className="min-h-full space-y-6 p-6">
-      <div aria-hidden="true" className="space-y-3 motion-reduce:[&_*]:animate-none">
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-4 w-64 max-w-full" />
-        <Skeleton className="mt-6 h-32 w-full" />
+    <Page role="status" aria-label="Please wait">
+      <div className="app-page-head app-page-head--plain">
+        <div className="app-skel-head">
+          <Skeleton className="app-skel-title" />
+          <Skeleton className="app-skel-sub" />
+        </div>
       </div>
-    </div>
+      <StatTiles className="app-skel-tiles">
+        <TileSkeleton label="56%" />
+        <TileSkeleton label="40%" />
+        <TileSkeleton label="64%" className="max-lg:hidden" />
+      </StatTiles>
+      <DataTable columns="14px minmax(0, 1fr) 96px 64px" className="mt-1.5">
+        <SkeletonTableRow />
+        <SkeletonTableRow main="48%" meta="96px" end="44px" />
+        <SkeletonTableRow main="70%" end="52px" className="max-lg:hidden" />
+      </DataTable>
+    </Page>
   );
 }

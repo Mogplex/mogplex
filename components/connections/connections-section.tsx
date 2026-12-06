@@ -11,7 +11,9 @@ import {
   getConnectionAuthorizationPath,
 } from "@/lib/connections/presets"
 import { getPresetConnectionState } from "@/lib/connections/presentation"
+import { Banner } from "@/components/kit/banner"
 import { SectionLabel } from "@/components/kit/controls"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { PresetGrid } from "./preset-grid"
 import { ConnectionsTable } from "./connections-table"
@@ -119,10 +121,11 @@ export function ConnectionsSection() {
           <p className={cn("app-meta mb-2", oauthNotice.tone)}>{oauthNotice.message}</p>
         )}
         {connError && (
-          <p role="alert" className="app-meta mb-2 text-[var(--bad)]">
-            {connError}{" "}
-            <button type="button" onClick={() => void mutateConnections()} className="underline underline-offset-4">Retry</button>
-          </p>
+          <Banner
+            className="mb-2"
+            lead={`${connError}.`}
+            action={<Button type="button" variant="secondary" size="sm" onClick={() => void mutateConnections()}>Retry</Button>}
+          />
         )}
         <PresetGrid
           presetStates={presetStates}
