@@ -330,10 +330,11 @@
   height: 24px;
 }
 
-/* Compact mark swaps in for the wordmark on tablet and below. */
+/* Compact mark swaps in for the wordmark on tablet and below: the cat on its
+   tight box at three pixels per cell (33 x 30), level with the 44px controls. */
 .mpx-brand-mark {
   display: none;
-  height: 26px;
+  height: 30px;
   width: auto;
 }
 

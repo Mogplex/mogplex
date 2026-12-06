@@ -264,7 +264,7 @@ export function MpxHeader() {
       <nav className="mpx-nav" aria-label="Primary navigation">
         <Link href="/" className="mpx-brand" aria-label="Mogplex home">
           <MogplexWordmark className="mpx-brand-wordmark" />
-          <MogplexMark className="mpx-brand-mark" />
+          <MogplexMark tight className="mpx-brand-mark" />
         </Link>
 
         <div className="mpx-nav-links">

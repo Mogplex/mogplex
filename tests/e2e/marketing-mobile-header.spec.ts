@@ -57,6 +57,19 @@ test.describe("marketing header on mobile", () => {
     expect(toggleToEdge).toBeLessThan(NAV_GAP_PX * 2);
   });
 
+  test("draws the brand mark at three pixels per cell", async ({ page }) => {
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Primary navigation" });
+    const mark = nav
+      .getByRole("link", { name: "Mogplex home" })
+      .locator("svg:visible");
+
+    await expect(mark).toHaveAttribute("viewBox", "0 0 11 10");
+    const box = await boxOf(mark);
+    expect(box.height).toBeCloseTo(30, 0);
+    expect(box.width).toBeCloseTo(33, 0);
+  });
+
   test("keeps Sign in inside the mobile menu", async ({ page }) => {
     await page.goto("/");
     const mobileNav = page.getByRole("navigation", {
