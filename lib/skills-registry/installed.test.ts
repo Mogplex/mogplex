@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { installedSkillNames, isRegistrySkillInstalled } from "./installed";
+import {
+  installedSkillNames,
+  isRegistrySkillInstalled,
+  registrySkillTag,
+} from "./installed";
 
 describe("isRegistrySkillInstalled", () => {
   const installed = installedSkillNames([
@@ -22,6 +26,34 @@ describe("isRegistrySkillInstalled", () => {
         skillId: "review-bot",
       })
     ).toBe(true);
+  });
+
+  it("should match on the registry tag when the saved name differs from the listing", () => {
+    const tagged = installedSkillNames([
+      {
+        name: "Review Bot",
+        tags: [
+          registrySkillTag({
+            source: "acme/toolbox",
+            skillId: "review-bot-pro",
+          }),
+        ],
+      },
+    ]);
+    expect(
+      isRegistrySkillInstalled(tagged, {
+        name: "Review Bot - Pro",
+        skillId: "review-bot-pro",
+        source: "acme/toolbox",
+      })
+    ).toBe(true);
+    expect(
+      isRegistrySkillInstalled(tagged, {
+        name: "Review Bot - Pro",
+        skillId: "review-bot-pro",
+        source: "other/repo",
+      })
+    ).toBe(false);
   });
 
   it("should leave other entries installable", () => {

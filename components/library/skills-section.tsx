@@ -4,7 +4,7 @@ import useSWR, { mutate as mutateCache } from "swr";
 import { OpenNewWindow, Plus } from "iconoir-react";
 import { toast } from "@/hooks/use-toast";
 import { skillCatalogKey } from "@/hooks/use-skill-catalog";
-import { installedSkillNames } from "@/lib/skills-registry/installed";
+import { installedSkillNames, registrySkillTag } from "@/lib/skills-registry/installed";
 import { AgentsPageHead } from "@/components/agents/agents-page-head";
 import { SearchField, Toolbar } from "@/components/kit/controls";
 import { Page } from "@/components/kit/page-head";
@@ -54,7 +54,8 @@ export function SkillsSection({ compact }: Props) {
   const { data: skills = [], mutate: mutateSkills, isLoading: skillsLoading } = useSWR<Skill[]>(skillsKey, skillsFetcher);
   const { data: allSkills = [], mutate: mutateAllSkills, isLoading: allSkillsLoading } = useSWR<Skill[]>("/api/skills", skillsFetcher);
   // Best effort: built from the same /api/skills list as the Installed tab, so
-  // it is empty until that loads and sees only the newest 200 skills.
+  // it is empty until that loads and sees only the newest 200 skills. Names
+  // and registry tags both count (lib/skills-registry/installed.ts).
   const installedNames = useMemo(() => installedSkillNames(allSkills), [allSkills]);
   const installedLabel = allSkillsLoading ? "Installed" : `Installed (${allSkills.length})`;
 
@@ -179,6 +180,8 @@ export function SkillsSection({ compact }: Props) {
         content,
         is_public: false,
         description: detailData?.description || rs.description || null,
+        // The registry identity, so the row reads Installed whatever SKILL.md names it.
+        tags: [registrySkillTag(rs)],
       });
       showInstalledSkills();
       toast({ variant: "success", title: "Skill installed", description: detailData?.name || rs.name });
