@@ -388,8 +388,11 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   // On a phone the sheet opens first and stays inert until it has animated
   // in, so the focus waits for it.
   const assistantFocusPending = useRef(false)
+  // True once there is nothing left to wait for: the input took focus, or
+  // it is busy with a turn, in which case a later sheet must not steal focus.
   const focusAssistantInput = () => {
     const input = document.querySelector<HTMLTextAreaElement>('[data-testid="flow-assistant-input"], [data-testid="flow-assistant-refine"]')
+    if (input?.disabled) return true
     input?.focus()
     return input !== null && document.activeElement === input
   }
@@ -400,7 +403,9 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     requestAnimationFrame(() => { if (focusAssistantInput()) assistantFocusPending.current = false })
   }
   useEffect(() => {
-    if (rightSheetAnimateOpen && assistantFocusPending.current && focusAssistantInput()) assistantFocusPending.current = false
+    // A sheet closed before it finished opening drops the pending focus.
+    if (!rightSheetAnimateOpen) assistantFocusPending.current = false
+    else if (assistantFocusPending.current && focusAssistantInput()) assistantFocusPending.current = false
   }, [rightSheetAnimateOpen])
   useAssistantShortcut(focusAssistant, Boolean(selectedFlow && draft) && !editsLocked)
 
@@ -459,7 +464,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
         {rightSheetOpen && !phone && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { clearCanvasSelection(); setAutomationSheetOpen(false) }} />}
         <FlowInspectorPanel panelWidth={panelWidth} onPanelWidthChange={setPanelWidth} gridRef={paneGridRef} open={rightSheetOpen} animateOpen={rightSheetAnimateOpen}
           assistant={reviewPanel} selectedNodeProposed={overlayModel.selectedNodeProposed} onRemoveProposedNode={overlayActions.removeProposedNode}
-          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} scrollRef={inspectorScrollRef} onCollapse={() => { setAutomationSheetOpen(false); inspectorReveal.setCollapsed(true) }} onClearSelection={() => { clearCanvasSelection(); if (!phone) setAutomationSheetOpen(true) }} sheet={phone} footer={composer}
+          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} scrollRef={inspectorScrollRef} onCollapse={() => { setAutomationSheetOpen(false); if (!phone) inspectorReveal.setCollapsed(true) }} onClearSelection={() => { clearCanvasSelection(); if (!phone) setAutomationSheetOpen(true) }} sheet={phone} footer={composer}
           onDuplicateNode={duplicateContextMenuNode} onDeleteNode={deleteContextMenuNode} updateDraft={updateDraft} onFlowNameChange={handleFlowNameChange}
           readOnly={editsLocked} readOnlyNote={draftReadOnly ? undefined : "Read-only while a version is compared."} replayTabs={replayInspectorTabs(replay, { scope, selectedNodeId: selectedNode?.id ?? null, ...replayRetry })}
           triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={configureTrigger}

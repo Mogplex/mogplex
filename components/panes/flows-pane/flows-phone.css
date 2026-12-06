@@ -75,31 +75,6 @@
   color: var(--text-4);
 }
 
-/* Publish rides in the phone chrome, at the right edge of the top bar. */
-.flows-chrome-publish {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  height: var(--control-h);
-  padding: 0 12px;
-  border-radius: 9999px;
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-fg);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.flows-chrome-publish:disabled {
-  opacity: 0.4;
-}
-
-@media (min-width: 1024px) {
-  .flows-chrome-publish {
-    display: none;
-  }
-}
-
 /* ───────────── canvas: read-only chip, zoom control ───────────── */
 .flows-pane-phone .react-flow__panel.flows-phone-panel {
   margin: 12px;

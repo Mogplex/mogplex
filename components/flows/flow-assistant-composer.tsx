@@ -297,15 +297,20 @@ function typingOutsideComposer(target: EventTarget | null) {
  * into view and focuses it. It never closes anything.
  */
 export function useAssistantShortcut(focus: () => void, enabled: boolean) {
+  // The latest callback, so a new closure each render does not re-add the listener.
+  const focusRef = useRef(focus)
+  useEffect(() => {
+    focusRef.current = focus
+  })
   useEffect(() => {
     if (!enabled) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "i" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return
       if (event.repeat || typingOutsideComposer(event.target)) return
       event.preventDefault()
-      focus()
+      focusRef.current()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [enabled, focus])
+  }, [enabled])
 }
