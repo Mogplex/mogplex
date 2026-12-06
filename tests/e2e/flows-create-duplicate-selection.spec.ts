@@ -90,7 +90,7 @@ async function stubFlowsSurface(
     if (route.request().method() === "POST") {
       const created = buildFlow({
         id: "flow-3",
-        name: "Blank workflow",
+        name: "Blank canvas",
         status: "inactive",
       });
       flows = [...flows, created];
@@ -188,7 +188,7 @@ test("creating an automation opens it even when the list revalidation returns st
   await page.getByTestId("automations-new").click();
   await page
     .getByTestId("flow-template-picker")
-    .getByRole("button", { name: "Blank workflow" })
+    .getByRole("button", { name: "Blank canvas" })
     .click();
 
   await expect(
@@ -196,7 +196,5 @@ test("creating an automation opens it even when the list revalidation returns st
   ).toBeVisible();
 
   await expect(page).toHaveURL(/\/automations\/flow-3$/);
-  await expect(page.getByTestId("flow-name-input")).toHaveValue(
-    "Blank workflow"
-  );
+  await expect(page.getByTestId("flow-name-input")).toHaveValue("Blank canvas");
 });

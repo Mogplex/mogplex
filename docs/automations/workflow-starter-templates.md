@@ -11,9 +11,9 @@ User-saved graphs use the separate
 
 ## Shipped Starters
 
-- **Blank workflow**: `@mogplex` mention → agent → done.
-- **Pull request review**: pull request opened → review agent → done.
-- **Dependabot autopilot**: Dependabot pull request opened → review agent with
+- **Blank canvas**: `@mogplex` mention → agent → done.
+- **PR review**: pull request opened → review agent → done.
+- **Dependabot triage**: Dependabot pull request opened → review agent with
   sandbox autofix and safe auto-merge enabled → done.
 - **Issue triage**: issue opened → triage agent → done.
 

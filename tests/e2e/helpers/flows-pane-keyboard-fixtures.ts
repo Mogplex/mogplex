@@ -305,7 +305,7 @@ export async function stubFlowsPage(
       ...currentFlow,
       name:
         payload.template_id === "dependabot-autopilot"
-          ? "Dependabot autopilot"
+          ? "Dependabot triage"
           : currentFlow.name,
     };
     await fulfillJson(route, currentFlow, 201);

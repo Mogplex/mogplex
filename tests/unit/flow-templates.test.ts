@@ -36,7 +36,7 @@ test("every workflow starter template builds a valid bound graph", () => {
   }
 });
 
-test("Dependabot autopilot is scoped and defaults to created-alert remediation", () => {
+test("Dependabot triage is scoped and defaults to created-alert remediation", () => {
   const graph = bindFlowGraphToInstallation(
     buildFlowStarterTemplateGraph({
       templateId: "dependabot-autopilot",
@@ -60,7 +60,7 @@ test("workflow starter template ids are validated at the API boundary", () => {
   assert.equal(isFlowStarterTemplateId("unknown-template"), false);
   assert.equal(
     getFlowStarterTemplate("issue-triage").description,
-    "Analyze each new issue and recommend next steps."
+    "Read each new issue and recommend the next step."
   );
 });
 

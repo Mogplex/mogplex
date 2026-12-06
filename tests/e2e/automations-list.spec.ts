@@ -195,7 +195,7 @@ test.describe("Automations list", () => {
   }) => {
     await setupWorkflowsPage(page, "dark", { flows: automationsListFixture() });
     const created = listFlow("flow-new", {
-      name: "Pull request review",
+      name: "PR review",
       status: "inactive",
     });
     let createBody: Record<string, unknown> | null = null;
@@ -215,9 +215,7 @@ test.describe("Automations list", () => {
     await page.getByTestId("automations-template-pr-review").click();
 
     await expect(page).toHaveURL(/\/alex\/automations\/flow-new$/);
-    await expect(page.getByTestId("flow-name-input")).toHaveValue(
-      "Pull request review"
-    );
+    await expect(page.getByTestId("flow-name-input")).toHaveValue("PR review");
     expect(createBody).toMatchObject({
       installation_id: 101,
       template_id: "pr-review",

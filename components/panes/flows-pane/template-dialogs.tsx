@@ -1,6 +1,5 @@
 "use client"
 
-import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -48,10 +47,7 @@ export function SaveTemplateDialog({
         className="overflow-hidden border-border bg-popover p-0 shadow-2xl sm:max-w-md"
       >
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
-          <div className={cn(
-            "mb-1 text-[9px] font-semibold tracking-[0.2em] uppercase",
-            saveTemplateScope === "team" ? "text-sky-700 dark:text-sky-300/75" : "text-orange-700 dark:text-orange-300/70",
-          )}>
+          <div className="mb-1 text-xs text-[var(--text-3)]">
             {saveTemplateScope === "team" ? "Team template" : "Personal template"}
           </div>
           <DialogTitle className="text-base text-foreground">
@@ -66,7 +62,7 @@ export function SaveTemplateDialog({
         <div className="space-y-4 px-5 py-4">
           {activeTeamId && teamTemplatesCanWrite ? (
             <fieldset>
-              <legend className="mb-2 block text-[9px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+              <legend className="mb-1.5 block text-xs text-[var(--text-3)]">
                 Available to
               </legend>
               <div className="grid grid-cols-2 gap-2">
@@ -80,9 +76,9 @@ export function SaveTemplateDialog({
                     className="peer sr-only"
                     data-testid="flow-template-scope-personal"
                   />
-                  <span className="flex min-h-20 flex-col rounded-lg border border-border bg-foreground/[0.02] px-3 py-2.5 transition-colors peer-checked:border-orange-400/45 peer-checked:bg-orange-400/[0.07]">
+                  <span className="flex min-h-20 flex-col rounded-lg border border-border bg-foreground/[0.02] px-3 py-2.5 transition-colors peer-checked:border-[var(--text-3)] peer-checked:bg-[var(--wash)] peer-focus-visible:outline-2 peer-focus-visible:outline-ring">
                     <span className="text-xs font-semibold text-foreground">Only you</span>
-                    <span className="mt-1 text-[10px] leading-4 text-muted-foreground">
+                    <span className="mt-0.5 text-xs text-[var(--text-3)]">
                       Keep agent assignments private
                     </span>
                   </span>
@@ -97,9 +93,9 @@ export function SaveTemplateDialog({
                     className="peer sr-only"
                     data-testid="flow-template-scope-team"
                   />
-                  <span className="flex min-h-20 flex-col rounded-lg border border-border bg-foreground/[0.02] px-3 py-2.5 transition-colors peer-checked:border-sky-400/45 peer-checked:bg-sky-400/[0.07]">
+                  <span className="flex min-h-20 flex-col rounded-lg border border-border bg-foreground/[0.02] px-3 py-2.5 transition-colors peer-checked:border-[var(--text-3)] peer-checked:bg-[var(--wash)] peer-focus-visible:outline-2 peer-focus-visible:outline-ring">
                     <span className="text-xs font-semibold text-foreground">Active team</span>
-                    <span className="mt-1 text-[10px] leading-4 text-muted-foreground">
+                    <span className="mt-0.5 text-xs text-[var(--text-3)]">
                       Share the graph, reconnect agents
                     </span>
                   </span>
@@ -108,7 +104,7 @@ export function SaveTemplateDialog({
             </fieldset>
           ) : null}
           <label htmlFor="flow-template-name">
-            <span className="mb-2 block text-[9px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+            <span className="mb-1.5 block text-xs text-[var(--text-3)]">
               Template name
             </span>
             <Input
@@ -176,7 +172,7 @@ export function DeleteTemplateDialog({
       <DialogContent
         layout="custom" className="overflow-hidden border-border bg-popover p-0 shadow-2xl sm:max-w-sm">
         <DialogHeader className="border-b border-border px-5 py-4 text-left">
-          <div className="mb-1 text-[9px] font-semibold tracking-[0.2em] text-red-700 dark:text-red-300/70 uppercase">
+          <div className="mb-1 text-xs text-[var(--bad)]">
             Delete template
           </div>
           <DialogTitle className="text-base text-foreground">
@@ -184,7 +180,7 @@ export function DeleteTemplateDialog({
           </DialogTitle>
           <DialogDescription className="text-[11px] leading-5 text-muted-foreground">
             Existing workflows are unchanged. The template will no longer be
-            available from Quick start.
+            available from New automation.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="border-t border-border px-5 py-3">
