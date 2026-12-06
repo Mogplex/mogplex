@@ -115,11 +115,26 @@ test("an old page keeps its API release and unsaved form after schema drift", as
   await expect(page.getByRole("dialog")).not.toBeVisible();
   expect(writes).toHaveLength(2);
   expect(writes[1]).toEqual(writes[0]);
+  // On a phone the notice sits below the 56px chrome, so the menu (and the
+  // page action beside it) stays usable while the notice shows.
+  const shown = page
+    .locator('[role="alert"]')
+    .filter({ hasText: "Keep this tab open" });
+  const chrome = await page.locator(".app-chrome").boundingBox();
+  const shownBox = await shown.boundingBox();
+  expect(shownBox!.y).toBeGreaterThanOrEqual(chrome!.y + chrome!.height);
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await expect(page.locator(".app-nav-sheet")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".app-nav-sheet")).toBeHidden();
+  await expect(shown).toBeVisible();
+
   // A modal opened while the notice is showing must not aria-hide it. On a
-  // phone "Add server" is the chrome action, which the notice covers, so
-  // open the dialog from the desktop page head.
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.getByRole("button", { name: "Add server" }).click();
+  // phone "Add server" is the chrome action, clickable beside the notice.
+  await page
+    .locator(".app-chrome")
+    .getByRole("button", { name: "Add server" })
+    .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(
     page.locator('[role="alert"]').filter({ hasText: "Keep this tab open" })
