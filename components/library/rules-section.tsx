@@ -103,7 +103,12 @@ export function RulesSection({ compact }: Props) {
       setNewName("")
       setShowNew(false)
       await mutate()
-      if (created && typeof created === "object" && "id" in created && typeof created.id === "string") choose(created.id)
+      if (created && typeof created === "object" && "id" in created && typeof created.id === "string") {
+        // The form that held focus is gone; take it to the new rule's editor
+        // on every viewport.
+        setChosenId(created.id)
+        requestAnimationFrame(() => document.getElementById(RULE_EDITOR_HEADING_ID)?.focus())
+      }
     } catch (error) {
       toast({ title: "Cannot create rule", description: error instanceof Error ? error.message : "Action failed", variant: "destructive" })
     } finally {

@@ -167,6 +167,9 @@ test.describe("Rules editor", () => {
     await expect(editor.getByLabel("Title")).toHaveValue("naming.md");
     await expect(editor.getByLabel("Body")).toHaveValue("# naming.md\n\n");
     expect(api.posts).toBe(1);
+    await expect(
+      page.getByRole("heading", { name: "naming.md" })
+    ).toBeFocused();
   });
 
   test("should take focus to the editor when a rule is opened on a phone", async ({
