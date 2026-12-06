@@ -88,8 +88,9 @@ export function PreviewPane(props: PreviewPaneProps) {
   ];
   const stopSandbox = useSandboxStore((s) => s.stop);
 
+  const serving = Boolean(previewUrl) && overlayStatus !== "paused" && overlayStatus !== "stopped";
   return (
-    <div className="flex h-full flex-col">
+    <div className="preview-pane flex h-full flex-col">
       <PreviewHead
         tabs={tabs}
         activeTab={activeTab}
@@ -127,10 +128,12 @@ export function PreviewPane(props: PreviewPaneProps) {
         <div className="preview-stage-shell">
         <div
           className="preview-frame"
-          data-device={device}
+          // The device cap applies to a serving preview; status and launch
+          // overlays keep the full stage.
+          data-device={serving ? device : undefined}
           data-testid="preview-stage"
         >
-          {previewUrl && overlayStatus !== "paused" && overlayStatus !== "stopped" ? (
+          {serving ? (
             <>
               <iframe
                 key={refreshKey}

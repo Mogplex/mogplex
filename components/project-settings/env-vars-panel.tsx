@@ -20,7 +20,7 @@ import {
   type EnvVarRow,
 } from "@/lib/project-settings/env-var-rows";
 import type { Repo } from "@/lib/types";
-import { envDraftStatus, envRequestNotice } from "@/lib/project-settings/env-panel-text";
+import { envDraftStatus, envRequestNotice, unfilledRequestedNames } from "@/lib/project-settings/env-panel-text";
 import "./env-vars-panel.css";
 
 const SCOPE_OPTIONS: { value: EnvSyncMode; label: string }[] = [
@@ -126,11 +126,7 @@ export function EnvVarsPanel({
         sandbox_env_vars: result.vars,
       });
       setDirty(false);
-      setSkipped(
-        rows
-          .filter((row) => row.requested && !row.value && row.key.trim())
-          .map((row) => row.key.trim())
-      );
+      setSkipped(unfilledRequestedNames(rows, requestedNames));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to save environment variables"
@@ -142,7 +138,7 @@ export function EnvVarsPanel({
 
   const status = envDraftStatus(rows);
   const notice = envRequestNotice(
-    rows.filter((row) => row.requested && !row.value).map((row) => row.key.trim()).filter(Boolean),
+    unfilledRequestedNames(rows, requestedNames),
     requestedFor
   );
 

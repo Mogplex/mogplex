@@ -138,10 +138,19 @@ test("expanded Files: tree 220px, read-only editor with its change summary, prev
   await expect(
     tree.getByRole("button", { name: "Refresh files" })
   ).toBeVisible();
+  // Creating at the root is the head's menu (kept beside refresh).
+  await expect(
+    tree.getByRole("button", { name: "New file or folder" })
+  ).toBeVisible();
   await expect(tree.getByRole("textbox")).toHaveCount(0);
   const row = tree.getByRole("treeitem", { name: "page.tsx", exact: true });
   await px(row, "height", 28);
   await expect(row).toContainText("M");
+  // Status letters and the root path use the mono token.
+  await expect(tree.locator(".file-tree-root")).toHaveCSS(
+    "font-family",
+    /Geist ?Mono/
+  );
   await row.click();
   const head = panel.locator(".task-files-head");
   await px(head, "height", 36);
@@ -241,6 +250,12 @@ test("preview: Desktop / Tablet / Phone toggle, address row, stage and footer at
   await expect(footer.getByTestId("preview-grab-button")).toBeVisible();
   await expect(footer.getByTestId("preview-pause-button")).toBeVisible();
   await expect(footer.getByTestId("preview-stop-button")).toBeVisible();
+  // The default 420px panel already wraps the head: devices under the tabs.
+  const [deskTabs, deskDevices] = await Promise.all([
+    panel.locator(".preview-tabs").boundingBox(),
+    devices.boundingBox(),
+  ]);
+  expect(deskDevices!.y).toBeGreaterThanOrEqual(deskTabs!.y + deskTabs!.height);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(panel).toBeVisible();
@@ -255,6 +270,12 @@ test("preview: Desktop / Tablet / Phone toggle, address row, stage and footer at
   await expect(devices.getByRole("button", { name: "Phone" })).toBeInViewport({
     ratio: 1,
   });
+  // A narrow pane puts the device toggle on its own row under the tabs.
+  const [tabsBox, devicesBox] = await Promise.all([
+    panel.locator(".preview-tabs").boundingBox(),
+    devices.boundingBox(),
+  ]);
+  expect(devicesBox!.y).toBeGreaterThanOrEqual(tabsBox!.y + tabsBox!.height);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390);
@@ -349,6 +370,10 @@ test("phone Command Center: one 56px chrome bar with the title and New, a Chat /
         (await opts.getByTitle("Tool permissions").boundingBox())?.width ?? 0
     )
     .toBeLessThanOrEqual(36);
+  // The mode chip keeps its word and drops its icon.
+  const modeChip = opts.getByTestId("control-mode-chip");
+  await expect(modeChip).toHaveText(/Build|Plan/);
+  await expect(modeChip.locator("svg")).toBeHidden();
 
   // Changes is a full-screen view with a back control and every tool as a tab.
   await views.getByRole("button", { name: /^Changes/ }).click();

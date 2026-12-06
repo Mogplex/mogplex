@@ -42,13 +42,13 @@
   border-radius: 8px;
   background: var(--app-main);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-family: var(--font-mono, var(--font-geist-mono, ui-monospace)), monospace;
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--text-2);
   text-overflow: ellipsis;
   outline: none;
 }
-.preview-icon-btn[data-disabled], .preview-icon-btn:disabled { opacity: 0.4; pointer-events: none; }
+.preview-icon-btn:disabled { opacity: 0.4; pointer-events: none; }
 .preview-stage-shell {
   position: relative;
   display: flex;
@@ -87,12 +87,17 @@
   font-size: 11px;
   color: var(--text-3);
 }
-/* Phone: the device toggle takes its own row, icon buttons grow to 36px
-   and the footer actions to 36px targets. */
-@media (width <= 1023px) {
+.preview-pane { container: preview-pane / inline-size; }
+.preview-url:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+/* A narrow pane (a phone, or a docked or popped-out pane on desktop): the
+   device toggle takes its own row. */
+@container preview-pane (width <= 420px) {
   .preview-head { flex-wrap: wrap; height: auto; min-height: var(--row-group); padding: 4px 8px; row-gap: 6px; }
   .preview-devices { order: 3; flex: 1 1 100%; }
   .preview-devices > .app-seg { flex: 1; justify-content: center; }
+}
+/* Phone: icon buttons grow to 36px and the footer actions to 36px targets. */
+@media (width <= 1023px) {
   .preview-icon-btn { width: 36px; height: 36px; }
   .preview-url { height: 36px; }
   .preview-footer { height: 48px; }

@@ -121,17 +121,29 @@ export function useSandboxChanges(input: {
     async (path: string): Promise<string | null> => {
       if (!endpoint || !scope.active || !scope.ready) return null;
       const id = scope.requestId;
-      const res = await fetch(`${endpoint}?path=${encodeURIComponent(path)}`, {
-        headers: getActiveTeamRequestHeaders(),
-      });
-      if (!res.ok) {
-        const message = await readError(res, "Could not read the diff");
-        if (id === scope.requestId) update({ error: message });
+      // The panel loads diffs on its own after every read, so a network
+      // failure must land in the error line, not as an unhandled rejection.
+      try {
+        const res = await fetch(
+          `${endpoint}?path=${encodeURIComponent(path)}`,
+          { headers: getActiveTeamRequestHeaders() }
+        );
+        if (!res.ok) {
+          const message = await readError(res, "Could not read the diff");
+          if (id === scope.requestId) update({ error: message });
+          return null;
+        }
+        const body = (await res.json()) as { diff?: string };
+        if (!scope.active || id !== scope.requestId) return null;
+        return body.diff ?? "";
+      } catch (err) {
+        if (id === scope.requestId)
+          update({
+            error:
+              err instanceof Error ? err.message : "Could not read the diff",
+          });
         return null;
       }
-      const body = (await res.json()) as { diff?: string };
-      if (!scope.active || id !== scope.requestId) return null;
-      return body.diff ?? "";
     },
     [endpoint, scope, update]
   );

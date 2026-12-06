@@ -1419,7 +1419,8 @@
 
   /* New project adds the owner select and the name. Every control has a 40%
      basis, so two fit a line: project and model keep the first line in
-     halves, and the owner and name (ordered after them) share the next. */
+     halves, and the owner and name (ordered after them) share the next.
+     The order is visual only: Tab goes project, owner, name, then model. */
   .control-new-project:has([data-slot="select-trigger"]) {
     flex-wrap: wrap;
   }
@@ -1483,7 +1484,8 @@
   /* A phone fits the board's one row by dropping words, not controls: the
      permission chip and tools status keep their icons (their names stay for
      assistive tech), the model name truncates, the context share keeps its
-     number. */
+     number. The mode chip goes the other way: its icon drops and the Build
+     or Plan word stays, since the word is the state. */
   @media (max-width: 1023px) {
     .control-composer--follow .control-composer-opts {
       flex-wrap: nowrap;
@@ -1516,7 +1518,7 @@
       max-width: 100%;
     }
 
-    .control-composer--follow [data-testid="control-mode-chip"] > svg {
+    .control-composer--follow .control-mode-chip > svg {
       display: none;
     }
   }

@@ -296,6 +296,7 @@ export function Composer({
           />
           {plan ? (
             <ModeChip
+              className="control-mode-chip"
               mode={mode}
               plan={plan.plan}
               status={plan.status}

@@ -147,4 +147,13 @@ describe("env var rows", () => {
       vars: { NODE_ENV: "dev", API_KEY: "abc" },
     });
   });
+
+  it("should not save a requested name whose value is only spaces", () => {
+    const rows = withRequestedNames([], ["API_KEY"]).map((row) => ({
+      ...row,
+      value: "   ",
+    }));
+
+    expect(envVarsFromRows(rows)).toEqual({ ok: true, vars: {} });
+  });
 });

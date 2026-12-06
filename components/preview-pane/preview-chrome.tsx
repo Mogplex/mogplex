@@ -47,7 +47,7 @@ export function PreviewUrlRow({ isRunning, previewUrl, overlayStatus, onRefresh 
   return <div className="preview-url-row">
     <button type="button" aria-label="Reload preview" title="Reload preview" onClick={onRefresh} disabled={!isRunning} className="control-icon-btn preview-icon-btn"><Refresh className="size-4" aria-hidden="true" /></button>
     <input readOnly aria-label="Preview address" value={live ? previewUrl.replace(/^https?:\/\//, "") : formatPreviewToolbarStatus(overlayStatus)} title={previewUrl} className="preview-url" />
-    {previewUrl ? <a href={previewUrl} target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab" title="Open in a new tab" aria-disabled={!isRunning || undefined} className="control-icon-btn preview-icon-btn" data-disabled={!isRunning || undefined}><OpenNewWindow className="size-4" aria-hidden="true" /></a> : null}
+    {live ? <a href={previewUrl} target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab" title="Open in a new tab" className="control-icon-btn preview-icon-btn"><OpenNewWindow className="size-4" aria-hidden="true" /></a> : null}
   </div>;
 }
 

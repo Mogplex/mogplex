@@ -82,19 +82,26 @@ test("control shows the sandbox working tree with diff, revert, and commit", asy
   };
   const posts: Array<Record<string, unknown>> = [];
   const diffReads: string[] = [];
+  // Holds the next diff read for a path until the spec releases it.
+  let hold: { path: string; release: Promise<void>; served: boolean } | null =
+    null;
   await page.route(
     /\/api\/sandbox\/rec-live\/changes(?:\?.*)?$/,
     async (route) => {
       const request = route.request();
       const url = new URL(request.url());
       if (request.method() === "GET" && url.searchParams.has("path")) {
-        diffReads.push(url.searchParams.get("path") ?? "");
+        const diffPath = url.searchParams.get("path") ?? "";
+        diffReads.push(diffPath);
+        const held = hold?.path === diffPath && !hold.served ? hold : null;
+        if (held) await held.release;
         await route.fulfill({
           json: {
             path: url.searchParams.get("path"),
             diff: "--- a/src/app.ts\n+++ b/src/app.ts\n@@ -1,2 +1,2 @@\n-const old = 1;\n+const fresh = 2;\n unchanged\n",
           },
         });
+        if (held) held.served = true;
         return;
       }
       if (request.method() === "GET") {
@@ -157,6 +164,10 @@ test("control shows the sandbox working tree with diff, revert, and commit", asy
   const bar = page.getByTestId("changed-files-bar");
   await expect(bar).toContainText("2 files changed");
   await expect(bar).toContainText("mogplex/agent-live");
+  // The panel's summary row is not a collapse toggle.
+  await expect(bar.getByRole("button", { name: /files changed/ })).toHaveCount(
+    0
+  );
 
   // The panel opens on the first file's diff, its row marked as shown;
   // picking another file shows that one instead.
@@ -169,7 +180,43 @@ test("control shows the sandbox working tree with diff, revert, and commit", asy
     tools.getByRole("region", { name: "Diff for src/app.ts" })
   ).toContainText("const fresh = 2;");
   await expect(rowButton("src/app.ts")).toHaveAttribute("aria-current", "true");
+
+  // A reload overtaken by a pick never replaces the picked diff: hold the
+  // refresh's reload of src/app.ts, pick docs/new.md, then let it land.
+  let release = () => {};
+  hold = {
+    path: "src/app.ts",
+    release: new Promise<void>((resolve) => {
+      release = resolve;
+    }),
+    served: false,
+  };
+  await bar.getByRole("button", { name: "Refresh changes" }).click();
+  await expect
+    .poll(() => diffReads.filter((path) => path === "src/app.ts").length)
+    .toBeGreaterThan(1);
   await rowButton("docs/new.md").click();
+  await expect(
+    tools.getByRole("region", { name: "Diff for docs/new.md" })
+  ).toBeVisible();
+  await expect(rowButton("docs/new.md")).toHaveAttribute(
+    "aria-current",
+    "true"
+  );
+  const late = page.waitForResponse(
+    (response) =>
+      response.url().includes("/changes?path=") &&
+      new URL(response.url()).searchParams.get("path") === "src/app.ts"
+  );
+  release();
+  await late;
+  // Let React apply anything the late response would have set.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      )
+  );
   await expect(
     tools.getByRole("region", { name: "Diff for docs/new.md" })
   ).toBeVisible();

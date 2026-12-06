@@ -24,6 +24,8 @@ const count = (value: number, noun: string) =>
 /**
  * The phone's Sessions row: how many sessions there are, across how many
  * project groups, and how many need attention (the rail's attention filter).
+ * The groups are the rail's, which the row opens on, so Unlinked and Linked
+ * repository count as groups too.
  */
 export function summarizeSessionList(
   sessions: Array<SessionGroupInput & Pick<ControlSessionSummary, "queue">>,
