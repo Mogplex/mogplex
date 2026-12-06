@@ -1,5 +1,5 @@
 "use client"
-import { useMemo } from "react"
+import { useEffect, useMemo, useState, type ComponentProps } from "react"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 import useSWR from "swr"
@@ -7,7 +7,7 @@ import { useShallow } from "zustand/react/shallow"
 import { GitBranch, NavArrowRight, Server } from "iconoir-react"
 import { useRepos } from "@/hooks/use-repos"
 import { scopedHref } from "@/lib/scoped-href"
-import { useSandboxStore, useSandboxSync } from "@/hooks/use-sandbox"
+import { useSandboxStore } from "@/hooks/use-sandbox"
 import { resolveSandboxUiState } from "@/lib/sandbox/ui-state"
 import type { SandboxRecord } from "@/lib/types"
 import { CONTROL_VIEW_EVENT } from "@/lib/control/utils"
@@ -32,6 +32,7 @@ import {
 import { StatusIcon } from "@/components/kit/status-icon"
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetTrigger,
   SheetTitle,
@@ -67,13 +68,28 @@ const sandboxesLabel = (
 
 /**
  * Sandboxes, pinned to the bar's right edge so it stays reachable when narrow
- * screens scroll the segments sideways. In Command Center it opens the
- * Sandboxes view in place; elsewhere it goes to the Sandboxes page.
+ * screens scroll the segments sideways (and the last row of the phone sheet).
+ * In Command Center it opens the Sandboxes view in place; elsewhere it goes to
+ * the Sandboxes page. Extra props reach the element so `SheetClose` can wrap it.
  */
-function SandboxesButton({ scope, inControl }: { scope: string; inControl: boolean }) {
+function SandboxesButton({
+  scope,
+  inControl,
+  className = SANDBOXES_CLASSES,
+  onClick,
+  ...props
+}: {
+  scope: string
+  inControl: boolean
+  className?: string
+} & Omit<ComponentProps<"button">, "children" | "className">) {
   if (!inControl) {
     return (
-      <Link href={scopedHref(scope, "/sandboxes")} className={SANDBOXES_CLASSES}>
+      <Link
+        href={scopedHref(scope, "/sandboxes")}
+        className={className}
+        onClick={onClick as ComponentProps<typeof Link>["onClick"]}
+      >
         {sandboxesLabel}
       </Link>
     )
@@ -81,8 +97,12 @@ function SandboxesButton({ scope, inControl }: { scope: string; inControl: boole
   return (
     <button
       type="button"
-      onClick={() => window.dispatchEvent(new Event(CONTROL_VIEW_EVENT))}
-      className={SANDBOXES_CLASSES}
+      {...props}
+      onClick={(event) => {
+        onClick?.(event)
+        window.dispatchEvent(new Event(CONTROL_VIEW_EVENT))
+      }}
+      className={className}
     >
       {sandboxesLabel}
     </button>
@@ -138,6 +158,28 @@ function useSandboxCounts(sandboxesById: Record<string, SandboxRecord>) {
   }, [sandboxesById])
 }
 
+/**
+ * Loads the sandbox list for the bar on routes whose page does not, once per
+ * navigation (no realtime stream: the count only needs to be current when the
+ * route opens). True once a load has succeeded; a failed load leaves the count
+ * unknown rather than "none running".
+ */
+function useBarSandboxList(enabled: boolean, userId: string | undefined, pathname: string) {
+  const refresh = useSandboxStore((state) => state.refresh)
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    if (!enabled || !userId) return
+    let active = true
+    void refresh().then((ok) => {
+      if (active && ok) setLoaded(true)
+    })
+    return () => {
+      active = false
+    }
+  }, [enabled, userId, pathname, refresh])
+  return loaded
+}
+
 function useApprovalAttention(userId: string | undefined) {
   const { data, error } = useSWR(
     userId ? PENDING_APPROVALS_KEY : null,
@@ -163,13 +205,11 @@ function useStatusSegments(scope: string | undefined, pathname: string) {
   const workspaceSession = useSessionsStore((s) =>
     route.workspace ? s.sessions.find((sess) => sess.id === s.activeSessionId) : undefined
   )
-  // Command Center, the workspace and the Sandboxes page load the list
-  // themselves; every other route lets the bar load it, so the count is real
-  // app-wide.
+  // Command Center, the workspace and the Sandboxes page sync the list
+  // themselves (useSandboxSync); every other route lets the bar load it, so
+  // the count is real app-wide.
   const routeSyncsSandboxes = route.control || route.workspace || route.sandboxes
-  const { loading: sandboxesLoading } = useSandboxSync({
-    enabled: !routeSyncsSandboxes,
-  })
+  const barListLoaded = useBarSandboxList(!routeSyncsSandboxes, user?.id, pathname)
   const sandboxCounts = useSandboxCounts(sandboxesById)
   const attention = useApprovalAttention(user?.id)
   // The repository workspace resolves its sandbox branch-aware, including
@@ -192,7 +232,7 @@ function useStatusSegments(scope: string | undefined, pathname: string) {
     onControl: route.control || route.workspace,
     ...context,
     sandboxCounts,
-    sandboxCountsLoaded: routeSyncsSandboxes || !sandboxesLoading,
+    sandboxCountsLoaded: routeSyncsSandboxes || barListLoaded,
     runningSessions: route.control ? control.runningSessions : null,
     realtime: route.control ? control.realtime : null,
     attention,
@@ -245,6 +285,15 @@ export function StatusBar() {
                 <Segment segment={segment} scope={scope} />
               </li>
             ))}
+            <li className="flex min-w-0 items-center">
+              <SheetClose asChild>
+                <SandboxesButton
+                  scope={scope}
+                  inControl={isControlRoute}
+                  className={`${SEGMENT_CLASSES} transition-colors hover:text-foreground`}
+                />
+              </SheetClose>
+            </li>
           </ul>
         </SheetContent>
       </Sheet>

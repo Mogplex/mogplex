@@ -479,8 +479,8 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   as starting or error before a record exists; a pausing sandbox reads as
   paused. Command Center also shows sessions streaming in this tab (labelled
   as tab-local, not a server count) and realtime update state. Every route
-  shows the sandbox count (the bar loads the sandbox list where the page does
-  not), pending approvals (linking to Observability's Needs attention view)
+  shows the sandbox count (the bar loads the sandbox list once per navigation
+  where the page does not sync it, with no realtime stream of its own), pending approvals (linking to Observability's Needs attention view)
   and a Sandboxes control pinned to the right edge: in Command Center it opens
   the Sandboxes view in place, elsewhere it links to the Sandboxes page. Each
   segment carries a 12px `StatusIcon` (`statusGlyphFor`): running work is the

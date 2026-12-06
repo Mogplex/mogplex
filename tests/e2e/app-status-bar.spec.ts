@@ -97,6 +97,10 @@ test("status bar reports sandboxes and waiting work on every route with 12px sta
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  const streams: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/realtime/")) streams.push(request.url());
+  });
   await openAutomationsWithWork(page);
 
   const bar = page.locator(".app-statusbar");
@@ -109,6 +113,9 @@ test("status bar reports sandboxes and waiting work on every route with 12px sta
   await expect(
     bar.locator('[data-status-segment="attention"] svg[data-state="warn"]')
   ).toHaveCSS("width", "12px");
+
+  // The bar loads the list once; it opens no realtime stream of its own.
+  expect(streams).toEqual([]);
 
   // Off Command Center, Sandboxes goes to the Sandboxes page.
   await expect(
@@ -136,9 +143,12 @@ test("phone status is one 36px summary row with an icon and a chevron", async ({
   await expect(row.locator("svg").last()).toHaveCSS("width", "14px");
 
   await row.click();
-  await expect(page.getByRole("dialog", { name: "Status" })).toContainText(
-    "sandboxes: 2 running"
-  );
+  const sheet = page.getByRole("dialog", { name: "Status" });
+  await expect(sheet).toContainText("sandboxes: 2 running");
+  // The sheet keeps the Sandboxes control the desktop strip has.
+  await sheet.getByRole("link", { name: "Sandboxes", exact: true }).click();
+  await expect(page).toHaveURL(/\/sandboxes$/u);
+  await expect(sheet).toBeHidden();
 });
 
 test("Command Center on a phone uses the same summary row", async ({
