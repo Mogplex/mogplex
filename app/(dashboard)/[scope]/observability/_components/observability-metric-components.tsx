@@ -2,7 +2,7 @@ import { StatTile } from "@/components/kit/stat-tiles";
 
 /**
  * A neutral stat tile. The label is plain text; `info` explains the figure
- * on hover without dressing the label up as a link.
+ * on hover and stays readable to assistive technology without a pointer.
  */
 export function MetricCell({
   label,
@@ -20,7 +20,12 @@ export function MetricCell({
       label={label}
       title={info}
       value={value}
-      meta={<span className="block truncate">{detail}</span>}
+      meta={
+        <>
+          <span className="block truncate">{detail}</span>
+          <span className="sr-only">{info}</span>
+        </>
+      }
     />
   );
 }

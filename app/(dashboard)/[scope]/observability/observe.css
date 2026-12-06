@@ -24,10 +24,12 @@
     }
   }
 
-  /* The phone tab strip and selects keep the kit's 28px; the older
-     observability rule in dashboard.css raises them to 44px. */
+  /* The tab strip, the date range and the runs toolbar keep the kit's
+     28px on a phone, as the board draws them; the older observability rule
+     in dashboard.css raises them to 44px. Other selects keep 44px. */
   .observability-work .observe-tabs [role="tab"],
-  .observability-work .app-select > select {
+  .observability-work .observe-range .app-select > select,
+  .observability-work .observe-run-filters .app-select > select {
     min-height: 0;
   }
 

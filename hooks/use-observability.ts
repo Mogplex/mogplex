@@ -328,7 +328,15 @@ export function useObservabilityJobs(filters: JobsFilters | null) {
     enabled: Boolean(url),
     onConnectionChange: setConnection,
   });
-  return { data, error, refresh: mutate, isLoading, connection };
+  // A disabled subscription streams nothing, whatever it last reported.
+  const liveConnection: RealtimeConnection = url ? connection : "connecting";
+  return {
+    data,
+    error,
+    refresh: mutate,
+    isLoading,
+    connection: liveConnection,
+  };
 }
 
 export function useObservabilityAutomationEvents(
