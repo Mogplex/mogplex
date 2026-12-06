@@ -5,6 +5,8 @@ import {
   resolveLaunchAwareSandbox,
   resolveSetupHint,
   sandboxRuntimeFromUiState,
+  statusGlyphFor,
+  summarizeStatus,
   type StatusBarInput,
 } from "./status-bar";
 
@@ -68,6 +70,16 @@ describe("buildStatusSegments", () => {
     });
   });
 
+  it("should summarize a live or failed task sandbox for the phone row", () => {
+    const summaryFor = (taskSandbox: StatusBarInput["taskSandbox"]) =>
+      buildStatusSegments(
+        input({ onControl: true, repoFullName: "acme/widgets", taskSandbox })
+      )[1]?.summary;
+    expect(summaryFor("running")).toBe("sandbox running");
+    expect(summaryFor("error")).toBe("sandbox error");
+    expect(summaryFor("paused")).toBeUndefined();
+  });
+
   it("should summarize known sandboxes when no repository is selected", () => {
     expect(labels(input({ sandboxCounts: { running: 2, paused: 1 } }))).toEqual(
       ["sandboxes: 2 running · 1 paused"]
@@ -93,8 +105,18 @@ describe("buildStatusSegments", () => {
       })
     );
     expect(segments).toEqual([
-      { id: "attention", label: "needs attention: 25+", tone: "warn" },
-      { id: "realtime", label: "updates: offline", tone: "warn" },
+      {
+        id: "attention",
+        label: "needs attention: 25+",
+        tone: "warn",
+        summary: "25+ need attention",
+      },
+      {
+        id: "realtime",
+        label: "updates: offline",
+        tone: "warn",
+        summary: "updates offline",
+      },
     ]);
     expect(
       buildStatusSegments(input({ attention: { count: 0, hasMore: false } }))
@@ -229,5 +251,84 @@ describe("resolveLaunchAwareSandbox", () => {
         launchFailed: false,
       })
     ).toBeNull();
+  });
+});
+
+describe("statusGlyphFor", () => {
+  it("should draw running work as the run glyph and live updates as done", () => {
+    const [sandbox, sessions, realtime] = buildStatusSegments(
+      input({
+        sandboxCounts: { running: 2, paused: 0 },
+        runningSessions: 1,
+        realtime: "connected",
+      })
+    );
+    expect(sandbox && statusGlyphFor(sandbox)).toBe("run");
+    expect(sessions && statusGlyphFor(sessions)).toBe("run");
+    expect(realtime && statusGlyphFor(realtime)).toBe("done");
+  });
+
+  it("should map warnings, errors and idle state to warn, fail and queued", () => {
+    const glyphs = buildStatusSegments(
+      input({
+        onControl: true,
+        repoFullName: "acme/widgets",
+        taskSandbox: "error",
+        attention: { count: 3, hasMore: false },
+        realtime: "connecting",
+      })
+    ).map(statusGlyphFor);
+    expect(glyphs).toEqual([null, "fail", "warn", "queued"]);
+  });
+
+  it("should leave the setup hint and a starting task sandbox readable", () => {
+    const [sandbox, hint] = buildStatusSegments(
+      input({
+        onControl: true,
+        repoFullName: "acme/widgets",
+        taskSandbox: "starting",
+        setupHint: "Sync repositories",
+      })
+    ).slice(1);
+    expect(sandbox && statusGlyphFor(sandbox)).toBe("run");
+    expect(hint && statusGlyphFor(hint)).toBeNull();
+  });
+});
+
+describe("summarizeStatus", () => {
+  it("should join what needs a look behind the most severe glyph", () => {
+    expect(
+      summarizeStatus(
+        buildStatusSegments(
+          input({
+            sandboxCounts: { running: 2, paused: 0 },
+            attention: { count: 3, hasMore: false },
+            realtime: "connected",
+          })
+        )
+      )
+    ).toEqual({ label: "2 running · 3 need attention", glyph: "warn" });
+  });
+
+  it("should use the singular for one waiting item", () => {
+    expect(
+      summarizeStatus(
+        buildStatusSegments(input({ attention: { count: 1, hasMore: false } }))
+      ).label
+    ).toBe("1 needs attention");
+  });
+
+  it("should fall back to the first segment when nothing needs a look", () => {
+    expect(
+      summarizeStatus(
+        buildStatusSegments(
+          input({
+            sandboxCountsLoaded: true,
+            attention: { count: 0, hasMore: false },
+          })
+        )
+      )
+    ).toEqual({ label: "sandboxes: none running", glyph: "queued" });
+    expect(summarizeStatus([])).toEqual({ label: "Status", glyph: null });
   });
 });

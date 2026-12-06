@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  usePhoneStatusBarOptOut,
   useShellChrome,
   useShellChromeOverride,
 } from "../../hooks/use-shell-chrome";
@@ -42,6 +43,38 @@ test("should follow a page's title as it changes", async () => {
     assert.equal(chrome().title, "Refresh welcome page");
     page.unmount();
     assert.equal(chrome().title, null);
+  } finally {
+    cleanup();
+  }
+});
+
+test("should hide the phone status bar for the opting page alongside its title", async () => {
+  const cleanup = installControlHookDom();
+  const { renderHook } = await import("@testing-library/react");
+  const hidden = () => useShellChrome.getState().phoneStatusBarHidden;
+  try {
+    const editor = renderHook(
+      ({ optOut }: { optOut: boolean }) => {
+        useShellChromeOverride("Nightly triage", "Publish");
+        usePhoneStatusBarOptOut(optOut);
+      },
+      { initialProps: { optOut: true } }
+    );
+    assert.equal(hidden(), true);
+    assert.deepEqual(chrome(), { title: "Nightly triage", action: "Publish" });
+
+    // Turning it off brings the row back without touching the chrome.
+    editor.rerender({ optOut: false });
+    assert.equal(hidden(), false);
+    assert.equal(chrome().title, "Nightly triage");
+
+    editor.rerender({ optOut: true });
+    const newer = renderHook(() => usePhoneStatusBarOptOut());
+    // An older page leaving must not restore the row under a newer opt-out.
+    editor.unmount();
+    assert.equal(hidden(), true);
+    newer.unmount();
+    assert.equal(hidden(), false);
   } finally {
     cleanup();
   }
