@@ -285,7 +285,7 @@ test.describe("Agents on the kit", () => {
     await page.getByTestId("subnav-rules").click();
     await expect(page).toHaveURL(/\/agents\/rules$/);
     await expect(
-      page.getByRole("button", { name: "New Rule", exact: true })
+      page.getByRole("button", { name: "New rule", exact: true })
     ).toBeVisible();
     const rulesLayout = page.getByTestId("rules-layout");
     expect(await gridColumns(rulesLayout)).toBe(2);
@@ -293,12 +293,35 @@ test.describe("Agents on the kit", () => {
       .locator(".app-list-row")
       .filter({ hasText: "Review rules" });
     await px(ruleRow, "height", 44);
-    await ruleRow.click();
+    // The list previews prose, not markdown; no delete button on the row.
+    await expect(ruleRow.locator(".app-list-row-sub")).toHaveText(
+      "Original instructions"
+    );
+    await expect(ruleRow.getByRole("button")).toHaveCount(0);
+    // Desktop opens on the first rule, already editable.
+    await expect(ruleRow).toHaveAttribute("aria-current", "true");
+    const editor = page.getByTestId("rule-editor");
+    await expect(editor).toContainText("used by 2 agents");
+    await expect(editor.getByLabel("Title")).toHaveValue("Review rules");
+    await expect(editor.getByLabel("Body")).toHaveValue(
+      "# Review rules\n\n- **Original** instructions"
+    );
+    await expect(editor.getByLabel("Body")).toHaveCSS("font-family", /mono/i);
     await expect(
-      page.getByText("Original instructions", { exact: true })
-    ).toHaveCount(2);
-    // Nothing on the page is a text field until a rule is edited.
-    await expect(page.getByRole("textbox")).toHaveCount(0);
+      editor.getByRole("button", { name: "Save", exact: true })
+    ).toBeDisabled();
+    await editor.getByLabel("Body").fill("Changed");
+    await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(editor.getByLabel("Body")).toHaveValue(
+      "# Review rules\n\n- **Original** instructions"
+    );
+    // Delete asks first and names the agents that lose the rule.
+    await editor.getByRole("button", { name: "Delete", exact: true }).click();
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm).toContainText("Delete Review rules?");
+    await expect(confirm).toContainText("2 agents use this rule");
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(editor).toBeVisible();
 
     await page.getByTestId("subnav-memories").click();
     await expect(page).toHaveURL(/\/agents\/context$/);
@@ -423,7 +446,7 @@ test.describe("Agents on the kit", () => {
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 
-  test("phone rules: the list stacks over the editor and nothing widens the page", async ({
+  test("phone rules: the list is the screen, the editor opens on its own with a way back", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -431,8 +454,25 @@ test.describe("Agents on the kit", () => {
     await page.goto(scopedPath("agents/rules"));
     expect(await gridColumns(page.getByTestId("rules-layout"))).toBe(1);
     await expect(
-      page.getByRole("button", { name: "New Rule", exact: true })
+      page.getByRole("button", { name: "New rule", exact: true })
     ).toBeVisible();
+    await expect(page.getByTestId("rule-editor")).toBeHidden();
+    const ruleRow = page
+      .getByTestId("rules-layout")
+      .locator(".app-list-row")
+      .filter({ hasText: "Review rules" });
+    await ruleRow.click();
+    const editor = page.getByTestId("rule-editor");
+    await expect(editor).toBeVisible();
+    await expect(ruleRow).toBeHidden();
+    await px(
+      editor.getByRole("button", { name: "Save", exact: true }),
+      "height",
+      40
+    );
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+    await editor.getByRole("button", { name: "Back to rules" }).click();
+    await expect(editor).toBeHidden();
+    await expect(ruleRow).toBeFocused();
   });
 });

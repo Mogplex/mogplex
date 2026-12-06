@@ -65,7 +65,8 @@ export const agentAt = (ordinal: number) => ({
   shared: false,
   owned: true,
   skill_ids: [],
-  rule_ids: [],
+  // Two of the three agents attach the fixture rule.
+  rule_ids: ordinal < 3 ? ["rule-1"] : [],
 });
 
 export async function mockAgentsShell(page: Page) {
@@ -145,7 +146,7 @@ export async function mockAgentsShell(page: Page) {
       {
         id: "rule-1",
         name: "Review rules",
-        content: "Original instructions",
+        content: "# Review rules\n\n- **Original** instructions",
         type: "rules",
       },
     ])

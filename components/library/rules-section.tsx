@@ -1,10 +1,13 @@
 "use client"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import useSWR from "swr"
 import { mutateJson } from "@/lib/client-fetch"
 import { toast } from "@/hooks/use-toast"
 import { SkeletonList } from "@/components/skeleton-list"
-import { Plus, Trash } from "iconoir-react"
+import { Page as PageIcon, Plus } from "iconoir-react"
+import { useAgents } from "@/hooks/use-agents"
+import { ruleExcerpt, ruleUsageCounts } from "@/lib/agents/rule-text"
+import { RuleEditor, type RuleFile } from "./rule-editor"
 import { AgentsPageHead } from "@/components/agents/agents-page-head"
 import { EmptyState } from "@/components/kit/empty-state"
 import { ListRow } from "@/components/kit/list-row"
@@ -12,10 +15,9 @@ import { Page } from "@/components/kit/page-head"
 import { Panel, PanelBody, PanelHead } from "@/components/kit/panel"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
-type FileItem = { id: string; name: string; content: string; type: string }
+type FileItem = RuleFile
 
 interface Props {
   /** Compact mode for split-pane usage */
@@ -27,6 +29,9 @@ const fetcher = (url: string) => fetch(url).then(res => res.ok ? res.json() : []
 export function RulesSection({ compact }: Props) {
   const { data: files = [], mutate, isLoading } = useSWR<FileItem[]>("/api/rules?table=agent_rules", fetcher)
   const [selected, setSelected] = useState<FileItem | null>(null)
+  const [chosenId, setChosenId] = useState<string | null>(null)
+  const { agents } = useAgents()
+  const usage = useMemo(() => ruleUsageCounts(agents), [agents])
   const [editing, setEditing] = useState(false)
   const [content, setContent] = useState("")
   const [newName, setNewName] = useState("")
@@ -57,7 +62,7 @@ export function RulesSection({ compact }: Props) {
   const createFile = async () => {
     if (!newName.trim()) return
     try {
-      await mutateJson("/api/rules", {
+      const created = await mutateJson("/api/rules", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ table: "agent_rules", name: newName.trim(), content: `# ${newName.trim()}\n\n`, type: "rules" }),
@@ -65,6 +70,7 @@ export function RulesSection({ compact }: Props) {
       setNewName("")
       setShowNew(false)
       await mutate()
+      if (created && typeof created === "object" && "id" in created && typeof created.id === "string") setChosenId(created.id)
     } catch (error) {
       toast({ title: "Cannot create rule", description: error instanceof Error ? error.message : "Action failed", variant: "destructive" })
     }
@@ -137,8 +143,15 @@ export function RulesSection({ compact }: Props) {
     )
   }
 
-  // Full-page layout: 280px list panel beside the editor; stacked below 1024.
-  const cancelEdit = () => { setContent(selected?.content ?? ""); setEditing(false) }
+  // Full-page layout: 280px list beside the always-editable form. Desktop
+  // opens on the first rule; a phone shows the list, then the editor alone.
+  const chosen = files.find(f => f.id === chosenId)
+  const shown = chosen ?? files[0]
+  const backToList = () => {
+    const id = chosenId
+    setChosenId(null)
+    requestAnimationFrame(() => document.getElementById(`rule-row-${id}`)?.focus())
+  }
   return (
     <Page data-testid="agent-rules">
       <AgentsPageHead
@@ -146,18 +159,17 @@ export function RulesSection({ compact }: Props) {
         actions={
           <Button type="button" onClick={() => setShowNew(true)}>
             <Plus aria-hidden="true" />
-            New Rule
+            New rule
           </Button>
         }
       />
-      <p className="app-meta mb-3">
-        Global: applies to every space unless excluded in that space&apos;s settings.
-        {isLoading ? " " : ` ${files.length} rule${files.length === 1 ? "" : "s"}. `}Rules provide instructions and constraints for your agents.
+      <p className={cn("app-meta my-3", chosen && "max-lg:hidden")}>
+        Rules are instructions and constraints inlined into every run of the agents that use them.
       </p>
 
       {showNew && (
         <Panel className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-[var(--text-1)]">New Rule</span>
+          <span className="text-sm font-medium text-[var(--text-1)]">New rule</span>
           <Input
             value={newName}
             onChange={e => setNewName(e.target.value)}
@@ -171,8 +183,8 @@ export function RulesSection({ compact }: Props) {
         </Panel>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[280px_minmax(0,1fr)]" data-testid="rules-layout">
-        <Panel flush className="self-start">
+      <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]" data-testid="rules-layout">
+        <Panel flush className={cn(chosen && "max-lg:hidden")}>
           <PanelHead meta={isLoading ? undefined : files.length}>Rules</PanelHead>
           <PanelBody>
             {isLoading ? (
@@ -187,60 +199,42 @@ export function RulesSection({ compact }: Props) {
               files.map(f => (
                 <ListRow
                   key={f.id}
+                  id={`rule-row-${f.id}`}
                   tall
                   role="button"
                   tabIndex={0}
-                  aria-current={selected?.id === f.id ? "true" : undefined}
-                  className={cn("cursor-pointer", selected?.id === f.id && "bg-[var(--wash)]")}
-                  onClick={() => selectFile(f)}
-                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectFile(f) } }}
+                  aria-current={shown?.id === f.id ? "true" : undefined}
+                  className={cn(
+                    "cursor-pointer",
+                    shown?.id === f.id && "lg:bg-[var(--wash)] lg:shadow-[inset_0_0_0_1px_var(--line)]",
+                    chosen?.id === f.id && "bg-[var(--wash)] shadow-[inset_0_0_0_1px_var(--line)]"
+                  )}
+                  onClick={() => setChosenId(f.id)}
+                  onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setChosenId(f.id) } }}
+                  leading={<PageIcon aria-hidden="true" className="size-3.5 text-[var(--text-4)]" />}
                   title={f.name}
-                  description={f.content.slice(0, 100)}
-                  meta={
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label="Delete" className="rounded-md" onClick={e => { e.stopPropagation(); deleteFile(f.id) }}>
-                      <Trash aria-hidden="true" />
-                    </Button>
-                  }
+                  description={ruleExcerpt(f.content)}
                 />
               ))
             )}
           </PanelBody>
         </Panel>
 
-        <Panel flush className="min-h-[320px]">
-          {selected ? (
-            <>
-              <PanelHead
-                meta={
-                  <span className="flex items-center gap-1">
-                    {editing ? (
-                      <>
-                        <Button type="button" size="sm" onClick={saveFile}>Save</Button>
-                        <Button type="button" size="sm" variant="ghost" onClick={cancelEdit}>Cancel</Button>
-                      </>
-                    ) : (
-                      <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(true)}>Edit</Button>
-                    )}
-                  </span>
-                }
-              >
-                <span className="font-mono text-xs">{selected.name}</span>
-              </PanelHead>
-              {editing ? (
-                <Textarea
-                  value={content}
-                  onChange={e => setContent(e.target.value)}
-                  aria-label="Rule content"
-                  className="min-h-[280px] rounded-none border-0 bg-transparent px-4 py-3 font-mono text-xs shadow-none focus-visible:ring-0"
-                />
-              ) : (
-                <pre className="m-0 whitespace-pre-wrap px-4 py-3 font-sans text-xs leading-5 text-[var(--text-1)]">{content}</pre>
-              )}
-            </>
-          ) : (
-            <EmptyState title="Select a rule" text="Pick a rule to read or edit it." />
-          )}
-        </Panel>
+        {shown ? (
+          <div className={cn(chosen ? "max-lg:mt-3" : "max-lg:hidden")}>
+            <RuleEditor
+              key={shown.id}
+              rule={shown}
+              usedBy={usage.get(shown.id) ?? 0}
+              onSaved={() => mutate()}
+              onDeleted={async (id) => {
+                if (chosenId === id) setChosenId(null)
+                await mutate()
+              }}
+              onBack={backToList}
+            />
+          </div>
+        ) : null}
       </div>
     </Page>
   )
