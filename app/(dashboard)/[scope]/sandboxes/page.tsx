@@ -36,6 +36,7 @@ import {
 import type { SandboxRecord } from "@/lib/types"
 
 type StatusFilter = "active" | "all"
+const ACTIVE_STATUSES = new Set(["running", "creating", "installing"])
 type LoadState = "loading" | "loaded" | "failed"
 
 const STATUS_OPTIONS: Array<{ value: StatusFilter; label: string }> = [
@@ -105,7 +106,8 @@ export default function SandboxManagementPage() {
     return new Map(repos.map((repo) => [repo.id, repo]))
   }, [repos])
 
-  const filteredSandboxes = useMemo(() => {
+  // Search first, so each filter's count is what that filter would show.
+  const searchedSandboxes = useMemo(() => {
     const query = search.trim().toLowerCase()
     return Object.values(sandboxesById)
       .map((sandbox) => ({
@@ -115,15 +117,7 @@ export default function SandboxManagementPage() {
         ),
       }))
       .filter(({ sandbox, runtimeStatus }) => {
-        if (
-          statusFilter === "active" &&
-          !["running", "creating", "installing"].includes(runtimeStatus ?? "")
-        ) {
-          return false
-        }
-
         if (!query) return true
-
         const repo = repoMap.get(sandbox.repo_id)
         const haystack = [
           repo?.full_name,
@@ -141,12 +135,33 @@ export default function SandboxManagementPage() {
           .filter(Boolean)
           .join(" ")
           .toLowerCase()
-
         return haystack.includes(query)
       })
       .sort(compareRankedSandboxes)
-      .map(({ sandbox }) => sandbox)
-  }, [repoMap, sandboxesById, search, statusFilter])
+  }, [repoMap, sandboxesById, search])
+  const activeSandboxes = useMemo(
+    () => searchedSandboxes.filter(({ runtimeStatus }) => ACTIVE_STATUSES.has(runtimeStatus ?? "")),
+    [searchedSandboxes]
+  )
+  const filteredSandboxes = useMemo(
+    () => (statusFilter === "active" ? activeSandboxes : searchedSandboxes).map(({ sandbox }) => sandbox),
+    [activeSandboxes, searchedSandboxes, statusFilter]
+  )
+  const statusOptions = useMemo(
+    () =>
+      STATUS_OPTIONS.map((option) => ({
+        ...option,
+        label: (
+          <>
+            {option.label}{" "}
+            <span className="app-count">
+              {(option.value === "active" ? activeSandboxes : searchedSandboxes).length}
+            </span>
+          </>
+        ),
+      })),
+    [activeSandboxes, searchedSandboxes]
+  )
 
   const handleOpenWorkspace = useCallback((sandbox: SandboxRecord) => {
     const repo = repoMap.get(sandbox.repo_id)
@@ -161,6 +176,11 @@ export default function SandboxManagementPage() {
     }
     router.push(buildRepoWorkspaceHref(scope, { repoId: repo.id, sandboxId: sandbox.id }, legacyWorkspace))
   }, [legacyWorkspace, openWorkspaceSession, repoMap, router, scope])
+
+  const workspaceHref = useCallback((sandbox: SandboxRecord) => {
+    const repo = repoMap.get(sandbox.repo_id)
+    return repo ? buildRepoWorkspaceHref(scope, { repoId: repo.id, sandboxId: sandbox.id }, legacyWorkspace) : null
+  }, [legacyWorkspace, repoMap, scope])
 
   const handleStopSandbox = useCallback(async (sandbox: SandboxRecord) => {
     setStoppingId(sandbox.id)
@@ -215,6 +235,7 @@ export default function SandboxManagementPage() {
   const rowActions: SandboxRowActions = useMemo(
     () => ({
       openWorkspace: handleOpenWorkspace,
+      workspaceHref,
       openHealth: handleOpenHealth,
       stop: (sandbox) => void handleStopSandbox(sandbox),
       remove: (sandbox) => void handleDeleteSandbox(sandbox),
@@ -225,7 +246,7 @@ export default function SandboxManagementPage() {
           sandboxRecordId: sandbox.id,
         }),
     }),
-    [handleDeleteSandbox, handleOpenHealth, handleOpenWorkspace, handleStopSandbox, scope]
+    [handleDeleteSandbox, handleOpenHealth, handleOpenWorkspace, handleStopSandbox, scope, workspaceHref]
   )
 
   return (
@@ -258,7 +279,7 @@ export default function SandboxManagementPage() {
         />
         <Segmented
           label="Sandbox filter"
-          options={STATUS_OPTIONS}
+          options={statusOptions}
           value={statusFilter}
           onChange={setStatusFilter}
         />
@@ -279,13 +300,13 @@ export default function SandboxManagementPage() {
       ) : filteredSandboxes.length === 0 ? (
         <EmptyState title="No sandboxes match the current filters." />
       ) : (
-        <DataTable columns={SANDBOX_COLUMNS}>
+        <DataTable columns={SANDBOX_COLUMNS} className="sbx-table">
           <DataTableHead>
             <DataTableHeadCell />
             <DataTableHeadCell>Repository</DataTableHeadCell>
             <DataTableHeadCell>Status</DataTableHeadCell>
             <DataTableHeadCell>Preview</DataTableHeadCell>
-            <DataTableHeadCell>Last active</DataTableHeadCell>
+            <DataTableHeadCell className="sbx-time">Last active</DataTableHeadCell>
             <DataTableHeadCell align="end">Actions</DataTableHeadCell>
           </DataTableHead>
           {filteredSandboxes.map((sandbox) => (

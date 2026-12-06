@@ -180,17 +180,75 @@ test.describe("Sandboxes on the kit", () => {
     ).toBeVisible();
     await px(page.locator(".app-search"), "height", 28);
     await px(page.getByRole("group", { name: "Sandbox filter" }), "height", 28);
+    // The filter counts what each option shows.
+    await expect(
+      page.getByRole("button", { name: "Live + pending 1" })
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "All 2" })).toBeVisible();
     const row = page.getByTestId("sandbox-row-running");
     await px(row, "height", 44);
     await expect(row).toContainText("mogplex/agent-live");
-    await expect(row).toContainText("Sandbox sbx_running");
-    await px(row.getByRole("button", { name: "Open workspace" }), "height", 28);
-    await expect(row.getByRole("link", { name: "Open preview" })).toBeVisible();
-
-    await page.getByRole("button", { name: "All", exact: true }).click();
-    await expect(page.getByTestId("sandbox-row-stopped")).toContainText(
-      "stopped"
+    // At 1440 the branch chip runs to its natural width, and the actions fit
+    // their column without clipping.
+    const fits = (locator: Locator) =>
+      locator.evaluate((element) => element.scrollWidth <= element.clientWidth);
+    await expect
+      .poll(() =>
+        fits(
+          row
+            .locator(".app-chip")
+            .filter({ hasText: "mogplex/agent-live" })
+            .locator("span")
+        )
+      )
+      .toBe(true);
+    await expect.poll(() => fits(row.locator(".sbx-actions"))).toBe(true);
+    await expect(row.getByTestId("sandbox-status")).toHaveAttribute(
+      "data-state",
+      "run"
     );
+    // One line: the sandbox id moves into the repository cell's tooltip.
+    await expect(row).not.toContainText("Sandbox sbx_running");
+    await expect(row.locator(".app-cell--main")).toHaveAttribute(
+      "title",
+      /^Sandbox sbx_running · Created /
+    );
+    // The row opens the workspace; the text actions follow the board.
+    await expect(
+      row.getByRole("link", {
+        name: "Open workspace for acme/demo-app mogplex/agent-live",
+      })
+    ).toHaveCount(1);
+    await px(row.getByRole("link", { name: "Open preview" }), "height", 28);
+    await expect(
+      row.getByRole("link", { name: "Observability" })
+    ).toBeVisible();
+    await expect(
+      row.getByRole("button", { name: "Delete", exact: true })
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: /^All \d+$/ }).click();
+    const stopped = page.getByTestId("sandbox-row-stopped");
+    await expect(stopped).toContainText("stopped");
+    await expect(stopped.getByTestId("sandbox-status")).toHaveAttribute(
+      "data-state",
+      "draft"
+    );
+  });
+
+  test("between 1024 and 1279 the Last active column drops out", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await openSandboxes(page);
+    const row = page.getByTestId("sandbox-row-running");
+    await expect(row).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: "Last active" })
+    ).toBeHidden();
+    await expect(row.locator(".sbx-time")).toHaveCount(1);
+    await expect(row.locator(".sbx-time")).toBeHidden();
+    await expect(row.getByRole("link", { name: "Open preview" })).toBeVisible();
   });
 
   test("phone: rows become cards that keep the actions and never widen the page", async ({
@@ -202,12 +260,22 @@ test.describe("Sandboxes on the kit", () => {
     const row = page.getByTestId("sandbox-row-running");
     await expect(row).toHaveCSS("display", "flex");
     await expect(row).toContainText("Last active");
-    await expect(
-      row.getByRole("button", { name: "Open workspace" })
-    ).toBeVisible();
+    // On the card every action sits behind "…".
     await expect(
       row.getByRole("button", { name: "Delete", exact: true })
-    ).toBeVisible();
+    ).toBeHidden();
+    await row.getByRole("button", { name: /^Sandbox actions/ }).click();
+    for (const item of [
+      "Open workspace",
+      "Open preview",
+      "Observability",
+      "Delete",
+    ]) {
+      await expect(
+        page.getByRole("menuitem", { name: item, exact: true })
+      ).toBeVisible();
+    }
+    await page.keyboard.press("Escape");
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 });

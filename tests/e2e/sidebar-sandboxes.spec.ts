@@ -89,34 +89,55 @@ test("sandbox history shows recent activity and offers previews only for live sa
     sandboxes,
   });
   await page.goto(scopedPath("sandboxes"));
-  await expect(
-    page.getByText("Sandbox running", { exact: true })
-  ).toBeVisible();
-  await page.getByRole("button", { name: "All", exact: true }).click();
-  await expect(
-    page.getByText(/^(Sandbox (running|stopped)|Sandbox was never created)$/)
-  ).toHaveText([
-    "Sandbox running",
-    "Sandbox stopped",
-    "Sandbox was never created",
-  ]);
-  await expect(page.getByText("Sandbox pending", { exact: true })).toHaveCount(
-    0
+  await expect(page.getByTestId("sandbox-row-running")).toBeVisible();
+  await page.getByRole("button", { name: /^All \d+$/ }).click();
+  // Running first, then newest; the id and creation time sit in the
+  // repository cell's tooltip, and a failed launch never shows "pending".
+  await expect
+    .poll(() =>
+      page
+        .locator('[data-testid^="sandbox-row-"]')
+        .evaluateAll((rows) =>
+          rows.map((row) => row.getAttribute("data-testid"))
+        )
+    )
+    .toEqual([
+      "sandbox-row-running",
+      "sandbox-row-stopped",
+      "sandbox-row-error",
+    ]);
+  const failedMain = page
+    .getByTestId("sandbox-row-error")
+    .locator(".app-cell--main");
+  await expect(failedMain).toHaveAttribute(
+    "title",
+    /^Sandbox was never created/
   );
+  await expect(page.getByText(/Sandbox pending/)).toHaveCount(0);
   await expect(page.getByText("Launch failed", { exact: true })).toBeVisible();
   await expect(
     page.getByText("The repository could not be cloned for this launch.")
   ).toBeVisible();
   await expect(page.getByText(/bad_request/)).toHaveCount(0);
+  // A failed launch has no sandbox to open: its row is not a link, and the
+  // menu's workspace and health items are disabled.
   await expect(
-    page.getByRole("button", { name: "Open Workspace", disabled: true })
+    page
+      .getByTestId("sandbox-row-error")
+      .getByRole("link", { name: /^Open workspace for/ })
+  ).toHaveCount(0);
+  await expect(
+    page
+      .getByTestId("sandbox-row-running")
+      .getByRole("link", { name: "Open workspace for acme/demo-app main" })
   ).toHaveCount(1);
-  // Health, observability and stop live behind the row menu; a failed launch
-  // has no sandbox to open.
   await page
     .getByTestId("sandbox-row-error")
     .getByRole("button", { name: /^Sandbox actions/ })
     .click();
+  await expect(
+    page.getByRole("menuitem", { name: "Open workspace" })
+  ).toHaveAttribute("aria-disabled", "true");
   await expect(
     page.getByRole("menuitem", { name: "Open health" })
   ).toHaveAttribute("aria-disabled", "true");
@@ -150,7 +171,7 @@ test("deleting a failed launch requires confirmation inside the app", async ({
     await fulfillJson(route, { ok: true });
   });
   await page.goto(scopedPath("sandboxes"));
-  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page.getByRole("button", { name: /^All \d+$/ }).click();
   const trigger = page.getByRole("button", { name: "Delete", exact: true });
   await trigger.click();
   const dialog = page.getByRole("alertdialog", {
@@ -163,6 +184,6 @@ test("deleting a failed launch requires confirmation inside the app", async ({
   expect(deletes).toBe(0);
   await trigger.click();
   await dialog.getByRole("button", { name: "Delete record" }).click();
-  await expect(page.getByText("Sandbox was never created")).toHaveCount(0);
+  await expect(page.getByTestId("sandbox-row-failed-launch")).toHaveCount(0);
   expect(deletes).toBe(1);
 });
