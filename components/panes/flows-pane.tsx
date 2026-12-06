@@ -45,13 +45,17 @@ import { FlowLayoutMenuItems } from "./flows-pane/layout-menu"
 import { FAILURE_HANDLE_ID } from "@/lib/flows/graph"
 import { useRunReplay } from "./flows-pane/use-run-replay"
 import { useReplayCanvas, useReplayViewport } from "./flows-pane/run-replay-canvas"
-import { ReplayBanner, ReplayDrawer, replayInspectorTabs } from "./flows-pane/run-replay-view"
+import { ReplayBanner, ReplayDrawer, ReplayPhoneView, replayInspectorTabs } from "./flows-pane/run-replay-view"
 import { useFlowGraphOverlayModel } from "./flows-pane/use-flow-graph-overlay"
 import { useFlowGraphOverlayActions } from "./flows-pane/use-flow-graph-overlay-actions"
 import { useFlowPatchSurfaces } from "./flows-pane/flow-patch-surfaces"
 import { LIFECYCLE_LABEL } from "./flows-pane/editor-header-status"
 import { useInspectorReveal } from "./flows-pane/use-inspector-reveal"
 import { inspectorRevealReason } from "@/lib/flows/inspector-reveal"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { PhoneEditorHeader } from "./flows-pane/phone-editor-header"
+import { PhoneCanvasChrome, placeGraphForPhone } from "./flows-pane/phone-canvas-chrome"
+import "./flows-pane/flows-phone.css"
 
 const NO_FLOWS: Flow[] = []
 const NO_EDGES: FlowCanvasEdge[] = []
@@ -83,6 +87,8 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const { scope } = useParams<{ scope: string }>()
   const { resolvedTheme } = useTheme()
   const canvasColorMode: ColorMode = resolvedTheme === "dark" ? "dark" : "light"
+  // Phone (board option A): the canvas pans and zooms but is not edited.
+  const phone = useIsMobile()
   const activeTeamId = useActiveTeamId()
   const harnessesKey = activeTeamId
     ? `/api/automations/harnesses?team=${encodeURIComponent(activeTeamId)}`
@@ -195,6 +201,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const overlayModel = useFlowGraphOverlayModel(draft, selectedFlowId)
   // A version diff is read-only like a replay: no edits from the palette, menus or keys.
   const editsLocked = draftReadOnly || overlayModel.overlay?.kind === "version"
+  const canvasLocked = editsLocked || phone
 
   // Derived value hooks
   const derivedSelection = useFlowDerivedSelection({
@@ -282,10 +289,11 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const contextMenuRef = useRef<HTMLDivElement | null>(null)
   const canvasClipboardRef = useRef<FlowDraftClipboard | null>(null)
   const canvasPasteCountRef = useRef(0)
+  const fitGraphForPhone = useCallback((instance: ReactFlowInstance<FlowCanvasNode>) => placeGraphForPhone(instance, canvasRef.current?.clientWidth ?? 0), [])
   const { updateDraft, handleFlowNameChange, onNodesChange, onEdgesChange, onConnect, onSelectionChange,
     updateNodeData, updateTriggerInstallations } = useFlowCanvasHandlers({
     setHistory, historyMergeRef, selectedFlow, reactFlowRef, fittedFlowIdRef, hydratedFlowIdRef,
-    installations, selectedStartNode, readOnly: draftReadOnly,
+    installations, selectedStartNode, readOnly: draftReadOnly, fitGraph: phone ? fitGraphForPhone : undefined,
   })
   const { getDefaultInsertionPosition, addNode, selectCanvasNode, applyTriggerPreset, deleteSelectedNode,
     deleteSelectedCanvasItems, duplicateSelectedCanvasItems, duplicateContextMenuNode, deleteContextMenuNode,
@@ -311,7 +319,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const replayViewport = useReplayViewport(reactFlowRef, canvasRef, FLOW_FIT_VIEW_OPTIONS)
   const replay = useRunReplay({ flowId, routeRunId: runId, scope, selectedFlowId, selectedRunId, setSelectedRunId, setActiveFlowTab, flowRuns,
     runDetail: selectedRunDetail, runDetailError: selectedRunDetailError, edges: draft?.edges ?? NO_EDGES, selectCanvasNode,
-    viewport: replayViewport })
+    viewport: replayViewport, focusFailedNode: !phone })
   const paletteCollapsed = sidebarCollapsed || replay.paletteCollapsed
   const replayCanvas = useReplayCanvas(renderedCanvasNodes, overlayActions.canvasEdges, replay)
   const replayRetry = { activeRunActions, onRunAction: (jobId: string, action: FlowRunAction) => { void runFlowJobAction(jobId, action) } }
@@ -366,7 +374,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     persistFlow, autosaveTimeoutRef, autosaveAttemptSignatureRef, setSaveStatus })
 
   useFlowKeyboardEffects({
-    selectedFlow, selectedRunId: replay.detailsOpen ? selectedRunId : null, readOnly: editsLocked, activeFlowTab, contextMenu, closeContextMenu, contextMenuRef, canvasRef,
+    selectedFlow, selectedRunId: replay.detailsOpen ? selectedRunId : null, readOnly: canvasLocked, activeFlowTab, contextMenu, closeContextMenu, contextMenuRef, canvasRef,
     persistFlow, undoDraft, redoDraft, duplicateSelectedCanvasItems, copySelectedCanvasItems, cutSelectedCanvasItems,
     pasteCanvasItems, selectAllCanvasAgents, clearCanvasSelection, deleteSelectedCanvasItems,
     selectedNodeId: draft?.selectedNodeId ?? null, openAppendMenuForSelection, nudgeCanvasSelection,
@@ -380,14 +388,15 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
   const lifecycleLabel = selectedFlow ? LIFECYCLE_LABEL[automationLifecycle(selectedFlow)] : ""
   const { composer, reviewPanel, versionMenu } = useFlowPatchSurfaces({ model: overlayModel, actions: overlayActions, selectedFlow, hasSelectedNode: Boolean(selectedNode),
     assistantOpen: assistantPanelOpen, setAssistantOpen: setAssistantPanelOpen, averageRunCostUsd: estimate.costUsd, slackTeamIds: slackInstallations.map((i) => i.teamId),
-    githubConnected: (installations?.length ?? 0) > 0, hasUnpublishedChanges: dirty || hasUnpublishedGraphChanges, lifecycleLabel, replaying: draftReadOnly })
+    githubConnected: (installations?.length ?? 0) > 0, hasUnpublishedChanges: dirty || hasUnpublishedGraphChanges, lifecycleLabel, replaying: draftReadOnly, sheet: phone })
+  const HeaderView = phone ? PhoneEditorHeader : EditorHeader
   useAssistantShortcut(toggleAssistantPanel, Boolean(selectedFlow && draft) && !editsLocked)
 
   return (
-    <div className="flows-pane relative flex h-full min-h-0 flex-col bg-background">
+    <div className={cn("flows-pane relative flex h-full min-h-0 flex-col bg-background", phone && "flows-pane-phone")}>
       {selectedFlow && draft ? (
         <>
-          <EditorHeader headerRef={editorToolbarRef} backHref={automationsHref} newAutomationHref={automationsHref} flows={visibleFlows} selectedFlow={selectedFlow}
+          <HeaderView headerRef={editorToolbarRef} backHref={automationsHref} newAutomationHref={automationsHref} flows={visibleFlows} selectedFlow={selectedFlow}
             draftName={draft.name} onFlowNameChange={handleFlowNameChange} onSelectFlow={setSelectedFlowId} hasUnpublishedChanges={dirty || hasUnpublishedGraphChanges}
             switcherActions={{ onConfigureTrigger: configureTrigger, onDuplicate: () => void duplicateSelectedFlow(), onDelete: () => void deleteSelectedFlow(),
               onSaveAsTemplate: () => { setSaveTemplateName(selectedFlow.name); setSaveTemplateScope(activeTeamId && teamTemplatesCanWrite ? "team" : "personal"); setTemplatePickerOpen(false); setSaveTemplateOpen(true) } }}
@@ -403,31 +412,32 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
       {inspectorDockCollapsed && <button type="button" onClick={() => inspectorReveal.setCollapsed(false)} aria-label="Expand inspector" title="Expand inspector" className="flows-inspector-dock-toggle absolute right-3 top-[60px] z-30 size-8 place-items-center rounded-md border border-border bg-card/95 text-muted-foreground shadow-sm transition-colors hover:border-foreground/25 hover:text-foreground"><SidebarExpand className="size-4 rotate-180" /></button>}
       <div ref={paneGridRef} style={{ "--flows-panel-width": `${panelWidth}px` } as CSSProperties}
         className={cn("flows-pane-grid grid min-h-0 flex-1", inspectorOpen && "flows-pane-grid-inspector-open", paletteCollapsed && "flows-pane-grid-sidebar-collapsed", inspectorDockCollapsed && "flows-pane-grid-inspector-collapsed")}>
-        <NodeLibrarySidebar sidebarCollapsed={paletteCollapsed} onCollapse={(collapsed) => { replay.setPaletteCollapsed(collapsed); setSidebarCollapsed(collapsed) }} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} addingDisabled={editsLocked} />
+        {phone ? null : <NodeLibrarySidebar sidebarCollapsed={paletteCollapsed} onCollapse={(collapsed) => { replay.setPaletteCollapsed(collapsed); setSidebarCollapsed(collapsed) }} hasTrigger={Boolean(currentTriggerNode)} onApplyTriggerPreset={applyTriggerPreset} onAddNode={addNode} addingDisabled={editsLocked} />}
         <section ref={editorRef} tabIndex={0} onMouseDownCapture={(event) => focusOnOwnMouseDown(event, editorRef)} className="flows-editor-column min-w-0 min-h-0 flex flex-col bg-transparent outline-none">
           {!selectedFlow || !draft ? <div data-testid="flow-editor-placeholder" className="flex h-full flex-col items-center justify-center gap-2 font-sans text-sm text-muted-foreground">{routeFlowMissing ? <><span>This automation does not exist or you no longer have access to it.</span><a href={automationsHref} className="text-foreground underline underline-offset-4">Back to Automations</a></> : flowId || isLoading ? "Loading automation…" : "Select or create a flow to begin."}</div> : (
             <Tabs value={replay.active ? "editor" : activeFlowTab} onValueChange={setActiveFlowTab} className="relative flex min-h-0 flex-1 flex-col gap-0">
               <TabsContent value="editor" forceMount className="flex-1 min-h-0 relative flex flex-col data-[state=inactive]:hidden">
                 <div ref={canvasRef} tabIndex={-1} onMouseDownCapture={(event) => focusOnOwnMouseDown(event, canvasRef)} className="relative min-h-0 flex-1 outline-none">
-                  <ReactFlow nodes={replayCanvas.nodes} edges={replayCanvas.edges} nodeTypes={NODE_TYPES} edgeTypes={edgeTypes} colorMode={canvasColorMode} panOnDrag={spacePanActive ? [0, 1] : false} selectionOnDrag={!spacePanActive}
-                    panActivationKeyCode={null} deleteKeyCode={null} nodesDraggable={!editsLocked} nodesConnectable={!editsLocked} onPaneContextMenu={editsLocked ? undefined : handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
+                  <ReactFlow nodes={replayCanvas.nodes} edges={replayCanvas.edges} nodeTypes={NODE_TYPES} edgeTypes={edgeTypes} colorMode={canvasColorMode} panOnDrag={phone || (spacePanActive ? [0, 1] : false)} selectionOnDrag={!phone && !spacePanActive}
+                    panActivationKeyCode={null} deleteKeyCode={null} nodesDraggable={!canvasLocked} nodesConnectable={!canvasLocked} onPaneContextMenu={canvasLocked ? undefined : handlePaneContextMenu} onPaneClick={() => { closeContextMenu(); clearCanvasSelection() }} onInit={(i) => { reactFlowRef.current = i }}
                     onNodesChange={overlayActions.handleNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onSelectionChange={onSelectionChange} onMoveStart={(e) => { if (e) closeContextMenu() }}
                     onMoveEnd={(_e, v) => updateDraft((c) => ({ ...c, viewport: v }), { recordHistory: false })} defaultViewport={draft.viewport}
-                    onNodeContextMenu={(e, n) => { e.preventDefault(); e.stopPropagation(); if (editsLocked) return; canvasRef.current?.focus(); openNodeContextMenu(n as FlowCanvasNode, e.clientX, e.clientY) }}
-                    onEdgeContextMenu={(e, ed) => { e.preventDefault(); e.stopPropagation(); if (editsLocked) return; canvasRef.current?.focus(); openEdgeContextMenu(ed.id, e.clientX, e.clientY) }}
-                    minZoom={FLOW_CANVAS_MIN_ZOOM} fitView fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
+                    onNodeContextMenu={(e, n) => { e.preventDefault(); e.stopPropagation(); if (canvasLocked) return; canvasRef.current?.focus(); openNodeContextMenu(n as FlowCanvasNode, e.clientX, e.clientY) }}
+                    onEdgeContextMenu={(e, ed) => { e.preventDefault(); e.stopPropagation(); if (canvasLocked) return; canvasRef.current?.focus(); openEdgeContextMenu(ed.id, e.clientX, e.clientY) }}
+                    minZoom={FLOW_CANVAS_MIN_ZOOM} fitView={!phone} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} proOptions={{ hideAttribution: true }} className={cn("flows-canvas bg-transparent", spacePanActive && "flows-canvas-pan")}>
                     <Background variant={BackgroundVariant.Dots} gap={FLOW_CANVAS_BACKGROUND.gap} size={FLOW_CANVAS_BACKGROUND.dotSize} color={FLOW_CANVAS_BACKGROUND.dotColor} bgColor={FLOW_CANVAS_BACKGROUND.baseColor} />
                     <div aria-hidden="true" data-testid="flow-canvas-vignette" className="pointer-events-none absolute inset-0 z-[1]" style={{ background: FLOW_CANVAS_VIGNETTE_BACKGROUND }} />
-                    <Controls showInteractive={false} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} position="bottom-left" className="flows-zoom-cluster" /><ResponsiveMiniMap />
+                    {phone ? <PhoneCanvasChrome /> : <><Controls showInteractive={false} fitViewOptions={FLOW_FIT_VIEW_OPTIONS} position="bottom-left" className="flows-zoom-cluster" /><ResponsiveMiniMap /></>}
                   </ReactFlow>
-                  {replay.active ? <ReplayBanner replay={replay} scope={scope} {...replayRetry} /> : null}
-                  {contextMenu && contextMenuPosition && <CanvasContextMenu contextMenu={contextMenu} contextMenuRef={contextMenuRef} contextMenuPosition={contextMenuPosition} hasCanvasSelection={hasCanvasSelection} canUndo={canUndo} canRedo={canRedo}
+                  {replay.active ? (phone ? <ReplayPhoneView replay={replay} scope={scope} nodes={replayCanvas.nodes} triggerProvider={currentTriggerProvider} selectedNodeId={selectedNode?.id ?? null} onSelectNode={selectCanvasNode} {...replayRetry} />
+                    : <ReplayBanner replay={replay} scope={scope} {...replayRetry} />) : null}
+                  {!phone && contextMenu && contextMenuPosition && <CanvasContextMenu contextMenu={contextMenu} contextMenuRef={contextMenuRef} contextMenuPosition={contextMenuPosition} hasCanvasSelection={hasCanvasSelection} canUndo={canUndo} canRedo={canRedo}
                     saving={saving} dirty={dirty} draftNodes={draft?.nodes ?? []} runContextMenuAction={runContextMenuAction} addNode={addNode} insertNodeOnEdge={insertNodeOnEdge} appendNodeAfter={appendNodeAfter} tidyCanvasLayout={tidyCanvasLayout} straightenCanvasSelection={straightenCanvasSelection}
                     undoDraft={undoDraft} redoDraft={redoDraft} persistFlow={persistFlow} duplicateSelectedCanvasItems={duplicateSelectedCanvasItems} deleteSelectedCanvasItems={deleteSelectedCanvasItems} selectAllCanvasAgents={selectAllCanvasAgents}
                     clearCanvasSelection={clearCanvasSelection} duplicateContextMenuNode={duplicateContextMenuNode} deleteContextMenuNode={deleteContextMenuNode} />}
-                  {composer}
+                  {phone ? null : composer}
                 </div>
-                {replay.active ? <ReplayDrawer replay={replay} flowRuns={flowRuns} selectedNodeId={selectedNode?.id ?? null} onSelectNode={selectCanvasNode} />
+                {replay.active ? <ReplayDrawer replay={replay} flowRuns={flowRuns} selectedNodeId={selectedNode?.id ?? null} onSelectNode={selectCanvasNode} phone={phone} />
                   : <ExecutionBar flowRuns={flowRuns} latestFlowRun={latestFlowRun} latestFlowRunStatus={latestFlowRunStatus} onViewRuns={() => setActiveFlowTab("runs")} onSelectRun={replay.enterRun} />}
               </TabsContent>
               <TabsContent value="runs" className="flex-1 min-h-0 overflow-y-auto"><RunsTabContent flowRuns={flowRuns} selectedRunId={selectedRunId} onSelectRun={replay.enterRun} activeRunActions={activeRunActions} onRunAction={(j, a) => { void runFlowJobAction(j, a) }} /></TabsContent>
@@ -436,10 +446,10 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
         </section>
         <FlowRunDetailsDialog open={replay.detailsOpen && Boolean(selectedRunId)} runDetail={selectedRunDetail} runSummary={selectedRunSummary} loading={selectedRunDetailLoading} error={selectedRunDetailError} activeRunActions={activeRunActions} reviewFindingIssueActionId={reviewFindingIssueActionId}
           onOpenChange={(o) => { if (!o) replay.setDetailsOpen(false) }} onRunAction={(j, a) => { void runFlowJobAction(j, a) }} onCreateReviewFindingIssue={(f) => { void createReviewFindingIssue(f) }} />
-        {rightSheetOpen && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { clearCanvasSelection(); setAutomationSheetOpen(false) }} />}
+        {rightSheetOpen && !phone && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { clearCanvasSelection(); setAutomationSheetOpen(false) }} />}
         <FlowInspectorPanel panelWidth={panelWidth} onPanelWidthChange={setPanelWidth} gridRef={paneGridRef} open={rightSheetOpen} animateOpen={rightSheetAnimateOpen}
           assistant={reviewPanel} selectedNodeProposed={overlayModel.selectedNodeProposed} onRemoveProposedNode={overlayActions.removeProposedNode}
-          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} latestFlowRun={latestFlowRun} scrollRef={inspectorScrollRef} onCollapse={() => inspectorReveal.setCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); setAutomationSheetOpen(true) }}
+          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} latestFlowRun={latestFlowRun} scrollRef={inspectorScrollRef} onCollapse={() => inspectorReveal.setCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); if (!phone) setAutomationSheetOpen(true) }} sheet={phone} footer={phone ? composer : null}
           onDuplicateNode={duplicateContextMenuNode} onDeleteNode={deleteContextMenuNode} updateDraft={updateDraft} onFlowNameChange={handleFlowNameChange}
           readOnly={editsLocked} readOnlyNote={draftReadOnly ? undefined : "Read-only while a version is compared."} replayTabs={replayInspectorTabs(replay, { scope, selectedNodeId: selectedNode?.id ?? null, ...replayRetry })}
           triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={configureTrigger} onOpenAssistant={() => { if (!editsLocked) toggleAssistantPanel() }}

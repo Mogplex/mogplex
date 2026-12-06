@@ -33,6 +33,11 @@ export type RunReplayDrawerProps = {
   onCursorChange: (cursor: number) => void
   /** Moves the scrubber to a step and selects its node. */
   onSelectStep: (index: number) => void
+  /**
+   * Phone: a bottom sheet with a grab handle that folds it, and no Runs tab
+   * (the Runs view in the header lists them).
+   */
+  phone?: boolean
 }
 
 function RecentRunsSummary({ runs }: { runs: FlowRunRecord[] }) {
@@ -80,7 +85,9 @@ function RunsList({ runs, selectedRunId, onSelectRun }: { runs: FlowRunRecord[];
  * read through the scrubber, so moving it moves the canvas and the panels.
  */
 export function RunReplayDrawer(props: RunReplayDrawerProps) {
-  const { tab, frame, steps } = props
+  const { frame, steps, phone } = props
+  const tab = phone && props.tab === "runs" ? "steps" : props.tab
+  const tabs = phone ? TABS.filter((item) => item.id !== "runs") : TABS
   const scrubber = <ReplayScrubber steps={steps} frame={frame} onCursorChange={props.onCursorChange} />
   const stepsPanel = <ReplayStepsPanel steps={steps} frame={frame} logs={props.logs} onSelectStep={props.onSelectStep} />
 
@@ -89,11 +96,23 @@ export function RunReplayDrawer(props: RunReplayDrawerProps) {
       aria-label="Runs drawer"
       data-testid="flow-replay-drawer"
       data-expanded={props.expanded ? "true" : "false"}
-      className={cn("flex flex-none flex-col border-t border-border bg-card", props.expanded && "h-[250px]")}
+      data-variant={phone ? "sheet" : undefined}
+      className={cn("flows-replay-drawer flex flex-none flex-col border-t border-border bg-card", props.expanded && "h-[250px]")}
     >
-      <div className="flex h-[38px] flex-none items-center justify-between gap-3 border-b border-border px-3">
+      {phone ? (
+        <button
+          type="button"
+          aria-expanded={props.expanded}
+          aria-label={props.expanded ? "Collapse runs drawer" : "Expand runs drawer"}
+          onClick={() => props.onExpandedChange(!props.expanded)}
+          className="flex h-4 w-full flex-none items-end justify-center"
+        >
+          <span aria-hidden className="h-1 w-8 rounded-full bg-[var(--line)]" />
+        </button>
+      ) : null}
+      <div className="flows-replay-drawer-tabs flex h-[38px] flex-none items-center justify-between gap-3 border-b border-border px-3">
         <div role="tablist" aria-label="Run views" className="flex items-center gap-0.5">
-          {TABS.map((item) => (
+          {tabs.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -112,7 +131,7 @@ export function RunReplayDrawer(props: RunReplayDrawerProps) {
             </button>
           ))}
         </div>
-        <div className="flex min-w-0 items-center gap-2.5 text-xs text-muted-foreground">
+        <div className={cn("flex min-w-0 items-center gap-2.5 text-xs text-muted-foreground", phone && "hidden")}>
           <RecentRunsSummary runs={props.flowRuns} />
           <button
             type="button"

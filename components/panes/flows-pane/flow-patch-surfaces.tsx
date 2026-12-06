@@ -25,6 +25,8 @@ export interface FlowPatchSurfacesParams {
   lifecycleLabel: string
   /** A run is replayed: the draft is read-only, so versions wait too. */
   replaying: boolean
+  /** Phone: the composer is pinned in the inspector sheet, always there outside a replay. */
+  sheet?: boolean
 }
 
 /**
@@ -66,7 +68,8 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
     setAssistantOpen(false)
   }
 
-  const composer = assistantOpen && selectedFlow && draftGraph ? (
+  const composerShown = params.sheet ? !params.replaying : assistantOpen
+  const composer = composerShown && selectedFlow && draftGraph ? (
     <FlowAssistantComposer
       key={selectedFlow.id}
       flowId={selectedFlow.id}
@@ -77,6 +80,7 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
       onAccept={actions.accept}
       onDiscard={actions.discard}
       onClose={closeAssistant}
+      variant={params.sheet ? "sheet" : "floating"}
     />
   ) : null
 

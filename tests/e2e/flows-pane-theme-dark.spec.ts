@@ -164,11 +164,11 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
     "Laptop rename"
   );
 
-  // Phone widths still scroll the pane horizontally — the editor has a floor
-  // below which its controls cannot honestly coexist. The floor is 560px, not
-  // the old 760px, so tablets and half-width desktop windows now fit. The
-  // header shares that floor, so its actions stay reachable by scrolling.
+  // A phone gets the board's option A instead of the 560px desktop floor: no
+  // sideways pan, no node library, a 48px header row, and Publish in the top
+  // bar where a thumb reaches it.
   await page.setViewportSize({ width: 390, height: 720 });
+  await expect(page.locator(".flows-pane")).toHaveClass(/flows-pane-phone/);
   const scrollMetrics = await page.locator(".flows-pane").evaluate((pane) => {
     const scrollContainer = pane.parentElement?.parentElement;
     return {
@@ -176,23 +176,22 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
       scrollWidth: scrollContainer?.scrollWidth ?? 0,
     };
   });
-  const gridBox = await page.locator(".flows-pane-grid").boundingBox();
+  expect(scrollMetrics.scrollWidth).toBeLessThanOrEqual(
+    scrollMetrics.clientWidth
+  );
+  await expect(page.getByTestId("flow-node-library")).toHaveCount(0);
   const narrowHeaderBox = await page
     .getByTestId("flow-editor-header")
     .boundingBox();
   const publishButtonBox = await page
     .getByTestId("flow-publish-button")
     .boundingBox();
-  expect(gridBox).not.toBeNull();
   expect(narrowHeaderBox).not.toBeNull();
   expect(publishButtonBox).not.toBeNull();
-  expect(scrollMetrics.scrollWidth).toBeGreaterThan(scrollMetrics.clientWidth);
-  expect(gridBox!.width).toBeGreaterThanOrEqual(560);
-  expect(gridBox!.width).toBeLessThan(760);
-  expect(narrowHeaderBox!.width).toBeGreaterThanOrEqual(560);
+  expect(narrowHeaderBox!.width).toBeLessThanOrEqual(390);
   expect(narrowHeaderBox!.height).toBe(48);
   expect(publishButtonBox!.x + publishButtonBox!.width).toBeLessThanOrEqual(
-    narrowHeaderBox!.x + narrowHeaderBox!.width
+    390
   );
 
   // Navigate to Automations through the test scope — the page where the tablet overflow was reported —

@@ -33,7 +33,8 @@ const NODE_KICKERS: Record<string, string> = {
 
 const REPLAY_READ_ONLY_NOTE = "Read-only while a run is replayed."
 
-function nodeKicker(node: FlowCanvasNode, triggerProvider: string) {
+/** "Agent · Review", "Trigger · Schedule": what kind of node this is. */
+export function nodeKicker(node: FlowCanvasNode, triggerProvider: string) {
   const base = NODE_KICKERS[node.type ?? ""] ?? "Node"
   if (node.type === "start") return `${base} · ${triggerProvider}`
   if (node.type !== "agent") return base
@@ -79,6 +80,12 @@ export interface FlowInspectorPanelProps {
   /** A run is replayed or a version is compared: settings are shown, not edited. */
   readOnly?: boolean
   readOnlyNote?: string
+  /**
+   * Phone: the panel is a bottom sheet with a grab handle, its X closes the
+   * sheet, and `footer` (the assistant composer) replaces the run summary.
+   */
+  sheet?: boolean
+  footer?: ReactNode
 }
 
 export type InspectorReplayTabs = {
@@ -128,6 +135,7 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
       className={cn("flows-inspector min-h-0 flex-col overflow-hidden border-l border-border bg-card", props.open && "flows-inspector-open")}
     >
       <FlowPanelResizer width={props.panelWidth} onWidthChange={props.onPanelWidthChange} gridRef={gridRef} />
+      <span aria-hidden="true" className="flows-sheet-grab" />
       {props.assistant ?? (!selectedFlow || !draft ? (
         <div data-testid="flows-inspector-empty" className="flows-panel-shell">
           <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
@@ -138,12 +146,12 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
         <div className="flows-panel-shell">
           <div data-testid="flows-inspector-header" className="flows-panel-header justify-between gap-3">
             <div className="min-w-0">
-              <div className="font-mono text-[10.5px] leading-none font-medium tracking-[0.12em] text-muted-foreground uppercase">
+              <div data-testid="flows-inspector-kicker" className="font-mono text-[10.5px] leading-none font-medium tracking-[0.12em] text-muted-foreground uppercase">
                 {selectedNode
                   ? `${props.selectedNodeProposed ? "Proposed · " : ""}${nodeKicker(selectedNode, props.triggerProvider)}`
                   : "Automation"}
               </div>
-              <div className="mt-1 truncate text-sm leading-5 font-semibold text-foreground">
+              <div data-testid="flows-inspector-title" className="mt-1 truncate text-sm leading-5 font-semibold text-foreground">
                 {selectedNode ? String(selectedNode.data.label || NODE_KICKERS[selectedNode.type ?? ""] || "Node") : draft.name || selectedFlow.name}
               </div>
             </div>
@@ -182,8 +190,8 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
                   type="button"
                   data-testid="flows-inspector-close"
                   onClick={props.onClearSelection}
-                  aria-label="Back to automation"
-                  title="Back to automation"
+                  aria-label={props.sheet ? "Close inspector" : "Back to automation"}
+                  title={props.sheet ? "Close" : "Back to automation"}
                   className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <Xmark className="size-4" />
@@ -230,7 +238,8 @@ export function FlowInspectorPanel({ gridRef, scrollRef, ...props }: FlowInspect
               </fieldset>
             )}
           </div>
-          {props.replayTabs ? null : <InspectorRunSummary run={props.latestFlowRun} nodeId={selectedNode?.id ?? null} />}
+          {props.footer ? <div className="flows-phone-composer">{props.footer}</div> : null}
+          {props.replayTabs || props.sheet ? null : <InspectorRunSummary run={props.latestFlowRun} nodeId={selectedNode?.id ?? null} />}
         </div>
       ))}
     </aside>

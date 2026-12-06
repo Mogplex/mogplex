@@ -1,0 +1,164 @@
+import { expect, test, type Page } from "@playwright/test";
+import { stubFlowsPage } from "./helpers/flows-pane-keyboard-fixtures";
+import {
+  buildFailedRunDetail,
+  stubReplayRuns,
+} from "./helpers/flows-run-replay-fixtures";
+
+// Board option A: on a phone the editor is a read-only canvas that pans and
+// zooms, the inspector is a bottom sheet with the assistant pinned at its
+// foot, and a replay is a node list over a steps sheet.
+
+const canvasNode = (page: Page, id: string) =>
+  page.locator(`.react-flow__node[data-id="${id}"]`);
+
+async function openOnPhone(page: Page, path: string) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubFlowsPage(page);
+  await stubReplayRuns(page, [buildFailedRunDetail()]);
+  await page.goto(path);
+  await expect(page.locator(".flows-pane")).toHaveClass(/flows-pane-phone/);
+}
+
+async function expectNoSidewaysPan(page: Page) {
+  const content = await page
+    .locator(".app-shell-content")
+    .evaluate((element) => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+  expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth);
+}
+
+test.describe("Automation editor on a phone", () => {
+  test("the canvas is read-only at 60%, with a header row that fits 390px", async ({
+    page,
+  }) => {
+    await openOnPhone(page, "/alex/automations/flow-1");
+    await expect(canvasNode(page, "agent-a")).toBeVisible();
+
+    await expectNoSidewaysPan(page);
+    await expect(page.getByTestId("flow-node-library")).toHaveCount(0);
+    await expect(page.getByTestId("flow-header-actions")).toHaveCount(0);
+    await expect(page.getByTestId("flow-editor-header")).toHaveCSS(
+      "height",
+      "48px"
+    );
+    await expect(page.getByTestId("flow-version-menu")).toBeVisible();
+    await expect(page.getByTestId("flows-runs-tab")).toBeVisible();
+
+    // Publish sits in the top bar, inside the screen.
+    const publish = page
+      .locator(".app-chrome")
+      .getByTestId("flow-publish-button");
+    await expect(publish).toBeVisible();
+    const publishBox = await publish.boundingBox();
+    expect(publishBox!.x + publishBox!.width).toBeLessThanOrEqual(390);
+
+    await expect(page.getByTestId("flow-phone-read-only")).toHaveText(
+      "Read-only on a phone"
+    );
+    await expect(
+      page.getByTestId("flow-phone-zoom").getByRole("button", {
+        name: "Reset zoom to 60%",
+      })
+    ).toHaveText("60%");
+    await expect(page.locator(".react-flow__controls")).toHaveCount(0);
+    await expect(page.locator(".react-flow__minimap")).toHaveCount(0);
+    // Nodes cannot be dragged or wired on a phone.
+    await expect(canvasNode(page, "agent-a")).not.toHaveClass(/draggable/);
+  });
+
+  test("a node opens a 420px bottom sheet whose X closes it", async ({
+    page,
+  }) => {
+    await openOnPhone(page, "/alex/automations/flow-1");
+    const sheet = page.getByTestId("flows-right-sheet");
+    await expect(sheet).toHaveAttribute("data-state", "closed");
+
+    await canvasNode(page, "agent-a").click();
+    await expect(sheet).toHaveAttribute("data-state", "open");
+    await expect(sheet).toHaveCSS("height", "420px");
+    const sheetBox = await sheet.boundingBox();
+    expect(sheetBox!.x).toBe(0);
+    expect(sheetBox!.width).toBe(390);
+    // No backdrop: another node can be tapped while the sheet is open.
+    await expect(page.locator(".flows-inspector-backdrop")).toHaveCount(0);
+    await expect(sheet.getByTestId("flows-inspector-title")).toHaveText(
+      "Reviewer A"
+    );
+    // The assistant is pinned at the sheet's foot.
+    await expect(sheet.getByTestId("flow-assistant-composer")).toHaveAttribute(
+      "data-variant",
+      "sheet"
+    );
+    await expect(sheet.getByTestId("flow-assistant-input")).not.toBeFocused();
+
+    await sheet.getByRole("button", { name: "Close inspector" }).click();
+    await expect(sheet).toHaveAttribute("data-state", "closed");
+    await expect(sheet.getByTestId("flows-inspector-kicker")).toHaveText(
+      "Automation"
+    );
+  });
+});
+
+test.describe("Run replay on a phone", () => {
+  test("shows the run as a node list over a steps sheet, with details one tap away", async ({
+    page,
+  }) => {
+    await openOnPhone(page, "/alex/automations/flow-1/runs/job-failed");
+
+    const banner = page.getByTestId("flow-replay-banner");
+    await expect(banner).toHaveAttribute("data-variant", "phone");
+    await expect(banner).toHaveCSS("height", "44px");
+    const bannerBox = await banner.boundingBox();
+    expect(bannerBox!.width).toBe(390);
+    await expect(banner).toContainText("failed at Reviewer B");
+    await expect(
+      banner.getByRole("button", { name: "Retry run" })
+    ).toBeVisible();
+    await expectNoSidewaysPan(page);
+
+    // The inspector waits for a tap; the failed node leads the eye instead.
+    await expect(page.getByTestId("flows-right-sheet")).toHaveAttribute(
+      "data-state",
+      "closed"
+    );
+    const list = page.getByTestId("flow-replay-node-list");
+    await expect(list).toContainText("3 ran · 1 skipped");
+    await expect(page.getByTestId("flow-replay-node-agent-b")).toHaveAttribute(
+      "aria-current",
+      "true"
+    );
+    await expect(page.getByTestId("flow-replay-node-end")).toContainText(
+      "End · skipped"
+    );
+
+    const drawer = page.getByTestId("flow-replay-drawer");
+    await expect(drawer).toHaveAttribute("data-variant", "sheet");
+    await expect(drawer.getByRole("tab")).toHaveText([
+      "Steps",
+      "Logs",
+      "Output",
+    ]);
+    await expect(drawer.getByRole("tab", { name: "Steps" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+
+    // Details open from the banner title.
+    await page.getByTestId("flow-replay-details").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    // A row opens that node in the inspector sheet, on This run.
+    await page.getByTestId("flow-replay-node-agent-b").click();
+    const sheet = page.getByTestId("flows-right-sheet");
+    await expect(sheet).toHaveAttribute("data-state", "open");
+    await expect(sheet.getByRole("tab", { name: "This run" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+  });
+});

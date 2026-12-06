@@ -20,6 +20,7 @@ import {
   type EditorSwitcherActions,
   type EditorSwitcherFlow,
 } from "./editor-header-switcher"
+import { publishBlocked, runPrimaryAction } from "./phone-editor-header"
 import type { FlowTab } from "./types"
 
 const QUIET_TOOL_CLASS =
@@ -79,8 +80,7 @@ export interface EditorHeaderProps {
 export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
   const { selectedFlow, activeFlowTab, primaryModifierLabel } = props
   const lifecycle = automationLifecycle(selectedFlow)
-  const publishDisabled =
-    props.publishing || props.saving || (selectedFlow.status === "active" && !props.shouldPublishLatestDraft)
+  const publishDisabled = publishBlocked(props)
 
   // One row at every width. As the pane narrows, items give way in a fixed
   // order so nothing overlaps: the ⌘I hint first (it reads the wider Ctrl+I
@@ -215,10 +215,7 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
           type="button"
           size="sm"
           data-testid="flow-publish-button"
-          onClick={() => {
-            if (selectedFlow.status === "active" || props.shouldPublishLatestDraft) props.onPublish()
-            else props.onToggleStatus()
-          }}
+          onClick={() => runPrimaryAction(props)}
           disabled={publishDisabled}
           className={cn(props.primaryActionClassName, "text-[13px] shadow-none hover:shadow-none")}
         >
