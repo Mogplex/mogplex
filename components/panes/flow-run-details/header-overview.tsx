@@ -6,6 +6,7 @@ import { DialogClose, DialogDescription, DialogTitle } from "@/components/ui/dia
 import {
   flowRunStatusLabel,
   formatJson,
+  formatJobRunStartSource,
   formatRunSourceType,
   getRunCancellationState,
   getRunInvocation,
@@ -15,10 +16,11 @@ import {
 import { formatRunStamp } from "@/lib/flows/run-timestamps"
 import type { FlowRunDetail, FlowRunRecord } from "@/lib/types"
 import { RunStatusIcon, runStatusIconState } from "../flows-pane/run-status-icon"
+import { RUN_DETAILS_ORDER } from "@/lib/flows/run-details-order"
 import { DETAILS_PRE_CLASS, DetailsSection, Disclosure, Prop, PropList, SectionLabel } from "./primitives"
 
 const ICON_BUTTON_CLASS =
-  "grid size-8 shrink-0 place-items-center rounded-full text-[var(--text-3)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)]"
+  "grid size-8 max-lg:size-11 shrink-0 place-items-center rounded-full text-[var(--text-3)] transition-colors hover:bg-[var(--wash)] hover:text-[var(--text-1)]"
 
 
 /**
@@ -100,7 +102,7 @@ export function RunDetailsOverview({ runDetail }: { runDetail: FlowRunDetail }) 
 
   return (
     <>
-      <DetailsSection order={5} testId="run-details-overview">
+      <DetailsSection order={RUN_DETAILS_ORDER.overview} testId="run-details-overview">
         <SectionLabel>Overview</SectionLabel>
         <PropList>
           <Prop label="Repository">
@@ -126,14 +128,14 @@ export function RunDetailsOverview({ runDetail }: { runDetail: FlowRunDetail }) 
       </DetailsSection>
 
       {latestReason ? (
-        <DetailsSection order={4} testId="run-details-reason">
+        <DetailsSection order={RUN_DETAILS_ORDER.reason} testId="run-details-reason">
           <SectionLabel>Latest reason</SectionLabel>
           <p className="m-0 px-0.5 text-[13px] leading-5 text-[var(--text-2)]">{latestReason}</p>
         </DetailsSection>
       ) : null}
 
       {cancellationState ? (
-        <DetailsSection order={6}>
+        <DetailsSection order={RUN_DETAILS_ORDER.cancellation}>
           <SectionLabel>Cancellation</SectionLabel>
           <div className="px-0.5 text-[13px] leading-5 text-[var(--text-3)]">
             <div className="text-[var(--text-1)]">{cancellationState.label}</div>
@@ -145,10 +147,10 @@ export function RunDetailsOverview({ runDetail }: { runDetail: FlowRunDetail }) 
         </DetailsSection>
       ) : null}
 
-      <DetailsSection order={11} testId="run-details-technical">
+      <DetailsSection order={RUN_DETAILS_ORDER.technical} testId="run-details-technical">
         <Disclosure summary="Technical details">
           <PropList>
-            <Prop label="Last start source">{runDetail.last_start_source || "n/a"}</Prop>
+            <Prop label="Last start source">{runDetail.last_start_source ? formatJobRunStartSource(runDetail.last_start_source) : "n/a"}</Prop>
             <Prop label="Cancellation requested">{formatRunStamp(runDetail.cancel_requested_at) ?? "n/a"}</Prop>
             <Prop label="Cancelled at">{formatRunStamp(runDetail.cancelled_at) ?? "n/a"}</Prop>
             <Prop label="Cancel reason">

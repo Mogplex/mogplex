@@ -79,7 +79,8 @@ export function FlowRunDetailsDialog({
 
             <div className={`${COLUMN_CLASS} pl-6`}>
               <RunDetailsSummary runDetail={runDetail} />
-              <RunExecutionSection runDetail={runDetail} />
+              {/* Keyed on the run, so the open row resets when another run loads. */}
+              <RunExecutionSection key={runDetail.id} runDetail={runDetail} />
               <RunWaitsSection runDetail={runDetail} />
               <RunEditDiffsSection runDetail={runDetail} />
               <RunReviewFindingsSection

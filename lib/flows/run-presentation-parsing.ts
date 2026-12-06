@@ -1,3 +1,4 @@
+import type { JobRunStartSource } from "@/lib/job-runs";
 import type { FlowAgentNodeRole } from "@/lib/types";
 
 export function toOptionalTrimmedString(value: unknown) {
@@ -24,6 +25,23 @@ export function readNodeRunRole(output: unknown): FlowAgentNodeRole | null {
 export function readNodeRunSummary(output: unknown) {
   if (!isRecord(output) || typeof output.text !== "string") return null;
   return output.text;
+}
+
+const START_SOURCE_LABEL: Record<JobRunStartSource, string> = {
+  webhook: "webhook",
+  cron: "schedule",
+  repair: "repair",
+  manual_retry: "manual retry",
+  queue_release: "queue release",
+  api: "API",
+};
+
+/** How a run's latest start came about, in words: "manual retry", "schedule". */
+export function formatJobRunStartSource(source: string) {
+  // Own keys only, so a value like "constructor" falls back to the words.
+  return Object.hasOwn(START_SOURCE_LABEL, source)
+    ? START_SOURCE_LABEL[source as JobRunStartSource]
+    : source.trim().replaceAll("_", " ");
 }
 
 export function formatRunSourceType(sourceType: string) {

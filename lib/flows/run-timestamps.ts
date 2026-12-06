@@ -13,6 +13,22 @@ const CLOCK = {
   hourCycle: "h23",
 } as const;
 
+// The viewer's own zone is the common case, so its formatters are built once.
+// They resolve the zone when built, so it is pinned for the page's life; a
+// change of the system zone shows after a reload.
+const STAMP_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  ...CLOCK,
+});
+const STAMP_YEAR_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  ...CLOCK,
+});
+const TIME_OF_DAY_FORMAT = new Intl.DateTimeFormat("en-US", CLOCK);
+
 function toDate(value: string | null | undefined) {
   if (!value) return null;
   const date = new Date(value);
@@ -26,6 +42,7 @@ export function formatRunStamp(
 ) {
   const date = toDate(value);
   if (!date) return null;
+  if (!timeZone) return (year ? STAMP_YEAR_FORMAT : STAMP_FORMAT).format(date);
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
@@ -35,12 +52,17 @@ export function formatRunStamp(
   }).format(date);
 }
 
-/** "02:00:03"; null when unset or invalid. */
-export function formatRunClock(
+/**
+ * The time of day a timestamp fell on, "02:00:03"; null when unset or invalid.
+ * Not to be confused with `formatRunClock` in node-presentation, which formats
+ * a duration.
+ */
+export function formatRunTimeOfDay(
   value: string | null | undefined,
   { timeZone }: Pick<StampOptions, "timeZone"> = {}
 ) {
   const date = toDate(value);
   if (!date) return null;
+  if (!timeZone) return TIME_OF_DAY_FORMAT.format(date);
   return new Intl.DateTimeFormat("en-US", { ...CLOCK, timeZone }).format(date);
 }

@@ -16,6 +16,7 @@ import {
 import { formatRunStamp } from "@/lib/flows/run-timestamps"
 import type { FlowRunDetail } from "@/lib/types"
 import { RunStatusIcon, runStatusIconState } from "../flows-pane/run-status-icon"
+import { RUN_DETAILS_ORDER } from "@/lib/flows/run-details-order"
 import { DETAILS_PRE_CLASS, DetailsSection, Disclosure, SectionLabel } from "./primitives"
 
 const ROW_CLASS = "flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 text-left text-[13px] leading-5"
@@ -37,10 +38,17 @@ const NODE_KIND: Record<string, string> = {
   end: "End",
 }
 
+/**
+ * The status glyph a dispatch outcome reads as. A cancel that is still being
+ * carried out reads as running; outcomes that are neither a success nor a
+ * failure (cancelled, reconciled, deferred) get no glyph rather than the
+ * "did not run" ring, which would misreport them.
+ */
 function dispatchStatus(outcome: FlowRunDetail["dispatch_events"][number]["outcome"]) {
   if (outcome === "failed" || outcome === "start_failed" || outcome === "cancel_failed" || outcome === "suppressed") return "failed"
   if (outcome === "started" || outcome === "queued" || outcome === "completed") return "success"
-  return "skipped"
+  if (outcome === "cancel_requested") return "running"
+  return null
 }
 
 /**
@@ -54,7 +62,7 @@ export function RunExecutionSection({ runDetail }: { runDetail: FlowRunDetail })
   const [openId, setOpenId] = useState<string | null>(() => nodeRuns.findLast((nodeRun) => nodeRun.status === "failed")?.id ?? null)
 
   return (
-    <DetailsSection order={3} testId="run-details-nodes">
+    <DetailsSection order={RUN_DETAILS_ORDER.nodes} testId="run-details-nodes">
       <SectionLabel meta={nodeRuns.length > 0 ? `${ran} of ${nodeRuns.length} nodes ran` : undefined}>Node execution</SectionLabel>
       {nodeRuns.length === 0 ? <p className={EMPTY_CLASS}>No node-level execution records were captured for this run.</p> : null}
       {nodeRuns.map((nodeRun) => {
@@ -98,15 +106,16 @@ export function RunExecutionSection({ runDetail }: { runDetail: FlowRunDetail })
 /** Enqueue, start and control events in order, each with its outcome. */
 export function RunDispatchTimelineSection({ runDetail }: { runDetail: FlowRunDetail }) {
   return (
-    <DetailsSection order={9} testId="run-details-dispatch">
+    <DetailsSection order={RUN_DETAILS_ORDER.dispatch} testId="run-details-dispatch">
       <SectionLabel>Dispatch timeline</SectionLabel>
       {runDetail.dispatch_events.length === 0 ? <p className={EMPTY_CLASS}>No dispatch events recorded for this run.</p> : null}
       {runDetail.dispatch_events.map((event) => {
         const eventMetadata = formatJson(event.metadata)
+        const status = dispatchStatus(event.outcome)
         return (
           <div key={event.id}>
-            <div className={ROW_CLASS}>
-              <RunStatusIcon state={runStatusIconState(dispatchStatus(event.outcome))} />
+            <div data-testid={`run-details-dispatch-${event.id}`} data-outcome={event.outcome} className={ROW_CLASS}>
+              {status ? <RunStatusIcon state={runStatusIconState(status)} /> : <span aria-hidden className="size-3.5 shrink-0" />}
               <span className="min-w-0 flex-1 truncate text-[var(--text-2)]">{dispatchOutcomeLabel(event.outcome)}</span>
               <span className={cn(META_CLASS, "min-w-0 truncate")}>
                 {dispatchEventKindLabel(event.event_kind)} · {formatRunStamp(event.created_at)}
@@ -185,7 +194,7 @@ export function RunAiCallsSection({ runDetail }: { runDetail: FlowRunDetail }) {
   const calls = runDetail.ai_calls
   const total = calls.reduce((sum, call) => sum + (call.cost_usd ?? 0), 0)
   return (
-    <DetailsSection order={10} testId="run-details-ai-calls">
+    <DetailsSection order={RUN_DETAILS_ORDER.aiCalls} testId="run-details-ai-calls">
       <SectionLabel meta={calls.length > 0 ? `${calls.length} call${calls.length === 1 ? "" : "s"} · ${formatRunCost(total) ?? "$0.00"}` : undefined}>
         AI calls
       </SectionLabel>

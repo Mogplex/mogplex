@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRunClock, formatRunStamp } from "./run-timestamps";
+import { formatRunTimeOfDay, formatRunStamp } from "./run-timestamps";
 
 const UTC = { timeZone: "UTC" };
 
@@ -26,13 +26,13 @@ describe("formatRunStamp", () => {
   });
 });
 
-describe("formatRunClock", () => {
+describe("formatRunTimeOfDay", () => {
   it("should print the time alone on a 24-hour clock", () => {
-    expect(formatRunClock("2026-12-01T15:09:48Z", UTC)).toBe("15:09:48");
+    expect(formatRunTimeOfDay("2026-12-01T15:09:48Z", UTC)).toBe("15:09:48");
   });
 
   it("should return null when the value is missing or invalid", () => {
-    expect(formatRunClock(null)).toBeNull();
-    expect(formatRunClock("nope")).toBeNull();
+    expect(formatRunTimeOfDay(null)).toBeNull();
+    expect(formatRunTimeOfDay("nope")).toBeNull();
   });
 });

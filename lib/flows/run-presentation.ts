@@ -6,6 +6,7 @@ export {
   readNodeRunRole,
   readNodeRunSummary,
   formatRunSourceType,
+  formatJobRunStartSource,
 } from "./run-presentation-parsing";
 
 // Re-export status/tone presentation from the status module.

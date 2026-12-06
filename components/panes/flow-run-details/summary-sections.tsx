@@ -8,6 +8,7 @@ import {
   flowRunStatusLabel,
   flowWaitDescription,
   formatDuration,
+  formatJobRunStartSource,
   formatReviewFindingLocation,
   formatRunSourceType,
   getActiveFlowWaits,
@@ -17,16 +18,17 @@ import {
 } from "@/lib/flows/run-presentation"
 import type { FlowRunDetail } from "@/lib/types"
 import { StatTile, StatTiles } from "@/components/kit/stat-tiles"
-import { formatRunClock, formatRunStamp } from "@/lib/flows/run-timestamps"
+import { formatRunTimeOfDay, formatRunStamp } from "@/lib/flows/run-timestamps"
+import { RUN_DETAILS_ORDER } from "@/lib/flows/run-details-order"
 import { DetailsSection, SectionLabel } from "./primitives"
 
 export function RunDetailsSummary({ runDetail }: { runDetail: FlowRunDetail }) {
   const statusLabel = flowRunStatusLabel(runDetail)
-  const started = formatRunClock(runDetail.started_at)
-  const completed = formatRunClock(runDetail.completed_at)
+  const started = formatRunTimeOfDay(runDetail.started_at)
+  const completed = formatRunTimeOfDay(runDetail.completed_at)
   const attempts = runDetail.start_attempts
   return (
-    <DetailsSection order={1} testId="run-details-summary">
+    <DetailsSection order={RUN_DETAILS_ORDER.summary} testId="run-details-summary">
       <SectionLabel>Summary</SectionLabel>
       <StatTiles>
         <StatTile label="Status" value={statusLabel} meta={formatRunSourceType(runDetail.source_type)} />
@@ -35,7 +37,11 @@ export function RunDetailsSummary({ runDetail }: { runDetail: FlowRunDetail }) {
           value={formatDuration(runDetail.duration_ms)}
           meta={started ? (completed ? `${started} → ${completed}` : `Started ${started}`) : "Not started"}
         />
-        <StatTile label="Attempts" value={attempts} meta={`${attempts} start attempt${attempts === 1 ? "" : "s"}`} />
+        <StatTile
+          label="Attempts"
+          value={attempts}
+          meta={runDetail.last_start_source ? `Last start · ${formatJobRunStartSource(runDetail.last_start_source)}` : undefined}
+        />
         <StatTile
           label="Activity"
           value={`${runDetail.node_runs.length} node${runDetail.node_runs.length === 1 ? "" : "s"}`}
@@ -51,7 +57,7 @@ export function RunWaitsSection({ runDetail }: { runDetail: FlowRunDetail }) {
   if (waits.length === 0) return null
 
   return (
-    <DetailsSection order={6} className="gap-2">
+    <DetailsSection order={RUN_DETAILS_ORDER.waits} className="gap-2">
       <SectionLabel meta={`${getActiveFlowWaits(runDetail).length} active`}>Durable waits</SectionLabel>
       <div className="space-y-3">
         {waits.map((wait) => (
@@ -100,7 +106,7 @@ export function RunEditDiffsSection({ runDetail }: { runDetail: FlowRunDetail })
   if (edits.length === 0) return null
 
   return (
-    <DetailsSection order={7} className="gap-2">
+    <DetailsSection order={RUN_DETAILS_ORDER.edits} className="gap-2">
       <SectionLabel meta={`${edits.length} commit diff${edits.length === 1 ? "" : "s"}`}>Edits</SectionLabel>
       <div className="space-y-3">
         {edits.map((edit) => {
@@ -156,7 +162,7 @@ export function RunReviewFindingsSection({
 }) {
   if (runDetail.review_findings.length === 0) return null
   return (
-    <DetailsSection order={8} className="gap-2">
+    <DetailsSection order={RUN_DETAILS_ORDER.findings} className="gap-2">
       <SectionLabel meta={`${runDetail.review_findings.length} finding${runDetail.review_findings.length === 1 ? "" : "s"}`}>
         Review findings
       </SectionLabel>
