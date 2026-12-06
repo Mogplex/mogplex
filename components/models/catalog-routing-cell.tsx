@@ -59,7 +59,9 @@ export function CatalogRoutingCell({
   return (
     // The kit keeps .app-reveal visible on its own data-state; the menu trigger
     // carries it here, so keep the actions up while the menu is open.
-    <span className="app-reveal -ml-2.5 flex items-center has-[[data-state=open]]:opacity-100 max-lg:ml-auto">
+    <span
+      data-testid={`models-routing-actions-${model.id}`}
+      className="app-reveal -ml-2.5 flex items-center has-[[data-state=open]]:opacity-100 max-lg:ml-auto">
       <Button
         size="sm"
         variant="ghost"

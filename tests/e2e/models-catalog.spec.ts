@@ -231,7 +231,9 @@ test("models catalog supports provider, state, pricing filters, and state sortin
   await menuTrigger.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menu")).toBeVisible();
-  await expect(menuTrigger.locator("xpath=..")).toHaveCSS("opacity", "1");
+  await expect(
+    page.getByTestId("models-routing-actions-openai/gpt-oss-120b")
+  ).toHaveCSS("opacity", "1");
   // Use as primary is the first item and takes focus; Enter picks it.
   await expect(
     page.getByTestId("models-set-default-openai/gpt-oss-120b")

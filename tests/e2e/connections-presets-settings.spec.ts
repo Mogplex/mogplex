@@ -363,6 +363,9 @@ test("settings manual add surfaces network failures and offers OAuth only for MC
     .getByRole("button", { name: "MCP Server", exact: true })
     .click();
   await expect(authSelect.locator('option[value="oauth"]')).toHaveCount(1);
+  // Back on MCP Server the form returns to the OAuth default.
+  await expect(authSelect).toHaveValue("oauth");
+  await authSelect.selectOption("bearer");
 
   await page.getByPlaceholder("name").fill("Network Error MCP");
   await page

@@ -305,6 +305,7 @@ test.describe("Connections on the kit", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.clock.setFixedTime(new Date("2026-12-04T14:00:00Z"));
     await openConnections(page);
 
     await expect(
@@ -320,9 +321,8 @@ test.describe("Connections on the kit", () => {
     await expect(row).toContainText("38 tools");
     // Board row: state icon, name and chips only, relative test time at the end.
     await expect(row).not.toContainText("preset ·");
-    await expect(row).toContainText(
-      /Tested (\d+[mhd] ago|yesterday|[A-Z][a-z]{2} \d+)/
-    );
+    // The fixture was tested at 10:00; the clock is pinned to 14:00.
+    await expect(row).toContainText("Tested 4h ago");
     await expect(row.getByRole("img", { name: "Healthy" })).toBeVisible();
     // Slack takes a 360px column; tabs carry their counts.
     await px(page.getByTestId("connections-slack"), "width", 360);
