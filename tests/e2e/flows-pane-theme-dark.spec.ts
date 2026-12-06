@@ -36,9 +36,9 @@ test("workflows pane keeps canvas chrome and native controls in dark mode", asyn
   expect(canvasBox).not.toBeNull();
   expect(headerBox).not.toBeNull();
   expect(viewTabsBox).not.toBeNull();
-  // One 48px header row carries the view switch; nothing floats over the
+  // One 44px header row carries the view switch; nothing floats over the
   // canvas and no second toolbar row sits between the header and the canvas.
-  expect(headerBox!.height).toBe(48);
+  expect(headerBox!.height).toBe(44);
   expect(viewTabsBox!.y + viewTabsBox!.height).toBeLessThanOrEqual(
     headerBox!.y + headerBox!.height
   );

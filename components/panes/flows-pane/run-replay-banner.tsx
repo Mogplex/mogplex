@@ -21,6 +21,7 @@ export function runClockTime(run: Pick<FlowRunRecord, "started_at" | "created_at
   return new Date(run.started_at || run.created_at).toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
   })
 }
 
