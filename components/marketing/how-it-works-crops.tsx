@@ -142,7 +142,7 @@ const CROPS: Record<RunStageId, ReactNode> = {
   ),
   gates: (
     <KvCrop
-      head="acme/api#4821"
+      head="acme/api#312"
       sub="Fix flaky checkout e2e"
       rows={[
         [<StDone key="l" />, "lint", "Passed"],
@@ -160,7 +160,7 @@ const CROPS: Record<RunStageId, ReactNode> = {
       rows={[
         [<Dot key="t" />, "Started by", "CI failure on main"],
         [<Dot key="h" />, "Agent", "Claude Code"],
-        [<Dot key="p" />, "Pull request", "acme/api#4821"],
+        [<Dot key="p" />, "Pull request", "acme/api#312"],
         [<Dot key="d" />, "Duration", "4m 12s"],
         [<Dot key="c" />, "Cost", "$2.18 · 84.2k tokens"],
       ]}

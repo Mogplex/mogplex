@@ -8,8 +8,8 @@ const STAGE_CROPS = [
   ["pipeline", "Harness"],
   ["sandbox", "fix/flaky-checkout"],
   ["agent", "run_command"],
-  ["gates", "Required review"],
-  ["trace", "Started by"],
+  ["gates", "acme/api#312"],
+  ["trace", "acme/api#312"],
 ] as const;
 
 async function boxOf(locator: Locator) {
