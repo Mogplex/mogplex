@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import useSWR from "swr";
+import { Plus } from "iconoir-react";
 import {
   fetchWithActiveTeam,
   getActiveTeamRequestHeaders,
@@ -35,12 +36,23 @@ import {
 import type { CapacityBillingSummaryV2 } from "@/lib/billing/capacity-summary-types";
 import { findTopupPresetByAmount } from "@/lib/billing/catalog";
 import { BillingUsage } from "./billing-usage";
+import { JumpToFieldButton } from "./jump-to-field-button";
 
 type BillingLoadResult =
   | { enabled: false }
   | { enabled: true; summary: CapacityBillingSummaryV2 };
 
 type PurchaseSurface = "inference" | "capacity";
+
+const ADD_CREDIT_SECTION_ID = "billing-add-credit";
+
+/** The phone chrome's action: Add credit jumps to the credit amounts. */
+const ADD_CREDIT_PHONE_ACTION = (
+  <JumpToFieldButton targetId={ADD_CREDIT_SECTION_ID}>
+    <Plus aria-hidden="true" />
+    Add credit
+  </JumpToFieldButton>
+);
 
 const PAGE_DESCRIPTION = "Manage your Mogplex plan, capacity, and inference.";
 
@@ -196,8 +208,13 @@ export function BillingSection() {
     }
   }
 
-  const renderHead = (actions?: ReactNode) => (
-    <PageHead title="Billing" description={PAGE_DESCRIPTION} actions={actions} />
+  const renderHead = (actions?: ReactNode, phoneAction?: ReactNode) => (
+    <PageHead
+      title="Billing"
+      description={PAGE_DESCRIPTION}
+      actions={actions}
+      phoneAction={phoneAction}
+    />
   );
   const head = renderHead();
   if (isLoading) {
@@ -275,7 +292,8 @@ export function BillingSection() {
           onOpenPortal={openPortal}
           pendingAction={pendingAction}
           summary={summary}
-        />
+        />,
+        canBuyInference ? ADD_CREDIT_PHONE_ACTION : undefined
       )}
       {submitted ? (
         <SettingsNote role="status" lead={<SettingsStatus tone="ok" />} className="mt-4">
@@ -295,6 +313,7 @@ export function BillingSection() {
       />
 
       <SettingsSection
+        id={ADD_CREDIT_SECTION_ID}
         title="Add inference credit"
         description="Pay $1. Get $1 of inference credit. Purchased credit never expires."
         meta={`${formatUsd(summary.hostedUsage.spendableCents)} available`}

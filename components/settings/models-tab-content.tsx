@@ -53,25 +53,28 @@ function emptyFilterHint(searching: boolean, byProvider: boolean): string {
   return "Clear the search to see the whole catalog.";
 }
 
-/** Saves the allowlist; the page head carries it on desktop. */
+/**
+ * Saves the allowlist: "Save model allowlist" in the desktop page head, and
+ * `short` ("Save") in the phone chrome.
+ */
 export function SaveModelAllowlistButton({
   busyKey,
   saveModelAllowlist,
-  className,
+  short = false,
 }: {
   busyKey: string | null;
   saveModelAllowlist: () => void;
-  className?: string;
+  short?: boolean;
 }) {
+  const saving = busyKey === "models";
   return (
     <Button
       type="button"
       size="sm"
-      className={className}
-      disabled={busyKey === "models"}
+      disabled={saving}
       onClick={() => void saveModelAllowlist()}
     >
-      {busyKey === "models" ? "Saving..." : "Save model allowlist"}
+      {saving ? "Saving..." : short ? "Save" : "Save model allowlist"}
     </Button>
   );
 }
@@ -133,17 +136,6 @@ export function ModelsTabContent({
     });
   }
 
-  // Below 1024px the page head hides its actions: Save becomes the last
-  // row of the last card, full width.
-  const phoneSave = canManageModels ? (
-    <div className="app-set-row set-allow-save lg:hidden">
-      <SaveModelAllowlistButton
-        busyKey={busyKey}
-        saveModelAllowlist={saveModelAllowlist}
-        className="h-10 w-full"
-      />
-    </div>
-  ) : null;
 
   return (
     <SettingsSection title="Model allowlist">
@@ -174,7 +166,6 @@ export function ModelsTabContent({
             />
           }
         />
-        {restrictModels ? null : phoneSave}
       </SettingsCard>
       {restrictModels ? (
         <>
@@ -270,7 +261,6 @@ export function ModelsTabContent({
                 </div>
               ))
             )}
-            {phoneSave}
           </SettingsCard>
         </>
       ) : null}

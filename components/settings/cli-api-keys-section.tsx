@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { Copy, Key, Plus } from "iconoir-react";
 import { useActionDialog } from "@/components/action-dialog-provider";
@@ -114,12 +114,24 @@ export function CliApiKeysSection() {
     }
   };
 
+  // The phone chrome's action: the board's shorter "New key". The state
+  // setter is stable, so this is one element per mount.
+  const newKeyPhoneAction = useMemo(
+    () => (
+      <Button type="button" size="sm" onClick={() => setShowCreate(true)}>
+        <Plus aria-hidden="true" />
+        New key
+      </Button>
+    ),
+    []
+  );
+
   return (
     <>
       <PageHead
         title="Mogplex Keys"
         description="Personal access tokens (mog_...) for MCP clients, mogplex-cli, and scripts."
-        keepActions
+        phoneAction={newKeyPhoneAction}
         actions={
           <Button type="button" size="sm" onClick={() => setShowCreate(true)}>
             <Plus aria-hidden="true" />

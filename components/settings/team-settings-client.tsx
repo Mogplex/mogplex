@@ -1,6 +1,7 @@
 "use client";
 
-import { Trash } from "iconoir-react";
+import { Plus, Trash } from "iconoir-react";
+import { useMemo } from "react";
 import { Page, PageHead } from "@/components/kit/page-head";
 import {
   SettingsAvatar,
@@ -15,7 +16,8 @@ import { TeamApiKeyAccessSection } from "@/components/settings/team-api-key-acce
 import { Button } from "@/components/ui/button";
 import { scopeInitial } from "@/lib/scope-initials";
 import { useTeamSettingsActions } from "./use-team-settings-actions";
-import { MembersTabContent } from "./members-tab-content";
+import { JumpToFieldButton } from "./jump-to-field-button";
+import { MembersTabContent, TEAM_INVITE_EMAIL_ID } from "./members-tab-content";
 import { TeamJoinSettings } from "./team-join-settings";
 import { KeysTabContent } from "./keys-tab-content";
 import {
@@ -24,6 +26,14 @@ import {
 } from "./models-tab-content";
 import { AuditTabContent } from "./audit-tab-content";
 import "./team-settings.css";
+
+/** Members' phone chrome action: Invite jumps to the invite form. */
+const INVITE_PHONE_ACTION = (
+  <JumpToFieldButton targetId={TEAM_INVITE_EMAIL_ID}>
+    <Plus aria-hidden="true" />
+    Invite
+  </JumpToFieldButton>
+);
 
 /** Page subs as the board writes them; the team name is prefixed once it loads. */
 const PAGE_COPY = {
@@ -99,6 +109,23 @@ export function TeamSettingsClient({
 
   const teamName = membersData?.team.name ?? teamSlug;
   const copy = PAGE_COPY[section];
+  const canSaveModels = section === "models" && canManageModels;
+  // The phone chrome's action is memoized per the shell chrome contract.
+  const savePhoneAction = useMemo(
+    () =>
+      canSaveModels ? (
+        <SaveModelAllowlistButton
+          short
+          busyKey={busyKey}
+          saveModelAllowlist={saveModelAllowlist}
+        />
+      ) : null,
+    [canSaveModels, busyKey, saveModelAllowlist]
+  );
+  const phoneAction =
+    section === "members" && canManageMembers
+      ? INVITE_PHONE_ACTION
+      : savePhoneAction;
 
   return (
     <Page narrow className="app-set-page">
@@ -110,13 +137,14 @@ export function TeamSettingsClient({
             : copy.description
         }
         actions={
-          section === "models" && canManageModels ? (
+          canSaveModels ? (
             <SaveModelAllowlistButton
               busyKey={busyKey}
               saveModelAllowlist={saveModelAllowlist}
             />
           ) : undefined
         }
+        phoneAction={phoneAction}
       />
 
       {status && (
