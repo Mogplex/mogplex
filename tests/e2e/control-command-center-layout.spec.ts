@@ -118,6 +118,8 @@ test("expanded Files: tree 220px, read-only editor with its change summary, prev
   await expect(
     preview.getByTitle("Sandbox Preview", { exact: true })
   ).toHaveAttribute("src", "https://preview.example.test/one");
+  // The docked column is the panel's one Preview pane, not a second iframe.
+  await expect(page.locator('iframe[title="Sandbox Preview"]')).toHaveCount(1);
 
   await tree.getByRole("treeitem", { name: "page.tsx", exact: true }).click();
   const head = panel.locator(".task-files-head");
@@ -149,6 +151,8 @@ test("expanding on Changes and then opening Files still docks the preview", asyn
   await expect(
     preview.getByTitle("Sandbox Preview", { exact: true })
   ).toHaveAttribute("src", "https://preview.example.test/one");
+  // The docked column is the panel's one Preview pane, not a second iframe.
+  await expect(page.locator('iframe[title="Sandbox Preview"]')).toHaveCount(1);
 });
 
 test("expanded Files keeps the tree first and Preview docked last when Preview was opened first; 200 | 320 below 1280", async ({
