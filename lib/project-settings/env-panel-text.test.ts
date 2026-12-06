@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { envDraftStatus, envRequestNotice } from "./env-panel-text";
+import {
+  envDraftStatus,
+  envRequestNotice,
+  unfilledRequestedNames,
+} from "./env-panel-text";
 
 describe("envDraftStatus", () => {
   it("should count named variables and the empty ones", () => {
@@ -37,5 +41,26 @@ describe("envRequestNotice", () => {
 
   it("should have no notice once nothing requested is empty", () => {
     expect(envRequestNotice([], "Session")).toBeNull();
+  });
+});
+
+describe("unfilledRequestedNames", () => {
+  it("should follow the requested names, not how the rows were added", () => {
+    const rows = [
+      { key: "STRIPE_SECRET_KEY", value: "sk" },
+      { key: "RENAMED_KEY", value: "" },
+      { key: "DATABASE_URL", value: "   " },
+    ];
+    expect(
+      unfilledRequestedNames(rows, [
+        "STRIPE_SECRET_KEY",
+        "DATABASE_URL",
+        "REDIS_URL",
+      ])
+    ).toEqual(["DATABASE_URL", "REDIS_URL"]);
+  });
+
+  it("should have nothing unfilled when no names were asked for", () => {
+    expect(unfilledRequestedNames([{ key: "A", value: "" }])).toEqual([]);
   });
 });
