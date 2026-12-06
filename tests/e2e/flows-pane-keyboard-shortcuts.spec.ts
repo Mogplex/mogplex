@@ -1,3 +1,4 @@
+import { openCanvasMenu } from "./helpers/flows-canvas-menu";
 import { expect, test } from "@playwright/test";
 import {
   stubFlowsPage,
@@ -109,7 +110,14 @@ test("keyboard shortcuts copy, paste, cut, undo, and redo canvas nodes", async (
   await page.keyboard.press(`${primaryModifier}+X`);
   await expect(canvasNodes).toHaveCount(4);
   await expect(reviewerBNodes).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  // The canvas menu offers the same undo, with its shortcut beside it.
+  const menu = await openCanvasMenu(page);
+  await expect(menu.getByTestId("flow-context-undo")).toBeEnabled();
+  await expect(menu.getByTestId("flow-context-undo")).toContainText(
+    `${primaryModifier === "Meta" ? "⌘" : "Ctrl+"}Z`
+  );
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
 
   await page.keyboard.press(`${primaryModifier}+Z`);
   await expect(canvasNodes).toHaveCount(5);

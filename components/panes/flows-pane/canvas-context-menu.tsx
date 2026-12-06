@@ -15,6 +15,8 @@ export interface CanvasContextMenuProps {
   hasCanvasSelection: boolean
   canUndo: boolean
   canRedo: boolean
+  /** "⌘" or "Ctrl+", for the undo and redo key hints. */
+  shortcutPrefix: string
   saving: boolean
   dirty: boolean
   draftNodes: FlowCanvasNode[]
@@ -55,6 +57,7 @@ export function CanvasContextMenu({
   hasCanvasSelection,
   canUndo,
   canRedo,
+  shortcutPrefix,
   saving,
   dirty,
   draftNodes,
@@ -136,6 +139,7 @@ export function CanvasContextMenu({
             className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
           >
             Undo
+            <kbd className="ml-auto pl-4 font-mono text-xs text-[var(--text-4)]">{shortcutPrefix}Z</kbd>
           </button>
           <button
             data-testid="flow-context-redo"
@@ -145,6 +149,7 @@ export function CanvasContextMenu({
             className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
           >
             Redo
+            <kbd className="ml-auto pl-4 font-mono text-xs text-[var(--text-4)]">{shortcutPrefix === "⌘" ? "⌘⇧Z" : `${shortcutPrefix}Y`}</kbd>
           </button>
           <button
             data-testid="flow-context-save"

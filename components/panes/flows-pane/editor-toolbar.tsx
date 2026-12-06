@@ -1,19 +1,18 @@
 "use client"
 
 import type { ReactNode, RefObject } from "react"
-import { NavArrowDown, Play, Redo, Sparks, Undo } from "iconoir-react"
+import { NavArrowDown } from "iconoir-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Kbd } from "@/components/ui/kbd"
 import { automationLifecycle } from "@/lib/flows/automation-list"
 import type { FlowSaveStatus } from "@/lib/flows/save-presentation"
 import type { Flow } from "@/lib/types"
 import {
   EditorProblemsChip,
-  EditorRunEstimate,
   EditorSaveState,
   EditorVersionMenu,
+  formatRunEstimate,
 } from "./editor-header-status"
 import {
   EditorBreadcrumbSwitcher,
@@ -22,10 +21,28 @@ import {
 } from "./editor-header-switcher"
 import { publishBlocked, runPrimaryAction } from "./phone-editor-header"
 import type { FlowTab } from "./types"
+import "./editor-header.css"
 
-const QUIET_TOOL_CLASS =
-  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
 const REPLAY_EDIT_TITLE = "Leave the run replay to edit"
+
+/** The board's layers glyph for Layout. */
+function LayersIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3" />
+    </svg>
+  )
+}
+
+/** The board's play-in-a-circle glyph for Run test. */
+function RunIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="size-3.5">
+      <circle cx="8" cy="8" r="5.75" />
+      <path d="M6.75 5.75l3.25 2.25-3.25 2.25z" />
+    </svg>
+  )
+}
 
 export interface EditorHeaderProps {
   headerRef: RefObject<HTMLDivElement | null>
@@ -52,10 +69,8 @@ export interface EditorHeaderProps {
   activeFlowTab: FlowTab
   onTabChange: (tab: FlowTab) => void
   runsCount: number
-  canUndo: boolean
-  canRedo: boolean
-  onUndo: () => void
-  onRedo: () => void
+  /** The latest run's status, for the icon before the name. */
+  lastRunStatus?: string | null
   /** Items for the Layout menu. */
   layoutMenu: ReactNode
   /** A run is replayed: Layout, the assistant and Run test, which open or edit the draft, wait. */
@@ -68,33 +83,37 @@ export interface EditorHeaderProps {
   publishing: boolean
   shouldPublishLatestDraft: boolean
   primaryActionLabel: string
-  primaryActionClassName: string
   onPublish: () => void
   onToggleStatus: () => void
 }
 
 /**
- * The editor's single 48px header row: where you are, what state the draft is
+ * The editor's single 44px header row: where you are, what state the draft is
  * in, which view is showing, and the actions that apply to the whole graph.
+ * Undo and redo live on their shortcuts and in the canvas menu; the run
+ * estimate is in the Run test tooltip.
  */
 export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
   const { selectedFlow, activeFlowTab, primaryModifierLabel } = props
   const lifecycle = automationLifecycle(selectedFlow)
-  const publishDisabled = publishBlocked(props)
+  // A replay shows a past run; the draft waits, and so does publishing it.
+  const publishDisabled = publishBlocked(props) || Boolean(props.editingDisabled)
+  const estimate = formatRunEstimate(props.estimate)
+  const editTitle = props.editingDisabled ? (props.editingDisabledTitle ?? REPLAY_EDIT_TITLE) : undefined
 
   // One row at every width. As the pane narrows, items give way in a fixed
   // order so nothing overlaps: the ⌘I hint first (it reads the wider Ctrl+I
-  // off macOS), then the run estimate, then the save-state word, then the
-  // breadcrumb and button labels, then the version pill and Layout menu.
+  // off macOS), then the save-state word, then the breadcrumb and button
+  // labels, then the version pill and Layout menu.
   // Breakpoints are measured against the row's content and checked by
   // flows-editor-header.spec.ts.
   return (
     <div
       ref={headerRef}
       data-testid="flow-editor-header"
-      className="relative z-20 flex h-12 min-w-[560px] shrink-0 items-center gap-2 border-b border-border bg-card px-3 font-sans"
+      className="relative z-20 flex h-11 min-w-[560px] shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[var(--app-main)] pr-2 pl-1.5 font-sans"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
         <EditorBreadcrumbSwitcher
           backHref={props.backHref}
           flows={props.flows}
@@ -107,6 +126,7 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
           nameLocked={props.editingDisabled}
           nameLockedTitle={props.editingDisabledTitle ?? REPLAY_EDIT_TITLE}
           triggerSetupLocked={props.editingDisabled}
+          lastRunStatus={props.lastRunStatus}
         />
         <EditorVersionMenu
           versionNumber={selectedFlow.published_version?.version_number ?? null}
@@ -123,16 +143,10 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
           primaryModifierLabel={primaryModifierLabel}
           onPersist={props.onPersist}
         />
-        <EditorRunEstimate costUsd={props.estimate.costUsd} durationMs={props.estimate.durationMs} />
         <EditorProblemsChip problems={props.problems} />
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Editor view"
-        data-testid="flow-view-tabs"
-        className="inline-flex h-8 shrink-0 overflow-hidden rounded-md border border-border bg-secondary"
-      >
+      <div role="tablist" aria-label="Editor view" data-testid="flow-view-tabs" className="app-segmented flows-view-tabs shrink-0">
         {(["editor", "runs"] as const).map((tab) => (
           <button
             key={tab}
@@ -141,74 +155,49 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
             aria-selected={activeFlowTab === tab}
             data-testid={tab === "runs" ? "flows-runs-tab" : "flows-canvas-tab"}
             onClick={() => props.onTabChange(tab)}
-            className={cn(
-              "px-3 text-[13px] font-medium transition-colors",
-              activeFlowTab === tab ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
+            className="app-seg"
           >
             {tab === "editor" ? "Canvas" : "Runs"}
-            {tab === "runs" && props.runsCount > 0 ? (
-              <span className="ml-1.5 text-muted-foreground">{props.runsCount}</span>
-            ) : null}
+            {tab === "runs" && props.runsCount > 0 ? <span className="flows-view-count">{props.runsCount}</span> : null}
           </button>
         ))}
       </div>
 
-      <div data-testid="flow-header-actions" className="flex shrink-0 items-center justify-end gap-1">
-        <button
-          type="button"
-          onClick={props.onUndo}
-          disabled={!props.canUndo}
-          title={`Undo (${primaryModifierLabel}Z)`}
-          aria-label="Undo"
-          className={cn(QUIET_TOOL_CLASS, "hidden w-8 justify-center px-0 @2xl/flows:inline-flex")}
-        >
-          <Undo className="size-4" />
-        </button>
-        <button
-          type="button"
-          onClick={props.onRedo}
-          disabled={!props.canRedo}
-          title={`Redo (${primaryModifierLabel}Shift+Z${primaryModifierLabel === "Ctrl+" ? " / Ctrl+Y" : ""})`}
-          aria-label="Redo"
-          className={cn(QUIET_TOOL_CLASS, "hidden w-8 justify-center px-0 @2xl/flows:inline-flex")}
-        >
-          <Redo className="size-4" />
-        </button>
-        <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-border @2xl/flows:block" />
+      <div data-testid="flow-header-actions" className="flex shrink-0 items-center justify-end gap-2">
         <DropdownMenu>
-          <DropdownMenuTrigger data-testid="flow-layout-menu" disabled={props.editingDisabled} title={props.editingDisabled ? (props.editingDisabledTitle ?? REPLAY_EDIT_TITLE) : undefined} className={cn(QUIET_TOOL_CLASS, "hidden @4xl/flows:inline-flex")}>
+          <DropdownMenuTrigger data-testid="flow-layout-menu" disabled={props.editingDisabled} title={editTitle} className="flows-head-control hidden @4xl/flows:inline-flex">
+            <LayersIcon />
             Layout
-            <NavArrowDown aria-hidden="true" className="size-3.5" />
+            <NavArrowDown aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             {props.layoutMenu}
           </DropdownMenuContent>
         </DropdownMenu>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           data-testid="flow-assistant-toggle"
           aria-pressed={props.assistantOpen}
           onClick={props.onToggleAssistant}
           disabled={props.editingDisabled}
-          title={props.editingDisabled ? (props.editingDisabledTitle ?? REPLAY_EDIT_TITLE) : undefined}
-          className={cn(QUIET_TOOL_CLASS, props.assistantOpen && "bg-accent text-foreground")}
+          title={editTitle}
+          className={cn("text-[var(--text-3)]", props.assistantOpen && "bg-[var(--wash)] text-[var(--text-1)]")}
         >
-          <Sparks aria-hidden="true" className="size-4" />
-          <span className="sr-only @6xl/flows:not-sr-only">Assistant</span>
-          <Kbd className="hidden font-mono text-[10.5px] @min-[90rem]/flows:inline-flex">{primaryModifierLabel}I</Kbd>
-        </button>
+          Assistant
+          <kbd className="flows-head-kbd hidden @7xl/flows:inline">{primaryModifierLabel}I</kbd>
+        </Button>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="sm"
           data-testid="flow-run-test-button"
           onClick={props.onRunTest}
           disabled={props.editingDisabled}
-          title={props.editingDisabled ? (props.editingDisabledTitle ?? REPLAY_EDIT_TITLE) : undefined}
-          className="h-8 gap-1.5 text-[13px]"
+          title={editTitle ?? (estimate ? `Run test · ${estimate}` : "Run test")}
         >
-          <Play aria-hidden="true" className="size-3.5" />
+          <RunIcon />
           <span className="sr-only @6xl/flows:not-sr-only">Run test</span>
         </Button>
         <Button
@@ -217,7 +206,7 @@ export function EditorHeader({ headerRef, ...props }: EditorHeaderProps) {
           data-testid="flow-publish-button"
           onClick={() => runPrimaryAction(props)}
           disabled={publishDisabled}
-          className={cn(props.primaryActionClassName, "text-[13px] shadow-none hover:shadow-none")}
+          className="disabled:opacity-40"
         >
           {props.primaryActionLabel}
         </Button>

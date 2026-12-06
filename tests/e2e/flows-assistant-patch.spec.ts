@@ -1,3 +1,4 @@
+import { openCanvasMenu } from "./helpers/flows-canvas-menu";
 import { expect, test, type Page } from "@playwright/test";
 import {
   notifyPatchGraph,
@@ -13,6 +14,13 @@ import {
 
 const canvasNode = (page: Page, id: string) =>
   page.locator(`.react-flow__node[data-id="${id}"] .flows-node-card`);
+
+/** A node's position in flow coordinates, read from React Flow's transform. */
+function nodeTransform(page: Page, id: string) {
+  return page
+    .locator(`.react-flow__node[data-id="${id}"]`)
+    .evaluate((node) => (node as HTMLElement).style.transform);
+}
 
 /** The composer's left edge, less the minimap's right edge plus the 16px gutter. */
 async function minimapClearance(page: Page) {
@@ -150,7 +158,8 @@ test.describe("Automation assistant patch", () => {
     ).toBe(true);
 
     // Accept is one step: a single undo takes the whole patch back out.
-    await page.getByRole("button", { name: "Undo" }).click();
+    const menu = await openCanvasMenu(page);
+    await menu.getByTestId("flow-context-undo").click();
     await expect(
       page.locator('.react-flow__node[data-id="notify-ops"]')
     ).toHaveCount(0);
@@ -338,6 +347,18 @@ test.describe("Automation assistant patch", () => {
     const { getFlow } = await setupPatchEditor(page, "dark");
     await page.goto("/alex/automations/flow-1");
     await expect(canvasNode(page, "label-pr")).toBeVisible();
+    // An edit made before the diff is what ⌘Z would otherwise undo.
+    const startBox = await canvasNode(page, "start").boundingBox();
+    if (!startBox) throw new Error("start is not on the canvas");
+    const startBefore = await nodeTransform(page, "start");
+    await page.mouse.move(startBox.x + 40, startBox.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(startBox.x + 40, startBox.y + 92, { steps: 8 });
+    await page.mouse.up();
+    await expect
+      .poll(() => nodeTransform(page, "start"))
+      .not.toEqual(startBefore);
+    const startMoved = await nodeTransform(page, "start");
 
     await page.getByTestId("flow-version-menu").click();
     await expect(page.getByTestId("flow-version-list")).toContainText("v2Live");
@@ -384,9 +405,10 @@ test.describe("Automation assistant patch", () => {
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("Backspace");
     await expect(canvasNode(page, "agent-1")).toBeVisible();
-    // Nor from the header.
+    // Nor from the header, nor by undoing.
     await expect(page.getByTestId("flow-layout-menu")).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await nodeTransform(page, "start")).toEqual(startMoved);
     await page.keyboard.press("ControlOrMeta+i");
     await expect(page.getByTestId("flow-assistant-composer")).toHaveCount(0);
     await expect(page.getByTestId("flow-run-test-button")).toBeDisabled();

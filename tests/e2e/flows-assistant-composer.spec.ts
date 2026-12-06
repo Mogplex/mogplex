@@ -1,3 +1,4 @@
+import { openCanvasMenu } from "./helpers/flows-canvas-menu";
 import { expect, test, type Page } from "@playwright/test";
 import {
   notifyPatchGraph,
@@ -227,7 +228,9 @@ test.describe("Automation assistant composer", () => {
           page.getByRole("list", { name: "Applied changes" })
         ).toContainText("Add Notify #ops");
         await expect(input).toBeEnabled();
-        await page.getByRole("button", { name: "Undo" }).click();
+        // Undo from the canvas menu takes the applied patch back out.
+        const menu = await openCanvasMenu(page);
+        await menu.getByTestId("flow-context-undo").click();
         await expect
           .poll(() => savedNodeIds(getFlow().draft_graph))
           .not.toContain("notify-ops");

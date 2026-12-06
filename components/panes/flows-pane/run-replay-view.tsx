@@ -1,7 +1,6 @@
 "use client"
 
 import { getRunActionDescriptors, type FlowRunAction } from "@/lib/flows/run-presentation"
-import { getRunInvocation } from "@/lib/flows/run-presentation-invocation"
 import type { FlowCanvasNode } from "@/lib/flows/editor"
 import type { FlowRunRecord } from "@/lib/types"
 import type { ActiveRunActions } from "../run-action-buttons"
@@ -33,17 +32,15 @@ function errorMessage(error: unknown) {
 }
 
 /** The replay banner, fed from the replayed run. */
-export function ReplayBanner({ replay, scope, phone, ...retry }: { replay: RunReplayState; scope: string | undefined; phone?: boolean } & RetryProps) {
+export function ReplayBanner({ replay, phone, ...retry }: { replay: RunReplayState; phone?: boolean } & RetryProps) {
   const run = replay.run
   const failed = replay.endFrame.failedStep
   const stepLabel = failed?.label ?? (run?.status === "running" ? replay.endFrame.currentStep?.label ?? null : null)
-  const sandboxHref = run ? getRunInvocation({ ...run, ai_calls: replay.aiCalls ?? [] }, scope).sandboxHref : null
   return (
     <RunReplayBanner
       run={run}
       stepLabel={stepLabel}
       loadError={errorMessage(replay.loadError)}
-      sandboxHref={sandboxHref}
       {...retryState(replay, retry)}
       onOpenDetails={() => replay.setDetailsOpen(true)}
       onExit={replay.exitReplay}
@@ -59,7 +56,6 @@ export function ReplayBanner({ replay, scope, phone, ...retry }: { replay: RunRe
  */
 export function ReplayPhoneView({
   replay,
-  scope,
   nodes,
   triggerProvider,
   selectedNodeId,
@@ -67,7 +63,6 @@ export function ReplayPhoneView({
   ...retry
 }: {
   replay: RunReplayState
-  scope: string | undefined
   nodes: FlowCanvasNode[]
   triggerProvider: string
   selectedNodeId: string | null
@@ -77,7 +72,7 @@ export function ReplayPhoneView({
   const rows = replayNodeRows(nodes, replay.frame, stepOrder, triggerProvider)
   return (
     <div data-testid="flow-replay-phone" className="absolute inset-0 z-10 flex flex-col bg-[var(--app-main)]">
-      <ReplayBanner replay={replay} scope={scope} phone {...retry} />
+      <ReplayBanner replay={replay} phone {...retry} />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-[312px]">
         <ReplayNodeList rows={rows} highlightedNodeId={selectedNodeId ?? replay.endFrame.failedStep?.nodeId ?? null} onSelectNode={onSelectNode} />
       </div>

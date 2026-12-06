@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { cn } from "@/lib/utils";
 import { flowSaveStatusAnnouncement } from "@/lib/flows/save-presentation";
 import {
   serializePersistedFlowGraph,
@@ -33,7 +32,6 @@ export interface FlowDerivedStatusResult {
   hasUnpublishedGraphChanges: boolean;
   shouldPublishLatestDraft: boolean;
   primaryActionLabel: string;
-  primaryActionClassName: string;
 }
 
 export function useFlowDerivedStatus(
@@ -154,17 +152,6 @@ export function useFlowDerivedStatus(
     shouldPublishLatestDraft,
   ]);
 
-  const primaryActionClassName = useMemo(
-    () =>
-      cn(
-        "h-8 min-w-[92px] whitespace-nowrap rounded-md px-3 text-xs font-semibold shadow-lg sm:min-w-[96px]",
-        publishSucceeded && !dirty
-          ? "bg-accent-green text-primary-foreground shadow-accent-green/25 hover:bg-accent-green/90"
-          : "bg-primary text-primary-foreground shadow-primary/20 hover:bg-primary/90 hover:shadow-primary/30"
-      ),
-    [dirty, publishSucceeded]
-  );
-
   return {
     primaryModifierLabel,
     saveStatusLabel,
@@ -175,6 +162,5 @@ export function useFlowDerivedStatus(
     hasUnpublishedGraphChanges,
     shouldPublishLatestDraft,
     primaryActionLabel,
-    primaryActionClassName,
   };
 }

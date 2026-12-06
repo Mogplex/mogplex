@@ -1,0 +1,60 @@
+/* The editor's desktop header on the board: a 44px row of 28px controls. */
+
+/* Display stays with the call site's utilities (`hidden @4xl/flows:inline-flex`):
+   this file is unlayered, so a display here would beat them at every width. */
+.flows-head-control {
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: var(--control-h);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--wash);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+  transition:
+    color 120ms ease,
+    background-color 160ms ease;
+}
+
+.flows-head-control:hover {
+  color: var(--text-1);
+}
+
+.flows-head-control > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-3);
+}
+
+.flows-head-control:disabled {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.flows-head-kbd {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--wash);
+  font: 400 12px / 1 var(--font-mono);
+  color: var(--text-4);
+}
+
+/* Canvas | Runs are tabs: the kit marks a pressed segment, these mark the selected tab. */
+.flows-view-tabs .app-seg {
+  padding: 0 10px;
+}
+
+.flows-view-tabs .app-seg[aria-selected="true"] {
+  color: var(--text-1);
+  background: var(--app-main);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.flows-view-tabs .flows-view-count {
+  color: var(--text-4);
+  font-variant-numeric: tabular-nums;
+}
