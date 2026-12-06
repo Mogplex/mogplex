@@ -91,7 +91,7 @@ test.describe("phone", () => {
     await expect(email).toBeInViewport();
   });
 
-  test("Members: Invite keeps the email in view under a long invite list", async ({
+  test("Members: Invite scrolls back up to the email from the end of a long invite list", async ({
     page,
   }) => {
     await mockTeamSettings(page, "owner");
@@ -111,9 +111,11 @@ test.describe("phone", () => {
       })
     );
     await page.goto(`${TEAM_SETTINGS_PATH}/members`);
-    await expect(page.getByText("person23@example.com")).toBeAttached();
-    await chromeAction(page).getByRole("button", { name: "Invite" }).click();
+    // Scroll to the end of the list so the form is off-screen first.
+    await page.getByText("person23@example.com").scrollIntoViewIfNeeded();
     const email = page.getByLabel("Invite by email");
+    await expect(email).not.toBeInViewport();
+    await chromeAction(page).getByRole("button", { name: "Invite" }).click();
     await expect(email).toBeFocused();
     await expect(email).toBeInViewport();
   });
