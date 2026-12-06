@@ -6,10 +6,13 @@ import { ClientFetchError } from "@/lib/client-fetch"
 import { Button } from "@/components/ui/button"
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog"
 import { PageHead } from "@/components/kit/page-head"
-import { SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
+import { Copy, OpenNewWindow, Refresh } from "iconoir-react"
+import { SettingsCard, SettingsDl, SettingsDlItem, SettingsNote, SettingsRow, SettingsSection } from "@/components/kit/settings"
 import type { StatusTone } from "@/components/kit/status-dot"
 import { SettingsStatus } from "@/components/settings/settings-status"
 import { WorkspaceSigningCheck } from "./workspace-signing-check"
+import { formatKeyDate, signingKeyType } from "@/lib/commit-signing/display"
+import "./commit-signing.css"
 
 type CommitSigningStatus = {
   available: boolean
@@ -128,7 +131,7 @@ export function CommitSigningSection() {
     return (
       <>
         <PageHead title="Commit Signing" description="Sign commits Mogplex makes on your behalf." />
-        <SettingsSection title="Signing key">
+        <SettingsSection title="Signing key" titleId="cs-key">
           <SettingsNote
             role={loadError ? "alert" : "status"}
             tone={loadError ? "bad" : "neutral"}
@@ -174,57 +177,42 @@ export function CommitSigningSection() {
 
       {configured ? (
         <>
-          <SettingsSection
-            title="Signing key"
-            description="Encrypted in storage. New and restarted workspaces receive this key."
-            actions={
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={busy !== null || registrationPending || (data.registered && !registrationUnavailable && !githubNotConnected)}
-                  onClick={() => post({ action: "register" }, "register")}
-                >
-                  Register with GitHub
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy !== null}
-                  onClick={() => setConfirmRemoval(true)}
-                >
-                  Remove stored key
-                </Button>
-              </>
-            }
-          >
+          <SettingsSection title="Signing key" titleId="cs-key">
             <SettingsCard>
               <SettingsRow
+                stack
                 lead={<SettingsStatus tone="ok" />}
                 label="Signing key saved"
-                description={`Fingerprint ${data?.fingerprint}`}
+                description="Encrypted in storage. New and restarted workspaces receive this key."
                 end={
-                  <Button variant="ghost" size="sm" onClick={async () => {
-                    try { await navigator.clipboard.writeText(data.publicKey ?? ""); setNotice("Public key copied."); setError(null) }
-                    catch { setError("Could not copy the public key. Select the key below and copy it manually.") }
-                  }}>Copy public key</Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy !== null}
+                    onClick={() => setConfirmRemoval(true)}
+                  >
+                    Remove stored key
+                  </Button>
                 }
               />
-              <div className="px-4 pb-3">
-                <code className="app-set-code select-all">{data?.publicKey}</code>
-                <p className="app-set-foot mt-2">
-                  <a href={GITHUB_SIGNING_KEYS_URL} target="_blank" rel="noreferrer" className="text-[var(--text-2)] underline underline-offset-2">
-                    Add this key on GitHub
-                  </a>
-                  {" "}as a Signing Key. Removing the stored key here does not revoke it on GitHub or erase existing workspace copies.
-                </p>
-              </div>
+              <SettingsDl aria-label="Signing key details">
+                <SettingsDlItem term="Fingerprint" className="font-mono text-xs [overflow-wrap:anywhere]">
+                  {data.fingerprint}
+                </SettingsDlItem>
+                <SettingsDlItem term="Type">{signingKeyType(data.publicKey)}</SettingsDlItem>
+                {data.createdAt && (
+                  <SettingsDlItem term="Created">{formatKeyDate(data.createdAt)}</SettingsDlItem>
+                )}
+              </SettingsDl>
             </SettingsCard>
           </SettingsSection>
 
-          <SettingsSection title="GitHub registration">
+          <SettingsSection
+            title="GitHub registration"
+            titleId="cs-github"
+            description="Choose Signing Key on GitHub. Removing the stored key here does not revoke it on GitHub or erase existing workspace copies."
+          >
             <SettingsCard>
               <SettingsRow
                 stack
@@ -233,9 +221,51 @@ export function CommitSigningSection() {
                 label={<span role="status">{registrationPending ? "Checking GitHub registration…" : githubNotConnected ? "Connect GitHub to check registration" : registrationUnavailable ? "GitHub registration could not be checked" : data.registered ? "Registered with GitHub" : "Not registered with GitHub"}</span>}
                 description={registrationPending ? "Your signing key is saved. Checking whether GitHub trusts this public key." : githubNotConnected ? "Connect your GitHub account in Settings → Account, then check again. Your signing key is saved." : registrationUnavailable ? "Your signing key is saved. Check again to confirm whether GitHub trusts it." : data.registered ? "This public key is on your GitHub account as a signing key. A Verified badge also requires a matching commit email." : "Add this public key as a Signing Key on GitHub, then check its registration here."}
                 end={
-                  <Button variant="secondary" size="sm" disabled={busy !== null} onClick={() => void post({ action: "check" }, "check")}>{busy === "check" ? "Checking GitHub…" : "Check GitHub registration"}</Button>
+                  <>
+                    {!registrationPending && (!data.registered || registrationUnavailable || githubNotConnected) && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy !== null}
+                        onClick={() => post({ action: "register" }, "register")}
+                      >
+                        Register with GitHub
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void post({ action: "check" }, "check")}>
+                      <Refresh aria-hidden className="size-3.5" />
+                      {busy === "check" ? "Checking GitHub…" : "Check GitHub registration"}
+                    </Button>
+                  </>
                 }
               />
+              <div className="set-sign-pub">
+                <div className="set-sign-pub-head">
+                  <span className="app-set-row-label">Public key</span>
+                  <span className="flex-1" />
+                  <Button asChild variant="ghost" size="sm">
+                    <a href={GITHUB_SIGNING_KEYS_URL} target="_blank" rel="noreferrer">
+                      <span className="max-lg:hidden">Add this key on GitHub</span>
+                      <span className="lg:hidden">On GitHub</span>
+                      <OpenNewWindow aria-hidden className="size-3.5" />
+                    </a>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={async () => {
+                      try { await navigator.clipboard.writeText(data.publicKey ?? ""); setNotice("Public key copied."); setError(null) }
+                      catch { setError("Could not copy the public key. Select the key below and copy it manually.") }
+                    }}
+                  >
+                    <Copy aria-hidden className="size-3.5" />
+                    Copy public key
+                  </Button>
+                </div>
+                <code className="app-set-code select-all whitespace-pre-wrap">{data.publicKey}</code>
+              </div>
             </SettingsCard>
           </SettingsSection>
 
@@ -247,7 +277,11 @@ export function CommitSigningSection() {
                 <AlertDialogTitle>Remove this stored signing key?</AlertDialogTitle>
                 <AlertDialogDescription>Future workspaces will no longer receive this key. Existing workspaces may still contain a copy, and GitHub will continue trusting it until you remove it from your GitHub signing keys.</AlertDialogDescription>
               </AlertDialogHeader>
-              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+              {error && (
+                <SettingsNote role="alert" tone="bad" lead={<SettingsStatus tone="bad" />}>
+                  {error}
+                </SettingsNote>
+              )}
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={busy !== null}>Keep key</AlertDialogCancel>
                 <Button variant="destructive" disabled={busy !== null} onClick={() => void revoke()}>{busy === "revoke" ? "Removing…" : "Confirm removal"}</Button>

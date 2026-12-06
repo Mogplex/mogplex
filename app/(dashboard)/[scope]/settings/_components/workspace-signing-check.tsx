@@ -110,7 +110,7 @@ export function WorkspaceSigningCheck({ fingerprint }: { fingerprint: string | n
         />
         {choosing && <div className="app-set-attach flex flex-col gap-3">
           {selectionUnavailable && <p role="status" className="app-set-row-desc m-0">Your selected sandbox is no longer available. {busy ? "Waiting for the current check to finish." : "Choose another to verify."}</p>}
-          {loadError ? <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">Could not load sandboxes. <Button variant="secondary" size="sm" onClick={() => void mutate()}>Try again</Button></div>
+          {loadError ? <SettingsNote role="alert" tone="bad" lead={<SettingsStatus tone="bad" />} actions={<Button variant="secondary" size="sm" onClick={() => void mutate()}>Try again</Button>}>Could not load sandboxes.</SettingsNote>
             : !data ? <p role="status" className="app-set-row-desc m-0">Loading sandboxes…</p>
             : currentSandboxes.length === 0 ? <p className="app-set-row-desc m-0">No available sandboxes. Launch a sandbox from a repository to verify signing.</p>
             : <>
@@ -122,7 +122,7 @@ export function WorkspaceSigningCheck({ fingerprint }: { fingerprint: string | n
               </div>
             </>}
           {visibleResult && <SettingsNote role="status" lead={<SettingsStatus tone={verified ? "ok" : "warn"} />}>{visibleResult.message}{visibleResult.checkedAt && <span className="app-set-row-desc mt-1 block">Checked {new Date(visibleResult.checkedAt).toLocaleString()}. Recheck after changing sandbox settings.</span>}</SettingsNote>}
-          {error && selectedSandbox && <p role="alert" className="m-0 text-sm text-destructive">{error}</p>}
+          {error && selectedSandbox && <SettingsNote role="alert" tone="bad" lead={<SettingsStatus tone="bad" />}>{error}</SettingsNote>}
         </div>}
       </SettingsCard>
     </SettingsSection>

@@ -55,9 +55,10 @@ test("refresh recognizes manual GitHub registration and distinguishes removal fr
   await expect(
     page.getByText("Registered with GitHub", { exact: true })
   ).toBeVisible();
+  // Registered: the board's card only offers the check.
   await expect(
     page.getByRole("button", { name: "Register with GitHub", exact: true })
-  ).toBeDisabled();
+  ).toHaveCount(0);
   await expect(page.getByText(publicKey, { exact: true })).toBeVisible();
   await page.screenshot({
     path: test.info().outputPath("registered-signing-desktop.png"),
