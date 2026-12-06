@@ -125,7 +125,7 @@
     max-width: 16rem;
   }
 
-  .control-file-chip > button {
+  .control-composer .control-composer-files .control-file-chip > button {
     display: inline-grid;
     width: 16px;
     height: 16px;

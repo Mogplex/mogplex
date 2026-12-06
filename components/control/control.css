@@ -1403,8 +1403,9 @@
   }
 }
 
-/* The board's 28px project select, as wide as the project name. */
-.control-new-project > button {
+/* The board's 28px project select, as wide as the project name. The New
+   project owner select keeps its own size. */
+.control-new-project > button:not([data-slot="select-trigger"]) {
   width: auto;
   min-width: 0;
   max-width: 16rem;
@@ -1414,10 +1415,28 @@
 
 /* Phones: project and model share the row in halves; Start is a 44px pill
    across the composer. */
+/* New project's owner select matches the 28px project select on desktop. */
+@media (width >= 1024px) {
+  .control-new-project > [data-slot="select-trigger"] {
+    height: var(--control-h);
+  }
+}
+
 @media (width <= 1023px) {
-  .control-new-project > button {
+  .control-new-project > button:not([data-slot="select-trigger"]) {
     max-width: none;
     flex: 1 1 0;
+  }
+
+  /* New project adds the owner select and the name: they wrap under the
+     row, the name across it. */
+  .control-new-project:has([data-slot="select-trigger"]) {
+    flex-wrap: wrap;
+  }
+
+  .control-new-project:has([data-slot="select-trigger"]) > input {
+    width: auto;
+    flex: 1 1 100%;
   }
 
   .control-new .control-composer-end > [data-slot="button"] {
