@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Plus, RefreshDouble } from "iconoir-react"
 import { Button } from "@/components/ui/button"
 import { Chip, ChipRow, SearchField, Toolbar } from "@/components/kit/controls"
+import { StatusIcon } from "@/components/kit/status-icon"
 import {
   AUTOMATION_LIST_FILTERS,
   type AutomationListFilter,
@@ -14,22 +15,26 @@ export type AutomationCreateState = "loading" | "ready" | "needs-connection"
 
 /**
  * "New automation", or the step that has to come first: connecting GitHub.
- * Passes its props through so a popover trigger can anchor on it.
+ * Passes its props through so a popover trigger can anchor on it. `compact`
+ * is the phone chrome's pill: "New" or "Connect".
  */
 export function AutomationPrimaryAction({
   createState,
   connectionsHref,
   testId,
+  compact = false,
   ...buttonProps
 }: {
   createState: AutomationCreateState
   connectionsHref: string
   testId: string
+  compact?: boolean
 } & ComponentProps<"button">) {
+  const size = compact ? "sm" : "default"
   if (createState === "needs-connection") {
     return (
-      <Button asChild data-testid={testId}>
-        <Link href={connectionsHref}>Connect GitHub</Link>
+      <Button asChild size={size} data-testid={testId}>
+        <Link href={connectionsHref}>{compact ? "Connect" : "Connect GitHub"}</Link>
       </Button>
     )
   }
@@ -37,6 +42,7 @@ export function AutomationPrimaryAction({
   return (
     <Button
       type="button"
+      size={size}
       data-testid={testId}
       disabled={createState === "loading"}
       {...buttonProps}
@@ -46,7 +52,7 @@ export function AutomationPrimaryAction({
       ) : (
         <Plus aria-hidden="true" className="size-3.5" />
       )}
-      {createState === "loading" ? "Loading GitHub" : "New automation"}
+      {compact ? "New" : createState === "loading" ? "Loading GitHub" : "New automation"}
     </Button>
   )
 }
@@ -85,6 +91,7 @@ export function AutomationsFilterBar({
             data-testid={`automations-filter-${option.value}`}
             onClick={() => onFilterChange(option.value)}
           >
+            {option.value === "attention" ? <StatusIcon state="warn" className="size-3" /> : null}
             {option.label}
           </Chip>
         ))}
