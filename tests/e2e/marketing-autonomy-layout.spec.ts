@@ -105,6 +105,42 @@ for (const theme of ["light", "dark"] as const) {
       await expect(span).toBeVisible();
       await expect(span).toHaveCSS("font-size", "13px");
       expect((await frame.boundingBox())?.width).toBe(342);
+      // The toolbar keeps the run's status and drops duration and spend.
+      const chips = frame.locator(".lb-toolbar .lb-chip");
+      await expect(chips.filter({ hasText: "Completed" })).toBeVisible();
+      await expect(chips.filter({ hasText: "4m 12s" })).toBeHidden();
+      await expect(chips.filter({ hasText: "$2.18" })).toBeHidden();
+      const root = await page.locator(".mpx-landing").evaluate((el) => ({
+        scroll: el.scrollWidth,
+        client: el.clientWidth,
+      }));
+      expect(root.scroll).toBeLessThanOrEqual(root.client);
+    });
+
+    test("should keep the start facts on one phone column inside the page", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/");
+      await page.evaluate(() => document.fonts.ready);
+      // One line each in the real face, on a full-width phone row.
+      for (const dd of await page.locator(".lb-facts dd").all()) {
+        const box = await dd.boundingBox();
+        expect(box?.width).toBe(342);
+        expect(box?.height).toBeLessThan(24);
+      }
+      // Stand in for a wide fallback face (CI's Linux fallback is wider than
+      // Inter): the URL facts must wrap instead of widening the page.
+      await page.addStyleTag({
+        content:
+          ".lb-facts dd { font-family: monospace !important; letter-spacing: 0.6em !important; }",
+      });
+      for (const dd of await page.locator(".lb-facts dd").all()) {
+        const fits = await dd.evaluate(
+          (el) => el.scrollWidth <= el.clientWidth
+        );
+        expect(fits).toBe(true);
+      }
       const root = await page.locator(".mpx-landing").evaluate((el) => ({
         scroll: el.scrollWidth,
         client: el.clientWidth,

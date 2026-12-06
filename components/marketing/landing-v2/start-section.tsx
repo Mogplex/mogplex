@@ -11,6 +11,7 @@ import {
 } from "@/components/marketing/mpx-chrome-constants";
 
 import "../landing-sections.css";
+import "../landing-trace.css";
 
 const FACTS = [
   ["Price", "Individual plans from $20"],

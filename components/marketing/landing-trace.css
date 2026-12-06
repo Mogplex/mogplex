@@ -1,8 +1,9 @@
-/* The run trace frame from the landing board (landing.css `.frame--trace`,
-   `.trace`, `.wf-*`, `.detail`, `.codebox`): a 424px view with a toolbar,
-   a waterfall of spans and the selected call's detail. The frame shell,
-   toolbar, chips and props come from landing-hero.css; status glyph sizes
-   from landing-sections.css. */
+/* The landing's lower half: the run trace frame from the landing board
+   (landing.css `.frame--trace`, `.trace`, `.wf-*`, `.detail`, `.codebox`), a
+   424px view with a toolbar, a waterfall of spans and the selected call's
+   detail; then the three features, the kept cards, and the closing call to
+   action with its facts. The frame shell, toolbar, chips and props come from
+   landing-hero.css; status glyph sizes from landing-sections.css. */
 
 .lb-frame.lb-frame-trace {
   margin-top: 64px;
@@ -253,10 +254,13 @@
   font-size: 12px;
 }
 
+/* The URL facts have no break opportunity; let them wrap rather than push
+   the page wider while the web font is still swapping in. */
 .lb-facts dd {
   margin: 4px 0 0;
   color: var(--text-1);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 /* Below 1240 the trace drops its detail aside; below 768 the waterfall
@@ -293,9 +297,15 @@
     grid-template-columns: minmax(0, 1fr) 56px;
   }
 
+  /* The run's status chip stays (the hero frame hides all of its chips on
+     a phone); duration and spend drop. */
+  .lb-frame-trace .lb-toolbar .lb-chip {
+    display: inline-flex;
+  }
+
   .lb-wf-head .lb-ticks,
   .lb-track,
-  .lb-frame-trace .lb-toolbar .lb-chip:not(:first-of-type) {
+  .lb-frame-trace .lb-toolbar .lb-chip ~ .lb-chip {
     display: none;
   }
 
@@ -319,5 +329,11 @@
 
   .lb-wf-name .lb-m {
     display: none;
+  }
+
+  /* Half a phone column is narrower than the URL facts. */
+  .lb-facts {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

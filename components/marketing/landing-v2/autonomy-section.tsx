@@ -9,6 +9,8 @@ import type { ReactNode } from "react";
 import { SectionHead } from "./section-head";
 import { TraceFrame } from "./trace-frame";
 
+import "../landing-trace.css";
+
 const FEATURES: { title: string; body: string; icon: ReactNode }[] = [
   {
     title: "Isolated cloud sandboxes",
