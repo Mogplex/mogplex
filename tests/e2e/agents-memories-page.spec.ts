@@ -34,8 +34,8 @@ const memoriesPayload = {
       lane: "semantic",
       content: longContent,
       metadata: { repo_id: repo.id, source: "memories-pane" },
-      created_at: "2026-09-10T00:00:00.000Z",
-      updated_at: "2026-09-10T00:00:00.000Z",
+      created_at: "2026-09-10T12:00:00.000Z",
+      updated_at: "2026-09-10T12:00:00.000Z",
     },
     {
       id: "22222222-2222-4222-8222-222222222222",
@@ -98,16 +98,17 @@ test("memories page shows exact lane totals, origin chips, and prunes noise", as
     "page"
   );
 
-  // Lane tabs show exact server totals, not the 50-row page size.
-  await expect(page.getByRole("button", { name: "Facts (2)" })).toBeVisible();
+  // Lane chips show exact server totals, not the 50-row page size.
+  await expect(page.getByRole("button", { name: "Facts 2" })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Events (11266)" })
+    page.getByRole("button", { name: "Events 11266" })
   ).toBeVisible();
-  await expect(page.getByText("11271 stored")).toBeVisible();
+  await expect(page.getByText(/stored/)).toHaveCount(0);
 
-  // Facts is the default lane; cards carry repo and origin chips.
+  // Facts is the default lane; rows carry the day and repo and origin chips.
   const cards = page.getByTestId("memory-card");
   await expect(cards).toHaveCount(2);
+  await expect(cards.first().locator("time")).toHaveText(/^Sep 10/);
   await expect(cards.first().getByText("acme/widgets")).toBeVisible();
   await expect(
     cards.nth(1).getByText("promoted from a checkpoint")

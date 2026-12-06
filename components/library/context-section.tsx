@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { Filter } from "iconoir-react";
 import { useActiveTeamId } from "@/components/active-scope-provider";
+import { useIsCompactShell } from "@/hooks/use-mobile";
 import { useRepos } from "@/hooks/use-repos";
 import { AgentsPageHead } from "@/components/agents/agents-page-head";
 import { Toolbar } from "@/components/kit/controls";
@@ -40,6 +41,7 @@ export function ContextSection({
   workspaceSessionId,
 }: ContextSectionProps) {
   const activeTeamId = useActiveTeamId();
+  const compactShell = useIsCompactShell();
   const [lane, setLane] = useState<MemoryLane>("semantic");
   const [resourceScope, setResourceScope] =
     useState<MemoryResourceScope>("all");
@@ -153,9 +155,10 @@ export function ContextSection({
   };
 
   const submitSearch = () => setQuery(searchDraft.trim());
-  const clearSearch = () => {
-    setSearchDraft("");
-    setQuery("");
+  // Emptying the field shows the whole lane again without another Enter.
+  const changeSearchDraft = (value: string) => {
+    setSearchDraft(value);
+    if (!value.trim()) setQuery("");
   };
   const selectProject = (value: string) => {
     setProjectTouched(true);
@@ -239,10 +242,8 @@ export function ContextSection({
           </div>
           <SearchControls
             searchDraft={searchDraft}
-            onSearchDraftChange={setSearchDraft}
-            query={query}
+            onSearchDraftChange={changeSearchDraft}
             onSubmitSearch={submitSearch}
-            onClearSearch={clearSearch}
           />
           {errorMessage && (
             <div className="text-destructive text-[11px]">{errorMessage}</div>
@@ -257,10 +258,10 @@ export function ContextSection({
 
   return (
     <Page data-testid="agent-memories">
-      <AgentsPageHead keepActions actions={actions} />
-      <p className="app-meta mb-3">
+      <AgentsPageHead actions={compactShell ? undefined : actions} />
+      <p className="app-meta mt-3 mb-1">
         What Control recalls at the start of every turn: facts, procedures, and
-        recent events for you and the selected project. {totalCount} stored.
+        recent events for you and the selected project.
       </p>
 
       <Toolbar>
@@ -276,10 +277,8 @@ export function ContextSection({
         />
         <SearchControls
           searchDraft={searchDraft}
-          onSearchDraftChange={setSearchDraft}
-          query={query}
+          onSearchDraftChange={changeSearchDraft}
           onSubmitSearch={submitSearch}
-          onClearSearch={clearSearch}
         />
       </Toolbar>
       {errorMessage && (
@@ -288,15 +287,25 @@ export function ContextSection({
         </p>
       )}
 
-      <div className="mb-2">
-        <LaneTabs lane={lane} onLaneChange={setLane} counts={counts} />
-      </div>
+      <LaneTabs lane={lane} onLaneChange={setLane} counts={counts} />
 
-      <Panel flush className="flex min-h-[360px] flex-col" data-testid="memories-lane">
-        <PanelHead meta={LANE_INFO[lane].desc}>{LANE_INFO[lane].label}</PanelHead>
+      <Panel flush className="mt-3 flex min-h-[360px] flex-col" data-testid="memories-lane">
+        <PanelHead>
+          {LANE_INFO[lane].label}
+          <span className="app-meta ml-auto hidden min-w-0 truncate lg:inline">
+            {LANE_INFO[lane].desc}
+          </span>
+        </PanelHead>
         {list}
         {composer}
       </Panel>
+
+      {/* The board's phone head has no room for these; they follow the lane. */}
+      {compactShell ? (
+        <div className="mt-4 flex items-center gap-2" data-testid="memories-maintenance">
+          {actions}
+        </div>
+      ) : null}
     </Page>
   );
 }

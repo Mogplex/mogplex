@@ -82,15 +82,16 @@ export function LaneTabs({ lane, onLaneChange, counts, compact }: LaneTabsProps)
   }
 
   return (
-    <ChipRow>
+    <ChipRow aria-label="Memory lane" role="group">
       {LANES.map((currentLane) => (
         <Chip
           key={currentLane}
           title={LANE_INFO[currentLane].desc}
           pressed={lane === currentLane}
+          count={counts[currentLane] ?? 0}
           onClick={() => onLaneChange(currentLane)}
         >
-          {LANE_INFO[currentLane].label} ({counts[currentLane] ?? 0})
+          {LANE_INFO[currentLane].label}
         </Chip>
       ))}
     </ChipRow>

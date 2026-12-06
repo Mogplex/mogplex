@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Check, EditPencil, Trash, Xmark } from "iconoir-react";
+import { Check, EditPencil, Xmark } from "iconoir-react";
+import { Chip } from "@/components/kit/controls";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { formatMemoryDay } from "@/lib/memories-format";
+import { cn } from "@/lib/utils";
 import type { Memory } from "./context-section-types";
-import { describeMemoryOrigin, formatMemoryDate } from "./context-section-utils";
+import { describeMemoryOrigin } from "./context-section-utils";
 
 /** Content longer than this collapses behind a "Show more" toggle. */
 export const MEMORY_CARD_COLLAPSE_CHARS = 480;
@@ -22,14 +27,13 @@ interface MemoryCardProps {
   onDelete: () => void;
 }
 
-function MemoryChip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="border-border text-muted-foreground rounded border px-1.5 py-0.5 text-[10px] leading-none">
-      {children}
-    </span>
-  );
-}
+const ROW_CLASS = "flex items-start gap-3 py-3 pr-2 pl-4 max-lg:pr-1 max-lg:pl-3.5";
 
+/**
+ * One memory as a hairline-separated row: the sentence, a meta line with the
+ * day and the repo and origin chips, and edit and delete icons at the end.
+ * Editing swaps the sentence for a textarea in place.
+ */
 export function MemoryCard({
   memory,
   repoLabel,
@@ -50,87 +54,79 @@ export function MemoryCard({
     isLong && !expanded
       ? `${memory.content.slice(0, MEMORY_CARD_COLLAPSE_CHARS).trimEnd()}…`
       : memory.content;
+  const changedAt = memory.updated_at || memory.created_at;
 
   if (isEditing) {
     return (
-      <div className="border-border bg-card rounded-md border p-2">
-        <div className="space-y-2">
-          <textarea
-            value={editingContent}
-            onChange={(event) => onEditingContentChange(event.target.value)}
-            rows={compact ? 4 : 5}
-            className="border-border bg-input text-foreground w-full resize-none rounded border px-2 py-1.5 text-xs outline-none"
-          />
-          <div className="flex items-center justify-end gap-1">
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={onSave}
-              className="border-border hover:bg-secondary inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] text-foreground disabled:opacity-50"
-            >
-              <Check className="size-3.5" />
-              Save
-            </button>
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={onCancelEdit}
-              className="border-border text-muted-foreground hover:bg-secondary hover:text-foreground inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] disabled:opacity-50"
-            >
-              <Xmark className="size-3.5" />
-              Cancel
-            </button>
-          </div>
+      <div className={cn(ROW_CLASS, "flex-col items-stretch gap-2")}>
+        <Textarea
+          value={editingContent}
+          onChange={(event) => onEditingContentChange(event.target.value)}
+          aria-label="Edit memory"
+          rows={compact ? 4 : 3}
+          className="resize-none text-[13px]"
+        />
+        <div className="flex items-center justify-end gap-1.5">
+          <Button type="button" size="sm" variant="secondary" disabled={isBusy} onClick={onCancelEdit}>
+            Cancel
+          </Button>
+          <Button type="button" size="sm" disabled={isBusy} onClick={onSave}>
+            <Check aria-hidden="true" />
+            Save
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div
-      className="border-border bg-card rounded-md border p-2"
-      data-testid="memory-card"
-    >
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="text-foreground whitespace-pre-wrap break-words text-xs">
-            {shownContent}
-          </div>
-          {isLong && (
-            <button
-              type="button"
-              onClick={() => setExpanded((value) => !value)}
-              className="text-muted-foreground hover:text-foreground mt-1 text-[11px] underline-offset-2 hover:underline"
-            >
-              {expanded ? "Show less" : "Show more"}
-            </button>
-          )}
-          <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span>{formatMemoryDate(memory.updated_at || memory.created_at)}</span>
-            {repoLabel ? <MemoryChip>{repoLabel}</MemoryChip> : null}
-            {origin ? <MemoryChip>{origin}</MemoryChip> : null}
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
+    <div className={ROW_CLASS} data-testid="memory-card">
+      <div className="min-w-0 max-w-[760px] flex-1">
+        <p className="m-0 whitespace-pre-wrap break-words text-[13px] leading-5 text-[var(--text-2)]">
+          {shownContent}
+        </p>
+        {isLong && (
           <button
             type="button"
-            title="Edit memory"
-            disabled={isBusy}
-            onClick={onStartEdit}
-            className="text-muted-foreground hover:bg-secondary hover:text-foreground rounded p-1 disabled:opacity-50"
+            onClick={() => setExpanded((value) => !value)}
+            className="mt-1 text-xs text-[var(--text-3)] underline-offset-2 hover:text-[var(--text-1)] hover:underline"
           >
-            <EditPencil className="size-3.5" />
+            {expanded ? "Show less" : "Show more"}
           </button>
-          <button
-            type="button"
-            title="Delete memory"
-            disabled={isBusy}
-            onClick={onDelete}
-            className="text-muted-foreground hover:bg-secondary hover:text-destructive rounded p-1 disabled:opacity-50"
-          >
-            <Trash className="size-3.5" />
-          </button>
+        )}
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-3)]">
+          <time dateTime={changedAt} title={new Date(changedAt).toLocaleString()} className="mr-1 tabular-nums">
+            {formatMemoryDay(changedAt)}
+          </time>
+          {repoLabel ? <Chip>{repoLabel}</Chip> : null}
+          {origin ? <Chip>{origin}</Chip> : null}
         </div>
+      </div>
+      <div className="ml-auto flex shrink-0 items-center gap-0.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Edit memory"
+          title="Edit memory"
+          disabled={isBusy}
+          onClick={onStartEdit}
+          className="rounded-md text-[var(--text-3)] hover:text-[var(--text-1)]"
+        >
+          <EditPencil aria-hidden="true" className="size-3.5" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Delete memory"
+          title="Delete memory"
+          disabled={isBusy}
+          onClick={onDelete}
+          className="rounded-md text-[var(--text-3)] hover:text-[var(--text-1)]"
+        >
+          <Xmark aria-hidden="true" className="size-3.5" />
+        </Button>
       </div>
     </div>
   );
