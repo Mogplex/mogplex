@@ -290,9 +290,7 @@ for (const viewport of [
         .getByRole("tab", { name: /^(Needs attention|Attention)/ })
         .click();
       await expect(
-        page.getByText(
-          "No workflow approval requests are waiting for your decision."
-        )
+        page.getByText("No approvals are waiting for your decision.")
       ).toBeVisible();
       await page
         .getByRole("tab", { name: /^(Automation events|Events)/ })

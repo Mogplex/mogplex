@@ -133,6 +133,27 @@
     }
   }
 
+  /* Usage: from 1280 the Needs attention panel is a 340px column beside the
+     calls; below that it lives on the Attention tab only. */
+  .observe-usage-side {
+    display: none;
+  }
+
+  @media (width >= 1280px) {
+    .observe-usage[data-state="active"] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      align-items: start;
+      gap: 24px;
+    }
+
+    .observe-usage-side {
+      display: block;
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+
   /* Usage: one neutral line while gateway costs are still arriving. */
   .observe-recon {
     display: flex;

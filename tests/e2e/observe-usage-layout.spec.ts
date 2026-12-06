@@ -52,14 +52,67 @@ const call = {
   duration_ms: 108_000,
 };
 
+const approval = {
+  id: "approval-1",
+  job_run_id: "run-1",
+  flow_id: "flow-1",
+  node_id: "node-1",
+  created_at: new Date(Date.now() - 12 * 60_000).toISOString(),
+  expires_at: new Date(Date.now() + 48 * 60_000 + 30_000).toISOString(),
+  wait_config: {
+    kind: "tool_approval",
+    toolName: "github_merge_pull_request",
+    toolCallId: "tool-call-1",
+    toolInput: "{}",
+    nodeId: "node-1",
+    nodeLabel: "Merge PR",
+    agentName: "Release train",
+    repoFullName: "Mogplex/mogplex",
+  },
+};
+
+const request = {
+  id: "00000000-0000-4000-8000-000000000088",
+  assignment_id: null,
+  trigger_id: null,
+  status: "running",
+  created_at: "2026-12-05T10:00:00Z",
+  started_at: "2026-12-05T10:00:00Z",
+  completed_at: null,
+  input_tokens: 0,
+  output_tokens: 0,
+  duration_ms: null,
+  cost_usd: null,
+  error: null,
+  start_attempts: 1,
+  metadata: {
+    run_status: "awaiting_input",
+    pr_title: "Bump next from 16.1.2 to 16.1.4",
+  },
+  source_kind: "agent",
+  source_type: "api",
+  repo: { id: "repo-1", full_name: "Mogplex/mogplex" },
+  agent: { id: "agent-1", name: "Dependency Agent", slug: "deps" },
+  latest_ai_call: null,
+  latest_dispatch_event: null,
+  repairable: false,
+  requeueable: false,
+  cancelable: true,
+};
+
 async function openObserve(page: Page, query: string) {
   await enableScopedE2EAuth(page);
   await mockActivationFlow(page);
   await page.route("**/api/observability/stats*", (route) =>
     fulfillJson(route, buildObservabilitySummary([]))
   );
-  await page.route("**/api/observability/jobs?*", (route) =>
-    fulfillJson(route, { jobs: [], total: 0, page: 1, limit: 25 })
+  await page.route("**/api/observability/jobs?*", (route) => {
+    const status = new URL(route.request().url()).searchParams.get("status");
+    const jobs = status === "awaiting_input" ? [request] : [];
+    return fulfillJson(route, { jobs, total: jobs.length, page: 1, limit: 25 });
+  });
+  await page.route("**/api/flows/approvals", (route) =>
+    fulfillJson(route, { approvals: [approval], hasMore: false })
   );
   await page.route("**/api/observability/calls?*", (route) =>
     fulfillJson(route, { calls: [call], total: 1, page: 1, limit: 25 })
@@ -128,6 +181,72 @@ test.describe("Observe usage calls", () => {
     expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(
       390 - 16
     );
+    expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+  });
+});
+
+test.describe("Observe needs attention", () => {
+  test("desktop: a 340px column beside the calls with approvals, requests and failure history", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openObserve(page, "?view=usage");
+    await expect(
+      page.getByRole("tab", { name: /^Needs attention/ })
+    ).toContainText("2");
+    const side = page.getByTestId("observe-needs-attention");
+    await px(side, "width", 340);
+    await expect(side).toContainText("2 open");
+    // The column sits beside the call table, not under it.
+    const table = await page
+      .getByTestId(`observe-call-${call.id}`)
+      .boundingBox();
+    const column = await side.boundingBox();
+    expect((table?.x ?? 0) + (table?.width ?? 0)).toBeLessThanOrEqual(
+      column?.x ?? 0
+    );
+    expect(column?.y ?? 0).toBeLessThan(table?.y ?? 0);
+
+    const card = side.getByTestId("observe-approval");
+    await expect(card.getByText("github_merge_pull_request")).toBeVisible();
+    await expect(card.getByText("Merge PR · Release train")).toBeVisible();
+    await expect(
+      card.getByText("Mogplex/mogplex · requested 12m ago · expires in 48m")
+    ).toBeVisible();
+    await expect(
+      card.getByPlaceholder("Optional note to the agent")
+    ).toBeVisible();
+    // Deny first, Approve last, right-aligned.
+    const deny = await card.getByRole("button", { name: "Deny" }).boundingBox();
+    const approve = await card
+      .getByRole("button", { name: "Approve" })
+      .boundingBox();
+    expect(deny?.x ?? 0).toBeLessThan(approve?.x ?? 0);
+    await expect(side.getByTestId("observe-agent-requests")).toContainText(
+      "Needs your input"
+    );
+    await expect(side.getByText("No runs are waiting to start.")).toBeVisible();
+
+    // Failure history opens on the Attention tab, where the table has room.
+    await side
+      .getByRole("button", { name: /Failure history in selected dates/ })
+      .click();
+    await expect(page).toHaveURL(/view=attention/);
+    await expect(page.locator("details[open] summary")).toContainText(
+      "Failure history in selected dates"
+    );
+  });
+
+  test("phone: Usage drops the column, Attention carries the panel", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openObserve(page, "?view=usage");
+    await expect(page.getByTestId("observe-needs-attention")).toBeHidden();
+    await page.getByRole("tab", { name: /^Attention/ }).click();
+    const panel = page.getByTestId("observe-needs-attention");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Approve" })).toBeVisible();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
   });
 });

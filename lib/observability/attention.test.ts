@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import type { PendingApproval } from "@/lib/flows/approvals-client";
+import {
+  approvalExpiry,
+  attentionOpenCount,
+  presentApproval,
+} from "./attention";
+
+const now = Date.parse("2026-12-05T12:00:00Z");
+
+const toolApproval = {
+  id: "approval-1",
+  job_run_id: "run-1",
+  flow_id: "flow-1",
+  node_id: "node-1",
+  created_at: "2026-12-05T11:48:00Z",
+  expires_at: "2026-12-05T12:48:00Z",
+  wait_config: {
+    kind: "tool_approval",
+    toolName: "github_merge_pull_request",
+    toolCallId: "call-1",
+    toolInput: "{}",
+    nodeId: "node-1",
+    nodeLabel: "Merge PR",
+    agentName: "Release train",
+    repoFullName: "Mogplex/mogplex",
+  },
+} as unknown as PendingApproval;
+
+describe("approvalExpiry", () => {
+  it("should print minutes, seconds, hours or expiring", () => {
+    expect(approvalExpiry("2026-12-05T12:48:00Z", now)).toBe("expires in 48m");
+    expect(approvalExpiry("2026-12-05T12:00:30Z", now)).toBe("expires in 30s");
+    expect(approvalExpiry("2026-12-05T14:05:00Z", now)).toBe(
+      "expires in 2h 5m"
+    );
+    expect(approvalExpiry("2026-12-05T11:00:00Z", now)).toBe("expiring");
+    expect(approvalExpiry(null, now)).toBeNull();
+  });
+});
+
+describe("presentApproval", () => {
+  it("should give a tool approval its tool chip, node and agent title, and repo meta", () => {
+    const card = presentApproval(toolApproval, now);
+    expect(card.chip).toBe("github_merge_pull_request");
+    expect(card.title).toBe("Merge PR · Release train");
+    expect(card.meta).toMatch(
+      /^Mogplex\/mogplex · requested \d+m ago · expires in 48m$/
+    );
+  });
+
+  it("should give a manual gate its prompt as the title", () => {
+    const manual = {
+      ...toolApproval,
+      expires_at: null,
+      wait_config: { kind: "manual_approval", prompt: "Ship the release?" },
+    } as unknown as PendingApproval;
+    const card = presentApproval(manual, now);
+    expect(card.chip).toBe("Manual approval");
+    expect(card.title).toBe("Ship the release?");
+    expect(card.meta).toBe("requested 12m ago");
+    expect(card.toolInput).toBeNull();
+  });
+});
+
+describe("attentionOpenCount", () => {
+  it("should add the three queues and stay unknown until one loads", () => {
+    expect(attentionOpenCount({ approvals: 1, requests: 2, waiting: 0 })).toBe(
+      3
+    );
+    expect(
+      attentionOpenCount({
+        approvals: undefined,
+        requests: 2,
+        waiting: undefined,
+      })
+    ).toBe(2);
+    expect(
+      attentionOpenCount({
+        approvals: undefined,
+        requests: undefined,
+        waiting: undefined,
+      })
+    ).toBeUndefined();
+  });
+});
