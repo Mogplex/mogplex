@@ -108,6 +108,8 @@ const appTokenFiles = [
   "../../app/app-kit.css",
   "../../components/control/sandbox-card.tsx",
   "../../components/control/control-top-bar-dialogs.tsx",
+  "../../components/ai-elements/schema-display.tsx",
+  "../../components/ai-elements/tool.tsx",
 ];
 
 // oklch() with real chroma and a hue between red-orange and yellow-orange.
@@ -127,6 +129,14 @@ test("app theme files carry no orange accent", async () => {
       /#ff4b00/i,
       `${relative} still carries #ff4b00`
     );
+    // dashboard.css legitimately names orange classes to remap them to amber.
+    if (relative.endsWith(".tsx")) {
+      assert.doesNotMatch(
+        source,
+        /\borange-\d/,
+        `${relative} uses a Tailwind orange utility`
+      );
+    }
     assert.doesNotMatch(
       source,
       orangeOklch,
