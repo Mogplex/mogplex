@@ -102,6 +102,9 @@ for (const theme of ["light", "dark"] as const) {
           background,
           popover,
           iconColor: getComputedStyle(icon).color,
+          titleColor: getComputedStyle(
+            element.querySelector('[data-slot="toast-title"]')!
+          ).color,
           iconSize: icon.getBoundingClientRect().width,
           radius: getComputedStyle(element).borderTopLeftRadius,
           shadow: getComputedStyle(element).boxShadow,
@@ -124,6 +127,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(measured.radius).toBe("10px");
       expect(measured.borderLeft).toBe("0px");
       expect(measured.iconSize).toBe(14);
+      expect(measured.iconColor).not.toBe(measured.titleColor);
       iconColors.push(measured.iconColor);
       expect(measured.icon).toBeGreaterThanOrEqual(3);
       expect(measured.title).toBeGreaterThanOrEqual(4.5);
@@ -432,6 +436,30 @@ test.describe("touch notifications", () => {
   });
 });
 
+/** The stack's outer card edges, and how much room the viewport leaves around them for the shadow. */
+async function stackEdges(page: import("@playwright/test").Page) {
+  return page.evaluate(() => {
+    const viewport = document.querySelector('[data-slot="toast-viewport"]')!;
+    const cards = [...viewport.querySelectorAll("[data-variant]")].map((card) =>
+      card.getBoundingClientRect()
+    );
+    const frame = viewport.getBoundingClientRect();
+    const left = Math.min(...cards.map((card) => card.left));
+    const right = Math.max(...cards.map((card) => card.right));
+    const bottom = Math.max(...cards.map((card) => card.bottom));
+    return {
+      left: Math.round(left),
+      right: Math.round(innerWidth - right),
+      bottom: Math.round(innerHeight - bottom),
+      width: Math.round(right - left),
+      // A scroll container clips shadows at its padding box.
+      shadowRoom: Math.round(
+        Math.min(left - frame.left, frame.right - right, frame.bottom - bottom)
+      ),
+    };
+  });
+}
+
 test("outside Control the stack sits 16px in and 40px up from the pane corner, 360px wide", async ({
   page,
 }) => {
@@ -442,21 +470,12 @@ test("outside Control the stack sits 16px in and 40px up from the pane corner, 3
   await page
     .getByRole("button", { name: "Show statuses", exact: true })
     .click();
-  const viewport = page.locator('[data-slot="toast-viewport"]');
   await expect(page.locator("[data-variant]")).toHaveCount(4);
+  // The desktop pane is inset 8px from the window.
   await expect
-    .poll(async () => {
-      const box = await viewport.boundingBox();
-      return (
-        box && {
-          right: Math.round(1440 - box.x - box.width),
-          bottom: Math.round(900 - box.y - box.height),
-          width: Math.round(box.width),
-        }
-      );
-    })
-    // The desktop pane is inset 8px from the window.
-    .toEqual({ right: 24, bottom: 48, width: 360 });
+    .poll(() => stackEdges(page))
+    .toMatchObject({ right: 24, bottom: 48, width: 360 });
+  expect((await stackEdges(page)).shadowRoom).toBeGreaterThanOrEqual(8);
   const first = await page.locator("[data-variant]").first().boundingBox();
   expect(first?.height).toBeGreaterThanOrEqual(44);
 });
@@ -470,18 +489,9 @@ test("outside Control a phone stack spans the width 12px in and 48px up", async 
   await page
     .getByRole("button", { name: "Show statuses", exact: true })
     .click();
-  const viewport = page.locator('[data-slot="toast-viewport"]');
   await expect(page.locator("[data-variant]")).toHaveCount(4);
   await expect
-    .poll(async () => {
-      const box = await viewport.boundingBox();
-      return (
-        box && {
-          left: Math.round(box.x),
-          right: Math.round(390 - box.x - box.width),
-          bottom: Math.round(844 - box.y - box.height),
-        }
-      );
-    })
-    .toEqual({ left: 12, right: 12, bottom: 48 });
+    .poll(() => stackEdges(page))
+    .toMatchObject({ left: 12, right: 12, bottom: 48 });
+  expect((await stackEdges(page)).shadowRoom).toBeGreaterThanOrEqual(8);
 });

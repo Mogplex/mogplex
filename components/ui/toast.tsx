@@ -25,11 +25,14 @@ const ToastViewport = React.forwardRef<
     className={cn(
       // Board kit.css `.toasts`: a 360px stack 16px in from the pane's right
       // edge and 40px up from its bottom, clear of the status bar. The desktop
-      // pane is inset 8px from the window, hence 24px and 48px here; on a phone
-      // the pane is the screen (12px insets, 48px up). In Control the toaster
-      // passes a measured top and max height instead, so the stack clears the
-      // task toolbar and the composer.
-      'group/viewport pointer-events-none fixed right-6 bottom-12 z-[100] flex max-h-[min(50dvh,calc(100dvh-6rem))] w-[min(360px,calc(100vw-32px))] flex-col gap-2 overflow-y-auto overscroll-y-contain max-lg:right-3 max-lg:bottom-[calc(env(safe-area-inset-bottom)+48px)] max-lg:left-3 max-lg:w-auto data-[compact]:left-auto data-[compact]:right-3 data-[compact]:w-[min(360px,calc(100vw-24px))]',
+      // pane is inset 8px from the window, so the cards sit 24px and 48px in;
+      // on a phone the pane is the screen (12px insets, 48px up). The viewport
+      // scrolls, and a scroll container clips its children's shadows, so it
+      // keeps 8px of padding for the float shadow and its offsets are 8px
+      // tighter than the cards'. In Control the toaster passes a measured top
+      // and max height instead, so the stack clears the task toolbar and the
+      // composer.
+      'group/viewport pointer-events-none fixed right-4 bottom-10 z-[100] flex max-h-[min(50dvh,calc(100dvh-6rem))] w-[min(376px,calc(100vw-16px))] flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 max-lg:right-1 max-lg:bottom-[calc(env(safe-area-inset-bottom)+40px)] max-lg:left-1 max-lg:w-auto data-[compact]:left-auto data-[compact]:right-1 data-[compact]:w-[min(376px,calc(100vw-8px))]',
       className,
     )}
     {...props}
