@@ -275,7 +275,7 @@ export function SkillsSection({ compact }: Props) {
       aria-selected={tab === value}
       aria-controls={panelId(value)}
       tabIndex={tab === value ? 0 : -1}
-      className="app-seg justify-center aria-selected:bg-[var(--app-main)] aria-selected:text-[var(--text-1)] aria-selected:shadow-[0_0_0_1px_var(--line)] max-lg:flex-1"
+      className="app-seg justify-center max-lg:flex-1"
       onClick={() => { setSearch(""); setTab(value); }}
       onKeyDown={onTabKeyDown}
     >
