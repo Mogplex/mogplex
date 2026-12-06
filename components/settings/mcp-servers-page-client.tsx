@@ -187,7 +187,9 @@ export function McpServersPageClient() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <ChipRow className="flex-nowrap p-0">
+          {/* py-0 only: below 1024 the row bleeds to the screen edge and its own
+              16px inline padding keeps the chips on the page gutter. */}
+          <ChipRow className="flex-nowrap py-0">
             <Chip>{stats.enabled} enabled</Chip>
             <Chip>{stats.stdio} stdio</Chip>
             <Chip>{stats.http} http</Chip>

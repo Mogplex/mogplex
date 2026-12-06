@@ -428,8 +428,7 @@ test.describe("Connections on the kit", () => {
     ).toBeHidden();
     expect(await pageWidth(page)).toBeLessThanOrEqual(390);
 
-    // MCP servers: "Add server" is the phone chrome's pill at the right edge,
-    // not a second button in the page.
+    // MCP servers: "Add server" is the chrome's pill, not a page button.
     const addServer = page
       .locator(".app-chrome")
       .getByRole("button", { name: "Add server" });
@@ -441,6 +440,9 @@ test.describe("Connections on the kit", () => {
         .getByTestId("mcp-servers")
         .getByRole("button", { name: "Add server" })
     ).toBeHidden();
+    // The count chips scroll edge to edge but start on the 16px gutter.
+    const chip = page.getByTestId("mcp-servers").getByText("1 enabled");
+    expect((await chip.boundingBox())!.x).toBeGreaterThanOrEqual(16);
     await addServer.click();
     await expect(page.getByRole("dialog")).toBeVisible();
   });
