@@ -1,0 +1,108 @@
+/* Team audit log on the settings template: the filter toolbar (search,
+   member and time selects; a Filters sheet below 1024), the action column in
+   mono and the "Load older events" row. Components layer, so a Tailwind
+   utility on a call site still wins. */
+@layer components {
+  .set-audit-toolbar {
+    margin-top: 12px;
+  }
+
+  .set-audit-toolbar > .app-search {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .set-audit-desk {
+    display: contents;
+  }
+
+  .set-audit-since {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .set-audit-since > svg {
+    position: absolute;
+    left: 10px;
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    color: var(--text-3);
+    pointer-events: none;
+  }
+
+  .set-audit-since > .app-select > select {
+    padding-left: 30px;
+  }
+
+  .set-audit-action {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: var(--text-xs);
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--text-1);
+  }
+
+  .set-audit-actor {
+    color: var(--text-2);
+  }
+
+  .set-audit-table {
+    margin-top: 4px;
+  }
+
+  /* Actor avatars are 24px rounds, as the board draws them. */
+  .set-audit-table .app-set-av {
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+  }
+
+  .set-audit-more {
+    display: flex;
+    justify-content: center;
+    padding-top: 16px;
+  }
+
+  .set-audit-sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 16px 24px;
+  }
+
+  .set-audit-sheet-body .app-select,
+  .set-audit-sheet-body .set-audit-since,
+  .set-audit-sheet-body .app-select > select {
+    width: 100%;
+  }
+
+  .set-audit-sheet-body .app-select > select {
+    height: 40px;
+  }
+
+  @media (width <= 1023px) {
+    .set-audit-toolbar {
+      margin-top: 4px;
+      flex-wrap: nowrap;
+    }
+
+    .set-audit-desk {
+      display: none;
+    }
+
+    .set-audit-table .app-table-row {
+      padding-left: 46px;
+    }
+
+    .set-audit-table .app-table-row .app-cell--lead {
+      top: 12px;
+    }
+
+    .set-audit-card-result {
+      flex-basis: 100%;
+      margin-top: 4px;
+    }
+  }
+}

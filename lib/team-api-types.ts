@@ -1,4 +1,5 @@
 import type { TeamAuditPayload } from "@/lib/team-audit";
+import type { TeamAuditCounts } from "@/lib/team-audit-filters";
 import type { TeamRole } from "@/lib/team-capabilities";
 
 export type TeamMembersResponse = {
@@ -49,4 +50,6 @@ export type TeamAuditEventsResponse = {
   events: TeamAuditEvent[];
   nextCursor: string | null;
   viewer: { canManage: boolean };
+  /** Chip counts under the request's filters; first page only. */
+  counts?: TeamAuditCounts;
 };

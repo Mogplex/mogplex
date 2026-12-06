@@ -56,8 +56,6 @@ export function TeamSettingsClient({
     membersError,
     keysError,
     modelsError,
-    auditData,
-    auditError,
     catalog,
     canManageMembers,
     canManageIcon,
@@ -226,8 +224,6 @@ export function TeamSettingsClient({
           <AuditTabContent
             key={teamId}
             teamId={teamId}
-            auditData={auditData}
-            auditError={auditError}
             members={membersData?.members ?? []}
           />
         ) : (

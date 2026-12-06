@@ -28,10 +28,6 @@ export function formatDateTime(value: string) {
   }).format(new Date(value));
 }
 
-export function formatAuditAction(action: string) {
-  return action.replace(/\./g, " ");
-}
-
 type EditableRole = "admin" | "developer" | "viewer";
 
 export function roleOptions(
