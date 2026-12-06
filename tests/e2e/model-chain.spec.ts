@@ -154,6 +154,20 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
   ).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await expect(first).toContainText("One");
+  // Pointer drag on the grip reorders too.
+  const grip = await section
+    .getByRole("button", { name: "Reorder fallback 1" })
+    .boundingBox();
+  await page.mouse.move(grip!.x + grip!.width / 2, grip!.y + grip!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip!.x + grip!.width / 2, grip!.y + 70, {
+    steps: 12,
+  });
+  await page.mouse.up();
+  await expect(first).toContainText("Two");
+  await section.getByRole("button", { name: "Reorder fallback 2" }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(first).toContainText("One");
   await first.click();
   await page
     .getByRole("dialog", { name: "Fallback 1 options", exact: true })
@@ -216,10 +230,17 @@ test("chain edits survive switching tabs, save atomically, and fit desktop and m
   ).toBe(true);
   await page.getByTestId("models-toggle-openai/five").click();
   await page.getByTestId("models-tab-configuration").click();
-  for (let index = 0; index < 4; index++)
+  for (let index = 0; index < 4; index++) {
     await section
       .getByRole("button", { name: "Remove fallback 1", exact: true })
       .click();
+    // Focus stays in the list: the next grip, then the add picker.
+    await expect(
+      index < 3
+        ? section.getByRole("button", { name: "Reorder fallback 1" })
+        : section.getByRole("button", { name: "Add a fallback", exact: true })
+    ).toBeFocused();
+  }
   await section.getByRole("button", { name: "Save chain" }).click();
   await expect(section.getByRole("status")).toHaveText("Chain saved.");
   expect(saved.fallbacks).toEqual([]);

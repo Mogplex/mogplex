@@ -21,11 +21,11 @@ type Props = {
 };
 
 /** `testId` prefixes keep the inline (desktop) and sheet (phone) copies apart. */
-type Variant = { prefix: string; className?: string };
+type Variant = { prefix: string; className?: string; id?: string };
 
-function ProviderSelect({ filters, providers, onFilter, prefix, className }: Props & Variant) {
+function ProviderSelect({ id, filters, providers, onFilter, prefix, className }: Props & Variant) {
   return (
-    <SelectField data-testid={`${prefix}provider-filter`} label="Provider" className={className} value={filters.provider} onChange={(event) => onFilter("provider", event.target.value)}>
+    <SelectField id={id} data-testid={`${prefix}provider-filter`} label="Provider" className={className} value={filters.provider} onChange={(event) => onFilter("provider", event.target.value)}>
       <option value="all">All providers</option>
       {providers.map((provider) => (
         <option key={provider} value={provider}>{providerLabel(provider)}</option>
@@ -34,9 +34,9 @@ function ProviderSelect({ filters, providers, onFilter, prefix, className }: Pro
   );
 }
 
-function StateSelect({ filters, onFilter, prefix, className }: Props & Variant) {
+function StateSelect({ id, filters, onFilter, prefix, className }: Props & Variant) {
   return (
-    <SelectField data-testid={`${prefix}enabled-filter`} label="State" className={className} value={filters.state} onChange={(event) => onFilter("state", event.target.value as ModelStateFilter)}>
+    <SelectField id={id} data-testid={`${prefix}enabled-filter`} label="State" className={className} value={filters.state} onChange={(event) => onFilter("state", event.target.value as ModelStateFilter)}>
       <option value="all">All states</option>
       <option value="default">Primary</option>
       <option value="enabled">Enabled</option>
@@ -45,9 +45,9 @@ function StateSelect({ filters, onFilter, prefix, className }: Props & Variant) 
   );
 }
 
-function PricingSelect({ filters, onFilter, prefix, className }: Props & Variant) {
+function PricingSelect({ id, filters, onFilter, prefix, className }: Props & Variant) {
   return (
-    <SelectField data-testid={`${prefix}pricing-filter`} label="Pricing" className={className} value={filters.pricing} onChange={(event) => onFilter("pricing", event.target.value as PricingFilter)}>
+    <SelectField id={id} data-testid={`${prefix}pricing-filter`} label="Pricing" className={className} value={filters.pricing} onChange={(event) => onFilter("pricing", event.target.value as PricingFilter)}>
       <option value="all">Any pricing</option>
       <option value="priced">Has pricing</option>
       <option value="unpriced">No pricing</option>
@@ -55,9 +55,9 @@ function PricingSelect({ filters, onFilter, prefix, className }: Props & Variant
   );
 }
 
-function SortSelect({ sortKey, onSortKey, prefix, className }: Props & Variant) {
+function SortSelect({ id, sortKey, onSortKey, prefix, className }: Props & Variant) {
   return (
-    <SelectField data-testid={`${prefix}sort-key`} label="Sort by" className={className} value={sortKey} onChange={(event) => onSortKey(event.target.value as SortKey)}>
+    <SelectField id={id} data-testid={`${prefix}sort-key`} label="Sort by" className={className} value={sortKey} onChange={(event) => onSortKey(event.target.value as SortKey)}>
       <option value="provider">Sort: provider</option>
       <option value="name">Sort: model</option>
       <option value="state">Sort: state</option>

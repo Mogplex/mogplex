@@ -58,6 +58,18 @@ export function ModelChainEditor({ value, saved, catalog, onChange, onSave, onDi
       model={id ? { id, name: model?.name ?? id, provider: model ? providerLabel(model.provider) : undefined } : undefined} />;
   }
 
+  function remove(index: number) {
+    onChange(removeFallback(value, index));
+    // Keep keyboard focus in the list: the next fallback's grip, else the
+    // previous one's, else the add picker.
+    const remaining = value.fallbacks.length - 1;
+    const target = remaining === 0 ? null : Math.min(index, remaining - 1) + 1;
+    requestAnimationFrame(() => {
+      const selector = target ? `[aria-label="Reorder fallback ${target}"]` : '[aria-label="Add a fallback"]';
+      document.querySelector<HTMLButtonElement>(selector)?.focus();
+    });
+  }
+
   function move(index: number, direction: -1 | 1) {
     onChange(moveFallback(value, index, direction));
     // The row moves in the DOM; keep keyboard focus on its grip.
@@ -85,7 +97,7 @@ export function ModelChainEditor({ value, saved, catalog, onChange, onSave, onDi
               state={stepState(id, saved?.fallbacks[index])}
               picker={picker(id, `Fallback ${index + 1}`, enabled.filter(item => !item.id.startsWith("openrouter/") && (item.id === id || !chainIncludes(value, item.id))), next => onChange(replaceFallback(value, index, next)))}
               onMove={direction => move(index, direction)}
-              onRemove={() => onChange(removeFallback(value, index))} />)}
+              onRemove={() => remove(index)} />)}
           </Reorder.Group>
           <div className="app-list-row app-list-row--tall gap-2.5 hover:bg-transparent max-lg:gap-2 max-lg:pr-1 max-lg:pl-2">
             <span aria-hidden="true" className="w-4 flex-none" />

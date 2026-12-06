@@ -204,6 +204,11 @@ test.describe("Models on the kit", () => {
     const sheet = page.getByTestId("models-filters-sheet");
     await expect(sheet.getByRole("heading", { name: "Filters" })).toBeVisible();
     await px(sheet.getByTestId("models-sheet-provider-filter"), "height", 40);
+    // Each visible label points at its select.
+    await sheet.getByText("Pricing", { exact: true }).click();
+    await expect(
+      sheet.getByTestId("models-sheet-pricing-filter")
+    ).toBeFocused();
     await sheet
       .getByTestId("models-sheet-provider-filter")
       .selectOption("openai");
