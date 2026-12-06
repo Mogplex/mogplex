@@ -2,6 +2,25 @@ import { withProviderKeyHints } from "@/lib/provider-key-hints";
 import { listTeamKeyUpdaters } from "@/lib/team-key-updaters";
 import { getTeamProviderKey, listTeamProviderKeys } from "@/lib/vault";
 
+/**
+ * The audit event is written just after the key is stored. An event from
+ * well before the key's own `updated_at` belongs to an earlier save (the
+ * latest save's audit write failed), so the latest saver is unknown rather
+ * than the previous one.
+ */
+const SAVE_AUDIT_SKEW_MS = 60_000;
+
+function saverOfLatestSave(
+  keyUpdatedAt: string,
+  updater: { updatedAt: string; updatedBy: string | null } | undefined
+): string | null {
+  if (!updater) return null;
+  const keyTime = Date.parse(keyUpdatedAt);
+  const eventTime = Date.parse(updater.updatedAt);
+  if (Number.isNaN(keyTime) || Number.isNaN(eventTime)) return null;
+  return eventTime >= keyTime - SAVE_AUDIT_SKEW_MS ? updater.updatedBy : null;
+}
+
 type DescribeTeamKeysDeps = {
   listKeys: typeof listTeamProviderKeys;
   readKey: typeof getTeamProviderKey;
@@ -34,15 +53,16 @@ export function createDescribeTeamKeys(
         return [];
       }),
     ]);
-    const updatedBy = new Map(
-      updaters.map((row) => [row.provider, row.updatedBy])
-    );
+    const latestSaves = new Map(updaters.map((row) => [row.provider, row]));
     const hinted = await withProviderKeyHints(keys, (provider) =>
       deps.readKey(teamId, provider)
     );
     return hinted.map((key) => ({
       ...key,
-      updated_by: updatedBy.get(key.provider) ?? null,
+      updated_by: saverOfLatestSave(
+        key.updated_at,
+        latestSaves.get(key.provider)
+      ),
     }));
   };
 }

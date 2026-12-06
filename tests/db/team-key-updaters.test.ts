@@ -8,6 +8,7 @@ import { applyNeonMigrations } from "@/lib/db/neon-migrations";
 import { SHIM_TYPE_PARSERS } from "@/lib/db/pool";
 import type { TeamAuditQuery } from "@/lib/team-audit-store";
 import { listTeamKeyUpdaters } from "@/lib/team-key-updaters";
+import { countTeamMembers } from "@/lib/team-member-counts";
 
 const team = "00000000-0000-4000-8000-0000000000c1";
 const otherTeam = "00000000-0000-4000-8000-0000000000c2";
@@ -61,6 +62,12 @@ beforeAll(async () => {
   await event(team, dana, "team_provider_key.deleted", "anthropic", 1);
   await event(team, ghost, "team_provider_key.updated", "openai", 5);
   await event(otherTeam, dana, "team_provider_key.updated", "ai_gateway", 1);
+  // Creating a team adds its owner (Dana); add two more members to Acme.
+  await db.query(
+    `insert into team_members(team_id, user_id, role)
+     values ($1, $2, 'developer'), ($1, $3, 'viewer')`,
+    [team, marcus, ghost]
+  );
 }, 120_000);
 
 afterAll(async () => {
@@ -88,5 +95,18 @@ describe("listTeamKeyUpdaters", () => {
         updatedBy: "Dana Okafor",
       }),
     ]);
+  });
+});
+
+describe("countTeamMembers", () => {
+  it("should count each team's members in one grouped row per team", async () => {
+    const counts = await countTeamMembers([team, otherTeam], query);
+    expect(Object.fromEntries(counts)).toEqual({ [team]: 3, [otherTeam]: 1 });
+  });
+
+  it("should leave out a team with no members and skip the query for none", async () => {
+    const empty = "00000000-0000-4000-8000-0000000000c9";
+    expect((await countTeamMembers([empty], query)).has(empty)).toBe(false);
+    expect((await countTeamMembers([], query)).size).toBe(0);
   });
 });

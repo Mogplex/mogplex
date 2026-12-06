@@ -61,9 +61,11 @@ test("GET /api/memberships adds each team's member count", async () => {
     ]),
     [
       ["acme", 6],
-      ["zeta", 0],
+      // Missing from the counts: no count, so the row shows the slug alone.
+      ["zeta", undefined],
     ]
   );
+  assert.ok(!("memberCount" in body.teams[1]));
 });
 
 test("GET /api/memberships leaves the count out when it cannot be read", async () => {

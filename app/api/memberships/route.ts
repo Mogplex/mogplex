@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireProfileId } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { teamIconUrlFromPath } from "@/lib/team-icons";
+import { countTeamMembers } from "@/lib/team-member-counts";
 
 export type MembershipsResponse = {
   personal: {
@@ -21,26 +22,23 @@ export type MembershipsResponse = {
 };
 
 /** Members per team for the given teams, or null when the read fails. */
-async function countTeamMembers(
+async function readTeamMemberCounts(
   teamIds: string[]
 ): Promise<Map<string, number> | null> {
-  if (teamIds.length === 0) return new Map();
-  const { data, error } = await supabaseAdmin
-    .from("team_members")
-    .select("team_id")
-    .in("team_id", teamIds);
-  if (error) {
-    console.error("Team member counts unavailable", { error: error.message });
+  try {
+    return await countTeamMembers(teamIds);
+  } catch (error) {
+    console.error("Team member counts unavailable", {
+      error: error instanceof Error ? error.message : String(error),
+    });
     return null;
   }
-  const counts = new Map<string, number>();
-  for (const row of (data ?? []) as Array<{ team_id: string }>) {
-    counts.set(row.team_id, (counts.get(row.team_id) ?? 0) + 1);
-  }
-  return counts;
 }
 
-const defaultDeps = { requireProfileId, countTeamMembers };
+const defaultDeps = {
+  requireProfileId,
+  countTeamMembers: readTeamMemberCounts,
+};
 
 export function createMembershipsGetHandler(
   overrides: Partial<typeof defaultDeps> = {}
@@ -116,11 +114,13 @@ export function createMembershipsGetHandler(
       .sort((a, b) => a.name.localeCompare(b.name));
 
     const counts = await deps.countTeamMembers(teams.map((team) => team.id));
+    // A team missing from the counts (a stale read: every listed team has at
+    // least this member) gets no count rather than "0 members".
     const counted = counts
-      ? teams.map((team) => ({
-          ...team,
-          memberCount: counts.get(team.id) ?? 0,
-        }))
+      ? teams.map((team) => {
+          const memberCount = counts.get(team.id);
+          return memberCount === undefined ? team : { ...team, memberCount };
+        })
       : teams;
 
     const body: MembershipsResponse = {
