@@ -448,32 +448,22 @@
     field-sizing: content;
   }
 
-  /* The follow-up composer is flush with the conversation column: the
-     column's rail and panel borders are its sides, so it keeps only a top
-     line instead of the card ring. */
+  /* The follow-up composer floats as a card at the foot of the
+     conversation column, 24px in from its sides (12px on a phone). */
   .control-composer-wrap {
     display: block;
-    width: 100%;
+    width: auto;
     min-width: 0;
     flex: none;
-    margin: 0;
+    margin: 0 24px 16px;
     padding: 0;
     border: 0;
   }
 
-  .control-composer--follow {
-    border-radius: 0;
-    box-shadow: none;
-    border-top: 1px solid var(--line);
-  }
-
-  .control-composer--follow:focus-within {
-    box-shadow: none;
-    border-top-color: var(--text-4);
-  }
-
-  .control-composer--follow[data-dragging="true"] {
-    box-shadow: inset 0 0 0 2px var(--ring);
+  @media (max-width: 1023px) {
+    .control-composer-wrap {
+      margin: 0 12px 12px;
+    }
   }
 
   .control-composer--follow .control-composer-input {
@@ -1453,3 +1443,81 @@
   }
 }
 
+
+/* Follow-up composer options: the context share as muted text, and on a
+   phone the tools status keeps only its dot so the row stays on one line. */
+@layer components {
+  .control-context {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 28px;
+    font-size: var(--text-xs);
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .control-context[data-full="true"] {
+    color: var(--bad);
+  }
+
+  .control-opts-tools {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    font-size: var(--text-xs);
+  }
+
+  .control-chip-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .control-context-word {
+    white-space: pre;
+  }
+
+  /* A phone fits the board's one row by dropping words, not controls: the
+     permission chip and tools status keep their icons (their names stay for
+     assistive tech), the model name truncates, the context share keeps its
+     number. */
+  @media (max-width: 1023px) {
+    .control-composer--follow .control-composer-opts {
+      flex-wrap: nowrap;
+      gap: 4px;
+    }
+
+    .control-composer--follow .control-composer-opts > [title="Tool permissions"] .control-chip-text,
+    .control-composer--follow .control-context-word,
+    .control-composer--follow .control-opts-tools button > span:not(.sr-only):not([aria-hidden]) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .control-composer--follow .control-opts-tools button {
+      min-width: 20px;
+      min-height: 28px;
+      justify-content: center;
+    }
+
+    .control-composer--follow .control-composer-opts > .relative {
+      min-width: 0;
+      max-width: 96px;
+    }
+
+    .control-composer--follow .control-composer-opts > .relative > button {
+      max-width: 100%;
+    }
+
+    .control-composer--follow [data-testid="control-mode-chip"] > svg {
+      display: none;
+    }
+  }
+}

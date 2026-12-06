@@ -45,7 +45,8 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
     "Add action"
   );
 
-  // The follow-up composer is flush with the conversation column.
+  // The follow-up composer floats 24px in from the conversation column's
+  // sides and 16px above its foot, as a 10px-radius card.
   const column = page.locator(".task-conversation");
   const composer = page.getByTestId("control-composer-dropzone");
   await expect
@@ -54,10 +55,19 @@ test("desktop Command Center: 280px session rail, 44px rows, head line, 420px to
         column.boundingBox(),
         composer.boundingBox(),
       ]);
-      return c && m ? [m.x - c.x, c.width - m.width] : null;
+      return c && m
+        ? [
+            Math.round(m.x - c.x),
+            Math.round(c.x + c.width - (m.x + m.width)),
+            Math.round(c.y + c.height - (m.y + m.height)),
+          ]
+        : null;
     })
-    .toEqual([0, 0]);
-  await expect(composer).toHaveCSS("border-radius", "0px");
+    .toEqual([24, 24, 16]);
+  await expect(composer).toHaveCSS("border-radius", "10px");
+  await expect(page.getByTestId("control-context-meter")).toHaveText(
+    /context$/
+  );
 
   // The tool panel opens on Changes beside the conversation; its tabs live
   // in the panel's 40px head and the closed terminal is a 36px strip.

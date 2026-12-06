@@ -38,10 +38,23 @@
     color: var(--text-4);
   }
 
+  /* The command wraps rather than hiding its tail: what is approved must be
+     readable in full. */
+  .control-code:has(> .control-code-text) {
+    align-items: flex-start;
+    white-space: normal;
+  }
+
+  .control-code:has(> .control-code-text) > .app-chip {
+    flex: none;
+  }
+
   .control-code-text {
     min-width: 0;
     flex: 1;
+    padding-top: 2px;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
     color: var(--text-1);
   }
 }
