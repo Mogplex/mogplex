@@ -11,6 +11,12 @@
   justify-content: center;
 }
 
+.flows-role-segments .app-seg[aria-checked="true"] {
+  color: var(--text-1);
+  background: var(--app-main);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
 .flows-on-error .app-chip {
   height: var(--control-h);
   padding: 0 10px;

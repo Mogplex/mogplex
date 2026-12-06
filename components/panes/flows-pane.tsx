@@ -385,10 +385,23 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
     githubConnected: (installations?.length ?? 0) > 0, hasUnpublishedChanges: dirty || hasUnpublishedGraphChanges, lifecycleLabel, replaying: draftReadOnly, sheet: phone })
   const HeaderView = phone ? PhoneEditorHeader : EditorHeader
   // The chat is pinned in the inspector: Assistant and ⌘I bring it into view and focus it.
-  const focusAssistant = () => {
-    if (!phone) { inspectorReveal.setCollapsed(false); if (!selectedNode) setAutomationSheetOpen(true) }
-    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[data-testid="flow-assistant-input"], [data-testid="flow-assistant-refine"]')?.focus())
+  // On a phone the sheet opens first and stays inert until it has animated
+  // in, so the focus waits for it.
+  const assistantFocusPending = useRef(false)
+  const focusAssistantInput = () => {
+    const input = document.querySelector<HTMLTextAreaElement>('[data-testid="flow-assistant-input"], [data-testid="flow-assistant-refine"]')
+    input?.focus()
+    return input !== null && document.activeElement === input
   }
+  const focusAssistant = () => {
+    if (!phone) inspectorReveal.setCollapsed(false)
+    if (!selectedNode) setAutomationSheetOpen(true)
+    assistantFocusPending.current = true
+    requestAnimationFrame(() => { if (focusAssistantInput()) assistantFocusPending.current = false })
+  }
+  useEffect(() => {
+    if (rightSheetAnimateOpen && assistantFocusPending.current && focusAssistantInput()) assistantFocusPending.current = false
+  }, [rightSheetAnimateOpen])
   useAssistantShortcut(focusAssistant, Boolean(selectedFlow && draft) && !editsLocked)
 
   return (
@@ -446,7 +459,7 @@ export function FlowsPane({ flowId, runId }: { flowId?: string; runId?: string }
         {rightSheetOpen && !phone && <div className="flows-inspector-backdrop fixed inset-0 z-30 bg-overlay" onClick={() => { clearCanvasSelection(); setAutomationSheetOpen(false) }} />}
         <FlowInspectorPanel panelWidth={panelWidth} onPanelWidthChange={setPanelWidth} gridRef={paneGridRef} open={rightSheetOpen} animateOpen={rightSheetAnimateOpen}
           assistant={reviewPanel} selectedNodeProposed={overlayModel.selectedNodeProposed} onRemoveProposedNode={overlayActions.removeProposedNode}
-          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} scrollRef={inspectorScrollRef} onCollapse={() => inspectorReveal.setCollapsed(true)} onClearSelection={() => { clearCanvasSelection(); if (!phone) setAutomationSheetOpen(true) }} sheet={phone} footer={composer}
+          selectedFlow={selectedFlow} draft={draft} selectedNode={selectedNode} scrollRef={inspectorScrollRef} onCollapse={() => { setAutomationSheetOpen(false); inspectorReveal.setCollapsed(true) }} onClearSelection={() => { clearCanvasSelection(); if (!phone) setAutomationSheetOpen(true) }} sheet={phone} footer={composer}
           onDuplicateNode={duplicateContextMenuNode} onDeleteNode={deleteContextMenuNode} updateDraft={updateDraft} onFlowNameChange={handleFlowNameChange}
           readOnly={editsLocked} readOnlyNote={draftReadOnly ? undefined : "Read-only while a version is compared."} replayTabs={replayInspectorTabs(replay, { scope, selectedNodeId: selectedNode?.id ?? null, ...replayRetry })}
           triggerLabel={currentTriggerLabel} triggerProvider={currentTriggerProvider} onConfigureTrigger={configureTrigger}

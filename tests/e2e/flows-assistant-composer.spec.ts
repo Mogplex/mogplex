@@ -303,6 +303,39 @@ test.describe("Automation assistant composer", () => {
     await expect(input).toBeFocused();
   });
 
+  test("should still minimize the docked inspector after the shortcut opened the chat", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "dark");
+    // Wide enough that the inspector docks and can minimize.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto("/alex/automations/flow-1");
+
+    await page
+      .locator(".react-flow__pane")
+      .click({ position: { x: 20, y: 20 } });
+    await page.keyboard.press("ControlOrMeta+i");
+    await expect(page.getByTestId("flow-assistant-input")).toBeFocused();
+
+    await page.getByRole("button", { name: "Minimize inspector" }).click();
+    await expect(
+      page.getByRole("button", { name: "Expand inspector" })
+    ).toBeVisible();
+    await expect(page.getByTestId("flows-right-sheet")).toBeHidden();
+  });
+
+  test("should open the phone sheet on the chat with the shortcut", async ({
+    page,
+  }) => {
+    await setupPatchEditor(page, "dark");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/alex/automations/flow-1");
+    await expect(page.locator(".react-flow__node").first()).toBeVisible();
+
+    await page.keyboard.press("ControlOrMeta+i");
+    await expect(page.getByTestId("flow-assistant-input")).toBeFocused();
+  });
+
   test("should clear pending files with Escape before leaving the pinned chat", async ({
     page,
   }) => {

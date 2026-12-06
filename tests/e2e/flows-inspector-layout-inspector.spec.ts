@@ -29,6 +29,10 @@ test("agent inspector follows the board's order: name, role, task prompt, then h
 
   expect(name).toBeLessThan(role);
   expect(role).toBeLessThan(prompt);
+  // The role group reads its description, and its segments are radios only.
+  const roleGroup = sheet.getByRole("radiogroup", { name: "Role" });
+  await expect.soft(roleGroup).toHaveAccessibleDescription(/\S/);
+  await expect.soft(roleGroup.locator("[aria-pressed]")).toHaveCount(0);
   expect(prompt).toBeLessThan(harness);
   expect(Math.abs(harness - model)).toBeLessThanOrEqual(1);
   expect(model).toBeLessThan(onError);

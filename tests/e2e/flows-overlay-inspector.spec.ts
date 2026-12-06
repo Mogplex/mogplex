@@ -110,10 +110,18 @@ test.describe("Inspector during a version diff or assistant patch", () => {
 
     const input = page.getByTestId("flow-assistant-input");
     await input.fill("half-typed request");
+    // A request would replace the comparison with a patch, so sending waits.
+    await expect(page.getByTestId("flow-assistant-send")).toBeDisabled();
+    await expect(page.getByTestId("flow-assistant-send")).toHaveAttribute(
+      "title",
+      "Close the version comparison to ask for changes"
+    );
     await input.press("Escape");
-    // The diff closes first; the composer and its text are left alone.
+    // The diff closes first; the composer and its text are left alone, and
+    // the request can be sent again.
     await expect(page.getByTestId("flow-patch-review")).toHaveCount(0);
     await expect(input).toHaveValue("half-typed request");
+    await expect(page.getByTestId("flow-assistant-send")).toBeEnabled();
 
     await input.press("Escape");
     await expect(input).toHaveValue("");

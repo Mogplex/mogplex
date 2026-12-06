@@ -1,5 +1,6 @@
 "use client"
 
+import { useId } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -105,6 +106,7 @@ export function AgentInspector({
   onStopOnError,
   onAddErrorHandler,
 }: AgentInspectorProps) {
+  const roleHelpId = useId()
   const selectedAgentHarness: FlowAgentHarness = node.data.harness ?? "mogplex"
   const selectedHarnessAvailability = harnessesResponse?.harnesses[selectedAgentHarness] ?? null
   const selectedHarnessUnavailable = selectedAgentHarness !== "mogplex"
@@ -144,8 +146,9 @@ export function AgentInspector({
         />
       </InspectorField>
 
-      <InspectorField label="Role" help={selectedAgentRoleOption.description} helpTestId="flow-agent-role-help">
+      <InspectorField label="Role" help={selectedAgentRoleOption.description} helpId={roleHelpId} helpTestId="flow-agent-role-help">
         <RoleSegments
+          describedBy={roleHelpId}
           value={node.data.role || "review"}
           onChange={(value) => updateNodeData(node.id, (data) => ({
             ...data,

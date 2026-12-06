@@ -18,10 +18,7 @@ export interface ExecutionBarProps {
   latestFlowRunStatus: FlowRunStatusLabel | null
   /** Opens the full Runs view. */
   onViewRuns: () => void
-  /**
-   * Picks a run from the expanded list. Today this opens the run details
-   * dialog; run replay on the canvas takes over this seam.
-   */
+  /** Picks a run from the expanded list, which replays it on the canvas. */
   onSelectRun: (runId: string) => void
 }
 

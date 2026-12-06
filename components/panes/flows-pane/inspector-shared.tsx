@@ -214,6 +214,7 @@ export function InspectorField({
   label,
   htmlFor,
   help,
+  helpId,
   helpTestId,
   children,
   className,
@@ -221,6 +222,8 @@ export function InspectorField({
   label: ReactNode
   htmlFor?: string
   help?: ReactNode
+  /** Lets the field's control point at its help line with aria-describedby. */
+  helpId?: string
   helpTestId?: string
   children: ReactNode
   className?: string
@@ -231,7 +234,7 @@ export function InspectorField({
         {label}
       </label>
       {children}
-      {help ? <span data-testid={helpTestId} className="app-field-help">{help}</span> : null}
+      {help ? <span id={helpId} data-testid={helpTestId} className="app-field-help">{help}</span> : null}
     </div>
   )
 }

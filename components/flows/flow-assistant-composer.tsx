@@ -57,6 +57,8 @@ export interface FlowAssistantComposerProps {
   variant?: "pinned" | "sheet"
   /** The focus shortcut as the platform writes it, "⌘I" or "Ctrl+I". */
   shortcutLabel?: string
+  /** Why a request cannot be sent right now (a version comparison is open); the field keeps its text. */
+  sendBlockedReason?: string | null
 }
 
 function ConnectionChip({ check }: { check: PatchConnectionCheck }) {
@@ -145,7 +147,7 @@ function PatchReview({ review }: { review: FlowAssistantPatchReview }) {
 }
 
 /** The chat stays open while users discuss, preview, and apply draft edits. */
-export function FlowAssistantComposer({ flowId, graph, review, onPropose, onApply, onAccept, onDiscard, onClose, variant = "pinned", shortcutLabel = "⌘I" }: FlowAssistantComposerProps) {
+export function FlowAssistantComposer({ flowId, graph, review, onPropose, onApply, onAccept, onDiscard, onClose, variant = "pinned", shortcutLabel = "⌘I", sendBlockedReason = null }: FlowAssistantComposerProps) {
   const sheet = variant === "sheet"
   const pinned = variant === "pinned"
   const model = useFlowAssistantModel()
@@ -155,7 +157,7 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
   const pending = review !== null
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const canSend = !busy && !model.loading && model.modelId !== null && (input.trim().length > 0 || attachments.files.length > 0)
+  const canSend = !sendBlockedReason && !busy && !model.loading && model.modelId !== null && (input.trim().length > 0 || attachments.files.length > 0)
   const submit = () => {
     if (!canSend) return
     const files = attachments.files.map(({ id: _id, ...file }) => file)
@@ -237,7 +239,7 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
               } else if (pinned) event.currentTarget.blur()
               else onClose()
             }}
-            placeholder={pending ? "Discuss these changes or tell me to apply them…" : "Ask a question or tell me what to change…"}
+            placeholder={sendBlockedReason ?? (pending ? "Discuss these changes or tell me to apply them…" : "Ask a question or tell me what to change…")}
             className="max-h-40 min-h-9 resize-none rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-[13px] leading-5 shadow-none focus-visible:ring-0 disabled:opacity-60 md:text-[13px] dark:bg-transparent"
           />
           <div className="flex items-center gap-1 px-1.5 pb-1.5">
@@ -269,7 +271,7 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
                   Stop
                 </Button>
               ) : (
-                <Button type="button" size="icon-sm" data-testid="flow-assistant-send" aria-label={pending ? "Send refinement" : "Send"} title="Send (Enter)"
+                <Button type="button" size="icon-sm" data-testid="flow-assistant-send" aria-label={pending ? "Send refinement" : "Send"} title={sendBlockedReason ?? "Send (Enter)"}
                   disabled={!canSend} onClick={submit}
                   className="size-7 rounded-full shadow-none disabled:bg-[var(--wash)] disabled:text-[var(--text-4)] disabled:opacity-100">
                   <ArrowUp className="size-4" strokeWidth={2.2} />
@@ -283,7 +285,6 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
   )
 }
 
-/** ⌘I / Ctrl+I toggles the assistant from anywhere in the editor. */
 /** ⌘I belongs to a field being typed in, unless it is the composer's own. */
 function typingOutsideComposer(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false
@@ -291,16 +292,20 @@ function typingOutsideComposer(target: EventTarget | null) {
   return editable && target.closest(`.${ASSISTANT_COMPOSER_CLASS}`) === null
 }
 
-export function useAssistantShortcut(toggle: () => void, enabled: boolean) {
+/**
+ * ⌘I / Ctrl+I from anywhere in the editor brings the pinned automation chat
+ * into view and focuses it. It never closes anything.
+ */
+export function useAssistantShortcut(focus: () => void, enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "i" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return
       if (event.repeat || typingOutsideComposer(event.target)) return
       event.preventDefault()
-      toggle()
+      focus()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [enabled, toggle])
+  }, [enabled, focus])
 }

@@ -84,6 +84,9 @@ export function useFlowPatchSurfaces(params: FlowPatchSurfacesParams): {
       onClose={closeAssistant}
       variant={params.sheet ? "sheet" : "pinned"}
       shortcutLabel={params.shortcutLabel}
+      // A request would turn the comparison into a patch of the draft, so
+      // sending waits until the comparison is closed; the text stays.
+      sendBlockedReason={overlay?.kind === "version" ? "Close the version comparison to ask for changes" : null}
     />
   ) : null
 
