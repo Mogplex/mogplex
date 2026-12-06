@@ -240,7 +240,7 @@ export function FlowAssistantComposer({ flowId, graph, review, onPropose, onAppl
               else onClose()
             }}
             placeholder={sendBlockedReason ?? (pending ? "Discuss these changes or tell me to apply them…" : "Ask a question or tell me what to change…")}
-            className="max-h-40 min-h-9 resize-none rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-[13px] leading-5 shadow-none focus-visible:ring-0 disabled:opacity-60 md:text-[13px] dark:bg-transparent"
+            className="max-h-40 min-h-9 resize-none rounded-none border-0 bg-transparent px-3 pt-2.5 pb-1 text-[13px] leading-5 shadow-none focus-visible:ring-0 disabled:opacity-60 dark:bg-transparent"
           />
           <div className="flex items-center gap-1 px-1.5 pb-1.5">
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Attach files" title="Attach files or images" data-testid="flow-assistant-attach"

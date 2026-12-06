@@ -118,7 +118,9 @@ function AutomationDetailProps({ flow, accountLabel }: { flow: Flow; accountLabe
  * automations-list board draws it: its state and version, name and
  * description, seven-day stats, what it runs on, its latest runs, and the way
  * into its editor. The card sticks at the top of the pane and is never taller
- * than the window; past that its body scrolls inside it. Its Open editor foot
+ * than the window; past that its body scrolls inside it. The 6rem its height
+ * gives up is the shell around the pane: the top bar above it, the status bar
+ * below it and the pane's own inset. Its Open editor foot
  * is sticky at the bottom of the pane, so it is in reach before the card
  * sticks too.
  */

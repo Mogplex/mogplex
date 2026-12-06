@@ -222,6 +222,41 @@ for (const width of COMPACT_WIDTHS) {
   });
 }
 
+test("a phone editor route hides the status bar from its first frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubFlowsPage(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  // Hold the list and the automation itself, so the editor stays loading.
+  await page.route(/\/api\/flows(\/flow-1)?(\?.*)?$/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  try {
+    await page.goto("/alex/automations/flow-1");
+    // Still loading: no editor yet, but the route is already full screen.
+    await expect(page.getByTestId("flow-editor-placeholder")).toContainText(
+      "Loading automation"
+    );
+    await expect(page.locator(".app-statusbar")).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(canvasNode(page, "agent-a")).toBeVisible();
+  await expect(page.locator(".app-statusbar")).toHaveCount(0);
+
+  // A link to an automation that does not exist is a page, not an editor.
+  await page.goto("/alex/automations/flow-missing");
+  await expect(page.getByTestId("flow-editor-placeholder")).toContainText(
+    "does not exist"
+  );
+  await expect(page.locator(".app-statusbar")).toHaveCount(1);
+});
+
 test("from 1024px the editor keeps its desktop layout", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await stubFlowsPage(page);
