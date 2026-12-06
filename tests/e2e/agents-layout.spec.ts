@@ -199,6 +199,102 @@ test.describe("Agents on the kit", () => {
     await expect(page.getByRole("button", { name: "Run" })).toHaveCount(3);
   });
 
+  test("edit dialog: 960px over the content pane, identity column beside the prompt, kit controls", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockAgentsShell(page);
+    await page.goto(scopedPath("agents/roster"));
+    await page.getByLabel("Agent actions").first().click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Edit agent" });
+    await px(dialog, "width", 960);
+    // Boxes are read once the open zoom has settled at full size.
+    await expect
+      .poll(async () => (await dialog.boundingBox())?.width ?? 0)
+      .toBe(960);
+    // Centred over the pane right of the 244px sidebar, not the viewport.
+    const box = await dialog.boundingBox();
+    expect(Math.round((box?.x ?? 0) + (box?.width ?? 0) / 2)).toBe(
+      244 + (1440 - 244) / 2
+    );
+    // From 1024 to 1279 the sidebar is a forced 64px rail; centre over that.
+    const centre = async () => {
+      const b = await dialog.boundingBox();
+      return Math.round((b?.x ?? 0) + (b?.width ?? 0) / 2);
+    };
+    await page.setViewportSize({ width: 1152, height: 900 });
+    await expect.poll(centre).toBe(64 + (1152 - 64) / 2);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(centre).toBe(244 + (1440 - 244) / 2);
+    // Name takes focus, not the AI request (no accent ring on open).
+    await expect(page.locator("#agent-name-input")).toBeFocused();
+    await px(page.locator("#agent-name-input"), "height", 32);
+    await px(page.locator("#agent-category-select"), "height", 32);
+    await px(page.locator("#agent-name-input"), "width", 360);
+    // The prompt sits in the right column, beside the identity fields.
+    const name = await page.locator("#agent-name-input").boundingBox();
+    const prompt = await page
+      .locator("#agent-system-prompt-input")
+      .boundingBox();
+    expect(prompt?.x ?? 0).toBeGreaterThanOrEqual(
+      (name?.x ?? 0) + (name?.width ?? 0) + 24
+    );
+    expect(prompt?.height ?? 0).toBeGreaterThanOrEqual(360);
+    await expect(dialog.getByTestId("agent-prompt-count")).toHaveText(
+      "24 / 50,000"
+    );
+    // Customize with AI is one row: request, model, action.
+    const request = await page
+      .getByLabel(/^(Customize|Draft) with AI$/)
+      .boundingBox();
+    const update = await dialog
+      .getByRole("button", { name: "Update with AI" })
+      .boundingBox();
+    expect(Math.abs((request?.y ?? 0) - (update?.y ?? 0))).toBeLessThan(4);
+    // The model trigger shows the short id; the list keeps full names.
+    await expect(dialog.getByTestId("agent-ai-model-label")).toHaveText(
+      "minimax-m2.7"
+    );
+    await expect(
+      dialog.getByRole("button", { name: "Add skill" })
+    ).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /Deploy/ })).toHaveCount(0);
+    await px(dialog.getByRole("button", { name: "Save" }), "height", 28);
+    await px(dialog.getByRole("button", { name: "Cancel" }), "height", 28);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test("edit dialog on a phone: a full-screen sheet, and no field takes focus on open", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockAgentsShell(page);
+    await page.goto(scopedPath("agents/roster"));
+    await page.getByLabel("Agent actions").first().click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit agent" });
+    await expect(dialog).toBeFocused();
+    expect(await pageWidth(page)).toBeLessThanOrEqual(390);
+    // Full-screen sheet: back arrow in a 56px head, 40px fields, Cancel and
+    // Save sharing the pinned bar.
+    await px(dialog, "width", 390);
+    await expect(dialog.getByRole("button", { name: "Back" })).toBeVisible();
+    await px(dialog.getByRole("heading", { name: "Edit agent" }), "height", 56);
+    await px(page.locator("#agent-name-input"), "height", 40);
+    const cancel = await dialog
+      .getByRole("button", { name: "Cancel" })
+      .boundingBox();
+    const save = await dialog
+      .getByRole("button", { name: "Save" })
+      .boundingBox();
+    expect(cancel?.height).toBe(40);
+    expect(Math.abs((cancel?.width ?? 0) - (save?.width ?? 0))).toBeLessThan(2);
+    expect((save?.y ?? 0) + (save?.height ?? 0)).toBeGreaterThan(844 - 20);
+  });
+
   test("1200 and 390: the card grid goes two-up, then one-up with the head action kept", async ({
     page,
   }) => {

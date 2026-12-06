@@ -1,6 +1,18 @@
 "use client";
 
+import { useId, useState, type ReactNode } from "react";
 import useSWR from "swr";
+import { Book, Page, Plus } from "iconoir-react";
+import { Chip } from "@/components/kit/controls";
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
 
 type NamedItem = { id: string; name: string; description?: string | null };
 
@@ -14,53 +26,92 @@ function toggle(ids: string[], id: string, on: boolean) {
   return ids.filter((entry) => entry !== id);
 }
 
-function CheckList({
+const CHIP_CLASS =
+  "max-w-full gap-1.5 aria-pressed:bg-[var(--wash)] aria-pressed:text-[var(--text-1)] [&>svg]:size-3.5 [&>svg]:shrink-0";
+
+/**
+ * The attached items as pressed chips (press again to detach), then one
+ * "Add" chip that opens a searchable list of the library items not yet
+ * attached.
+ */
+function ChipPicker({
   label,
-  hint,
+  addLabel,
+  help,
+  icon,
   items,
   selected,
   onChange,
   emptyText,
 }: {
   label: string;
-  hint: string;
+  addLabel: string;
+  help: string;
+  icon: ReactNode;
   items: NamedItem[];
   selected: string[];
   onChange: (next: string[]) => void;
   emptyText: string;
 }) {
+  const [open, setOpen] = useState(false);
+  const helpId = useId();
+  const chosen = new Set(selected);
+  const attached: NamedItem[] = [];
+  const available: NamedItem[] = [];
+  for (const item of items) (chosen.has(item.id) ? attached : available).push(item);
+  const noun = label.toLowerCase();
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-foreground text-sm font-medium">{label}</legend>
-      <p className="text-muted-foreground text-xs">{hint}</p>
-      {items.length === 0 ? (
-        <p className="text-muted-foreground text-xs">{emptyText}</p>
-      ) : (
-        <div className="border-border max-h-40 space-y-1 overflow-y-auto rounded-sm border p-2">
-          {items.map((item) => (
-            <label key={item.id} className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={selected.includes(item.id)}
-                onChange={(e) =>
-                  onChange(toggle(selected, item.id, e.target.checked))
-                }
-                className="mt-1"
-              />
-              <span className="min-w-0">
-                <span className="text-foreground block truncate">
-                  {item.name}
-                </span>
-                {item.description && (
-                  <span className="text-muted-foreground block truncate text-xs">
-                    {item.description}
-                  </span>
-                )}
-              </span>
-            </label>
-          ))}
-        </div>
-      )}
+    <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0" aria-describedby={helpId}>
+      <legend className="mb-1.5 p-0 text-sm font-medium text-[var(--text-1)]">{label}</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {attached.map((item) => (
+          <Chip
+            key={item.id}
+            pressed
+            title={item.description ?? undefined}
+            className={CHIP_CLASS}
+            onClick={() => onChange(toggle(selected, item.id, false))}
+          >
+            {icon}
+            <span className="truncate">{item.name}</span>
+          </Chip>
+        ))}
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <Chip className={CHIP_CLASS} aria-haspopup="listbox">
+              <Plus aria-hidden="true" />
+              {addLabel}
+            </Chip>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-72 p-0">
+            <Command label={`Search ${noun}`}>
+              <CommandInput placeholder={`Search ${noun}…`} />
+              <CommandList className="max-h-60">
+                <CommandEmpty>
+                  {items.length === 0 ? emptyText : available.length === 0 ? `Every ${noun.replace(/s$/, "")} is attached.` : "No matches."}
+                </CommandEmpty>
+                {available.map((item) => (
+                  <CommandItem
+                    key={item.id}
+                    value={`${item.name} ${item.description ?? ""} ${item.id}`}
+                    onSelect={() => {
+                      onChange(toggle(selected, item.id, true));
+                      setOpen(false);
+                    }}
+                  >
+                    {icon}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{item.name}</span>
+                      {item.description ? <span className="block truncate text-xs text-[var(--text-3)]">{item.description}</span> : null}
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+      </div>
+      <p id={helpId} className="m-0 text-xs text-[var(--text-3)]">{help}</p>
     </fieldset>
   );
 }
@@ -93,46 +144,51 @@ export function AgentAttachmentsFields({
     "/api/rules?table=agent_rules",
     listFetcher
   );
+  const shareHelpId = useId();
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
-        <CheckList
-          label="Skills"
-          hint="Written into the sandbox as skill files the agent reads on demand."
-          items={skills}
-          selected={skillIds}
-          onChange={setSkillIds}
-          emptyText="No skills in your library yet."
-        />
-        <CheckList
-          label="Rules"
-          hint="Inlined into every run as instructions that always apply."
-          items={rules}
-          selected={ruleIds}
-          onChange={setRuleIds}
-          emptyText="No rules in your library yet."
-        />
-      </div>
+    <>
+      <ChipPicker
+        label="Skills"
+        addLabel="Add skill"
+        help="Skill files the agent reads on demand in the sandbox."
+        icon={<Book aria-hidden="true" />}
+        items={skills}
+        selected={skillIds}
+        onChange={setSkillIds}
+        emptyText="No skills in your library yet."
+      />
+      <ChipPicker
+        label="Rules"
+        addLabel="Add rule"
+        help="Instructions inlined into every run."
+        icon={<Page aria-hidden="true" />}
+        items={rules}
+        selected={ruleIds}
+        onChange={setRuleIds}
+        emptyText="No rules in your library yet."
+      />
       {canShare && (
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={shared}
-            disabled={!canEditSharing}
-            onChange={(e) => setShared(e.target.checked)}
-            className="mt-1"
-          />
-          <span>
-            <span className="text-foreground block">Share with team</span>
-            <span className="text-muted-foreground block text-xs">
+        <div className="flex items-center gap-3 border-t border-[var(--line)] pt-3">
+          <span className="flex min-w-0 flex-1 flex-col">
+            <label htmlFor={`${shareHelpId}-switch`} className="text-sm font-medium text-[var(--text-1)]">
+              Share with team
+            </label>
+            <span id={shareHelpId} className="text-xs text-[var(--text-3)]">
               {canEditSharing
                 ? "Teammates can run and edit this agent. Only you can change sharing or delete it."
                 : "Only the owner can change where this agent is shared."}
             </span>
           </span>
-        </label>
+          <Switch
+            id={`${shareHelpId}-switch`}
+            checked={shared}
+            disabled={!canEditSharing}
+            aria-describedby={shareHelpId}
+            onCheckedChange={setShared}
+          />
+        </div>
       )}
-    </div>
+    </>
   );
 }
