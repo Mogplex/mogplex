@@ -103,11 +103,17 @@ test.describe("Rules editor", () => {
     await confirmDelete();
     await expect(page.getByText("review.md", { exact: true })).toHaveCount(0);
     await expect(editor.getByLabel("Title")).toHaveValue("commits.md");
+    await expect(
+      page.getByRole("heading", { name: "commits.md" })
+    ).toBeFocused();
     await confirmDelete();
     await expect(
       page.getByText("No rules yet.", { exact: true })
     ).toBeVisible();
     await expect(editor).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "New rule", exact: true })
+    ).toBeFocused();
   });
 
   test("should open a newly created rule in the editor", async ({ page }) => {
@@ -139,6 +145,25 @@ test.describe("Rules editor", () => {
       .click();
     await expect(
       page.getByRole("heading", { name: "commits.md" })
+    ).toBeFocused();
+    // Deleting it returns to the list with focus on the remaining row.
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete rule" })
+      .click();
+    await expect(
+      page
+        .getByTestId("rules-layout")
+        .locator(".app-list-row")
+        .filter({ hasText: "review.md" })
+    ).toBeFocused();
+    // A new rule opens in the editor with focus on its heading.
+    await page.getByRole("button", { name: "New rule", exact: true }).click();
+    await page.getByPlaceholder("rule-name.md").fill("naming.md");
+    await page.getByPlaceholder("rule-name.md").press("Enter");
+    await expect(
+      page.getByRole("heading", { name: "naming.md" })
     ).toBeFocused();
   });
 });

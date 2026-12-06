@@ -24,6 +24,8 @@ interface Props {
   compact?: boolean
 }
 
+const NEW_RULE_BUTTON_ID = "new-rule-button"
+
 const fetcher = (url: string) => fetch(url).then(res => res.ok ? res.json() : [])
 
 export function RulesSection({ compact }: Props) {
@@ -60,6 +62,12 @@ export function RulesSection({ compact }: Props) {
     }
   }
 
+  // On a phone the list hides once a rule is chosen; take focus to the editor.
+  const choose = (id: string) => {
+    setChosenId(id)
+    if (!window.matchMedia("(width < 64rem)").matches) return
+    requestAnimationFrame(() => document.getElementById(RULE_EDITOR_HEADING_ID)?.focus())
+  }
   // One create at a time: Enter twice, or Enter then Create, must not add the rule twice.
   const creatingRef = useRef(false)
   const [creating, setCreating] = useState(false)
@@ -76,7 +84,7 @@ export function RulesSection({ compact }: Props) {
       setNewName("")
       setShowNew(false)
       await mutate()
-      if (created && typeof created === "object" && "id" in created && typeof created.id === "string") setChosenId(created.id)
+      if (created && typeof created === "object" && "id" in created && typeof created.id === "string") choose(created.id)
     } catch (error) {
       toast({ title: "Cannot create rule", description: error instanceof Error ? error.message : "Action failed", variant: "destructive" })
     } finally {
@@ -108,7 +116,7 @@ export function RulesSection({ compact }: Props) {
               <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="filename.md" className="w-full px-2 py-1 bg-input border border-border rounded text-[11px] text-foreground" />
               <div className="flex gap-1">
                 <button onClick={createFile} disabled={creating} className="flex-1 px-2 py-1 bg-primary text-primary-foreground text-[11px] rounded">Add</button>
-                <button onClick={() => setShowNew(false)} className="px-2 py-1 bg-secondary text-[11px] rounded">Cancel</button>
+                <button onClick={() => setShowNew(false)} disabled={creating} className="px-2 py-1 bg-secondary text-[11px] rounded">Cancel</button>
               </div>
             </div>
           )}
@@ -156,12 +164,6 @@ export function RulesSection({ compact }: Props) {
   // opens on the first rule; a phone shows the list, then the editor alone.
   const chosen = files.find(f => f.id === chosenId)
   const shown = chosen ?? files[0]
-  // On a phone the list hides once a rule is chosen; take focus to the editor.
-  const choose = (id: string) => {
-    setChosenId(id)
-    if (!window.matchMedia("(width < 64rem)").matches) return
-    requestAnimationFrame(() => document.getElementById(RULE_EDITOR_HEADING_ID)?.focus())
-  }
   const backToList = () => {
     const id = chosenId
     setChosenId(null)
@@ -172,7 +174,7 @@ export function RulesSection({ compact }: Props) {
       <AgentsPageHead
         keepActions
         actions={
-          <Button type="button" onClick={() => setShowNew(true)}>
+          <Button type="button" id={NEW_RULE_BUTTON_ID} onClick={() => setShowNew(true)}>
             <Plus aria-hidden="true" />
             New rule
           </Button>
@@ -191,10 +193,11 @@ export function RulesSection({ compact }: Props) {
             onKeyDown={e => { if (e.key === "Enter") void createFile() }}
             placeholder="rule-name.md"
             aria-label="Rule name"
+            disabled={creating}
             className="min-w-0 flex-1 basis-48"
           />
           <Button type="button" size="sm" disabled={creating} onClick={createFile}>Create</Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setShowNew(false)}>Cancel</Button>
+          <Button type="button" size="sm" variant="ghost" disabled={creating} onClick={() => setShowNew(false)}>Cancel</Button>
         </Panel>
       )}
 
@@ -243,8 +246,17 @@ export function RulesSection({ compact }: Props) {
               usedBy={usage.get(shown.id) ?? 0}
               onSaved={() => mutate()}
               onDeleted={async (id) => {
+                const index = files.findIndex(f => f.id === id)
+                const next = files[index + 1] ?? files[index - 1]
                 if (chosenId === id) setChosenId(null)
                 await mutate()
+                // Keep the keyboard's place: the next rule (its row on a
+                // phone, the reopened editor on desktop), or New rule when none is left.
+                requestAnimationFrame(() => {
+                  const phone = window.matchMedia("(width < 64rem)").matches
+                  const target = !next ? NEW_RULE_BUTTON_ID : phone ? `rule-row-${next.id}` : RULE_EDITOR_HEADING_ID
+                  document.getElementById(target)?.focus()
+                })
               }}
               onBack={backToList}
             />
