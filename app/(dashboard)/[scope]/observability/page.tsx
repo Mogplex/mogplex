@@ -371,7 +371,7 @@ function ObservabilityContent() {
       </PageHead>
 
       {/* While a run is inspected its sheet carries the receipt, so it is never hidden behind it. */}
-      {actionReceipt && !searchParams.has("run_id") && <div role="status" className="app-panel mt-4 flex flex-wrap items-center gap-3 !py-3 text-sm"><p className="m-0">{actionReceipt.message}</p>{actionReceipt.runId && <Button asChild variant="secondary" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(actionReceipt.runId)}`}>Inspect retry run</Link></Button>}</div>}
+      {actionReceipt && !(activeTable === "runs" && searchParams.has("run_id")) && <div role="status" className="app-panel mt-4 flex flex-wrap items-center gap-3 !py-3 text-sm"><p className="m-0">{actionReceipt.message}</p>{actionReceipt.runId && <Button asChild variant="secondary" size="sm"><Link href={`/${scope}/observability?view=runs&run_id=${encodeURIComponent(actionReceipt.runId)}`}>Inspect retry run</Link></Button>}</div>}
 
         <TabsContent value="runs" className="pt-2">
           {statsError ? <LoadError subject="Automation health" onRetry={() => void refreshStats()} /> : <ObservabilitySummary
