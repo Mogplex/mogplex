@@ -98,7 +98,7 @@ test("releasing closed notifications cancels their timers and stale handles sche
   assert.deepEqual(readToasts(), before);
 });
 
-test("status surfaces have a single background rule and no generic global marker classes", () => {
+test("status surfaces have a single neutral background rule and no generic global marker classes", () => {
   for (const variant of [
     "success",
     "info",
@@ -106,9 +106,12 @@ test("status surfaces have a single background rule and no generic global marker
     "destructive",
   ] as const) {
     const classes = toastVariants({ variant }).split(/\s+/);
-    assert.equal(classes.filter((name) => name.startsWith("bg-")).length, 1);
+    assert.deepEqual(
+      classes.filter((name) => name.startsWith("bg-")),
+      ["bg-popover"]
+    );
     assert.equal(classes.includes(variant), false);
     const icon = renderToStaticMarkup(createElement(ToastIcon, { variant }));
-    assert.match(icon, /text-popover-foreground/);
+    assert.match(icon, /size-3\.5/);
   }
 });

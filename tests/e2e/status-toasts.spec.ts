@@ -104,6 +104,7 @@ for (const theme of ["light", "dark"] as const) {
           iconColor: getComputedStyle(icon).color,
           iconSize: icon.getBoundingClientRect().width,
           radius: getComputedStyle(element).borderTopLeftRadius,
+          shadow: getComputedStyle(element).boxShadow,
           borderLeft: getComputedStyle(element).borderLeftWidth,
           icon: contrast(icon),
           title: contrast(title),
@@ -118,6 +119,8 @@ for (const theme of ["light", "dark"] as const) {
       // Board kit.css `.toast`: one neutral float surface for every status,
       // 10px corners, no accent bar; the 14px icon carries the colour.
       expect(measured.background).toEqual(measured.popover);
+      // The float shadow is the only edge, including outside the app shell.
+      expect(measured.shadow).not.toBe("none");
       expect(measured.radius).toBe("10px");
       expect(measured.borderLeft).toBe("0px");
       expect(measured.iconSize).toBe(14);

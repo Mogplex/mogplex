@@ -28,32 +28,24 @@ test("toast status helpers dispatch the matching variant into the shared store",
   assert.equal(readLatest(), "explicit|info");
 });
 
-test("each status renders a tinted surface, icon, and screen-reader label", async () => {
+test("each status shares the neutral surface and carries its own coloured icon and screen-reader label", async () => {
   const { ToastIcon, toastVariants } =
     await import("../../components/ui/toast");
+  // Board kit.css `.toast`: status lives in the icon, never in the surface.
   const expectations = {
-    success: { token: "accent-green", label: "Success:" },
-    info: { token: "accent-blue", label: "Info:" },
-    warning: { token: "accent-amber", label: "Warning:" },
-    destructive: { token: "destructive", label: "Error:" },
+    success: { token: "--ok", label: "Success:" },
+    info: { token: "--info", label: "Info:" },
+    warning: { token: "--warn", label: "Warning:" },
+    destructive: { token: "--bad", label: "Error:" },
   } as const;
+  const neutral = toastVariants({ variant: "default" });
 
   for (const [variant, { token, label }] of Object.entries(expectations)) {
     const classes = toastVariants({
       variant: variant as keyof typeof expectations,
     });
-    assert.ok(
-      classes.includes(`border-l-${token}`),
-      `${variant} has accent bar`
-    );
-    assert.ok(
-      classes.includes(`var(--${token})`),
-      `${variant} has tinted surface`
-    );
-    assert.ok(
-      !classes.split(" ").includes(variant),
-      `${variant} uses data attributes`
-    );
+    assert.equal(classes, neutral, `${variant} uses the neutral surface`);
+    assert.ok(!classes.includes("border-l"), `${variant} has no accent bar`);
 
     const html = renderToStaticMarkup(
       createElement(ToastIcon, {
@@ -65,6 +57,7 @@ test("each status renders a tinted surface, icon, and screen-reader label", asyn
       html.includes('aria-hidden="true"'),
       `${variant} icon is decorative`
     );
+    assert.ok(html.includes(`var(${token}`), `${variant} icon is coloured`);
     assert.ok(html.includes(label), `${variant} has sr-only label`);
   }
 });
