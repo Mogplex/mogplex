@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useId, type ReactNode } from "react"
 import { Asterisk, GitMerge, Plus, Trash } from "iconoir-react"
 import { Field, SelectField } from "@/components/kit/controls"
 import { eventLabel } from "@/lib/flows/graph"
@@ -76,11 +76,11 @@ export function TemplatePickerHeader({
   )
 }
 
-/** 12px sentence-case label over one group of picker rows. */
-function PickerLabel({ children, meta }: { children: ReactNode; meta?: ReactNode }) {
+/** 12px sentence-case label over one group of picker rows; `id` names the group. */
+function PickerLabel({ id, children, meta }: { id: string; children: ReactNode; meta?: ReactNode }) {
   return (
     <div className="flex items-center justify-between px-3 pt-1 pb-1 text-xs text-[var(--text-3)]">
-      <span>{children}</span>
+      <span id={id}>{children}</span>
       {meta}
     </div>
   )
@@ -104,7 +104,7 @@ function PickerRowText({
   return (
     <span className="min-w-0 flex-1">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="truncate text-[13px] font-medium text-[var(--text-1)]">{name}</span>
+        <span data-testid="picker-row-name" className="truncate text-[13px] font-medium text-[var(--text-1)]">{name}</span>
         <span className="shrink-0 text-xs text-[var(--text-3)]">{trigger}</span>
       </span>
       <span className="block text-xs text-[var(--text-3)]">{description}</span>
@@ -138,12 +138,13 @@ export function TemplateSection({
   onCreateFlow,
   onDeleteTemplate,
 }: TemplateSectionProps) {
+  const labelId = useId()
   const isTeam = scope === "team"
   const Icon = isTeam ? GitMerge : Asterisk
 
   return (
-    <div className="border-b border-[var(--line)] p-2">
-      <PickerLabel meta={isTeam ? <span>Shared</span> : undefined}>
+    <div role="group" aria-labelledby={labelId} className="border-b border-[var(--line)] p-2">
+      <PickerLabel id={labelId} meta={isTeam ? <span>Shared</span> : undefined}>
         {isTeam ? "Team templates" : "Your templates"}
       </PickerLabel>
       {templates.map((template) => {
@@ -209,9 +210,10 @@ export function StarterTemplatesList({
   isCreating,
   onCreateFlow,
 }: StarterTemplatesListProps) {
+  const labelId = useId()
   return (
-    <div className="p-2">
-      <PickerLabel>Starters</PickerLabel>
+    <div role="group" aria-labelledby={labelId} className="p-2">
+      <PickerLabel id={labelId}>Starters</PickerLabel>
       {FLOW_STARTER_TEMPLATES.map((template) => {
         const TemplateIcon = FLOW_STARTER_TEMPLATE_ICONS[template.id]
         return (
@@ -224,7 +226,7 @@ export function StarterTemplatesList({
             className={`${ROW_CLASS} w-full`}
           >
             <TemplateIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[var(--text-3)]" />
-            <PickerRowText name={template.name} trigger={template.trigger} description={template.description} />
+            <PickerRowText name={template.name} trigger={eventLabel(template.event)} description={template.description} />
           </button>
         )
       })}

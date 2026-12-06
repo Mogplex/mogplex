@@ -46,8 +46,7 @@ test("new automation picker creates a selected starter template", async ({
       (
         await picker
           .getByTestId(`flow-template-${id}`)
-          .locator("span span span")
-          .first()
+          .getByTestId("picker-row-name")
           .textContent()
       )?.trim() ?? ""
     );
@@ -60,8 +59,11 @@ test("new automation picker creates a selected starter template", async ({
   ]);
   expect(rowNames).toEqual(pickerNames);
   await expect
-    .soft(picker.getByText("Starters", { exact: true }))
+    .soft(picker.getByRole("group", { name: "Starters" }))
     .toBeVisible();
+  await expect
+    .soft(picker.getByTestId("flow-template-blank"))
+    .toContainText("@mogplex");
   await expect
     .soft(picker.getByText(/QUICK START|BUILT-IN STARTERS/))
     .toHaveCount(0);
