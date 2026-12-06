@@ -74,3 +74,113 @@
     }
   }
 }
+
+/* New-session composer (board control-new): project select with its helper,
+   the model in the options row, and the parallel lanes under it. Phones move
+   the model beside the project and put the lanes above the options. */
+@layer components {
+  .control-new-helper {
+    font-size: var(--text-xs);
+    color: var(--text-3);
+  }
+
+  .control-new-model {
+    display: none;
+  }
+
+  .control-opts-model {
+    display: contents;
+  }
+
+  .control-stepper-count {
+    min-width: 16px;
+    text-align: center;
+    font-weight: 500;
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .control-lane-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: var(--control-h);
+    padding: 0 10px;
+    border-radius: 8px;
+    background: var(--wash);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  .control-lane-chip .control-chip {
+    height: auto;
+    padding: 0;
+    background: none;
+  }
+
+  .control-file-chip {
+    max-width: 16rem;
+  }
+
+  .control-file-chip > button {
+    display: inline-grid;
+    width: 16px;
+    height: 16px;
+    place-items: center;
+    border-radius: 4px;
+  }
+
+  @media (width <= 1023px) {
+    .control-new-project > label,
+    .control-new-project > .control-new-helper {
+      display: none;
+    }
+
+    .control-new-project {
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+
+    .control-new-model {
+      display: inline-flex;
+      min-width: 0;
+      flex: 1 1 0;
+    }
+
+    .control-new-model > .control-chip {
+      min-width: 0;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .control-opts-model {
+      display: none;
+    }
+
+    .control-new .control-composer-lanes {
+      order: 1;
+      padding-top: 0;
+    }
+
+    .control-new .control-composer-opts {
+      order: 2;
+    }
+
+    .control-new .control-composer > .control-composer-note,
+    .control-new .control-composer > .control-composer-error {
+      order: 3;
+    }
+
+    .control-new .control-hint {
+      display: none;
+    }
+
+    /* The field takes the height, so the lanes and options sit at the foot. */
+    .control-new .control-composer-input {
+      max-height: none;
+    }
+  }
+}

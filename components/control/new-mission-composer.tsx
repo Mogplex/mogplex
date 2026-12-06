@@ -2,8 +2,8 @@
 
 import { useState, useCallback, useRef } from "react";
 import {
-  Attachment,
   ArrowUp,
+  Page,
   Plus,
   ShieldCheck,
   ShieldXmark,
@@ -35,6 +35,7 @@ import { ModeChip } from "./plan/mode-chip";
 import type { ControlSessionMode } from "@/lib/control/session-plan";
 import { NewProjectFields, NewProjectStatus } from "./new-project-fields";
 import { ProjectCombobox } from "./project-combobox";
+import { ProjectHelper } from "./project-helper";
 import {
   LAST_GITHUB_OWNER_KEY,
   useNewProjectTarget,
@@ -52,7 +53,8 @@ type Props = {
    * repos load async, so the resolved id can arrive after first render.
    */
   preferredRepoId?: string | null;
-  onCancel?: () => void;
+  /** When each repo last had a session, for the project helper line. */
+  lastSessionAt?: ReadonlyMap<string, string>;
   onCreate: (
     text: string,
     project: string,
@@ -66,7 +68,7 @@ export function NewMissionComposer({
   repos,
   reposLoading = false,
   preferredRepoId,
-  onCancel,
+  lastSessionAt,
   onCreate,
 }: Props) {
   const [text, setText] = useState("");
@@ -266,9 +268,13 @@ export function NewMissionComposer({
                 namePlaceholder={deriveProjectName(text)}
                 availability={availability}
               />
-            ) : selectedRepo?.default_branch ? (
-              <span className="app-meta font-mono">{selectedRepo.default_branch}</span>
+            ) : selectedRepo ? (
+              <ProjectHelper branch={selectedRepo.default_branch} lastSessionAt={lastSessionAt?.get(selectedRepo.id)} />
             ) : null}
+            {/* Phones put the model beside the project, as the board's two selects. */}
+            <span className="control-new-model">
+              <ModelChip modelId={modelId} modelIds={modelIds} onSelect={setSelectedModel} disabled={false} loading={modelsLoading} />
+            </span>
           </div>
           {selectedRepoId === NEW_PROJECT ? (
             <NewProjectStatus
@@ -305,8 +311,8 @@ export function NewMissionComposer({
           {files.length > 0 && (
             <div className="control-composer-files">
               {files.map((file) => (
-                <span key={file.id} className="app-chip max-w-48">
-                  <Attachment strokeWidth={1.6} aria-hidden="true" />
+                <span key={file.id} className="app-chip control-file-chip">
+                  <Page strokeWidth={1.6} aria-hidden="true" />
                   <span className="truncate">
                     {file.filename ?? file.mediaType}
                   </span>
@@ -319,16 +325,12 @@ export function NewMissionComposer({
                       )
                     }
                   >
-                    <Xmark className="size-3" strokeWidth={2} aria-hidden="true" />
+                    <Xmark className="size-3.5" strokeWidth={2} aria-hidden="true" />
                   </button>
                 </span>
               ))}
             </div>
           )}
-
-          <div className="control-composer-lanes">
-            <ParallelLanesControl laneModels={laneModels} onChange={setLaneModels} modelId={modelId} modelIds={modelIds} modelsLoading={modelsLoading} disabled={submitting} />
-          </div>
 
           <div className="control-composer-opts">
             <button
@@ -366,20 +368,17 @@ export function NewMissionComposer({
               )}
               {MISSION_PERMISSION_OPTIONS[permissionsIdx]}
             </button>
-            <ModelChip
-              modelId={modelId}
-              modelIds={modelIds}
-              onSelect={setSelectedModel}
-              disabled={false}
-              loading={modelsLoading}
-            />
+            <span className="control-opts-model">
+              <ModelChip
+                modelId={modelId}
+                modelIds={modelIds}
+                onSelect={setSelectedModel}
+                disabled={false}
+                loading={modelsLoading}
+              />
+            </span>
             <ModeChip mode={mode} plan={null} onChange={setMode} />
             <div className="control-composer-end">
-              {onCancel ? (
-                <Button type="button" variant="ghost" onClick={onCancel}>
-                  Cancel
-                </Button>
-              ) : null}
               <Button
                 type="button"
                 onClick={() => void handleSubmit()}
@@ -389,6 +388,9 @@ export function NewMissionComposer({
                 {submitting ? "Creating project…" : laneModels.length > 1 ? `Start ${laneModels.length} sessions` : "Start session"}
               </Button>
             </div>
+          </div>
+          <div className="control-composer-lanes">
+            <ParallelLanesControl laneModels={laneModels} onChange={setLaneModels} modelId={modelId} modelIds={modelIds} modelsLoading={modelsLoading} disabled={submitting} />
           </div>
           <ControlPermissionsNote permissions={MISSION_PERMISSION_OPTIONS[permissionsIdx]} />
           {attachmentError ? (

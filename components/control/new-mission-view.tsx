@@ -1,6 +1,8 @@
 "use client";
 
 import { PageHead } from "@/components/kit/page-head";
+import { useMemo } from "react";
+import { lastSessionByRepo } from "@/lib/control/project-helper";
 import type { Repo } from "@/lib/types";
 import type { NewSessionSendOptions } from "./parallel/use-parallel-launch";
 import { NewMissionComposer } from "./new-mission-composer";
@@ -29,8 +31,6 @@ export function NewMissionView({
   sessions,
   sessionId,
   workingIds,
-  canCancel,
-  onCancel,
   onCreate,
   onSelectSession,
   onNewSession,
@@ -48,8 +48,6 @@ export function NewMissionView({
   sessions: ControlSessionSummary[];
   sessionId: string | null;
   workingIds: ReadonlySet<string>;
-  canCancel: boolean;
-  onCancel: () => void;
   onCreate: (
     text: string,
     project: string,
@@ -71,6 +69,7 @@ export function NewMissionView({
   selectionError: string | null;
   retrySelection: () => void;
 }) {
+  const lastSessionAt = useMemo(() => lastSessionByRepo(sessions), [sessions]);
   const sessionListProps = {
     loadState, sessions, selectedId: sessionId, workingIds,
     onSelect: onSelectSession, onNew: onNewSession, onDelete: onDeleteSession, archive,
@@ -100,7 +99,7 @@ export function NewMissionView({
           repos={repos}
           reposLoading={reposLoading}
           preferredRepoId={preferredRepoId}
-          onCancel={canCancel ? onCancel : undefined}
+          lastSessionAt={lastSessionAt}
           onCreate={onCreate}
         />}
       </main>

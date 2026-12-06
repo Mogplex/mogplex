@@ -6,7 +6,8 @@ import { ProviderIcon } from "@/components/provider-icon";
 
 export const CHIP_CLASS = "control-chip";
 
-function shortModelName(modelId: string) {
+/** The model's name without its provider. */
+export function shortModelName(modelId: string) {
   return modelId.split("/").pop() ?? modelId;
 }
 

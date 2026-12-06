@@ -250,6 +250,66 @@ test("preview: Desktop / Tablet / Phone toggle, address row, stage and footer at
   ).toBeLessThanOrEqual(390);
 });
 
+test("new session: 28px project select with its helper, lanes under the options, no Cancel; on a phone project and model share a row above a full-width Start", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockControlWorkspace(page);
+  await page
+    .getByRole("complementary", { name: "Sessions", exact: true })
+    .getByRole("button", { name: "New session" })
+    .click();
+  const row = page.getByTestId("control-project-row");
+  await px(row.getByLabel("Project", { exact: true }), "height", 28);
+  await expect(row.locator(".control-new-helper")).toHaveText(
+    /^main · last session /
+  );
+  const composer = page.getByTestId("control-new-mission-dropzone");
+  await expect(
+    composer.getByRole("button", { name: "Cancel", exact: true })
+  ).toHaveCount(0);
+  const parallel = composer.getByRole("group", { name: "Parallel sessions" });
+  await expect(parallel.getByTestId("parallel-lane-count")).toHaveText(
+    "1 session"
+  );
+  await parallel
+    .getByRole("button", { name: "Add a parallel session" })
+    .click();
+  await expect(composer.locator(".control-lane-chip").first()).toHaveText(
+    /^Lane 1 · /
+  );
+  const opts = composer.locator(".control-composer-opts");
+  const lanes = composer.locator(".control-composer-lanes");
+  const [optsBox, lanesBox] = await Promise.all([
+    opts.boundingBox(),
+    lanes.boundingBox(),
+  ]);
+  expect(lanesBox!.y).toBeGreaterThan(optsBox!.y);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const project = row.getByLabel("Project", { exact: true });
+  const model = row.locator(".control-new-model .control-chip");
+  await expect(model).toBeVisible();
+  const [projectBox, modelBox] = await Promise.all([
+    project.boundingBox(),
+    model.boundingBox(),
+  ]);
+  expect(Math.abs(projectBox!.y - modelBox!.y)).toBeLessThanOrEqual(1);
+  await expect(opts.locator(".control-opts-model")).toBeHidden();
+  const start = composer.getByRole("button", { name: "Start 2 sessions" });
+  await px(start, "height", 44);
+  expect((await start.boundingBox())!.width).toBeGreaterThan(300);
+  const [phoneOpts, phoneLanes] = await Promise.all([
+    opts.boundingBox(),
+    lanes.boundingBox(),
+  ]);
+  expect(phoneLanes!.y).toBeLessThan(phoneOpts!.y);
+  await expect(page.locator(".control-new .control-hint")).toBeHidden();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(390);
+});
+
 test("1200px: the session rail narrows to 240px beside the icon rail", async ({
   page,
 }) => {

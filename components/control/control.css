@@ -1403,9 +1403,25 @@
   }
 }
 
+/* The board's 28px project select, as wide as the project name. */
 .control-new-project > button {
   width: auto;
-  min-width: 16rem;
+  min-width: 0;
+  max-width: 16rem;
+  height: var(--control-h);
   flex: 0 1 auto;
+}
+
+/* Phones: project and model share the row in halves; Start is a 44px pill
+   across the composer. */
+@media (width <= 1023px) {
+  .control-new-project > button {
+    max-width: none;
+    flex: 1 1 0;
+  }
+
+  .control-new .control-composer-end > [data-slot="button"] {
+    height: 44px;
+  }
 }
 
