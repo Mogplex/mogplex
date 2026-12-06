@@ -11,23 +11,23 @@ test("public landing shows the open-source agent foundry and primary CTA", async
   await expect(page).toHaveTitle("Mogplex | The open-source agent foundry");
   await expect(
     page.getByRole("heading", {
-      name: /The open-source agent foundry\./,
+      name: /The open-source agent foundry/,
     })
   ).toBeVisible();
   await expect(page.getByTestId("landing-primary-cta")).toBeVisible();
   await expect(
     page.getByRole("heading", {
-      name: /Autonomy is a dial\. You set it per pipeline\./,
+      name: /Autonomy is a dial\. You set it per pipeline/,
     })
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: /Give your company shared control\./ })
+    page.getByRole("heading", { name: /Give your company shared control/ })
   ).toBeVisible();
   await expect(page.getByText(/no seat fees/i)).toHaveCount(0);
   await expect(page.getByText(/no sales call/i)).toHaveCount(0);
 
   await expect
-    .poll(() => page.evaluate(() => document.fonts.check("44px Inter Tight")))
+    .poll(() => page.evaluate(() => document.fonts.check("44px Inter")))
     .toBe(true);
   const headingFamilies = await page
     .locator(".mpx-landing h1, .mpx-landing h2, .mpx-landing h3")
@@ -36,7 +36,8 @@ test("public landing shows the open-source agent foundry and primary CTA", async
     );
   expect(headingFamilies.length).toBeGreaterThan(0);
   for (const fontFamily of headingFamilies) {
-    expect(fontFamily).toContain("Inter Tight");
+    expect(fontFamily).toMatch(/inter/i);
+    expect(fontFamily).not.toMatch(/inter tight/i);
   }
 
   const selfHostingUrl = "https://docs.mogplex.com/self-hosting";
