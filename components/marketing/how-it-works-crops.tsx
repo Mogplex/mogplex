@@ -59,19 +59,19 @@ const TOOL_CALLS = [
   {
     done: true,
     tool: "read_file",
-    detail: "api/src/routes/public.ts",
+    detail: "api/e2e/checkout.spec.ts",
     time: "0.4s",
   },
   {
     done: true,
     tool: "edit_file",
-    detail: "api/src/middleware/rate-limit.ts",
+    detail: "api/src/checkout/session.ts",
     time: "55s",
   },
   {
     done: true,
     tool: "run_command",
-    detail: "pnpm test --filter api",
+    detail: "pnpm test --filter checkout",
     time: "41.2s",
   },
   {
@@ -126,7 +126,7 @@ const CROPS: Record<RunStageId, ReactNode> = {
   agent: (
     <div className="lb-ui">
       <div className="lb-ui-head">
-        Run 4821 <span className="lb-t4">Claude Code</span>
+        Run 5307 <span className="lb-t4">Claude Code</span>
       </div>
       {TOOL_CALLS.map(({ done, tool, detail, time }) => (
         <div className="lb-ui-row hiw-g-call" key={detail}>
@@ -155,7 +155,7 @@ const CROPS: Record<RunStageId, ReactNode> = {
   ),
   trace: (
     <KvCrop
-      head="Run 4821"
+      head="Run 5307"
       sub="Completed"
       rows={[
         [<Dot key="t" />, "Started by", "CI failure on main"],
