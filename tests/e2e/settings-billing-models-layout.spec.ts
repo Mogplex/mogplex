@@ -200,6 +200,37 @@ test.describe("phone", () => {
     ).toBe(true);
   });
 
+  test("Billing: the capacity dialog is a full-screen page with a pinned footer", async ({
+    page,
+  }) => {
+    await billing(page);
+    await page
+      .getByRole("button", { name: "Manage Parallel agent runs +10" })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: "Back" })).toBeVisible();
+    const box = (await dialog.boundingBox())!;
+    expect(box.width).toBe(390);
+    expect(box.height).toBe(844);
+    for (const name of ["Decrease quantity", "Increase quantity"]) {
+      await expect(dialog.getByRole("button", { name })).toHaveCSS(
+        "height",
+        "40px"
+      );
+    }
+    const cancel = dialog.getByRole("button", { name: "Cancel" });
+    const review = dialog.getByRole("button", { name: "Review change" });
+    const [cancelBox, reviewBox] = [
+      (await cancel.boundingBox())!,
+      (await review.boundingBox())!,
+    ];
+    // Equal-width 40px pills sharing the bottom row.
+    expect(cancelBox.height).toBe(40);
+    expect(Math.round(cancelBox.width)).toBe(Math.round(reviewBox.width));
+    expect(cancelBox.y).toBe(reviewBox.y);
+    expect(reviewBox.y + reviewBox.height).toBeGreaterThan(844 - 40);
+  });
+
   test("Billing: Manage plan stays reachable in the plan section", async ({
     page,
   }) => {
