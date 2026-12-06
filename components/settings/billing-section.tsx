@@ -19,7 +19,10 @@ import {
 import { SettingsStatus } from "@/components/settings/settings-status";
 import { CapacityAddOnDialog } from "@/components/settings/capacity-add-on-dialog";
 import { BillingPaymentDetails } from "@/components/settings/billing-payment-details";
-import { BillingSubscriptionDetails } from "@/components/settings/billing-subscription-details";
+import {
+  BillingPlanAction,
+  BillingSubscriptionDetails,
+} from "@/components/settings/billing-subscription-details";
 import { formatUsd } from "@/components/settings/capacity-billing-format";
 import { useCapacityBillingEvents } from "@/components/settings/use-capacity-billing-events";
 import { SkeletonList } from "@/components/skeleton-list";
@@ -39,8 +42,7 @@ type BillingLoadResult =
 
 type PurchaseSurface = "inference" | "capacity";
 
-const PAGE_DESCRIPTION =
-  "Your plan, capacity, inference credit, and invoices.";
+const PAGE_DESCRIPTION = "Manage your Mogplex plan, capacity, and inference.";
 
 const CAPACITY_ADD_ON_GROUPS = [
   {
@@ -260,9 +262,22 @@ export function BillingSection() {
   const legacyInference = summary.plan.offerKind === "legacy";
   const showCapacityAddOns = summary.plan.offerKind === "individual";
 
+  const openPortal = (action: string) =>
+    redirectTo(action, "/api/stripe/portal", {});
+
   return (
     <>
-      {head}
+      <PageHead
+        title="Billing"
+        description={PAGE_DESCRIPTION}
+        actions={
+          <BillingPlanAction
+            onOpenPortal={openPortal}
+            pendingAction={pendingAction}
+            summary={summary}
+          />
+        }
+      />
       {submitted ? (
         <SettingsNote role="status" lead={<SettingsStatus tone="ok" />} className="mt-4">
           {submittedMessage}
@@ -275,7 +290,7 @@ export function BillingSection() {
       ) : null}
 
       <BillingSubscriptionDetails
-        onOpenPortal={(action) => redirectTo(action, "/api/stripe/portal", {})}
+        onOpenPortal={openPortal}
         pendingAction={pendingAction}
         summary={summary}
       />
@@ -399,7 +414,7 @@ export function BillingSection() {
       <BillingUsage summary={summary} />
 
       <BillingPaymentDetails
-        onOpenPortal={(action) => redirectTo(action, "/api/stripe/portal", {})}
+        onOpenPortal={openPortal}
         pendingAction={pendingAction}
         summary={summary}
       />

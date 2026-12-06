@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Chip, SearchField, Toolbar } from "@/components/kit/controls";
+import { SearchField, SelectField, Toolbar } from "@/components/kit/controls";
 import { EmptyState } from "@/components/kit/empty-state";
 import {
   SettingsCard,
@@ -13,6 +13,8 @@ import {
 import { SettingsStatus } from "@/components/settings/settings-status";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { providerLabel } from "@/lib/models/provider-label";
+import "./models-allowlist.css";
 
 type ModelCatalogItem = {
   id: string;
@@ -42,6 +44,29 @@ function groupByProvider(models: ModelCatalogItem[]) {
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
+/** Saves the allowlist; the page head carries it on desktop. */
+export function SaveModelAllowlistButton({
+  busyKey,
+  saveModelAllowlist,
+  className,
+}: {
+  busyKey: string | null;
+  saveModelAllowlist: () => void;
+  className?: string;
+}) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      className={className}
+      disabled={busyKey === "models"}
+      onClick={() => void saveModelAllowlist()}
+    >
+      {busyKey === "models" ? "Saving..." : "Save model allowlist"}
+    </Button>
+  );
+}
+
 /**
  * The allowlist is one switch per catalog model, grouped by provider, behind
  * a master switch that turns restriction on. Nothing is saved until Save.
@@ -58,21 +83,29 @@ export function ModelsTabContent({
   saveModelAllowlist,
 }: ModelsTabContentProps) {
   const [search, setSearch] = useState("");
+  const [provider, setProvider] = useState("all");
   const query = search.trim().toLowerCase();
+  const providers = useMemo(
+    () => [...new Set(catalog.map((model) => model.provider))].sort(),
+    [catalog]
+  );
   const visible = useMemo(
     () =>
-      query
-        ? catalog.filter(
-            (model) =>
-              model.name.toLowerCase().includes(query) ||
-              model.id.toLowerCase().includes(query) ||
-              model.provider.toLowerCase().includes(query)
-          )
-        : catalog,
-    [catalog, query]
+      catalog.filter(
+        (model) =>
+          (provider === "all" || model.provider === provider) &&
+          (!query ||
+            model.name.toLowerCase().includes(query) ||
+            model.id.toLowerCase().includes(query) ||
+            model.provider.toLowerCase().includes(query) ||
+            providerLabel(model.provider).toLowerCase().includes(query))
+      ),
+    [catalog, provider, query]
   );
   const groups = useMemo(() => groupByProvider(visible), [visible]);
-  const allowedCount = catalog.filter((model) => selectedModels.has(model.id)).length;
+  const allowedCount = catalog.filter((model) =>
+    selectedModels.has(model.id)
+  ).length;
   const canEdit = canManageModels && restrictModels;
 
   function setAll(allowed: boolean) {
@@ -86,23 +119,20 @@ export function ModelsTabContent({
     });
   }
 
-  const saveButton = canManageModels ? (
-    <Button
-      type="button"
-      size="sm"
-      disabled={busyKey === "models"}
-      onClick={() => void saveModelAllowlist()}
-    >
-      {busyKey === "models" ? "Saving..." : "Save model allowlist"}
-    </Button>
-  ) : undefined;
+  // Below 1024px the page head hides its actions: Save becomes the last
+  // row of the last card, full width.
+  const phoneSave = canManageModels ? (
+    <div className="app-set-row set-allow-save lg:hidden">
+      <SaveModelAllowlistButton
+        busyKey={busyKey}
+        saveModelAllowlist={saveModelAllowlist}
+        className="h-10 w-full"
+      />
+    </div>
+  ) : null;
 
   return (
-    <SettingsSection
-      title="Model allowlist"
-      description="Limit which catalog models members can run in this team."
-      actions={saveButton}
-    >
+    <SettingsSection title="Model allowlist">
       {modelsError && (
         <SettingsNote tone="bad" lead={<SettingsStatus tone="bad" />}>
           Unable to load model settings.
@@ -120,11 +150,7 @@ export function ModelsTabContent({
               Restrict this team to selected models
             </label>
           }
-          description={
-            restrictModels
-              ? `${allowedCount} of ${catalog.length} models allowed. Members see only these.`
-              : "Members can run any model in the catalog."
-          }
+          description="When off, members can run every model in the catalog."
           end={
             <Switch
               id="restrict-models"
@@ -134,46 +160,82 @@ export function ModelsTabContent({
             />
           }
         />
+        {restrictModels ? null : phoneSave}
       </SettingsCard>
       {restrictModels ? (
         <>
-          <Toolbar>
+          <Toolbar className="set-allow-toolbar">
             <SearchField
               label="Search models"
               value={search}
               onChange={setSearch}
-              placeholder="Search models…"
+              placeholder="Search models"
             />
-            <span className="app-meta">
+            <SelectField
+              label="Provider"
+              className="max-lg:hidden"
+              value={provider}
+              onChange={(event) => setProvider(event.target.value)}
+            >
+              <option value="all">All providers</option>
+              {providers.map((id) => (
+                <option key={id} value={id}>
+                  {providerLabel(id)}
+                </option>
+              ))}
+            </SelectField>
+            <span className="app-meta lg:ml-auto">
               {allowedCount} of {catalog.length} allowed
             </span>
             {canEdit ? (
-              <span className="ml-auto flex items-center gap-1.5">
-                <Chip onClick={() => setAll(true)}>Allow all</Chip>
-                <Chip onClick={() => setAll(false)}>Allow none</Chip>
+              <span className="flex items-center max-lg:ml-auto">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setAll(true)}
+                >
+                  Allow all
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setAll(false)}
+                >
+                  Allow none
+                </Button>
               </span>
             ) : null}
           </Toolbar>
-          <SettingsCard className="max-h-[520px] overflow-y-auto">
+          <SettingsCard className="lg:max-h-[520px] lg:overflow-y-auto">
             {groups.length === 0 ? (
-              <EmptyState title="No models match." text="Clear the search to see the whole catalog." />
+              <EmptyState
+                title="No models match."
+                text="Clear the search to see the whole catalog."
+              />
             ) : (
-              groups.map(([provider, models]) => (
-                <div key={provider} className="contents">
+              groups.map(([groupProvider, models]) => (
+                <div key={groupProvider} className="contents">
                   <SettingsGroupLabel
                     meta={`${models.filter((model) => selectedModels.has(model.id)).length} of ${models.length}`}
                   >
-                    {provider}
+                    {providerLabel(groupProvider)}
                   </SettingsGroupLabel>
                   {models.map((model) => (
                     <SettingsRow
                       key={model.id}
                       label={
-                        <label htmlFor={`allow-${model.id}`} className="cursor-pointer">
+                        <label
+                          htmlFor={`allow-${model.id}`}
+                          className="cursor-pointer"
+                        >
                           {model.name}
                         </label>
                       }
-                      description={<span className="font-mono">{model.id}</span>}
+                      description={
+                        <span className="font-mono">{model.id}</span>
+                      }
                       end={
                         <Switch
                           id={`allow-${model.id}`}
@@ -194,11 +256,9 @@ export function ModelsTabContent({
                 </div>
               ))
             )}
+            {phoneSave}
           </SettingsCard>
         </>
-      ) : null}
-      {saveButton ? (
-        <div className="mt-3 flex justify-end lg:hidden">{saveButton}</div>
       ) : null}
     </SettingsSection>
   );

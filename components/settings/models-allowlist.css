@@ -1,0 +1,23 @@
+/* Team Models: the allowlist toolbar and the phone Save row. */
+@layer components {
+  .set-allow-toolbar > .app-search {
+    flex: none;
+    width: 256px;
+  }
+
+  .set-allow-save {
+    padding-block: 10px;
+  }
+
+  @media (width <= 1023px) {
+    /* Search takes its own line; the count and Allow all / none share the next. */
+    .set-allow-toolbar {
+      flex-wrap: wrap;
+    }
+
+    .set-allow-toolbar > .app-search {
+      width: auto;
+      flex-basis: 100%;
+    }
+  }
+}
