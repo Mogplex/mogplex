@@ -273,7 +273,7 @@ export function matchShortcut(
 
 const KEY_LABELS: Record<string, string> = { escape: "Esc" };
 
-/** Key caps for a shortcut, e.g. ["⌘", "⇧", "C"] or ["Ctrl", "Shift", "C"]. */
+/** Key caps for a shortcut, e.g. ["⇧", "⌘", "C"] or ["Ctrl", "Shift", "C"]. */
 export function shortcutKeys(
   shortcut: ShortcutDefinition,
   platform: ShortcutPlatform

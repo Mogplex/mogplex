@@ -71,13 +71,21 @@ function CommandDialog({
 
 function CommandInput({
   className,
+  leading,
+  trailing,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  /** Rendered before the search icon, e.g. a back control. */
+  leading?: React.ReactNode
+  /** Rendered after the field, e.g. a key cap. */
+  trailing?: React.ReactNode
+}) {
   return (
     <div
       data-slot="command-input-wrapper"
       className="flex h-9 items-center gap-2 border-b px-3"
     >
+      {leading}
       <Search className="size-4 shrink-0 opacity-50" />
       <CommandPrimitive.Input
         data-slot="command-input"
@@ -87,6 +95,7 @@ function CommandInput({
         )}
         {...props}
       />
+      {trailing}
     </div>
   )
 }
