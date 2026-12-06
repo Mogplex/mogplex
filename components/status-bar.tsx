@@ -17,6 +17,7 @@ import {
 } from "@/lib/flows/approvals-client"
 import { useUser } from "@/hooks/use-user"
 import { useIsCompactShell } from "@/hooks/use-mobile"
+import { useShellChrome } from "@/hooks/use-shell-chrome"
 import { useSessionsStore } from "@/hooks/use-sessions"
 import { useControlStatusStore } from "@/hooks/use-control-status"
 import { selectWorkspaceStatus } from "@/hooks/status-bar-workspace"
@@ -210,10 +211,13 @@ export function StatusBar() {
   const pathname = usePathname() || ""
   const { scope } = useParams<{ scope: string }>()
   const { segments, isControlRoute } = useStatusSegments(scope, pathname)
+  const phoneHidden = useShellChrome((state) => state.phoneStatusBarHidden)
 
   // Below 1024 every route, Command Center included, shows one summary row
   // that opens the full list.
   if (isMobile) {
+    // A page may opt out on phones (usePhoneStatusBarOptOut).
+    if (phoneHidden) return null
     const summary = summarizeStatus(segments)
     return (
       <Sheet>

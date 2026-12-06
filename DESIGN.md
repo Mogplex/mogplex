@@ -491,7 +491,9 @@ behavior. Defaults can be overridden by the owning screen; inspect it first.
   route including Command Center, it is one 36px summary row
   (`summarizeStatus`: what needs a look, such as "2 running · 3 need
   attention", behind the most severe glyph, with a chevron) that opens a
-  bottom sheet with the same segments.
+  bottom sheet with the same segments. A full-screen page (the automations
+  editor on a phone) may leave that row out with `usePhoneStatusBarOptOut()`
+  from `hooks/use-shell-chrome.ts`; desktop keeps the bar on every route.
 - **[App navigation](./components/app-sidebar.tsx):** app links use 28px rows
   (40px in the phone sheet), 8px corners, 16px Iconoir icons, 13px medium
   labels in `--text-3`, the wash and `--text-1` on the `aria-current`
