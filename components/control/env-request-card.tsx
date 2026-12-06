@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { useProjectSettingsDrawer } from "@/hooks/use-project-settings-drawer"
 import { useRepos } from "@/hooks/use-repos"
+import { useShellChrome } from "@/hooks/use-shell-chrome"
 import type { EnvRequestEvent } from "@/lib/control/types"
 import { missingEnvNames } from "@/lib/project-settings/env-var-rows"
 
@@ -13,6 +14,8 @@ import { missingEnvNames } from "@/lib/project-settings/env-var-rows"
  */
 export function EnvRequestCard({ event }: { event: EnvRequestEvent }) {
   const open = useProjectSettingsDrawer((state) => state.open)
+  // The page's title is the session this card belongs to.
+  const sessionTitle = useShellChrome((state) => state.title)
   const { repos } = useRepos({ showHidden: true })
   // Read the project live, so the card turns to "set" once the operator saves;
   // the tool's snapshot covers the moment before the project list loads.
@@ -35,7 +38,7 @@ export function EnvRequestCard({ event }: { event: EnvRequestEvent }) {
       <Button
         type="button"
         size="sm"
-        onClick={() => open({ repoId: event.repoId, tab: "env", requestedEnvNames: missingNames })}
+        onClick={() => open({ repoId: event.repoId, tab: "env", requestedEnvNames: missingNames, requestedFor: sessionTitle ?? undefined })}
       >
         {missingNames.length > 0 ? "Set variables" : "Review variables"}
       </Button>
