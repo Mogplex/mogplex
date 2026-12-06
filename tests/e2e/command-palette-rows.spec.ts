@@ -103,7 +103,8 @@ test("Open docs opens the documentation in a new tab", async ({ page }) => {
 test("running rows show the status icon, with Running beside an open workspace", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Phone width, where the shared dialog's 20px icon utilities apply.
+  await page.setViewportSize({ width: 390, height: 844 });
   const dialog = await openPalette(page, {
     path: "sandboxes",
     setup: (target) =>
@@ -126,5 +127,10 @@ test("running rows show the status icon, with Running beside an open workspace",
     .filter({ hasText: "Running previews" })
     .getByRole("option")
     .first();
-  await expect(preview.getByRole("img", { name: "Running" })).toBeVisible();
+  const glyph = preview.getByRole("img", { name: "Running" });
+  await expect(glyph).toHaveCSS("width", "16px");
+  await expect(workspace.locator('svg[data-state="run"]')).toHaveCSS(
+    "width",
+    "12px"
+  );
 });

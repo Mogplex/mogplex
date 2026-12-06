@@ -111,6 +111,17 @@
   height: 16px;
 }
 
+/* Status glyphs: 16px when leading a row, 12px beside "Running". */
+.mogplex-command-palette [data-slot="command-item"] > svg[data-state] {
+  width: 16px;
+  height: 16px;
+}
+
+.mogplex-command-palette [data-slot="command-item"] [role="status"] svg {
+  width: 12px;
+  height: 12px;
+}
+
 .mogplex-command-palette [data-slot="command-item"][data-selected="true"] {
   background: var(--wash, var(--accent));
   color: var(--foreground);
