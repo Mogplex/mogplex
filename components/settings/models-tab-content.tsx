@@ -44,6 +44,14 @@ function groupByProvider(models: ModelCatalogItem[]) {
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
 }
 
+/** What to clear when the toolbar filters leave no models. */
+function emptyFilterHint(searching: boolean, byProvider: boolean): string {
+  if (searching && byProvider)
+    return "Clear the search and choose All providers to see the whole catalog.";
+  if (byProvider) return "Choose All providers to see the whole catalog.";
+  return "Clear the search to see the whole catalog.";
+}
+
 /** Saves the allowlist; the page head carries it on desktop. */
 export function SaveModelAllowlistButton({
   busyKey,
@@ -89,18 +97,20 @@ export function ModelsTabContent({
     () => [...new Set(catalog.map((model) => model.provider))].sort(),
     [catalog]
   );
+  // A provider that left the catalog (a refetch) stops filtering.
+  const activeProvider = providers.includes(provider) ? provider : "all";
   const visible = useMemo(
     () =>
       catalog.filter(
         (model) =>
-          (provider === "all" || model.provider === provider) &&
+          (activeProvider === "all" || model.provider === activeProvider) &&
           (!query ||
             model.name.toLowerCase().includes(query) ||
             model.id.toLowerCase().includes(query) ||
             model.provider.toLowerCase().includes(query) ||
             providerLabel(model.provider).toLowerCase().includes(query))
       ),
-    [catalog, provider, query]
+    [catalog, activeProvider, query]
   );
   const groups = useMemo(() => groupByProvider(visible), [visible]);
   const allowedCount = catalog.filter((model) =>
@@ -174,7 +184,7 @@ export function ModelsTabContent({
             <SelectField
               label="Provider"
               className="max-lg:hidden"
-              value={provider}
+              value={activeProvider}
               onChange={(event) => setProvider(event.target.value)}
             >
               <option value="all">All providers</option>
@@ -212,7 +222,7 @@ export function ModelsTabContent({
             {groups.length === 0 ? (
               <EmptyState
                 title="No models match."
-                text="Clear the search to see the whole catalog."
+                text={emptyFilterHint(query !== "", activeProvider !== "all")}
               />
             ) : (
               groups.map(([groupProvider, models]) => (

@@ -167,6 +167,14 @@ test.describe("desktop", () => {
       page.getByRole("switch", { name: "Claude Sonnet 5" })
     ).toHaveCount(0);
     await expect(page.locator(".app-set-group")).toHaveText(["OpenAI1 of 1"]);
+    // With both filters narrowing to nothing, the hint names both.
+    await search.fill("claude");
+    await expect(
+      page.getByText(
+        "Clear the search and choose All providers to see the whole catalog."
+      )
+    ).toBeVisible();
+    await search.fill("");
     // Ghost buttons, not bordered chips.
     const allowNone = page.getByRole("button", { name: "Allow none" });
     await expect(allowNone).toHaveAttribute("data-slot", "button");

@@ -19,3 +19,8 @@ export function formatDate(value: string | null): string {
     year: "numeric",
   }).format(new Date(value));
 }
+
+/** "Visa" from Stripe's lowercase brand; "Card" when Stripe sends none. */
+export function formatCardBrand(brand: string): string {
+  return brand.length === 0 ? "Card" : brand[0]!.toUpperCase() + brand.slice(1);
+}

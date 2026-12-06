@@ -7,6 +7,7 @@ import {
   SettingsSection,
 } from "@/components/kit/settings";
 import {
+  formatCardBrand,
   formatCurrency,
   formatDate,
 } from "@/components/settings/capacity-billing-format";
@@ -21,10 +22,6 @@ type BillingPaymentDetailsProps = {
 
 const PROTECTED_MESSAGE =
   "Only company owners and admins can view billing details.";
-
-function formatCardBrand(brand: string): string {
-  return brand.length === 0 ? "Card" : brand[0]!.toUpperCase() + brand.slice(1);
-}
 
 /** The card on file and the latest invoices, with the Stripe portal links. */
 export function BillingPaymentDetails({

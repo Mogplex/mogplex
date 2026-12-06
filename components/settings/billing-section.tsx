@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import {
@@ -196,7 +196,10 @@ export function BillingSection() {
     }
   }
 
-  const head = <PageHead title="Billing" description={PAGE_DESCRIPTION} />;
+  const renderHead = (actions?: ReactNode) => (
+    <PageHead title="Billing" description={PAGE_DESCRIPTION} actions={actions} />
+  );
+  const head = renderHead();
   if (isLoading) {
     return (
       <>
@@ -267,17 +270,13 @@ export function BillingSection() {
 
   return (
     <>
-      <PageHead
-        title="Billing"
-        description={PAGE_DESCRIPTION}
-        actions={
-          <BillingPlanAction
-            onOpenPortal={openPortal}
-            pendingAction={pendingAction}
-            summary={summary}
-          />
-        }
-      />
+      {renderHead(
+        <BillingPlanAction
+          onOpenPortal={openPortal}
+          pendingAction={pendingAction}
+          summary={summary}
+        />
+      )}
       {submitted ? (
         <SettingsNote role="status" lead={<SettingsStatus tone="ok" />} className="mt-4">
           {submittedMessage}

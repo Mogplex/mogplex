@@ -7,6 +7,7 @@ import { SettingsSection } from "@/components/kit/settings";
 import { StatTile, StatTiles } from "@/components/kit/stat-tiles";
 import { SettingsStatus } from "@/components/settings/settings-status";
 import {
+  formatCardBrand,
   formatDate,
   formatUsd,
 } from "@/components/settings/capacity-billing-format";
@@ -24,10 +25,6 @@ function monthlyPlanCents(plan: CapacityBillingSummaryV2["plan"]): number | null
   return plan.interval === "year"
     ? plan.recurringAmountCents / 12
     : plan.recurringAmountCents;
-}
-
-function formatCardBrand(brand: string): string {
-  return brand.length === 0 ? "Card" : brand[0]!.toUpperCase() + brand.slice(1);
 }
 
 /** "Dana Okafor · billed monthly"; contracts carry no interval. */
