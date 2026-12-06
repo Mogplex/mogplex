@@ -7,7 +7,7 @@ import { trackActivation } from "@/lib/activation-tracking";
 import { authClient } from "@/lib/better-auth/client";
 import { AuthFormError } from "./auth-field";
 
-function GithubGlyph() {
+export function GithubGlyph() {
   return (
     <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true">
       <path

@@ -22,7 +22,7 @@ type BillingInterval = "month" | "year";
 // and the price, then hands off to Stripe Checkout. The proxy guarantees a
 // session here — unauthenticated visits bounce to /login with this URL as
 // `next`, so the plan survives the round-trip.
-function CheckoutContent() {
+function CheckoutContent({ signedInEmail }: { signedInEmail?: string }) {
   const params = useSearchParams();
   const plan = parsePlanIntent(params.get("plan"));
   const subscribed = params.get("billing") === "plan-submitted";
@@ -34,6 +34,7 @@ function CheckoutContent() {
   if (!plan) {
     return (
       <AuthNotice
+        signedInEmail={signedInEmail}
         title="Pick an Individual plan first."
         text="This page needs a plan before checkout. Pricing lists each available Individual plan."
         foot={null}
@@ -51,6 +52,7 @@ function CheckoutContent() {
   if (subscribed) {
     return (
       <AuthNotice
+        signedInEmail={signedInEmail}
         title={`You are on ${summary.name}.`}
         text="Payment is confirmed. Your capacity will update after Stripe confirms the billing event."
         foot={null}
@@ -109,6 +111,7 @@ function CheckoutContent() {
 
   return (
     <AuthShell
+      signedInEmail={signedInEmail}
       title={`Confirm ${summary.name}.`}
       subtitle={
         <>
@@ -178,10 +181,15 @@ function CheckoutContent() {
     </AuthShell>
   );
 }
-export function CheckoutPageClient() {
+export function CheckoutPageClient({
+  signedInEmail,
+}: {
+  /** From the server; undefined lets the header read the client session. */
+  signedInEmail?: string;
+}) {
   return (
     <Suspense fallback={<AuthShellFallback />}>
-      <CheckoutContent />
+      <CheckoutContent signedInEmail={signedInEmail} />
     </Suspense>
   );
 }

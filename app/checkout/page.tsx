@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { loadSignedInEmail } from "@/lib/auth/signed-in-email";
 import { NO_INDEX_ROBOTS } from "@/lib/seo";
 import { CheckoutPageClient } from "./checkout-page-client";
 
@@ -8,6 +9,12 @@ export const metadata: Metadata = {
   robots: NO_INDEX_ROBOTS,
 };
 
-export default function CheckoutPage() {
-  return <CheckoutPageClient />;
+/**
+ * Checkout always has a session, so the header's email comes from the
+ * server and renders settled. When the lookup fails the header falls back
+ * to the client session, as before.
+ */
+export default async function CheckoutPage() {
+  const signedInEmail = await loadSignedInEmail().catch(() => undefined);
+  return <CheckoutPageClient signedInEmail={signedInEmail ?? undefined} />;
 }

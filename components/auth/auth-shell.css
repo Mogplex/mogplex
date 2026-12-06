@@ -113,8 +113,10 @@
 }
 
 /* Plain links inherit; the kit Button rendered as a link keeps its own color.
-   :where() keeps this reset at zero specificity so every `.auth-* a` rule
-   below (foot, legal, note, nav, minor links) wins over it. */
+   :where() drops the `a:not(...)` part from the specificity, leaving
+   (0,1,0) for `.auth-shell`: below every `.auth-* a` rule (foot, legal,
+   note, nav links at 0,1,1), tied with a later class on the link itself
+   (`.auth-minor`), and still above a bare `a {}` rule. */
 .auth-shell :where(a:not([data-slot="button"])) {
   color: inherit;
   text-decoration: none;
@@ -389,6 +391,49 @@
 .auth-select .auth-input {
   appearance: none;
   padding-right: 24px;
+}
+
+/* Account picker: the visible value is a span; a transparent native select
+   covers the field so the keyboard and the platform list still work. */
+.auth-picker-value {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding-right: 24px;
+  color: var(--text-1);
+}
+
+.auth-picker-value > svg {
+  flex: none;
+  fill: currentColor;
+}
+
+.auth-picker-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-picker-scope {
+  color: var(--text-4);
+}
+
+.auth-picker-native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.auth-picker:focus-within {
+  box-shadow: inset 0 0 0 1px var(--text-3);
 }
 
 .auth-select-icon {

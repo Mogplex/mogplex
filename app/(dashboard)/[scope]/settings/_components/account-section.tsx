@@ -6,6 +6,7 @@ import { SettingsAvatar, SettingsCard, SettingsNote, SettingsRow, SettingsSectio
 import { StatusDot, type StatusTone } from "@/components/kit/status-dot"
 import { Button } from "@/components/ui/button"
 import type { GithubAccountRow } from "@/lib/github-account-rows"
+import { scopeInitial } from "@/lib/scope-initials"
 
 type NextStep = {
   title: string
@@ -59,7 +60,7 @@ function GithubAccountItem({
     <SettingsRow
       as="li"
       data-testid="settings-github-account"
-      lead={<SettingsAvatar name={account.login} />}
+      lead={<SettingsAvatar name={account.login} icon={scopeInitial(account.login)} />}
       label={account.login}
       description={`${account.kind}${connectionSummary(connection)}${preview}`}
       end={

@@ -294,6 +294,55 @@ test.describe("auth shell on desktop", () => {
     expect(await width(submit)).toBe(400 - 64);
   });
 
+  test("the GitHub account picker shows the glyph, the login and a dimmed scope", async ({
+    page,
+  }) => {
+    await enableScopedE2EAuth(page);
+    await page.route("**/api/github/installations", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([
+          {
+            installation_id: 11,
+            account_login: "dana",
+            account_type: "User",
+            target_type: "User",
+            scope_label: "Personal",
+          },
+          {
+            installation_id: 12,
+            account_login: "acme",
+            account_type: "Organization",
+            target_type: "Organization",
+            scope_label: "Organization",
+          },
+        ]),
+      })
+    );
+    await page.goto("/new/team");
+    const attach = page.getByLabel("Attach a GitHub installation");
+    if (!(await attach.isChecked())) await attach.check();
+    const picker = page.locator(".auth-picker");
+    // The org is preselected; the scope is dimmed below the login.
+    await expect(picker.locator(".auth-picker-value")).toHaveText(
+      "acme (Organization)"
+    );
+    await expect(picker.locator(".auth-picker-value svg")).toBeVisible();
+    expect(await px(picker, "height")).toBe(40);
+    const colors = await picker.evaluate((el) => [
+      getComputedStyle(el.querySelector(".auth-picker-text")!).color,
+      getComputedStyle(el.querySelector(".auth-picker-scope")!).color,
+    ]);
+    expect(colors[0]).not.toBe(colors[1]);
+    await page
+      .getByRole("combobox", { name: "GitHub installation" })
+      .selectOption("11");
+    await expect(picker.locator(".auth-picker-value")).toHaveText(
+      "dana (Personal)"
+    );
+  });
+
   test("checkout confirms the plan with interval choices in the panel", async ({
     page,
   }) => {

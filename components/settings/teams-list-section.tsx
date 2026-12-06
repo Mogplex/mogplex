@@ -11,6 +11,7 @@ import { StatusDot } from "@/components/kit/status-dot"
 import { Button } from "@/components/ui/button"
 import { formatTeamRole } from "@/lib/team-role-label"
 import { scopedHref } from "@/lib/scoped-href"
+import { scopeInitial } from "@/lib/scope-initials"
 import { SkeletonList } from "@/components/skeleton-list"
 
 /**
@@ -63,7 +64,7 @@ export function TeamsListSection() {
                 <SettingsRow
                   href={scopedHref(team.slug, "/settings/members")}
                   nowrap
-                  lead={<SettingsAvatar name={team.name} src={team.iconUrl} />}
+                  lead={<SettingsAvatar name={team.name} src={team.iconUrl} icon={scopeInitial(team.name)} />}
                   label={team.name}
                   description={`/${team.slug}`}
                   end={

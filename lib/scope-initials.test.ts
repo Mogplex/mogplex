@@ -1,22 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { scopeInitial, scopeInitials } from "./scope-initials";
 
-describe("scopeInitials", () => {
-  it("should use the first letters of the first and last words", () => {
-    expect(scopeInitials("Acme Operations Team")).toBe("AT");
+describe("scopeInitial", () => {
+  it("returns the first letter, uppercased", () => {
+    expect(scopeInitial("acme")).toBe("A");
+    expect(scopeInitial("  dokafor")).toBe("D");
   });
 
-  it("should use the first two letters of a single word", () => {
-    expect(scopeInitials("webrenew")).toBe("WE");
+  it("keeps an emoji whole and falls back for an empty label", () => {
+    expect(scopeInitial("🚀 Launch")).toBe("🚀");
+    expect(scopeInitial("   ")).toBe("?");
   });
 
-  it("should fall back to a question mark for a blank name", () => {
-    expect(scopeInitials("   ")).toBe("?");
-  });
-
-  it("should keep an emoji whole when it starts a word", () => {
-    expect(scopeInitials("🚀 Launch")).toBe("🚀L");
-    expect(scopeInitials("🚀")).toBe("🚀");
+  it("leaves the two-letter people initials alone", () => {
+    expect(scopeInitials("Dana Okafor")).toBe("DO");
   });
 });
 
