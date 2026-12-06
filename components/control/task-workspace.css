@@ -30,3 +30,14 @@
   .task-terminal [role="separator"] { display: none; }
   .task-terminal { height: 100% !important; max-height: none; min-height: 0; }
 }
+/* Tool panes share one body; expanded on Files it becomes the board's
+   three columns: the files pane (tree 220 | editor) and Preview at 360. */
+.task-tools-body { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+@media (width >= 1024px) {
+  .task-tools-body[data-split] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
+  .task-tools-body[data-split] > [data-task-pane] { grid-row: 1; grid-column: 1; }
+  .task-tools-body[data-split] > [data-task-pane="preview"] { display: flex !important; grid-column: 2; border-left: 1px solid var(--line); }
+}
+@media (width >= 1024px) and (width <= 1279px) {
+  .task-tools-body[data-split] { grid-template-columns: minmax(0, 1fr) 320px; }
+}

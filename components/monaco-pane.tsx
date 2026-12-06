@@ -11,6 +11,8 @@ interface Props {
   readOnly?: boolean
   sandboxId?: string
   filePath?: string
+  /** Leave out the path strip when the host already shows the path. */
+  hidePath?: boolean
 }
 
 const LANG_MAP: Record<string, string> = {
@@ -232,6 +234,7 @@ export function MonacoPane({
   readOnly = false,
   sandboxId,
   filePath,
+  hidePath = false,
 }: Props) {
   const { resolvedTheme } = useTheme()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -387,12 +390,12 @@ export function MonacoPane({
           {error}
         </div>
       )}
-      {filePath && (
+      {filePath && !hidePath && (
         <div className="absolute left-0 right-0 top-0 z-10 border-b border-border/80 bg-card/88 px-3 py-1 text-[10px] text-muted-foreground backdrop-blur-sm">
           {filePath}
         </div>
       )}
-      <div ref={containerRef} className={`w-full h-full ${filePath ? "pt-5" : ""}`} />
+      <div ref={containerRef} className={`w-full h-full ${filePath && !hidePath ? "pt-5" : ""}`} />
     </div>
   )
 }

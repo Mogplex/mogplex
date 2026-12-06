@@ -10,6 +10,7 @@ import { useSandboxPresence } from "@/hooks/use-sandbox-presence";
 import { lastUserMessageText } from "@/lib/agents/ui-message-text";
 import { collectChangedFiles } from "@/lib/control/changed-files";
 import { ChangedFilesBar } from "@/components/sandbox-changes/changed-files-bar";
+import type { SandboxChangedFile } from "@/lib/sandbox/changes";
 import { PaneErrorBoundary } from "@/components/pane-content/pane-error-boundary";
 import { TaskFiles } from "./task-files";
 import { TaskPreview } from "./task-preview";
@@ -77,9 +78,9 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   useEffect(() => { if (wasPending.current && !pending) refresh(); wasPending.current = pending; }, [pending]);
   const changed = useMemo(() => collectChangedFiles(messages), [messages]);
   // A running sandbox reports its live working tree; otherwise count what the transcript changed.
-  const [liveChanges, setLiveChanges] = useState<{ sandboxId: string; count: number } | null>(null);
+  const [liveChanges, setLiveChanges] = useState<{ sandboxId: string; files: SandboxChangedFile[] } | null>(null);
   const liveSandboxId = sandbox?.id;
-  const reportFileCount = useCallback((count: number) => { if (liveSandboxId) setLiveChanges({ sandboxId: liveSandboxId, count }); }, [liveSandboxId]);
+  const reportFiles = useCallback((files: SandboxChangedFile[]) => { if (liveSandboxId) setLiveChanges({ sandboxId: liveSandboxId, files }); }, [liveSandboxId]);
   const artifacts = useMemo(() => collectControlArtifacts(messages), [messages]);
   const artifactKey = artifacts.map(artifact => artifact.id).join("|");
   const seenArtifacts = useRef<Record<string, string>>({});
@@ -91,12 +92,19 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
   }, [artifactKey, sessionId, selectedTool, openTool, tools.chosen]);
   const desktop = useDesktopLayout();
   const running = sandbox?.runtime_summary.status === "running";
-  const changedCount = running && liveChanges?.sandboxId === sandbox?.id ? liveChanges.count : changed.length;
+  const liveFiles = running && liveChanges?.sandboxId === sandbox?.id ? liveChanges.files : null;
+  const changedCount = liveFiles ? liveFiles.length : changed.length;
+  // Expanded on Files, the panel is the board's three columns: tree, editor, preview.
+  // The three-column layout is desktop only, as is the grid that draws it.
+  const split = desktop && tools.expanded === "tools" && tools.tool === "files";
   // Changes stays mounted so the Changes tab and the phone strip can show its count.
-  const mountedTools: TaskTool[] = running && !tools.openedTools.includes("changes") ? [...tools.openedTools, "changes"] : tools.openedTools;
+  const withChanges: TaskTool[] = running && !tools.openedTools.includes("changes") ? [...tools.openedTools, "changes"] : tools.openedTools;
+  // The split always has its docked preview, however the panel got expanded on Files.
+  const mountedTools: TaskTool[] = split && !withChanges.includes("preview") ? [...withChanges, "preview"] : withChanges;
+  const previewMounted = mountedTools.includes("preview");
   const sandboxRecordId = sandbox?.id;
-  const interactivePresence = useMemo(() => running && sandboxRecordId && (tools.openedTools.includes("preview") || tools.terminalOpened)
-    ? [{ sandboxRecordId, sessionId }] : [], [running, sandboxRecordId, sessionId, tools.openedTools, tools.terminalOpened]);
+  const interactivePresence = useMemo(() => running && sandboxRecordId && (previewMounted || tools.terminalOpened)
+    ? [{ sandboxRecordId, sessionId }] : [], [running, sandboxRecordId, sessionId, previewMounted, tools.terminalOpened]);
   useSandboxPresence(interactivePresence);
   const previewUrl = sandbox?.runtime_summary.preview_url ?? undefined;
   const defaultCommitMessage = lastUserMessageText(messages).split("\n")[0]?.slice(0, 72) ?? "";
@@ -107,9 +115,9 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
         <p>{repo ? "Select a sandbox for this task to open its preview." : "Connect a repository to use its workspace tools."}</p>
         {repo && <Button type="button" variant="secondary" onClick={() => tools.openTool("sandboxes")}>Choose sandbox</Button>}
       </div>;
-      case "files": return running && sandbox ? <TaskFiles key={sandbox.id} sandboxId={sandbox.id} rootLabel={sandbox.root_directory ?? repo?.root_directory ?? "/"} /> : <p className="p-4 text-sm text-muted-foreground">{inactiveMessage}</p>;
+      case "files": return running && sandbox ? <TaskFiles key={sandbox.id} sandboxId={sandbox.id} rootLabel={sandbox.root_directory ?? repo?.root_directory ?? "/"} split={split} changes={liveFiles} /> : <p className="p-4 text-sm text-muted-foreground">{inactiveMessage}</p>;
       case "changes": return <div className="min-h-0 flex-1 overflow-auto">
-        {running && sandbox ? <ChangedFilesBar sandboxId={sandbox.id} disabled={pending} refreshToken={refreshToken} defaultCommitMessage={defaultCommitMessage} presentation="panel" onReview={() => tools.openTool("review")} onFileCount={reportFileCount} /> : changed.length ? <ChangedFilesCard messages={messages} /> : <p className="p-4 text-sm text-muted-foreground">{sandbox ? "Resume the sandbox to inspect its working changes." : "No changes recorded for this task yet."}</p>}
+        {running && sandbox ? <ChangedFilesBar sandboxId={sandbox.id} disabled={pending} refreshToken={refreshToken} defaultCommitMessage={defaultCommitMessage} presentation="panel" onReview={() => tools.openTool("review")} onFilesChange={reportFiles} /> : changed.length ? <ChangedFilesCard messages={messages} /> : <p className="p-4 text-sm text-muted-foreground">{sandbox ? "Resume the sandbox to inspect its working changes." : "No changes recorded for this task yet."}</p>}
       </div>;
       case "review": return running && sandbox ? <ReviewPanel sessionId={sessionId} sandboxId={sandbox.id} pending={pending} refreshToken={refreshToken} defaultCommitMessage={defaultCommitMessage}
         sendMode={onSendMessage ? "send" : "draft"} onSendComments={onSendMessage ?? (async text => { onFeedback(text); return true; })} /> : <p className="p-4 text-sm text-muted-foreground">{sandbox ? "Resume the sandbox to review its working changes." : "Start or select a sandbox to review its changes."}</p>;
@@ -139,9 +147,11 @@ export function TaskWorkspace({ sessionId, repo, sandbox, messages, terminalMess
           <button type="button" aria-label="Close task tools" title="Close panel" onClick={closeTool} className="control-icon-btn task-tools-close"><Xmark className="size-4" aria-hidden="true" /></button>
         </div>
         {!desktop && (tools.tool === "sandboxes" || tools.tool === "worktrees") ? <div className="task-tools-env">{contextBar}</div> : null}
-        {mountedTools.map(tool => <div key={`${sessionId}:${tool}`} className="min-h-0 flex-1 flex-col overflow-auto" style={{ display: tools.tool === tool ? "flex" : "none" }}>
-          <PaneErrorBoundary paneName={TOOL_TITLES[tool]}>{panel(tool)}</PaneErrorBoundary>
-        </div>)}
+        <div className="task-tools-body" data-split={split || undefined}>
+          {mountedTools.map(tool => <div key={`${sessionId}:${tool}`} data-task-pane={tool} className="min-h-0 flex-1 flex-col overflow-auto" style={{ display: tools.tool === tool ? "flex" : "none" }}>
+            <PaneErrorBoundary paneName={TOOL_TITLES[tool]}>{panel(tool)}</PaneErrorBoundary>
+          </div>)}
+        </div>
         </motion.div>
       </motion.aside>
     </div>
