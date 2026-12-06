@@ -31,7 +31,12 @@ export function JumpToFieldButton({
         const field = target.matches(FOCUSABLE)
           ? target
           : target.querySelector<HTMLElement>(FOCUSABLE);
-        target.scrollIntoView({ block: "center", behavior: "smooth" });
+        // Scroll the field itself: a tall section centred whole could leave
+        // the field off-screen, and the focus below does not scroll.
+        (field ?? target).scrollIntoView({
+          block: "center",
+          behavior: "smooth",
+        });
         field?.focus({ preventScroll: true });
       }}
     >

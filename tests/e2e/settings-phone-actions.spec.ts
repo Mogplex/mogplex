@@ -91,6 +91,33 @@ test.describe("phone", () => {
     await expect(email).toBeInViewport();
   });
 
+  test("Members: Invite keeps the email in view under a long invite list", async ({
+    page,
+  }) => {
+    await mockTeamSettings(page, "owner");
+    const invites = Array.from({ length: 24 }, (_, index) => ({
+      id: `invite-${index}`,
+      email: `person${index}@example.com`,
+      role: "developer",
+      expiresAt: "2026-12-20T10:00:00Z",
+      createdAt: "2026-12-04T10:00:00Z",
+    }));
+    await page.route(`**/api/teams/${TEAM.id}/members`, (route) =>
+      fulfillJson(route, {
+        team: TEAM,
+        viewer: { role: "owner", canManage: true },
+        members: [],
+        invites,
+      })
+    );
+    await page.goto(`${TEAM_SETTINGS_PATH}/members`);
+    await expect(page.getByText("person23@example.com")).toBeAttached();
+    await chromeAction(page).getByRole("button", { name: "Invite" }).click();
+    const email = page.getByLabel("Invite by email");
+    await expect(email).toBeFocused();
+    await expect(email).toBeInViewport();
+  });
+
   test("Members: a viewer gets no chrome action", async ({ page }) => {
     await mockTeamSettings(page, "viewer");
     await page.goto(`${TEAM_SETTINGS_PATH}/members`);
