@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+/* The landing names AI Gateway among the keys a run can route through (the
+   "Bring your own keys" fact, from the board) and never OpenRouter. */
+
 for (const theme of ["light", "dark"] as const) {
   for (const width of [1440, 390]) {
     test(`homepage AI Gateway branding in ${theme} mode at ${width}px`, async ({
@@ -14,32 +17,19 @@ for (const theme of ["light", "dark"] as const) {
       await page.goto("/");
       await expect(page.locator("html")).toHaveClass(new RegExp(theme));
 
-      const vault = page.locator(".mpx-vault");
-      await vault.scrollIntoViewIfNeeded();
-      await expect(vault.locator(".mpx-vault-provider")).toHaveText([
-        "Anthropic",
-        "OpenAI",
-        "AI Gateway",
-      ]);
-      const gateway = vault.locator("p").filter({ hasText: "AI Gateway" });
-      await expect(gateway).toBeVisible();
-      await expect(gateway.locator("b")).toHaveText("AVAILABLE");
-      const logo = gateway.locator("svg");
-      await expect(logo).toBeVisible();
-      await expect(logo).toHaveAttribute("aria-hidden", "true");
-      await expect(logo).toHaveAttribute("fill", "currentColor");
+      const keys = page.locator(".lb-feature").filter({
+        has: page.getByRole("heading", { name: "Bring your own keys" }),
+      });
+      await keys.scrollIntoViewIfNeeded();
+      await expect(keys).toContainText("Anthropic, OpenAI, or AI Gateway key");
+      const box = await keys.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+
+      const proof = page.getByRole("region", { name: "Integrations" });
+      await expect(proof).toContainText("AI Gateway");
       await expect(page.locator("main")).not.toContainText(/openrouter/i);
       await expect(page.locator('a[href*="openrouter"]')).toHaveCount(0);
-
-      const rowBox = await gateway.boundingBox();
-      const labelBox = await gateway.locator("span").boundingBox();
-      const statusBox = await gateway.locator("b").boundingBox();
-      expect(rowBox).not.toBeNull();
-      expect(labelBox).not.toBeNull();
-      expect(statusBox).not.toBeNull();
-      expect(rowBox!.x).toBeGreaterThanOrEqual(0);
-      expect(rowBox!.x + rowBox!.width).toBeLessThanOrEqual(width);
-      expect(labelBox!.x + labelBox!.width).toBeLessThan(statusBox!.x);
     });
   }
 }

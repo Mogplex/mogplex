@@ -22,7 +22,7 @@ export function MaintainSection() {
         />
         <div className="lb-grid-3">
           <article className="lb-card">
-            <div className="lb-crop">
+            <div className="lb-crop" aria-hidden>
               <div className="lb-ui">
                 <div className="lb-ui-head">
                   <span className="lb-mono lb-t3">acme/api#4821</span> Add rate
@@ -70,7 +70,7 @@ export function MaintainSection() {
             </p>
           </article>
           <article className="lb-card">
-            <div className="lb-crop">
+            <div className="lb-crop" aria-hidden>
               <div className="lb-ui">
                 <div className="lb-ui-head">
                   Automations <span className="lb-t4">9</span>
@@ -135,7 +135,7 @@ export function MaintainSection() {
             </p>
           </article>
           <article className="lb-card">
-            <div className="lb-crop">
+            <div className="lb-crop" aria-hidden>
               <div className="lb-ui">
                 <div className="lb-ui-head">
                   <svg className="lb-ic" viewBox="0 0 16 16" aria-hidden>

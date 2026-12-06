@@ -1,9 +1,10 @@
-export { GatesSection } from "./capabilities-section";
-export { harnesses, traceRows } from "./data";
-export { EnterpriseSection } from "./enterprise-section";
+export { AutonomySection } from "./autonomy-section";
+export { harnesses } from "./data";
 export { HarnessesSection } from "./harnesses-section";
 export { HeroSection } from "./hero-section";
 export { MaintainSection } from "./maintain-section";
 export { PlatformSection } from "./platform-section";
 export { ControlFrame } from "./control-frame";
 export { ProofSection } from "./proof-section";
+export { StartSection } from "./start-section";
+export { TraceFrame } from "./trace-frame";

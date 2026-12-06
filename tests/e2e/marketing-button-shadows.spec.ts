@@ -38,7 +38,7 @@ for (const theme of ["light", "dark"] as const) {
             ".mkt-nav > .mpx-button.is-primary",
             ".mkt-nav > .mpx-button.is-ghost",
             "[data-testid='landing-primary-cta']",
-            ".mpx-enterprise-actions .mpx-button.is-primary",
+            ".lb-cta .mpx-button.is-primary",
           ]) {
             const button = page.locator(selector);
             if (!(await button.isVisible())) continue;

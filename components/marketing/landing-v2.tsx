@@ -4,13 +4,13 @@ import {
 import { MpxFooter } from "./mpx-chrome-footer";
 
 import {
-  EnterpriseSection,
-  GatesSection,
+  AutonomySection,
   HarnessesSection,
   HeroSection,
   MaintainSection,
   PlatformSection,
   ProofSection,
+  StartSection,
 } from "./landing-v2/index";
 
 import "./landing-v2.css";
@@ -31,11 +31,11 @@ export function MarketingLandingPage() {
 
         <MaintainSection />
 
-        <GatesSection />
+        <AutonomySection />
 
         <HarnessesSection />
 
-        <EnterpriseSection />
+        <StartSection />
       </main>
 
       <MpxFooter />

@@ -391,6 +391,20 @@
     grid-template-columns: 14px minmax(0, 1fr) 40px 44px;
   }
 
+  /* Keep the names legible: drop the vm column and the token column. */
+  .lb-g-wt {
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+  }
+
+  .lb-g-wt > :nth-child(4),
+  .lb-g-cost > :nth-child(3) {
+    display: none;
+  }
+
+  .lb-g-cost {
+    grid-template-columns: 14px minmax(0, 1fr) 48px;
+  }
+
   .lb-g-auto .lb-spark {
     display: none;
   }

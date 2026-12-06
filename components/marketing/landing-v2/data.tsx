@@ -3,44 +3,6 @@ import { ClaudeFill, OpenaiFill } from "@/components/icons/harness-icons";
 
 /* ── section data ─────────────────────────────────────────────── */
 
-export const traceRows = [
-  {
-    label: "planner",
-    time: "1.2s",
-    offset: "0%",
-    width: "24%",
-    tone: "is-ink",
-  },
-  {
-    label: "implement",
-    time: "18.0s",
-    offset: "21%",
-    width: "51%",
-    tone: "is-selected",
-  },
-  {
-    label: "security",
-    time: "2.1s",
-    offset: "71%",
-    width: "11%",
-    tone: "is-green",
-  },
-  {
-    label: "quality",
-    time: "2.8s",
-    offset: "71%",
-    width: "16%",
-    tone: "is-green",
-  },
-  {
-    label: "deploy",
-    time: "22.0s",
-    offset: "86%",
-    width: "14%",
-    tone: "is-blue",
-  },
-] as const;
-
 export const harnesses = [
   {
     id: "mogplex",
@@ -59,10 +21,10 @@ export const harnesses = [
     ],
     yaml: [
       ["harness", "mogplex", true],
-      ["model", "claude-opus-5", false],
-      ["credentials", "mogplex-hosted", false],
-      ["sandbox", "per-run", false],
-      ["telemetry", "full", false],
+      ["role", "task", false],
+      ["modelOverride", "null", false],
+      ["requireApproval", "false", false],
+      ["autoMerge", "false", false],
     ],
   },
   {
@@ -74,18 +36,18 @@ export const harnesses = [
     icon: ClaudeFill,
     chipTone: "is-beige",
     description:
-      "Keep the Claude Code workflow you know. Mogplex adds the sandbox, the gates, and the run telemetry.",
+      "Keep the Claude Code workflow you know. Mogplex runs it in your repo's sandbox with the same tools and gates as the native agent.",
     bullets: [
-      "Existing CLAUDE.md behavior preserved",
-      "Keys stay in your vault",
-      "Full run telemetry",
+      "Reads your CLAUDE.md as usual",
+      "Hosted models or your own Anthropic key",
+      "Mogplex tools over a run-scoped MCP server",
     ],
     yaml: [
       ["harness", "claude-code", true],
-      ["model", "claude-opus-5", false],
-      ["credentials", "vault://platform/anthropic", false],
-      ["sandbox", "per-run", false],
-      ["telemetry", "full", false],
+      ["role", "edit", false],
+      ["modelOverride", "null", false],
+      ["requireApproval", "true", false],
+      ["autoMerge", "false", false],
     ],
   },
   {
@@ -99,16 +61,16 @@ export const harnesses = [
     description:
       "Run Codex against your repos while Mogplex records every tool call, diff, token, and approval.",
     bullets: [
-      "OpenAI keys routed through your vault",
-      "Repository allowlists",
-      "Unified spend and audit reporting",
+      "Signs in through AI Gateway, no key on disk",
+      "Mogplex tools over a run-scoped MCP server",
+      "Permission requests decided by run mode",
     ],
     yaml: [
       ["harness", "codex", true],
-      ["model", "gpt-5.6-sol", false],
-      ["credentials", "vault://platform/openai", false],
-      ["sandbox", "per-run", false],
-      ["telemetry", "full", false],
+      ["role", "review", false],
+      ["modelOverride", "null", false],
+      ["requireApproval", "false", false],
+      ["autoMerge", "false", false],
     ],
   },
 ] as const;

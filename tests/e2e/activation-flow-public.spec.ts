@@ -47,7 +47,7 @@ test("public landing shows the open-source agent foundry and primary CTA", async
       body: "Self-hosting documentation",
     })
   );
-  for (const name of ["Self-hosting docs", "Self-hosting"]) {
+  for (const name of ["Self-host it", "Self-hosting"]) {
     const link = page.getByRole("link", { name, exact: true });
     await expect(link).toHaveAttribute("target", "_blank");
     const opened = page.waitForEvent("popup");
